@@ -1,0 +1,214 @@
+{
+ "assumptions": {
+  "PER_MSG": 4,
+  "TRANSITION": 60,
+  "USER_SYS": 700,
+  "SUMMARY_OUT": 400,
+  "THINK": 0,
+  "SAFETY": 1.5,
+  "PRICE": {
+   "in": 0.4,
+   "cached_in": 0.1,
+   "out": 1.6
+  },
+  "PREFILL_TPS_8B": 8000,
+  "DECODE_TPS_8B": 1500,
+  "PREFILL_TPS_32B": 2500,
+  "DECODE_TPS_32B": 450,
+  "CACHE_HIT_FULL": 0.85,
+  "CACHE_HIT_COMPACT": 0.5
+ },
+ "chain_len": 1,
+ "per_session": {
+  "full": {
+   "agent_in": 113119.01749999999,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 0.0,
+   "summ_out": 0.0,
+   "peak": 5768.3775000000005
+  },
+  "trunc@0.3": {
+   "agent_in": 96694.04425,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 0.0,
+   "summ_out": 0.0,
+   "peak": 5768.3775000000005
+  },
+  "trunc@0.5": {
+   "agent_in": 103684.91875000001,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 0.0,
+   "summ_out": 0.0,
+   "peak": 5768.3775000000005
+  },
+  "trunc@0.7": {
+   "agent_in": 109269.97399999999,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 0.0,
+   "summ_out": 0.0,
+   "peak": 5768.3775000000005
+  },
+  "mask@0.3": {
+   "agent_in": 96694.04425,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 0.0,
+   "summ_out": 0.0,
+   "peak": 5768.3775000000005
+  },
+  "mask@0.5": {
+   "agent_in": 103684.91875000001,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 0.0,
+   "summ_out": 0.0,
+   "peak": 5768.3775000000005
+  },
+  "mask@0.7": {
+   "agent_in": 109269.97399999999,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 0.0,
+   "summ_out": 0.0,
+   "peak": 5768.3775000000005
+  },
+  "summary@0.3": {
+   "agent_in": 96694.04425,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 8269.00125,
+   "summ_out": 2231.0,
+   "peak": 5768.3775000000005
+  },
+  "summary@0.5": {
+   "agent_in": 103684.91875000001,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 6577.68,
+   "summ_out": 1184.0,
+   "peak": 5768.3775000000005
+  },
+  "summary@0.7": {
+   "agent_in": 109269.97399999999,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 4487.86425,
+   "summ_out": 600.0,
+   "peak": 5768.3775000000005
+  },
+  "hybrid@0.3": {
+   "agent_in": 96694.04425,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 8269.00125,
+   "summ_out": 2231.0,
+   "peak": 5768.3775000000005
+  },
+  "hybrid@0.5": {
+   "agent_in": 103684.91875000001,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 6577.68,
+   "summ_out": 1184.0,
+   "peak": 5768.3775000000005
+  },
+  "hybrid@0.7": {
+   "agent_in": 109269.97399999999,
+   "agent_out": 1382.415,
+   "user_in": 12752.25,
+   "user_out": 412.795,
+   "summ_in": 4487.86425,
+   "summ_out": 600.0,
+   "peak": 5768.3775000000005
+  }
+ },
+ "plans": {
+  "qwen3_8b_13cond_100s_3seeds": {
+   "agent_in": 405514430,
+   "agent_out": 5391418,
+   "user_in": 49733775,
+   "user_out": 1609900,
+   "summ_in": 11600727,
+   "summ_out": 2409000,
+   "n_episodes": 3900,
+   "agent_gpu_h_nocache": 15.9,
+   "agent_gpu_h_cache": 8.3,
+   "usersim_gpu_h_nocache": 6.5,
+   "usersim_gpu_h_cache": 1.8
+  },
+  "qwen3_8b_13cond_100s_2seeds": {
+   "agent_in": 270342953,
+   "agent_out": 3594279,
+   "user_in": 33155850,
+   "user_out": 1073267,
+   "summ_in": 7733818,
+   "summ_out": 1606000,
+   "n_episodes": 2600,
+   "agent_gpu_h_nocache": 10.6,
+   "agent_gpu_h_cache": 5.5,
+   "usersim_gpu_h_nocache": 4.3,
+   "usersim_gpu_h_cache": 1.2
+  },
+  "llama31_8b_5cond_100s_3seeds": {
+   "agent_in": 158357608,
+   "agent_out": 2073622,
+   "user_in": 19128375,
+   "user_out": 619192,
+   "summ_in": 3946608,
+   "summ_out": 710400,
+   "n_episodes": 1500,
+   "agent_gpu_h_nocache": 6.2,
+   "agent_gpu_h_cache": 2.9,
+   "usersim_gpu_h_nocache": 2.5,
+   "usersim_gpu_h_cache": 0.7
+  },
+  "llama31_8b_5cond_100s_1seed": {
+   "agent_in": 52785869,
+   "agent_out": 691208,
+   "user_in": 6376125,
+   "user_out": 206398,
+   "summ_in": 1315536,
+   "summ_out": 236800,
+   "n_episodes": 500,
+   "agent_gpu_h_nocache": 2.1,
+   "agent_gpu_h_cache": 1.0,
+   "usersim_gpu_h_nocache": 0.8,
+   "usersim_gpu_h_cache": 0.2
+  }
+ },
+ "api_check": {
+  "conds": [
+   "full",
+   "trunc@0.5",
+   "summary@0.5"
+  ],
+  "tokens": {
+   "agent_in": 16024443,
+   "agent_out": 207362,
+   "user_in": 1912838,
+   "user_out": 61919,
+   "summ_in": 328884,
+   "summ_out": 59200,
+   "n_episodes": 150
+  },
+  "usd_agent_no_cache": 6.97,
+  "usd_agent_60pct_cache": 4.02,
+  "usd_if_user_sim_also_gpt41mini": 0.86
+ }
+}

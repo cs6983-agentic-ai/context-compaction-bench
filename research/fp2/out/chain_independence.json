@@ -1,0 +1,166 @@
+{
+ "airline": {
+  "same_user_pairs_by_reason": {
+   "ok": 14,
+   "state_overlap": 12
+  },
+  "chainable_pairs": [
+   [
+    "2",
+    "38"
+   ],
+   [
+    "3",
+    "40"
+   ],
+   [
+    "3",
+    "48"
+   ],
+   [
+    "3",
+    "49"
+   ],
+   [
+    "48",
+    "49"
+   ],
+   [
+    "4",
+    "8"
+   ],
+   [
+    "4",
+    "46"
+   ],
+   [
+    "4",
+    "47"
+   ],
+   [
+    "8",
+    "46"
+   ],
+   [
+    "8",
+    "47"
+   ],
+   [
+    "46",
+    "47"
+   ],
+   [
+    "6",
+    "45"
+   ],
+   [
+    "9",
+    "35"
+   ],
+   [
+    "35",
+    "37"
+   ]
+  ],
+  "chainable_triples": [
+   [
+    "3",
+    "48",
+    "49"
+   ],
+   [
+    "4",
+    "8",
+    "46"
+   ],
+   [
+    "4",
+    "8",
+    "47"
+   ],
+   [
+    "4",
+    "46",
+    "47"
+   ],
+   [
+    "8",
+    "46",
+    "47"
+   ]
+  ],
+  "greedy_disjoint_3": [
+   [
+    "3",
+    "48",
+    "49"
+   ],
+   [
+    "4",
+    "8",
+    "46"
+   ]
+  ],
+  "greedy_disjoint_2": [
+   [
+    "2",
+    "38"
+   ],
+   [
+    "6",
+    "45"
+   ],
+   [
+    "9",
+    "35"
+   ]
+  ],
+  "chainable_pairs_with_both_writing": 0,
+  "cross_user_pairs_total": 1199,
+  "cross_user_pairs_ok": 1196
+ },
+ "retail": {
+  "same_user_pairs_by_reason": {
+   "state_overlap": 102,
+   "ok": 4,
+   "near_duplicate": 2
+  },
+  "chainable_pairs": [
+   [
+    "10",
+    "12"
+   ],
+   [
+    "57",
+    "58"
+   ],
+   [
+    "67",
+    "102"
+   ],
+   [
+    "68",
+    "102"
+   ]
+  ],
+  "chainable_triples": [],
+  "greedy_disjoint_3": [],
+  "greedy_disjoint_2": [
+   [
+    "10",
+    "12"
+   ],
+   [
+    "57",
+    "58"
+   ],
+   [
+    "67",
+    "102"
+   ]
+  ],
+  "chainable_pairs_with_both_writing": 0,
+  "cross_user_pairs_total": 6332,
+  "cross_user_pairs_ok": 6332
+ }
+}

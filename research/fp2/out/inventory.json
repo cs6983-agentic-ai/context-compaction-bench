@@ -1,0 +1,126 @@
+{
+ "airline": {
+  "n_tasks": 50,
+  "splits": {
+   "train": 30,
+   "test": 20,
+   "base": 50
+  },
+  "tool_types": {
+   "book_reservation": "WRITE",
+   "calculate": "GENERIC",
+   "cancel_reservation": "WRITE",
+   "get_reservation_details": "READ",
+   "get_user_details": "READ",
+   "list_all_airports": "READ",
+   "search_direct_flight": "READ",
+   "search_onestop_flight": "READ",
+   "send_certificate": "WRITE",
+   "transfer_to_human_agents": "GENERIC",
+   "update_reservation_baggages": "WRITE",
+   "update_reservation_flights": "WRITE",
+   "update_reservation_passengers": "WRITE",
+   "get_flight_status": "READ"
+  },
+  "write_tools": [
+   "book_reservation",
+   "cancel_reservation",
+   "send_certificate",
+   "update_reservation_baggages",
+   "update_reservation_flights",
+   "update_reservation_passengers"
+  ],
+  "tasks_with_write": 26,
+  "tasks_with_no_actions": 7,
+  "write_action_counts": {
+   "update_reservation_flights": 20,
+   "cancel_reservation": 11,
+   "book_reservation": 10,
+   "update_reservation_baggages": 5,
+   "update_reservation_passengers": 3
+  },
+  "total_write_actions": 49,
+  "writes_per_task_hist": {
+   "0": 24,
+   "3": 5,
+   "1": 13,
+   "2": 6,
+   "5": 1,
+   "4": 1
+  },
+  "tasks_with_initial_state": 0,
+  "user_id_methods": {
+   "instructions_user_id": 29,
+   "gold_arg_user_id": 21
+  },
+  "reward_basis": {
+   "COMMUNICATE,DB": 50
+  }
+ },
+ "retail": {
+  "n_tasks": 114,
+  "splits": {
+   "train": 74,
+   "test": 40,
+   "base": 114
+  },
+  "tool_types": {
+   "calculate": "GENERIC",
+   "cancel_pending_order": "WRITE",
+   "exchange_delivered_order_items": "WRITE",
+   "find_user_id_by_name_zip": "READ",
+   "find_user_id_by_email": "READ",
+   "get_order_details": "READ",
+   "get_product_details": "READ",
+   "get_item_details": "READ",
+   "get_user_details": "READ",
+   "list_all_product_types": "READ",
+   "modify_pending_order_address": "WRITE",
+   "modify_pending_order_items": "WRITE",
+   "modify_pending_order_payment": "WRITE",
+   "modify_user_address": "WRITE",
+   "return_delivered_order_items": "WRITE",
+   "transfer_to_human_agents": "GENERIC"
+  },
+  "write_tools": [
+   "cancel_pending_order",
+   "exchange_delivered_order_items",
+   "modify_pending_order_address",
+   "modify_pending_order_items",
+   "modify_pending_order_payment",
+   "modify_user_address",
+   "return_delivered_order_items"
+  ],
+  "tasks_with_write": 104,
+  "tasks_with_no_actions": 2,
+  "write_action_counts": {
+   "exchange_delivered_order_items": 35,
+   "return_delivered_order_items": 41,
+   "modify_pending_order_items": 39,
+   "cancel_pending_order": 25,
+   "modify_pending_order_address": 24,
+   "modify_user_address": 11,
+   "modify_pending_order_payment": 1
+  },
+  "total_write_actions": 176,
+  "writes_per_task_hist": {
+   "1": 60,
+   "2": 23,
+   "0": 10,
+   "3": 15,
+   "4": 5,
+   "5": 1
+  },
+  "tasks_with_initial_state": 0,
+  "user_id_methods": {
+   "order_owner": 48,
+   "gold_arg_user_id": 60,
+   "unknown": 2,
+   "instructions_user_id": 4
+  },
+  "reward_basis": {
+   "DB,NL_ASSERTION": 112,
+   "DB": 2
+  }
+ }
+}

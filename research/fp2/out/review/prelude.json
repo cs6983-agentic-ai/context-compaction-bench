@@ -1,0 +1,249 @@
+{
+ "airline": {
+  "recs": {
+   "prelude": {
+    "n": 50,
+    "p25": 1535,
+    "med": 1928,
+    "p75": 2679,
+    "p90": 3698,
+    "max": 4153
+   },
+   "hist_upper": {
+    "n": 50,
+    "p25": 3682,
+    "med": 5017,
+    "p75": 6132,
+    "p90": 7647,
+    "max": 11595
+   },
+   "hist_lower": {
+    "n": 50,
+    "p25": 2800,
+    "med": 3540,
+    "p75": 4529,
+    "p90": 6063,
+    "max": 9041
+   },
+   "n_records": {
+    "n": 50,
+    "p25": 4,
+    "med": 5,
+    "p75": 7,
+    "p90": 10,
+    "max": 12
+   },
+   "relevant_token_share": {
+    "mean": 0.31,
+    "med": 0.23
+   },
+   "n_tasks_upper_ge6000": 14,
+   "n_tasks_lower_ge6000": 5,
+   "n_tasks_upper_ge8000": 3,
+   "n_tasks_lower_ge8000": 1,
+   "n_tasks_upper_ge10000": 1,
+   "n_tasks_lower_ge10000": 0
+  },
+  "labels": {
+   "recs|all": {
+    "prelude+user": 101,
+    "n": 397,
+    "prelude": 232,
+    "not_prelude": 40,
+    "not_prelude+user": 24
+   },
+   "recs|high_info": {
+    "prelude+user": 56,
+    "n": 316,
+    "prelude": 215,
+    "prelude_only_refetched_by_gpt41": 206,
+    "not_prelude": 37,
+    "not_prelude+user": 8
+   }
+  },
+  "distance|recs": {
+   "n": 193,
+   "p25": 2144,
+   "med": 4222,
+   "p75": 4840,
+   "p90": 5946,
+   "max": 6930,
+   "frac_gt_1500": 0.94,
+   "frac_gt_2500": 0.68,
+   "frac_gt_4000": 0.53,
+   "frac_gt_6000": 0.09
+  },
+  "records_per_user": {
+   "n": 50,
+   "p25": 3,
+   "med": 4,
+   "p75": 6,
+   "p90": 9,
+   "max": 11
+  },
+  "n_tasks": 50
+ },
+ "retail": {
+  "recs": {
+   "prelude": {
+    "n": 112,
+    "p25": 1259,
+    "med": 1641,
+    "p75": 1947,
+    "p90": 2024,
+    "max": 2718
+   },
+   "hist_upper": {
+    "n": 112,
+    "p25": 4394,
+    "med": 5271,
+    "p75": 6298,
+    "p90": 7654,
+    "max": 9249
+   },
+   "hist_lower": {
+    "n": 112,
+    "p25": 3136,
+    "med": 3902,
+    "p75": 4609,
+    "p90": 5760,
+    "max": 6765
+   },
+   "n_records": {
+    "n": 112,
+    "p25": 4,
+    "med": 4,
+    "p75": 5,
+    "p90": 6,
+    "max": 7
+   },
+   "relevant_token_share": {
+    "mean": 0.69,
+    "med": 0.83
+   },
+   "n_tasks_upper_ge6000": 31,
+   "n_tasks_lower_ge6000": 7,
+   "n_tasks_upper_ge8000": 8,
+   "n_tasks_lower_ge8000": 0,
+   "n_tasks_upper_ge10000": 0,
+   "n_tasks_lower_ge10000": 0
+  },
+  "recs+prod": {
+   "prelude": {
+    "n": 112,
+    "p25": 6662,
+    "med": 9186,
+    "p75": 10856,
+    "p90": 13084,
+    "max": 16375
+   },
+   "hist_upper": {
+    "n": 112,
+    "p25": 10260,
+    "med": 12574,
+    "p75": 14525,
+    "p90": 17598,
+    "max": 22153
+   },
+   "hist_lower": {
+    "n": 112,
+    "p25": 8198,
+    "med": 10579,
+    "p75": 12155,
+    "p90": 14157,
+    "max": 19328
+   },
+   "n_records": {
+    "n": 112,
+    "p25": 10,
+    "med": 14,
+    "p75": 15,
+    "p90": 18,
+    "max": 22
+   },
+   "relevant_token_share": {
+    "mean": 0.27,
+    "med": 0.25
+   },
+   "n_tasks_upper_ge6000": 109,
+   "n_tasks_lower_ge6000": 105,
+   "n_tasks_upper_ge8000": 95,
+   "n_tasks_lower_ge8000": 86,
+   "n_tasks_upper_ge10000": 86,
+   "n_tasks_lower_ge10000": 64
+  },
+  "labels": {
+   "recs|all": {
+    "prelude+user": 77,
+    "n": 762,
+    "prelude": 557,
+    "not_prelude": 102,
+    "not_prelude+user": 26
+   },
+   "recs|high_info": {
+    "prelude+user": 77,
+    "n": 734,
+    "prelude": 557,
+    "prelude_only_refetched_by_gpt41": 551,
+    "not_prelude": 80,
+    "not_prelude+user": 20
+   },
+   "recs+prod|all": {
+    "prelude+user": 80,
+    "n": 762,
+    "prelude": 635,
+    "not_prelude+user": 23,
+    "not_prelude": 24
+   },
+   "recs+prod|high_info": {
+    "prelude+user": 80,
+    "n": 734,
+    "prelude": 635,
+    "prelude_only_refetched_by_gpt41": 628,
+    "not_prelude+user": 17,
+    "not_prelude": 2
+   }
+  },
+  "distance|recs": {
+   "n": 557,
+   "p25": 1378,
+   "med": 1939,
+   "p75": 2404,
+   "p90": 2800,
+   "max": 3716,
+   "frac_gt_1500": 0.68,
+   "frac_gt_2500": 0.2,
+   "frac_gt_4000": 0.0,
+   "frac_gt_6000": 0.0
+  },
+  "distance|recs+prod": {
+   "n": 635,
+   "p25": 6101,
+   "med": 8484,
+   "p75": 11516,
+   "p90": 14174,
+   "max": 17373,
+   "frac_gt_1500": 0.99,
+   "frac_gt_2500": 0.97,
+   "frac_gt_4000": 0.92,
+   "frac_gt_6000": 0.76
+  },
+  "records_per_user": {
+   "n": 112,
+   "p25": 3,
+   "med": 3,
+   "p75": 4,
+   "p90": 5,
+   "max": 6
+  },
+  "products_per_user": {
+   "n": 112,
+   "p25": 7,
+   "med": 9,
+   "p75": 11,
+   "p90": 13,
+   "max": 15
+  },
+  "n_tasks": 112
+ }
+}
