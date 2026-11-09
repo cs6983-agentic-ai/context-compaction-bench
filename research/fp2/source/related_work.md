@@ -9,7 +9,7 @@ Agents that act over many turns must keep their prompt within a token budget, an
 
 Controlled comparisons come almost entirely from coding and search. On SWE-bench Verified, Lindenbauer et al. (2025) found that observation masking halved the raw agent's cost while matching LLM summarization's solve rate, and that a mask-then-summarize hybrid saved a further 7–11%. Across 176 matched coding settings, R.-Z. Fan et al. (2026) found that context management helps mainly by preventing overflow, and that rule-based elision before summarization is the most efficient design. Later studies qualify these results. Masking's benefit depends on the model's regime (H. Zhang et al., 2026), fewer tokens do not always mean lower latency (Satish et al., 2026), and history predicts poorly when compaction will hurt (Pakhomov & Nijkamp, 2026).
 
-Lindenbauer et al. (2025) note that long, verbose tool outputs favour masking, so their result "may not generalize" to domains with more succinct interactions. User-facing service tasks are such a domain: observations are short, and many write arguments come from the user. U-Fold (Su et al., 2026) shows that summary-based folding loses fine-grained user constraints on τ-bench and τ²-bench. It compares only against summarization baselines, however, and reports only pass rate. Two concurrent papers come closest:
+Lindenbauer et al. (2025) note that long, verbose tool outputs favour masking, so their result "may not generalize" to domains with more succinct interactions. User-facing service tasks are such a domain: observations are short, and a sizeable share of write arguments is also stated by the customer in the dialogue. U-Fold (Su et al., 2026) shows that summary-based folding loses fine-grained user constraints on τ-bench and τ²-bench. It compares only against summarization baselines, however, and reports only pass rate. Two concurrent papers come closest:
 - J. Yao et al. (2026) test, offline on recorded τ-bench trajectories, whether compacted states keep the identifiers a later call needs. They examine only tool-sourced IDs.
 - Ho et al. (2026) show on τ²-bench that dropping the turns that carry tool results collapses success to 0%.
 
@@ -37,6 +37,12 @@ Most of this evidence measures retained text, or tracks rules rather than the da
 These benchmarks rest on the user simulator. τ²-bench's own annotation found simulator errors in 47% of airline and 40% of retail conversations (Barres et al., 2025). Changing only the simulator moves agent success by 9–15 points (Seshadri et al., 2026; Jain & Sandhu, 2026), and LLM users disclose information earlier than humans do (X. Zhou et al., 2026). We therefore hold the simulator fixed and report contrasts within it.
 
 Memory benchmarks increasingly score what the agent does with memory: parameter grounding (Shen et al., 2026), acting on retrieved values, which happens only 55% of the time (S. Mishra & Mishra, 2026), and interdependent multi-session tasks (He et al., 2026). All of them evaluate memory stores or whole agents. None varies only the in-episode compaction policy at matched budgets.
+
+Single τ-bench and τ²-bench conversations are short, so a study that stresses context must lengthen them. Two routes exist:
+- **Concatenating sessions.** Long-memory benchmarks pad one user's history with filler sessions (D. Wu et al., 2024). MemoryArena argues that streams of independent tasks lack the cross-session dependencies that make memory matter (He et al., 2026).
+- **Lengthening one episode with realistic tool data.** U-Fold's context-inflated VitaBench settings have tools return redundant records as noisy distractors, which "better reflects real deployments" (Su et al., 2026). BFCL's long-context category adds large volumes of extraneous records (Patil et al., 2025).
+
+We take the second route. Each episode serves one customer whose full account is loaded into context, so the added history consists of the customer's own records rather than unrelated tasks.
 
 ### 1.4 Action-level and provenance-aware evaluation
 

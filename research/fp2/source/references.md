@@ -33,6 +33,7 @@ Packer, C. et al. (2023). MemGPT: Towards LLMs as Operating Systems. arXiv:2310.
 Pakhomov, E. & Nijkamp, E. (2026). Does an Agent's History Tell You When Compaction Will Hurt? A Modest, Bounded Effect on the TRACE Paired-Replay Corpus. arXiv:2610.08722.
 Park, J. S. et al. (2023). Generative Agents: Interactive Simulacra of Human Behavior. arXiv:2304.03442.
 Patil, S. G. et al. (2025). The Berkeley Function Calling Leaderboard (BFCL): From Tool Use to Agentic Evaluation of Large Language Models. ICML 2025, PMLR 267.
+Qwen Team (2026). Qwen3.5-9B model card. https://huggingface.co/Qwen/Qwen3.5-9B
 Satish, R. et al. (2026). Beyond Token Savings: A Systematic Study of Context Compression in LLM Agents. arXiv:2609.32961.
 Sequeira, R. et al. (2026). Agent-Sentry: Bounding LLM Agents via Execution Provenance. arXiv:2603.22868.
 Seshadri, P. et al. (2026). Lost in Simulation: LLM-Simulated Users are Unreliable Proxies for Human Users in Agentic Evaluations. arXiv:2601.17087.
@@ -41,11 +42,13 @@ Su, J. et al. (2026). U-Fold: Dynamic Intent-Aware Context Folding for User-Cent
 Sun, R. et al. (2026). Compact-Bench: Measuring What Context Compaction Costs Long-Horizon Coding Agents. arXiv:2610.31710.
 Sun, W. et al. (2025). Scaling Long-Horizon LLM Agent via Context-Folding. arXiv:2510.11967.
 Trivedi, H. et al. (2024). AppWorld: A Controllable World of Apps and People for Benchmarking Interactive Coding Agents. ACL 2024; arXiv:2407.18901.
+Wang, X. et al. (2025). OpenHands: An Open Platform for AI Software Developers as Generalist Agents. ICLR 2025; arXiv:2407.16741.
 Wang, Y. et al. (2026). From Agent Traces to Trust: A Survey of Evidence Tracing and Execution Provenance in LLM Agents. arXiv:2606.04990.
 Wu, D. et al. (2024). LongMemEval: Benchmarking Chat Assistants on Long-Term Interactive Memory. arXiv:2410.10813.
 Wu, X. et al. (2025). ReSum: Unlocking Long-Horizon Search Intelligence via Context Summarization. arXiv:2509.13313.
 Xiong, Q. et al. (2025). Butterfly Effects in Toolchains: A Comprehensive Analysis of Failed Parameter Filling in LLM Tool-Agent Systems. Findings of EMNLP 2025.
 Xu, W. et al. (2025). A-MEM: Agentic Memory for LLM Agents. arXiv:2502.12110.
+Yang, A. et al. (2025). Qwen3 Technical Report. arXiv:2505.09388.
 Yao, J. et al. (2026). Evaluating Context Compaction on the Questions That Come Later. arXiv:2610.27301.
 Yao, S. et al. (2024). τ-bench: A Benchmark for Tool-Agent-User Interaction in Real-World Domains. arXiv:2406.12045.
 Ying, Z. et al. (2026). The Missing Boundary: How Autonomous Agents Lose Control. arXiv:2609.11024.
