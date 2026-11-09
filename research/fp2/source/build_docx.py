@@ -75,7 +75,7 @@ def add_table(rows):
     hdr, data = rows[0], rows[1:]
     ncol = len(hdr)
     total = 9630  # text width in dxa (12240 - 1440 - 1170)
-    widths = {3: [1500, 3200, 4930], 2: [2600, 7030], 4: [1300, 4400, 1300, 2630]}[ncol]
+    widths = {3: [1500, 3200, 4930], 2: [2600, 7030], 4: [1300, 4400, 1300, 2630], 5: [1700, 1800, 1500, 2030, 2600]}[ncol]
     if ncol == 4:
         widths = [1250, 4880, 1150, 2350]
     tbl = doc.add_table(rows=len(rows), cols=ncol)
@@ -166,8 +166,9 @@ render_md(f'{HERE}/related_work.md')
 render_md(f'{HERE}/method_part1.md')
 img = new_p('img')
 img.add_run().add_picture(f'{HERE}/fig/arch2.png', width=Inches(6.5))
+img.paragraph_format.keep_with_next = True  # keep figure and caption on the same page
 cap = new_p('caption')
-add_inline(cap, '**Figure 1.** System architecture. Only the context manager and its budget vary across conditions; each session chains three customers.', size=9, color='5f5f5f')
+add_inline(cap, '**Figure 1.** System architecture. Only the context manager and its budget vary across conditions; each episode serves one customer whose account is preloaded at session start.', size=9, color='5f5f5f')
 render_md(f'{HERE}/method_part2.md')
 
 h = new_p('h2'); add_inline(h, 'References')
