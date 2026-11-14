@@ -18,6 +18,16 @@ class L0(ContextManager):
     def compact(self, messages):
         return messages, None
 
+def _strip_leading_orphan_tools(msgs):
+    """Drop leading tool-result messages whose assistant tool_call was truncated
+    away. An OpenAI-compatible endpoint rejects a 'tool' message that is not
+    preceded by the matching 'tool_calls' assistant message."""
+    i = 0
+    while i < len(msgs) and msgs[i].get("role") == "tool":
+        i += 1
+    return msgs[i:]
+
+
 class L1(ContextManager):
     def compact(self, messages):
         if not self._should_fire(messages):
@@ -27,6 +37,7 @@ class L1(ContextManager):
         head = messages[:len(messages) - len(protected)]
         while head and count_tokens(head + protected) > self.target:
             head = head[1:]
+        head = _strip_leading_orphan_tools(head)
         out = head + protected
         event = {"policy": "L1", "rule": "truncate",
                  "tokens_before": before, "tokens_after": count_tokens(out),
