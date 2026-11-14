@@ -1,0 +1,101 @@
+# FP3 Agentic Harness — Group 3
+
+A working harness that runs **retail τ²-bench episodes** under three context-compaction
+policies (**L0** full history, **L1** truncation, **L2** observation masking), driven by a
+local model, labels each gold write **correct / wrong-argument / missing**, logs a JSONL
+trace per episode, and renders it to HTML.
+
+This is the FP3 deliverable: the *machinery* (pipeline + agentic system + evaluation). The
+full study — all five policies, both domains, provenance labeling, the compute sweep on
+NCSA Delta — is FP4. See `docs/spec.md` for the exact scope boundary and `docs/plan.md`
+for the build plan.
+
+## What it does
+
+```
+tasks.json
+   -> account preload (profile -> orders -> product details, injected via
+      task.initial_state.message_history; every preloaded read == the live read-tool output)
+   -> CompactingAgent (subclass of tau2 LLMAgent; a ContextManager compacts the
+      history VIEW before each model call; the stored trajectory stays complete)
+   <-> tau2 retail environment + user simulator
+   -> JSONL trace (compaction events, token counts, reward)
+   -> evaluator (match agent writes <-> gold writes -> correct/wrong-argument/missing)
+   -> results CSV + HTML trace viewer
+```
+
+The whole experimental lever is one seam: `harness/context_manager.py`. Everything
+tau2-specific is isolated in `harness/tau2_adapter.py`.
+
+## Setup
+
+```bash
+# 1. Model (local, free, no API keys) — start the download first
+brew install ollama && ollama serve &
+ollama pull qwen2.5:7b-instruct
+
+# 2. tau2-bench at the pinned commit
+cd 00-project/research/fp3
+git clone https://github.com/sierra-research/tau2-bench tau2bench
+cd tau2bench && git checkout 96a3ef9 && uv sync
+uv pip install --python .venv/bin/python websockets
+
+# 3. install our harness INTO the tau2 venv (so one env has both tau2 and harness)
+uv pip install -e ..
+```
+
+Everything runs from the **tau2 venv** (`tau2bench/.venv`), which now has `tau2`,
+`harness`, `tiktoken`, and `pytest`. From `00-project/research/fp3`, invoke it as
+`./tau2bench/.venv/bin/python ...`.
+
+## Run
+
+```bash
+cd 00-project/research/fp3
+
+# one episode (the demo)
+./tau2bench/.venv/bin/python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1
+
+# render its trace to HTML
+./tau2bench/.venv/bin/python -m harness.viewer out/retail_0_L2_r0.5_s1.jsonl
+open out/retail_0_L2_r0.5_s1.html
+
+# the full dry run (5 tasks x {L0,L1,L2}) -> out/dryrun_results.csv
+./tau2bench/.venv/bin/python -m harness.dryrun --n-tasks 5 --max-steps 20
+
+# tests (15 pure-Python + 3 integration)
+./tau2bench/.venv/bin/python -m pytest tests -q
+```
+
+Swap the model with `--model` (e.g. `hosted_vllm/<model>` once NCSA Delta is up — **no
+code change**, just the string).
+
+## Modules (`harness/`)
+
+| File | Responsibility | tau2 dep? |
+|---|---|---|
+| `config.py` | `RunConfig` (domain, policy, r, seed, model, …) | no |
+| `tokens.py` | token counting (cl100k proxy; Qwen tokenizer for FP4) | no |
+| `context_manager.py` | `ContextManager` + **L0/L1/L2** policies, never-compact-newest, orphan-tool stripping | no |
+| `evaluator.py` | `label_writes` — correct / wrong-argument / missing | no |
+| `trace.py` | JSONL episode logger | no |
+| `viewer.py` | JSONL trace → HTML | no |
+| `tau2_adapter.py` | all tau2 access + the Message↔dict bridge + `run_episode` | **yes** |
+| `agent.py` | `CompactingAgent` (overrides `_generate_next_message`) | **yes** |
+| `episode.py` | retail preload builder + assertion + `run_one` | **yes** |
+| `run.py` / `dryrun.py` | CLI + dry-run matrix | **yes** |
+
+## Scope: FP3 vs FP4
+
+**In FP3:** retail; L0/L1/L2; correct/wrong-argument/missing; account preload; one-command
+run; JSONL traces; HTML viewer; 5×3 dry run.
+
+**Deferred to FP4:** L3 (LLM summarization) & L4 (hybrid); airline; provenance labeling,
+same-customer-confusion, re-lookups/re-asks; full Hungarian matching; mixed-effects
+regressions & bootstrap CIs; self-hosting on **NCSA Delta / vLLM** (allocation CIS261787).
+
+**Note on model quality:** FP3 runs on a 7B local model, which is a weak tool-caller (it
+often drops the `#` on order ids, or picks the wrong write tool). So dry-run gold-write
+labels skew to `missing` / `wrong-argument`. That is correct — FP3 proves the harness
+*measures* this; strong scores are an FP4 concern (bigger model on Delta). The evaluator is
+verified against gold replay (`tests/test_evaluator.py`): known-correct input → all `correct`.
