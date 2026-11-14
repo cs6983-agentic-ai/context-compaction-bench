@@ -1,0 +1,129 @@
+"""Account-preload episode builder and single-episode runner (retail).
+
+The preload is a scripted prefix of READ-only lookups injected via
+`task.initial_state.message_history`: the user's profile, then each order followed
+by its products' details, ending with an agent greeting. Every preloaded tool
+output equals the live read-tool output on the initial DB (asserted).
+"""
+import json
+import os
+
+from tau2.data_model.message import AssistantMessage, ToolCall, ToolMessage
+
+from harness import tau2_adapter as t
+from harness.agent import CompactingAgent  # noqa: F401  (ensures import graph is valid)
+from harness.config import RunConfig
+from harness.context_manager import make_manager
+from harness.evaluator import label_writes
+from harness.tokens import count_tokens
+from harness.trace import TraceLogger
+
+GREETING = "Hi, thank you for calling our support line. How can I help you today?"
+
+
+def _resolve_user_id(task, env) -> str:
+    actions = (task.evaluation_criteria.actions if task.evaluation_criteria else None) or []
+    for a in actions:
+        if a.arguments and "user_id" in a.arguments:
+            return a.arguments["user_id"]
+    for a in actions:
+        if a.arguments and "order_id" in a.arguments:
+            return t.read_tool_object(env, "get_order_details", order_id=a.arguments["order_id"]).user_id
+    for a in actions:
+        if a.name == "find_user_id_by_name_zip":
+            return t.read_tool_object(env, "find_user_id_by_name_zip", **a.arguments)
+        if a.name == "find_user_id_by_email":
+            return t.read_tool_object(env, "find_user_id_by_email", **a.arguments)
+    raise ValueError(f"cannot resolve user_id for task {task.id}")
+
+
+def build_preload(domain: str, task, env) -> list:
+    """Retail: profile -> each order -> each order's (deduped) product details."""
+    assert domain == "retail", "preload builder is retail-only for FP3"
+    user_id = _resolve_user_id(task, env)
+    msgs: list = []
+    counter = {"n": 0}
+
+    def pair(name: str, args: dict) -> list:
+        counter["n"] += 1
+        call_id = f"pre_{counter['n']}"
+        content = t.read_tool_output(env, name, args)
+        return [
+            AssistantMessage(
+                role="assistant",
+                content=None,
+                tool_calls=[ToolCall(id=call_id, name=name, arguments=args, requestor="assistant")],
+            ),
+            ToolMessage(id=call_id, role="tool", content=content, requestor="assistant"),
+        ]
+
+    msgs += pair("get_user_details", {"user_id": user_id})
+    user = t.read_tool_object(env, "get_user_details", user_id=user_id)
+    seen_products = set()
+    for order_id in user.orders:
+        msgs += pair("get_order_details", {"order_id": order_id})
+        order = t.read_tool_object(env, "get_order_details", order_id=order_id)
+        for item in order.items:
+            pid = item.product_id
+            if pid in seen_products:
+                continue
+            seen_products.add(pid)
+            msgs += pair("get_product_details", {"product_id": pid})
+
+    msgs.append(AssistantMessage(role="assistant", content=GREETING))
+    return msgs
+
+
+def assert_preload_matches(preload: list, env) -> None:
+    for i, m in enumerate(preload):
+        if isinstance(m, ToolMessage):
+            call = preload[i - 1].tool_calls[0]
+            live = t.read_tool_output(env, call.name, call.arguments)
+            assert m.content == live, f"preload mismatch at {i}: {call.name}"
+
+
+def budget_B(preload: list, d_ref_tokens: int) -> int:
+    """B = P + 0.25 * D_ref (tokens), per the FP2 method."""
+    return count_tokens(t.to_dicts(preload)) + int(0.25 * d_ref_tokens)
+
+
+def run_one(cfg: RunConfig, d_ref_tokens: int = 1900, max_steps: int = 30) -> dict:
+    task = t.load_task(cfg.domain, cfg.task_id)
+    env = t.fresh_environment(cfg.domain)
+    preload = build_preload(cfg.domain, task, env)
+    assert_preload_matches(preload, env)
+
+    # Inject the preload at session start.
+    from tau2.data_model.tasks import InitialState
+
+    if task.initial_state is None:
+        task.initial_state = InitialState(message_history=preload)
+    else:
+        task.initial_state.message_history = preload
+
+    B = budget_B(preload, d_ref_tokens)
+    os.makedirs(cfg.out_dir, exist_ok=True)
+    stem = f"{cfg.domain}_{cfg.task_id}_{cfg.policy}_r{cfg.r}_s{cfg.seed}"
+    trace_path = os.path.join(cfg.out_dir, stem + ".jsonl")
+    log = TraceLogger(trace_path, meta={**cfg.__dict__, "B": B, "preload_msgs": len(preload)})
+
+    mgr = make_manager(cfg.policy, trigger_budget_B=B, r=cfg.r)
+    res = t.run_episode(
+        cfg.domain, task, cfg.model, cfg.user_model, cfg.seed,
+        manager=mgr, trace=log, max_steps=max_steps,
+    )
+    log.close(reward=res["reward"])
+
+    labels = label_writes(t.gold_writes(task, cfg.domain), res["agent_writes"])
+    summary = {
+        **cfg.__dict__,
+        "B": B,
+        "reward": res["reward"],
+        "termination": res["termination"],
+        "labels": [l["label"] for l in labels],
+        "n_agent_writes": len(res["agent_writes"]),
+        "trace": trace_path,
+    }
+    with open(os.path.join(cfg.out_dir, stem + ".result.json"), "w") as f:
+        json.dump(summary, f, indent=2)
+    return summary
