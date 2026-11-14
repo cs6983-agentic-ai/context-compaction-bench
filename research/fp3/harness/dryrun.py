@@ -17,15 +17,23 @@ from harness.episode import _resolve_user_id, run_one
 POLICIES = ["L0", "L1", "L2"]
 
 
-def select_tasks(domain: str, n: int) -> list[str]:
-    chosen = []
+def select_tasks(domain: str, n: int, distinct_users: bool = True) -> list[str]:
+    """First N tasks with a gold write and a resolvable preload.
+
+    With distinct_users=True (default), at most one task per customer, so the dry
+    run spans different account sizes (and therefore different budgets B).
+    """
+    chosen, seen_users = [], set()
     for task in t.all_tasks(domain):
         if not t.gold_writes(task, domain):
             continue
         try:
-            _resolve_user_id(task, t.fresh_environment(domain))
+            uid = _resolve_user_id(task, t.fresh_environment(domain))
         except Exception:
             continue
+        if distinct_users and uid in seen_users:
+            continue
+        seen_users.add(uid)
         chosen.append(str(task.id))
         if len(chosen) >= n:
             break
