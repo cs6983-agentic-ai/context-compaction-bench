@@ -35,7 +35,7 @@ In the rebuttal round, each debater received the other side's case and both scou
 ## 4. Why agent-shift does not hold
 
 ### 4.1 The history is long, but the extra length is irrelevant
-Earlier customers contain nothing the current customer's writes need. FP2's own budget-pressure analysis (`tau2-feasibility.md` §4) shows this. With a budget of half the session peak, only **10% (airline) / 0.7% (retail)** of write decisions lose *any* current-customer context. Compaction of a genuinely long history would therefore almost never touch decision-relevant information.
+Earlier customers contain nothing the current customer's writes need. FP2's own budget-pressure analysis (`analysis/feasibility/README.md` §4) shows this. With a budget of half the session peak, only **10% (airline) / 0.7% (retail)** of write decisions lose *any* current-customer context. Compaction of a genuinely long history would therefore almost never touch decision-relevant information.
 
 ### 4.2 The repair brings back the small budgets the professor warned about
 To force pressure on the current customer, FP2 sets B = p × (largest *single-customer* segment peak), about 1.5k / 2.5k / 3.5k tokens (airline). A plain single-task sweep gives 0.9–2.1k, the same range. In practice the experiment is "one short task at a small budget, with about 6k tokens of padding in front".
@@ -77,7 +77,7 @@ Tool-only values (`payment_id`, `order_id`, `item_ids`; 0% user-stated) are exac
 | Engineering | Chain sampling, 3-booking ID-pool cap, fixed customer order, customer switching, chain replay checks | One injected history per task; τ²-bench's own orchestrator unchanged |
 
 ### 5.2 Why this was missed in FP2
-`tau2-feasibility.md` measured only a light preload (user record + orders), which adds about 1.4–1.9k tokens. That is too short, so the option was ranked as an add-on. Including **product details** for the customer's orders (retail) brings single-customer histories up to agent-shift length while keeping them relevant. This one measurement changed both debaters' positions.
+`analysis/feasibility/README.md` measured only a light preload (user record + orders), which adds about 1.4–1.9k tokens. That is too short, so the option was ranked as an add-on. Including **product details** for the customer's orders (retail) brings single-customer histories up to agent-shift length while keeping them relevant. This one measurement changed both debaters' positions.
 
 ### 5.3 Supporting measurements (data scout, cl100k, tau2-bench @ `96a3ef9`)
 
@@ -123,8 +123,8 @@ The professor's other three points carry over unchanged: provenance validated by
 
 ## 8. Evidence and artefacts
 
-- FP2 sources: `source/method.md`, `tau2-feasibility.md` §2–4, `out/budget_pressure_*.json`.
-- Data-scout scripts and outputs are in the review session's scratchpad, **not yet in this repo**: `scout_scripts/{hist,summarize,prelude,telecom_bank}.py` and `scout_out/{hist_rows,summary,prelude}.json`. Copy them into `scripts/` and `out/` before citing these numbers in FP2/FP3.
+- FP2 sources: `paper/fp2/method.md`, `analysis/feasibility/README.md` §2–4, `analysis/feasibility/out/budget_pressure_*.json`.
+- Data-scout scripts and outputs: `analysis/feasibility/scripts/review/{hist,summarize,prelude,telecom_bank}.py` and `analysis/feasibility/out/review/{hist_rows,summary,prelude}.json`.
 - Literature checked (arXiv pages fetched 2026-11-08):
   - Su et al. 2601.18285 (U-Fold)
   - Ho et al. 2611.00518

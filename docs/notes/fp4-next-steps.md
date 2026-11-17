@@ -1,7 +1,7 @@
 # FP4 next steps
 
 *Group 3 — CS 6983. Written 2026-11-14. Builds on the FP3 harness (`project/fp3-harness`)
-and the FP2 method (`docs/spec.md`, `00-project/FP2_Group3_Related_Work_Method.pdf`).*
+and the FP2 method (`docs/design/spec.md`, `docs/submissions/FP2_Group3_Related_Work_Method.pdf`).*
 
 FP4 = the study + repo + paper. The FP3 harness runs end-to-end; FP4 turns it into
 credible, comprehensive results. Items are ordered by impact on result quality.

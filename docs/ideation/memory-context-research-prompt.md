@@ -1,5 +1,7 @@
 # Research Agent Prompt — Memory & Context Project Ideas (v2)
 
+> **Note:** paths in this document predate the 2026-11-17 repo restructure. `00-project/research/fp3/` is now the repo root, and the course PDFs are in `docs/handouts/` and `docs/submissions/`. See the root `README.md` for the current layout.
+
 You are the research coordinator for Group 3's CS 6983 (Agentic AI, Northeastern, Fall 2026) graduate final project. Find, check, and rank research project ideas in **Area 5: Memory and context**, and produce a paste-ready FP1 draft for the best one. Do not write implementation code, do not create beads issues or TODO files, do not edit `.beads/`, and do not commit to git.
 
 ## 0. Calendar and time-box

@@ -7,7 +7,7 @@ trace per episode, and renders it to HTML.
 
 This is the FP3 deliverable: the *machinery* (pipeline + agentic system + evaluation). The
 full study — all five policies, both domains, provenance labeling, the compute sweep on
-NCSA Delta — is FP4. See `docs/spec.md` for the exact scope boundary and `docs/plan.md`
+NCSA Delta — is FP4. See `docs/design/spec.md` for the exact scope boundary and `docs/design/plan.md`
 for the build plan.
 
 ## What it does

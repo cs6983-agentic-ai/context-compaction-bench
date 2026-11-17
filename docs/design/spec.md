@@ -127,27 +127,29 @@ domain policy, and tool schemas are never compacted.
 
 ## 5. Project layout
 
+Paths are from the repo root. The harness was built under `00-project/research/fp3/` and moved to the
+repo root in the 2026-11-17 restructure.
+
 ```
-00-project/research/fp3/
-  tau2bench/            # the pinned clone (reuse fp2 clone if present)
-  harness/
-    __init__.py
-    config.py           # model string, api_base, domain, policy, r, seed, budget
-    context_manager.py
-    agent.py
-    episode.py
-    evaluator.py
-    trace.py
-    run.py
-    viewer.py
-    dryrun.py
-  tests/
-    test_context_manager.py
-    test_evaluator.py
-    test_episode_preload.py
-  out/                  # traces, results
-  docs/spec.md          # this file
-  README.md
+tau2bench/              # the pinned clone (gitignored), shared with analysis/feasibility
+harness/
+  __init__.py
+  config.py             # model string, api_base, domain, policy, r, seed, budget
+  context_manager.py
+  agent.py
+  episode.py
+  evaluator.py
+  trace.py
+  run.py
+  viewer.py
+  dryrun.py
+tests/
+  test_context_manager.py
+  test_evaluator.py
+  test_episode_preload.py
+out/                    # scratch traces, results (gitignored)
+docs/design/spec.md     # this file
+README.md
 ```
 
 ## 6. Data flow

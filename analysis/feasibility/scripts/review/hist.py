@@ -3,7 +3,7 @@
 Agent-visible = assistant msgs (text + tool-call JSON) + user msgs that are not tool calls
 + tool results with requestor == assistant. User-side tool calls/results (telecom) are
 excluded (the orchestrator routes them USER<->ENV only). +4 tok/msg overhead (same
-assumption as fp2/scripts/history_tokens.py). Tokenizer: tiktoken cl100k_base.
+assumption as analysis/feasibility/scripts/history_tokens.py). Tokenizer: tiktoken cl100k_base.
 
 Usage: python -I hist.py <repo> <out_json>
 """
