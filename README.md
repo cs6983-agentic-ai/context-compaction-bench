@@ -34,24 +34,27 @@ tau2-specific is isolated in `harness/tau2_adapter.py`.
 brew install ollama && ollama serve &
 ollama pull qwen2.5:7b-instruct
 
-# 2. tau2-bench at the pinned commit
-cd research/fp3
+# 2. tau2-bench at the pinned commit, cloned at the repo root (gitignored)
 git clone https://github.com/sierra-research/tau2-bench tau2bench
 cd tau2bench && git checkout 96a3ef9 && uv sync
 uv pip install --python .venv/bin/python websockets
 
 # 3. install our harness INTO the tau2 venv (so one env has both tau2 and harness)
-uv pip install -e ..
+uv pip install --python .venv/bin/python -e ..
+cd ..
 ```
 
 Everything runs from the **tau2 venv** (`tau2bench/.venv`), which now has `tau2`,
-`harness`, `tiktoken`, and `pytest`. From `research/fp3`, invoke it as
+`harness`, `tiktoken`, and `pytest`. From the repo root, invoke it as
 `./tau2bench/.venv/bin/python ...`.
+
+> If you move the repo or the `tau2bench/` folder, re-run `uv sync` and the two
+> `uv pip install` lines: the venv records absolute paths.
 
 ## Run
 
 ```bash
-cd research/fp3
+# from the repo root
 
 # one episode (the demo)
 ./tau2bench/.venv/bin/python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1
