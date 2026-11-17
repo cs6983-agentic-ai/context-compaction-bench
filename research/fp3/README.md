@@ -35,7 +35,7 @@ brew install ollama && ollama serve &
 ollama pull qwen2.5:7b-instruct
 
 # 2. tau2-bench at the pinned commit
-cd 00-project/research/fp3
+cd research/fp3
 git clone https://github.com/sierra-research/tau2-bench tau2bench
 cd tau2bench && git checkout 96a3ef9 && uv sync
 uv pip install --python .venv/bin/python websockets
@@ -45,13 +45,13 @@ uv pip install -e ..
 ```
 
 Everything runs from the **tau2 venv** (`tau2bench/.venv`), which now has `tau2`,
-`harness`, `tiktoken`, and `pytest`. From `00-project/research/fp3`, invoke it as
+`harness`, `tiktoken`, and `pytest`. From `research/fp3`, invoke it as
 `./tau2bench/.venv/bin/python ...`.
 
 ## Run
 
 ```bash
-cd 00-project/research/fp3
+cd research/fp3
 
 # one episode (the demo)
 ./tau2bench/.venv/bin/python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1
