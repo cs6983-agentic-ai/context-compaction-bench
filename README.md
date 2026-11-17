@@ -1,4 +1,29 @@
-# FP3 Agentic Harness — Group 3
+# context-compaction-bench — Group 3, CS 6983 (Agentic AI, Fall 2026)
+
+How do context-compaction policies affect whether a user-facing tool agent writes the
+*right arguments*? We run τ²-bench customer-service episodes under different compaction
+policies and budgets, then label every gold write **correct / wrong-argument / missing**.
+
+## Repo map
+
+```
+harness/              the FP3 harness (Python package): context policies, agent, evaluator, traces
+tests/                pytest suite for the harness
+analysis/feasibility/ FP2 offline τ²-bench analysis: scripts + JSON outputs + write-up (README)
+paper/fp2/            FP2 paper sources (Markdown, figure, docx build script)
+results/              finished, tracked experiment runs (see results/README.md)
+docs/
+  design/             spec + implementation plan for the harness, FP2 design review
+  notes/              τ²-bench API notes, session learnings, FP4 next steps
+  literature/         literature reviews behind the related-work section
+  ideation/           project-selection research (how this topic was chosen)
+  handouts/           course-issued handouts and templates
+  submissions/        what the team submitted (FP0 contract, FP1 proposal, FP2)
+out/                  scratch runs (gitignored)
+tau2bench/            pinned τ²-bench clone @ 96a3ef9 (gitignored; see Setup)
+```
+
+# FP3 Agentic Harness
 
 A working harness that runs **retail τ²-bench episodes** under three context-compaction
 policies (**L0** full history, **L1** truncation, **L2** observation masking), driven by a
@@ -8,7 +33,7 @@ trace per episode, and renders it to HTML.
 This is the FP3 deliverable: the *machinery* (pipeline + agentic system + evaluation). The
 full study — all five policies, both domains, provenance labeling, the compute sweep on
 NCSA Delta — is FP4. See `docs/design/spec.md` for the exact scope boundary and `docs/design/plan.md`
-for the build plan.
+for the build plan. `docs/notes/fp4-next-steps.md` lists what FP4 adds.
 
 ## What it does
 
