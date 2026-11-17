@@ -1,6 +1,6 @@
 """Item 5/6: token + A100-hour + API-dollar estimate for single-customer PRELOAD episodes.
 
-Adapts fp2/scripts/compute_estimate.py (same throughput constants, 1.5x safety factor, cache
+Adapts analysis/feasibility/scripts/compute_estimate.py (same throughput constants, 1.5x safety factor, cache
 hit rates, user-sim model, gpt-4.1-mini prices) to the revised design:
   episode = preload (scripted tool calls+outputs; no agent generation) + one gpt-4.1 reference
             trajectory of the same task (each of the 4 trials is one profile; per-task mean)

@@ -1,5 +1,7 @@
 # FP3 Agentic Harness — Implementation Plan
 
+> **Note:** paths in this document predate the 2026-11-17 repo restructure. `00-project/research/fp3/` is now the repo root, and the course PDFs are in `docs/handouts/` and `docs/submissions/`. See the root `README.md` for the current layout.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Build a working FP3 agentic harness that runs retail τ²-bench episodes under three context-compaction policies (L0/L1/L2) through a local Ollama model, labels each gold write correct/wrong-argument/missing, logs JSONL traces, and renders them to HTML.
