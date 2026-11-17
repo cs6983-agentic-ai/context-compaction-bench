@@ -1,0 +1,6 @@
+tau2bench/
+*.egg-info/
+.venv/
+__pycache__/
+out/
+!out/.gitignore
