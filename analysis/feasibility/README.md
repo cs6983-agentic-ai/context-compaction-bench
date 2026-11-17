@@ -4,7 +4,7 @@
 
 **How to read this.** Numbers marked **[measured]** come from scripts run on the repo data and evaluator. Numbers marked **[estimate]** depend on stated assumptions. Token counts use **tiktoken `cl100k_base` as a proxy**. Where noted, I also used the real **Qwen3-8B tokenizer** (`tokenizer.json` from HF `Qwen/Qwen3-8B`). On this data, Qwen3 counts run about 5–10% higher than cl100k for airline and about 15–20% higher for retail.
 
-Layout: `fp2/tau2/` holds the clone (setup: `uv sync`, plus `uv pip install --python .venv/bin/python websockets`, needed because `tau2.registry` imports it). `fp2/scripts/` holds the analysis scripts (reusable for the harness). `fp2/out/` holds the JSON outputs. `fp2/tok_qwen3/` holds the downloaded tokenizer.
+Layout (repo root): `tau2bench/` holds the shared pinned clone (setup in the root `README.md`; it needs `uv pip install --python .venv/bin/python websockets` because `tau2.registry` imports it). `analysis/feasibility/scripts/` holds the analysis scripts (reusable for the harness). `analysis/feasibility/out/` holds the JSON outputs. The Qwen3-8B `tokenizer.json` is a local download, not tracked.
 
 ---
 
@@ -323,14 +323,15 @@ Script: `scripts/compute_estimate.py`. Output: `out/compute_estimate_L{1,3}.json
 
 ## Reproduce
 
-All commands are run from the `fp2` directory.
+All commands are run from the repo root. `-I` keeps the current directory off `sys.path`.
 
 ```
-python3 -I scripts/inventory_and_chains.py tau2 out      # Q1, Q2 (loose)
-python3 -I scripts/chain_independence.py  tau2 out       # Q2 (strict)
-cd /tmp && fp2/tau2/.venv/bin/python fp2/scripts/replay_chains.py   fp2/tau2 fp2/out 20                         # Q3
-cd /tmp && fp2/tau2/.venv/bin/python fp2/scripts/history_tokens.py  fp2/tau2 fp2/out fp2/tok_qwen3/tokenizer.json # Q4
-cd /tmp && fp2/tau2/.venv/bin/python fp2/scripts/budget_pressure.py fp2/tau2 fp2/out gpt-4.1-2025               # Q4 add-on
-cd /tmp && fp2/tau2/.venv/bin/python fp2/scripts/provenance.py      fp2/tau2 fp2/out                            # Q5
-cd /tmp && fp2/tau2/.venv/bin/python fp2/scripts/compute_estimate.py fp2/tau2 fp2/out fp2/tok_qwen3/tokenizer.json 3  # Q6
+A=analysis/feasibility; PY=tau2bench/.venv/bin/python; TOK=<path/to/Qwen3-8B/tokenizer.json>
+python3 -I $A/scripts/inventory_and_chains.py tau2bench $A/out           # Q1, Q2 (loose)
+python3 -I $A/scripts/chain_independence.py  tau2bench $A/out            # Q2 (strict)
+$PY -I $A/scripts/replay_chains.py    tau2bench $A/out 20                # Q3
+$PY -I $A/scripts/history_tokens.py   tau2bench $A/out $TOK              # Q4
+$PY -I $A/scripts/budget_pressure.py  tau2bench $A/out gpt-4.1-2025      # Q4 add-on
+$PY -I $A/scripts/provenance.py       tau2bench $A/out                   # Q5
+$PY -I $A/scripts/compute_estimate.py tau2bench $A/out $TOK 3            # Q6
 ```
