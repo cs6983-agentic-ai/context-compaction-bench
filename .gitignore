@@ -1,0 +1,5 @@
+# Python bytecode
+__pycache__/
+
+# Git worktrees created for isolated feature work
+.worktree/
