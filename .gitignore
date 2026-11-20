@@ -12,3 +12,7 @@ __pycache__/
 
 # Scratch harness runs; finished sweeps go in results/
 out/
+
+# Resumable-run temp files and SLURM logs
+*.partial
+slurm-*.out

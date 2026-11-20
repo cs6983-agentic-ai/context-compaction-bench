@@ -10,28 +10,32 @@ expected write **correct**, **wrong-argument** or **missing**.
 
 ## Setup
 
+Needs [uv](https://docs.astral.sh/uv/) (it fetches Python 3.12 itself).
+
 ```bash
-# local model
+scripts/setup_tau2.sh   # clone τ²-bench at the pinned commit into tau2bench/
+uv sync                 # one venv: τ² (editable, from the clone) + harness + tests
+uv run pytest -q
+```
+
+For local runs, also install a model server:
+
+```bash
 brew install ollama && ollama serve &
 ollama pull qwen2.5:7b-instruct
-
-# τ²-bench (pinned) + our harness, in one venv
-git clone https://github.com/sierra-research/tau2-bench tau2bench
-cd tau2bench && git checkout 96a3ef9 && uv sync
-uv pip install --python .venv/bin/python websockets -e ..
-cd ..
 ```
+
+GPU runs happen on NCSA Delta: see [`docs/setup/delta-jobs.md`](docs/setup/delta-jobs.md).
 
 ## Run
 
 ```bash
-PY=./tau2bench/.venv/bin/python
-
-$PY -m harness.run --task 0 --policy L2 --r 0.5 --seed 1   # one episode
-$PY -m harness.viewer out/retail_0_L2_r0.5_s1.jsonl        # trace -> HTML
-$PY -m harness.dryrun --n-tasks 5 --max-steps 20           # 5 tasks x L0/L1/L2
-$PY -m pytest tests -q                                     # tests
+uv run python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1   # one episode (Ollama)
+uv run python -m harness.viewer out/retail_0_L2_r0.5_s1.jsonl        # trace -> HTML
+uv run pytest -q                                                     # tests
 ```
+
+Against a vLLM server, add `--model hosted_vllm/qwen3-8b --api-base http://127.0.0.1:8000/v1`.
 
 Policies: **L0** full history, **L1** truncation, **L2** observation masking.
 

@@ -1,5 +1,8 @@
 from dataclasses import dataclass
 
+# τ²-bench commit every run uses (spec §3). scripts/setup_tau2.sh checks it out.
+TAU2_SHA = "96a3ef92329baf908ffe9dfe188cea34e8701d2a"
+
 
 @dataclass(frozen=True)
 class RunConfig:
