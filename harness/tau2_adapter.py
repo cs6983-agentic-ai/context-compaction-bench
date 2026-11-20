@@ -163,6 +163,41 @@ def extract_agent_writes(messages, domain: str = "retail") -> list[dict]:
     return out
 
 
+# Text the model emitted as a tool call that vLLM's parser did not turn into tool_calls
+# (Qwen3 hermes format and Qwen3.5 qwen3_coder XML format).
+TOOL_CALL_MARKERS = ("<tool_call>", "</tool_call>", "<function=")
+
+
+def message_stats(messages) -> dict:
+    """Per-episode call counts and token usage for LLM-generated messages.
+
+    Scripted preload messages carry no `usage` and are skipped. A generated assistant
+    message with no tool_calls whose text contains a tool-call marker is counted as a
+    suspected tool-call parse failure (spec §10 smoke metric).
+    """
+    s = {
+        "agent_calls": 0, "agent_tool_calls": 0, "suspected_parse_failures": 0,
+        "agent_prompt_tokens": 0, "agent_completion_tokens": 0, "agent_generation_s": 0.0,
+        "user_prompt_tokens": 0, "user_completion_tokens": 0,
+    }
+    for m in messages:
+        usage = getattr(m, "usage", None)
+        if usage is None:
+            continue
+        if isinstance(m, AssistantMessage):
+            s["agent_calls"] += 1
+            s["agent_tool_calls"] += len(m.tool_calls or [])
+            if not m.tool_calls and m.content and any(k in m.content for k in TOOL_CALL_MARKERS):
+                s["suspected_parse_failures"] += 1
+            s["agent_prompt_tokens"] += usage.get("prompt_tokens") or 0
+            s["agent_completion_tokens"] += usage.get("completion_tokens") or 0
+            s["agent_generation_s"] += m.generation_time_seconds or 0.0
+        elif isinstance(m, UserMessage):
+            s["user_prompt_tokens"] += usage.get("prompt_tokens") or 0
+            s["user_completion_tokens"] += usage.get("completion_tokens") or 0
+    return s
+
+
 def run_episode(
     domain,
     task,

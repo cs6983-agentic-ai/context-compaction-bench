@@ -124,6 +124,7 @@ def run_one(cfg: RunConfig, d_ref_tokens: int = 1900) -> dict:
         "termination": res["termination"],
         "labels": [l["label"] for l in labels],
         "n_agent_writes": len(res["agent_writes"]),
+        "stats": t.message_stats(res["messages"]),
         "trace": trace_path,
     }
     with open(os.path.join(cfg.out_dir, stem + ".result.json"), "w") as f:
