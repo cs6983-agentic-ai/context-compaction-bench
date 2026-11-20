@@ -32,6 +32,15 @@ def test_model_profile_has_required_keys(profile):
     assert {"HF_REPO", "SERVED_NAME", "TOOL_PARSER", "EXTRA_FLAGS"} <= keys
 
 
+def test_smoke_writes_outside_the_checkout():
+    # Results are committed on the Mac; if the Delta checkout also held them as untracked
+    # files, the next `git pull` on Delta would refuse to overwrite them.
+    assert 'RESULTS_DIR="${RESULTS_DIR:-$HOME/ccb-results}"' in (SLURM / "common.sh").read_text()
+    text = (SLURM / "smoke.sbatch").read_text()
+    assert 'OUT="$RESULTS_DIR/smoke/$SLURM_JOB_ID"' in text
+    assert "git status --porcelain --untracked-files=no" in text
+
+
 def test_serve_flags_match_spec():
     text = (SLURM / "serve_vllm.sh").read_text()
     for flag in ["--max-model-len 40960", "--enable-auto-tool-choice", "--tool-call-parser",

@@ -10,7 +10,8 @@
 #SBATCH --time=01:30:00
 #SBATCH --output=slurm-%x-%j.out
 # Spec §10 smoke test: each model in turn on 1 GPU, 10 retail tasks x {L0, L2@0.5}, seed 0,
-# the same model as agent and simulator. Writes results/smoke/<job id>/<profile>/.
+# the same model as agent and simulator. Writes $RESULTS_DIR/smoke/<job id>/<profile>/
+# (default ~/ccb-results; the Mac rsyncs it into results/smoke/ and commits it).
 # Submit from the repo root:  sbatch slurm/smoke.sbatch
 set -euo pipefail
 cd "$SLURM_SUBMIT_DIR"
@@ -18,12 +19,12 @@ source slurm/common.sh
 source slurm/serve_vllm.sh
 trap stop_vllm EXIT
 
-OUT="results/smoke/$SLURM_JOB_ID"
+OUT="$RESULTS_DIR/smoke/$SLURM_JOB_ID"
 mkdir -p "$OUT"
 squeue -j "$SLURM_JOB_ID" -h -o "submit=%V start=%S partition=%P node=%N" > "$OUT/queue.txt"
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv > "$OUT/gpu.csv"
 git rev-parse HEAD > "$OUT/git.txt"
-git status --porcelain >> "$OUT/git.txt"
+git status --porcelain --untracked-files=no >> "$OUT/git.txt"   # modified tracked files
 uv pip freeze --python "$VLLM_VENV/bin/python" > "$OUT/vllm-freeze.txt"
 GPU_NAME=$(nvidia-smi --query-gpu=name --format=csv,noheader | head -1)
 case "$GPU_NAME" in

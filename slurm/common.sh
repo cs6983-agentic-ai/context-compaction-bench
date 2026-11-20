@@ -8,5 +8,8 @@ export VLLM_VENV="$FP4_STORE/vllm-venv"
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export REPO_ROOT
 export HARNESS_PY="$REPO_ROOT/.venv/bin/python"
+# Job outputs go outside the checkout, so `git pull` on Delta never collides with results
+# that were rsynced to the Mac and committed there (docs/setup/delta.md step 8).
+export RESULTS_DIR="${RESULTS_DIR:-$HOME/ccb-results}"
 export VLLM_PORT="${VLLM_PORT:-8000}"
 export API_BASE="http://127.0.0.1:$VLLM_PORT/v1"
