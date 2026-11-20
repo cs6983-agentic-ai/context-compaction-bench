@@ -16,3 +16,5 @@ out/
 # Resumable-run temp files and SLURM logs
 *.partial
 slurm-*.out
+# vLLM logs from slurm/serve_check.sbatch (smoke-job logs live under results/ instead)
+vllm-*.log
