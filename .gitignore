@@ -7,8 +7,8 @@ __pycache__/
 # Git worktrees created for isolated feature work
 .worktree/
 
-# Pinned tau2-bench clone (see README setup)
-tau2bench/
+# Pinned tau2-bench clone (see README setup); no trailing slash so a worktree symlink is ignored too
+/tau2bench
 
 # Scratch harness runs; finished sweeps go in results/
 out/
