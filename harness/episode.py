@@ -12,7 +12,7 @@ from tau2.data_model.message import AssistantMessage, ToolCall, ToolMessage
 
 from harness import tau2_adapter as t
 from harness.agent import CompactingAgent  # noqa: F401  (ensures import graph is valid)
-from harness.config import RunConfig
+from harness.config import RunConfig, llm_args
 from harness.context_manager import make_manager
 from harness.evaluator import label_writes
 from harness.tokens import count_tokens
@@ -87,7 +87,7 @@ def budget_B(preload: list, d_ref_tokens: int) -> int:
     return count_tokens(t.to_dicts(preload)) + int(0.25 * d_ref_tokens)
 
 
-def run_one(cfg: RunConfig, d_ref_tokens: int = 1900, max_steps: int = 30) -> dict:
+def run_one(cfg: RunConfig, d_ref_tokens: int = 1900) -> dict:
     task = t.load_task(cfg.domain, cfg.task_id)
     env = t.fresh_environment(cfg.domain)
     preload = build_preload(cfg.domain, task, env)
@@ -108,9 +108,11 @@ def run_one(cfg: RunConfig, d_ref_tokens: int = 1900, max_steps: int = 30) -> di
     log = TraceLogger(trace_path, meta={**cfg.__dict__, "B": B, "preload_msgs": len(preload)})
 
     mgr = make_manager(cfg.policy, trigger_budget_B=B, r=cfg.r)
+    agent_args, user_args = llm_args(cfg)
     res = t.run_episode(
         cfg.domain, task, cfg.model, cfg.user_model, cfg.seed,
-        manager=mgr, trace=log, max_steps=max_steps,
+        manager=mgr, trace=log,
+        agent_args=agent_args, user_args=user_args, max_steps=cfg.max_steps,
     )
     log.close(reward=res["reward"])
 

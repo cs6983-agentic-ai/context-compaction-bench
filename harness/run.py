@@ -24,9 +24,9 @@ def main():
 
     cfg = RunConfig(
         domain=a.domain, task_id=a.task, policy=a.policy, r=a.r, seed=a.seed,
-        model=a.model, user_model=a.model, out_dir=a.out,
+        model=a.model, user_model=a.model, max_steps=a.max_steps, out_dir=a.out,
     )
-    summary = run_one(cfg, max_steps=a.max_steps)
+    summary = run_one(cfg)
     print(json.dumps(summary, indent=2))
 
 

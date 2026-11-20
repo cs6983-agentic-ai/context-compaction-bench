@@ -60,10 +60,10 @@ def main():
         for policy in POLICIES:
             cfg = RunConfig(
                 domain=a.domain, task_id=task_id, policy=policy, r=a.r, seed=a.seed,
-                model=a.model, user_model=a.model, out_dir=a.out,
+                model=a.model, user_model=a.model, max_steps=a.max_steps, out_dir=a.out,
             )
             try:
-                s = run_one(cfg, max_steps=a.max_steps)
+                s = run_one(cfg)
                 labels = s["labels"]
                 rows.append({
                     "task": task_id, "policy": policy, "B": s["B"], "reward": s["reward"],
