@@ -3,15 +3,39 @@ from dataclasses import dataclass
 # τ²-bench commit every run uses (spec §3). scripts/setup_tau2.sh checks it out.
 TAU2_SHA = "96a3ef92329baf908ffe9dfe188cea34e8701d2a"
 
+AGENT_TEMPERATURE = 0.0   # FP2 §2.3
+USER_TEMPERATURE = 0.7    # FP2 §2.3
+
 
 @dataclass(frozen=True)
 class RunConfig:
     domain: str = "retail"
     task_id: str = ""
-    policy: str = "L0"           # L0 | L1 | L2
-    r: float = 0.5               # kept fraction of B
+    policy: str = "L0"                  # L0 | L1 | L2
+    r: float = 0.5                      # kept fraction of B
     seed: int = 1
-    model: str = "ollama_chat/qwen2.5:7b-instruct"
-    user_model: str = "ollama_chat/qwen2.5:7b-instruct"
-    api_base: str | None = None  # e.g. http://localhost:11434 (Ollama default via litellm)
+    model: str = "ollama_chat/qwen2.5:7b-instruct"        # agent
+    user_model: str = "ollama_chat/qwen2.5:7b-instruct"   # user simulator
+    api_base: str | None = None         # agent endpoint, e.g. http://127.0.0.1:8000/v1
+    user_api_base: str | None = None    # simulator endpoint; None -> same as api_base
+    max_steps: int = 30
+    num_retries: int = 3                # LiteLLM retries on exceptions
+    timeout: int = 300                  # seconds per LLM request
     out_dir: str = "out"
+
+
+def llm_args(cfg: RunConfig) -> tuple[dict, dict]:
+    """Fresh (agent_args, user_args) for one episode.
+
+    New dicts on every call: τ²'s set_seed mutates them, so sharing across episodes
+    would leak seeds. With no api_base, LiteLLM uses the provider default (Ollama locally).
+    """
+    common = {"num_retries": cfg.num_retries, "timeout": cfg.timeout}
+    agent = {"temperature": AGENT_TEMPERATURE, **common}
+    user = {"temperature": USER_TEMPERATURE, **common}
+    if cfg.api_base:
+        agent["api_base"] = cfg.api_base
+    user_base = cfg.user_api_base or cfg.api_base
+    if user_base:
+        user["api_base"] = user_base
+    return agent, user
