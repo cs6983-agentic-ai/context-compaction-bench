@@ -25,7 +25,8 @@ brew install ollama && ollama serve &
 ollama pull qwen2.5:7b-instruct
 ```
 
-GPU runs happen on NCSA Delta: see [`docs/setup/delta-jobs.md`](docs/setup/delta-jobs.md).
+GPU runs happen on NCSA Delta: set up with [`docs/setup/delta.md`](docs/setup/delta.md), then
+submit and watch jobs with [`docs/setup/delta-jobs.md`](docs/setup/delta-jobs.md).
 
 ## Run
 
