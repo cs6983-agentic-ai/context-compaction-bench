@@ -130,3 +130,26 @@ def run_one(cfg: RunConfig, d_ref_tokens: int = 1900) -> dict:
     with open(os.path.join(cfg.out_dir, stem + ".result.json"), "w") as f:
         json.dump(summary, f, indent=2)
     return summary
+
+
+def select_tasks(domain: str, n: int, distinct_users: bool = True) -> list[str]:
+    """First n tasks with a gold write and a resolvable preload, in τ² order.
+
+    With distinct_users=True, at most one task per customer, so a small sample spans
+    different account sizes (and therefore different budgets B).
+    """
+    chosen, seen_users = [], set()
+    for task in t.all_tasks(domain):
+        if not t.gold_writes(task, domain):
+            continue
+        try:
+            uid = _resolve_user_id(task, t.fresh_environment(domain))
+        except Exception:
+            continue
+        if distinct_users and uid in seen_users:
+            continue
+        seen_users.add(uid)
+        chosen.append(str(task.id))
+        if len(chosen) >= n:
+            break
+    return chosen

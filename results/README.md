@@ -11,13 +11,13 @@ outputs all have to be in git. Runs go to one of two places:
 ## Adding a run
 
 1. Write the run straight to its final home: pass `--out results/<run-name>` to
-   `harness.run` or `harness.dryrun`.
+   `harness.run` or `harness.smoke`.
    Name runs `<YYYY-MM-DD>-<what>`, e.g. `2026-11-28-retail-L0-L2-qwen3-8b`.
 2. Next to the traces, add `run.json` recording everything needed to reproduce it:
 
    ```json
    {
-     "command": "./tau2bench/.venv/bin/python -m harness.dryrun --n-tasks 5 --max-steps 20 --out results/<run-name>",
+     "command": "uv run python -m harness.smoke --n-tasks 10 --max-steps 50 --out results/<run-name>",
      "git_commit": "<output of git rev-parse HEAD>",
      "tau2_commit": "96a3ef9",
      "model": "hosted_vllm/Qwen/Qwen3-8B",

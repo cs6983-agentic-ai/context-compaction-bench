@@ -1,0 +1,25 @@
+import pytest
+
+pytest.importorskip("tau2")
+
+from harness.run import build_parser, config_from_args  # noqa: E402
+
+
+def test_cli_sets_separate_user_model_and_endpoints():
+    a = build_parser().parse_args([
+        "--task", "0", "--model", "hosted_vllm/agent", "--user-model", "hosted_vllm/sim",
+        "--api-base", "http://127.0.0.1:8000/v1", "--user-api-base", "http://127.0.0.1:8001/v1",
+        "--max-steps", "50", "--num-retries", "5", "--timeout", "60",
+    ])
+    cfg = config_from_args(a)
+    assert cfg.model == "hosted_vllm/agent"
+    assert cfg.user_model == "hosted_vllm/sim"
+    assert cfg.api_base == "http://127.0.0.1:8000/v1"
+    assert cfg.user_api_base == "http://127.0.0.1:8001/v1"
+    assert (cfg.max_steps, cfg.num_retries, cfg.timeout) == (50, 5, 60)
+
+
+def test_cli_user_model_defaults_to_agent_model():
+    cfg = config_from_args(build_parser().parse_args(["--task", "0", "--model", "hosted_vllm/m"]))
+    assert cfg.user_model == "hosted_vllm/m"
+    assert cfg.api_base is None
