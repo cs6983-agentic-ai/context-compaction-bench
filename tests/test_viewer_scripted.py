@@ -49,7 +49,9 @@ def test_scripted_episode_page(monkeypatch, tmp_path, policy):
     header = _section(page, "episode")
     assert f"retail_64_{policy}_r0.5_s0" in header and "user_stop" in header
     assert _section(page, "timeline").count('<tr class="call') == end["model_calls"]
-    assert page.count('class="round"') == end["rounds"]
+    # The viewer shows every compaction record; end["rounds"] counts only compacting ones.
+    assert page.count('class="round"') == (
+        end["rounds"] + end.get("noop_rounds", 0) + end.get("cut_rounds", 0))
     if policy == "L0":
         assert end["rounds"] == 0 and "No compaction" in _section(page, "compactions")
     else:

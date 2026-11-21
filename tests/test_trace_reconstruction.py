@@ -85,7 +85,10 @@ def test_reconstructed_view_hash_equals_logged_hash_at_every_call(
     assert summary["reward"] == 1.0 and summary["termination"] == "user_stop"
     calls = [r for r in records if r["kind"] == "model_call"]
     rounds = [r for r in records if r["kind"] == "compaction"]
-    assert len(rounds) == records[-1]["rounds"] >= min_rounds
+    end = records[-1]
+    compacted = [r for r in rounds if r.get("compacted", True)]
+    assert len(compacted) == end["rounds"] >= min_rounds
+    assert len(rounds) == end["rounds"] + end.get("noop_rounds", 0) + end.get("cut_rounds", 0)
     assert len(calls) == records[-1]["model_calls"] > 0
     seen = set()
     for rec in calls:
