@@ -238,3 +238,47 @@ def _log(trace, user, output, usage, latency_s, finish_reason, round_no, ok, att
         finish_reason=finish_reason, round=round_no, ok=ok,
         attempt=attempt, limit=limit, policy=policy, error=error,
     )
+
+
+# --------------------------------------------------------------------------- #
+# The real summarizer
+# --------------------------------------------------------------------------- #
+class LiteLLMSummarizer:
+    """The agent's own model and endpoint, temperature 0, the episode seed (spec §6.4, §8)."""
+
+    def __init__(self, model: str, api_base: str | None = None, seed: int | None = None,
+                 temperature: float = 0.0, num_retries: int = 3, timeout: int = 300):
+        self.model = model
+        self.api_base = api_base
+        self.seed = seed
+        self.temperature = temperature
+        self.num_retries = num_retries
+        self.timeout = timeout
+
+    def complete(self, system: str, user: str, max_tokens: int) -> Reply:
+        import litellm   # lazy: pure context-manager tests never load LiteLLM
+
+        kwargs = {"temperature": self.temperature, "max_tokens": max_tokens,
+                  "num_retries": self.num_retries, "timeout": self.timeout}
+        if self.seed is not None:
+            kwargs["seed"] = self.seed
+        if self.api_base:
+            kwargs["api_base"] = self.api_base
+        t0 = time.perf_counter()
+        resp = litellm.completion(
+            model=self.model,
+            messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
+            **kwargs,
+        )
+        latency = time.perf_counter() - t0
+        choice = resp.choices[0]
+        u = getattr(resp, "usage", None)
+        usage = None if u is None else {
+            "prompt_tokens": getattr(u, "prompt_tokens", None),
+            "completion_tokens": getattr(u, "completion_tokens", None),
+        }
+        return Reply(choice.message.content, choice.finish_reason, usage, latency)
+
+    def describe(self) -> dict:
+        return {"kind": "litellm", "model": self.model, "api_base": self.api_base,
+                "seed": self.seed, "temperature": self.temperature}

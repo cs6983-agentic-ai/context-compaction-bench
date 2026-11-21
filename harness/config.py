@@ -44,3 +44,11 @@ def llm_args(cfg: RunConfig) -> tuple[dict, dict]:
     if user_base:
         user["api_base"] = user_base
     return agent, user
+
+
+def summarizer_args(cfg: RunConfig) -> dict:
+    """LiteLLMSummarizer kwargs for L3/L4 (spec §6.4, §8): the agent's model and endpoint,
+    temperature 0, the episode seed. max_tokens is the cap C, set per request."""
+    return {"model": cfg.model, "api_base": cfg.api_base, "seed": cfg.seed,
+            "temperature": AGENT_TEMPERATURE, "num_retries": cfg.num_retries,
+            "timeout": cfg.timeout}
