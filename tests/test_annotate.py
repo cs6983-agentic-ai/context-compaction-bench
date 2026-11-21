@@ -84,7 +84,8 @@ def test_leaf_sheet_is_blind_and_key_has_labels(tmp_path):
               "in_tool_gold_reads", "gold_index", "leaf_index"}
     assert not leaked & set(sheet[0])
     assert [r["item_id"] for r in sheet] == [r["item_id"] for r in key]
-    assert {"stratum", "label", "user_fuzzy", "tool_source", "gold_index", "leaf_index"} <= set(key[0])
+    assert {"stratum", "label", "user_fuzzy", "tool_source", "gold_index",
+            "leaf_index"} <= set(key[0])
     assert sheet[0]["packet"] == f"packets/{sheet[0]['item_id']}.html"
     assert all(r["label"] in an.LEAF_LABELS for r in key)
 

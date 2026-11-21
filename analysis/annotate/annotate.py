@@ -769,7 +769,8 @@ def _tool_calls_html(m: dict) -> str:
     for tc in m.get("tool_calls") or []:
         fn = tc.get("function") or tc
         args = fn.get("arguments")
-        calls.append(f"<div>→ <code>{esc(fn.get('name'))}({esc(args if isinstance(args, str) else _json(args))})</code></div>")
+        args = args if isinstance(args, str) else _json(args)
+        calls.append(f"<div>→ <code>{esc(fn.get('name'))}({esc(args)})</code></div>")
     return "".join(calls)
 
 
@@ -871,7 +872,8 @@ def failure_packet(item: dict, instructions: list, gold: list, leaves: list,
 (row {esc(item['item_id'])}). See GUIDELINES.md.</p>
 {_viewer_link(item)}
 <section id="episode"><h2>Episode</h2>{_identity(item, EPISODE_FACTS)}</section>
-<section id="instructions"><h2>Customer instructions</h2>{_instructions_html(instructions)}</section>
+<section id="instructions"><h2>Customer instructions</h2>
+{_instructions_html(instructions)}</section>
 <section id="writes"><h2>Gold writes</h2>{''.join(writes) or '<p class="muted">none</p>'}</section>
 <section id="agent-writes"><h2>The agent's write calls</h2>
 <table><tr><th>call</th><th>message #</th><th>tool</th><th>arguments</th><th>label</th>

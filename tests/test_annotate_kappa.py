@@ -123,3 +123,25 @@ def test_kappa_is_nan_when_both_raters_use_one_category():
     rows = an.agreement({"aa": {"L1": {"label": "tool", "paraphrase": "no"}},
                          "bb": {"L1": {"label": "tool", "paraphrase": "no"}}}, "leaves")
     assert math.isnan(by(rows, "aa-bb", "label", "tool")["kappa"])
+
+
+def test_failure_sheets_have_no_labeler_and_accept_code_spellings(tmp_path):
+    def fsheet(name, codes, loss):
+        rows = [{"item_id": f"E{i:02d}", "episode_id": f"e{i}", "packet": "p", "viewer": "v",
+                 "code": c, "context_loss": l} for i, (c, l) in enumerate(zip(codes, loss), 1)]
+        path = tmp_path / f"failures_{name}.csv"
+        an.write_csv(path, an.FAILURE_SHEET_COLUMNS, rows)
+        return path
+
+    a = fsheet("aa", ["F01", "f02", "F03: wrong item", "F09"], ["yes", "no", "n", "unclear"])
+    b = fsheet("bb", ["F01", "F02", "F04", "F09"], ["yes", "no", "no", "unclear"])
+    s = an.run_agreement([a, b], tmp_path / "out")
+    assert s["kind"] == "failures" and s["raters"] == ["aa", "bb"] and s["flags"] == []
+    rows = an.read_csv(tmp_path / "out" / "kappa.csv")
+    assert by(rows, "aa-bb", "context_loss", "(all)")["kappa"] == "1.0"
+    assert [r["item_id"] for r in an.read_csv(tmp_path / "out" / "adjudication.csv")] == ["E03"]
+    with pytest.raises(ValueError, match="--key"):
+        an.load_raters([a, b], key=a)
+    bad = fsheet("cc", ["F12", "F02", "F04", "F09"], ["yes", "no", "no", "unclear"])
+    with pytest.raises(ValueError, match="E01"):
+        an.load_raters([a, bad])

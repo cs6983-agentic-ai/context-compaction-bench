@@ -12,7 +12,8 @@ def packet(**over):
     write = {"name": "modify_x", "arguments": {"order_id": "#W1", "item_ids": [EVIL, "2"]}}
     instructions = [("Reason for call", "I want " + EVIL), ("Known info", "zip 12345")]
     outputs = [{"section": "preload", "tool": "get_order_details",
-                "arguments": {"order_id": "#W1"}, "output": '{"note": "' + EVIL.replace('"', "'") + '"}'},
+                "arguments": {"order_id": "#W1"},
+                "output": '{"note": "' + EVIL.replace('"', "'") + '"}'},
                {"section": "gold", "tool": "get_product_details", "arguments": {"product_id": "9"},
                 "output": "not json <b>"},
                {"section": "gold", "tool": "modify_x", "arguments": {}, "output": None}]
