@@ -25,6 +25,8 @@ class RunConfig:
     out_dir: str = "out"
     tokenizer: str = "cl100k"           # tokens.configure spec, e.g. "qwen3.5-9b" or hf:<repo>@<sha>
     budgets_file: str | None = None     # budgets/<model-slug>.json; None -> computed for this task
+    model_revision: str | None = None       # HF revision of the agent model (spec §6.1); trace meta.config
+    user_model_revision: str | None = None  # HF revision of the user-simulator model
 
 
 def llm_args(cfg: RunConfig) -> tuple[dict, dict]:

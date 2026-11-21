@@ -8,18 +8,22 @@ Every preloaded output equals the live read-tool output on the initial DB (asser
 The study uses every task with an effective gold write (task_ids); EXCLUDED_GOLD lists
 the gold writes that fail even under gold replay.
 """
+import dataclasses
+import hashlib
 import json
 import os
+import subprocess
+from datetime import datetime, timezone
 
 from tau2.data_model.message import AssistantMessage, ToolCall, ToolMessage
 
 from harness import budgets, tokens
 from harness import tau2_adapter as t
 from harness.agent import CompactingAgent  # noqa: F401  (ensures import graph is valid)
-from harness.config import RunConfig, llm_args
+from harness.config import TAU2_SHA, RunConfig, llm_args
 from harness.context_manager import make_manager
 from harness.evaluator import label_writes
-from harness.trace import TraceWriter
+from harness.trace import TraceWriter, episode_paths, write_gz_atomic
 
 GREETING = "Hi, thank you for calling our support line. How can I help you today?"
 
@@ -170,7 +174,52 @@ def assert_preload_matches(preload: list, env) -> None:
             assert m.content == live, f"preload mismatch at {i}: {call.name}"
 
 
+def episode_id(cfg: RunConfig) -> str:
+    """`{domain}_{task}_{policy}_r{r}_s{seed}` (spec §6.8): names the episode's files. r is
+    printed as a float, exactly as `sweep.episode_id` does (L0 runs with r = 1.0)."""
+    return f"{cfg.domain}_{cfg.task_id}_{cfg.policy}_r{float(cfg.r)}_s{cfg.seed}"
+
+
+def _sha256(text: str) -> str:
+    return hashlib.sha256(text.encode("utf-8")).hexdigest()
+
+
+def _git_state() -> tuple[str | None, bool | None]:
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    try:
+        def git(*a):
+            return subprocess.run(["git", *a], cwd=root, capture_output=True, text=True,
+                                  check=True).stdout.strip()
+        return git("rev-parse", "HEAD"), bool(git("status", "--porcelain", "--untracked-files=no"))
+    except (OSError, subprocess.CalledProcessError):
+        return None, None
+
+
+def episode_meta(cfg: RunConfig, eid: str, bud: dict, preload: list) -> dict:
+    """The trace's `meta` record (spec §6.7; the P2 plan's "Trace schema v1 (FROZEN)")."""
+    system, tools = (d["content"] for d in t.pinned_prompt_dicts(cfg.domain))
+    git_sha, git_dirty = _git_state()
+    tok = tokens.current()
+    return {
+        "episode_id": eid,
+        "config": dataclasses.asdict(cfg),
+        "B": bud["B"], "target": bud["target"], "max_steps": bud["max_steps"],
+        "P": bud["P"], "D_ref": bud["D_ref"], "budget_source": bud["budget_source"],
+        "seed": cfg.seed,
+        "models": {"agent": cfg.model, "user": cfg.user_model},
+        "tokenizer": tok["spec"], "tokenizer_sha256": tok["sha256"],
+        "prompt_sha256": {"agent_system": _sha256(system), "tools": _sha256(tools)},
+        "preload_sha256": budgets.preload_sha256(preload), "preload_msgs": len(preload),
+        "git_sha": git_sha, "git_dirty": git_dirty, "tau2_sha": TAU2_SHA,
+        "started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    }
+
+
 def run_one(cfg: RunConfig) -> dict:
+    """Run one episode and write its files under <out_dir>/episodes/ (spec §6.7):
+    <id>.sim.json.gz, <id>.result.json, then <id>.trace.jsonl.gz, whose `end` record
+    marks the episode complete. If the episode raises, only the trace's .partial is left.
+    Returns the result summary (also saved as <id>.result.json)."""
     tokens.configure(cfg.tokenizer)
     task = t.load_task(cfg.domain, cfg.task_id)
     env = t.fresh_environment(cfg.domain)
@@ -186,36 +235,48 @@ def run_one(cfg: RunConfig) -> dict:
         task.initial_state.message_history = preload
 
     bud = budgets.episode_budget(cfg, preload)   # B, target, max_steps (defect 5)
-    os.makedirs(cfg.out_dir, exist_ok=True)
-    stem = f"{cfg.domain}_{cfg.task_id}_{cfg.policy}_r{cfg.r}_s{cfg.seed}"
-    trace_path = os.path.join(cfg.out_dir, stem + ".trace.jsonl.gz")
+    eid = episode_id(cfg)
+    sim_path, trace_path = episode_paths(cfg.out_dir, eid)
+    result_path = os.path.join(os.path.dirname(trace_path), eid + ".result.json")
     log = TraceWriter(trace_path)
-    log.meta({**cfg.__dict__, **bud, "preload_msgs": len(preload)})
+    try:
+        log.meta(episode_meta(cfg, eid, bud, preload))
+        mgr = make_manager(cfg.policy, trigger_budget_B=bud["B"], r=cfg.r)
+        agent_args, user_args = llm_args(cfg)
+        res = t.run_episode(
+            cfg.domain, task, cfg.model, cfg.user_model, cfg.seed,
+            manager=mgr, trace=log,
+            agent_args=agent_args, user_args=user_args, max_steps=bud["max_steps"],
+        )
+        sim = res.get("sim")             # None only from test fakes of run_episode
+        write_gz_atomic(sim_path, sim.model_dump_json() if sim is not None else "null")
 
-    mgr = make_manager(cfg.policy, trigger_budget_B=bud["B"], r=cfg.r)
-    agent_args, user_args = llm_args(cfg)
-    res = t.run_episode(
-        cfg.domain, task, cfg.model, cfg.user_model, cfg.seed,
-        manager=mgr, trace=log,
-        agent_args=agent_args, user_args=user_args, max_steps=bud["max_steps"],
-    )
-    log.end(reward=res["reward"])
-    log.close()
-
-    labels = label_writes(effective_gold_writes(cfg.domain, task), res["agent_writes"])
-    summary = {
-        **cfg.__dict__,
-        **bud,
-        "reward": res["reward"],
-        "termination": res["termination"],
-        "retryable": res.get("retryable", False),
-        "labels": [l["label"] for l in labels],
-        "n_agent_writes": len(res["agent_writes"]),
-        "stats": t.message_stats(res["messages"]),
-        "trace": trace_path,
-    }
-    with open(os.path.join(cfg.out_dir, stem + ".result.json"), "w") as f:
-        json.dump(summary, f, indent=2)
+        labels = label_writes(effective_gold_writes(cfg.domain, task), res["agent_writes"])
+        summary = {
+            **cfg.__dict__,
+            **bud,
+            "episode_id": eid,
+            "reward": res["reward"],
+            "termination": res["termination"],
+            "retryable": res.get("retryable", False),
+            "labels": [l["label"] for l in labels],
+            "n_agent_writes": len(res["agent_writes"]),
+            "stats": t.message_stats(res["messages"]),
+            "sim": sim_path,
+            "trace": trace_path,
+        }
+        with open(result_path + ".partial", "w") as f:
+            json.dump(summary, f, indent=2)
+        os.replace(result_path + ".partial", result_path)
+        log.end(
+            reward=res["reward"], termination=res["termination"],
+            retryable=res.get("retryable", False),
+            rounds=getattr(mgr, "rounds", None), stub_inserts=getattr(mgr, "stub_inserts", None),
+            sim_messages=len(res["messages"]),
+            ended_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        )
+    finally:
+        log.close()
     return summary
 
 

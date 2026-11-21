@@ -272,6 +272,16 @@ def compact_view(manager, messages):
 # --------------------------------------------------------------------------- #
 # Episode
 # --------------------------------------------------------------------------- #
+def load_simulation(path: str):
+    """A SimulationRun from run_one's <id>.sim.json.gz (spec §6.7)."""
+    import gzip
+
+    from tau2.data_model.simulation import SimulationRun
+
+    with gzip.open(path, "rt", encoding="utf-8") as f:
+        return SimulationRun.model_validate_json(f.read())
+
+
 def extract_agent_writes(messages, domain: str = "retail") -> list[dict]:
     writes = WRITE_TOOLS[domain]
     out = []
