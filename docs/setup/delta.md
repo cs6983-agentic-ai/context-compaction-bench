@@ -151,12 +151,25 @@ library versions.
 ```bash
 uv venv "$FP4_STORE/vllm-venv" --python 3.12
 uv pip install --python "$FP4_STORE/vllm-venv/bin/python" "vllm==0.34.0"
-"$FP4_STORE/vllm-venv/bin/vllm" --version
+"$FP4_STORE/vllm-venv/bin/python" -c "import vllm; print(vllm.__version__)"
 mkdir -p ~/ccb-results/env
 uv pip freeze --python "$FP4_STORE/vllm-venv/bin/python" > ~/ccb-results/env/delta-vllm.txt
 ```
-This takes 5–15 minutes and should end by printing `0.34.0`. Step 6 is the real test of
-whether it works on a GPU. If step 6 fails with a CUDA or driver error, stop and share the log.
+This takes 5–15 minutes and should end by printing `0.34.0`.
+
+- **Don't use `vllm --version` on the login node.** The login node has no GPU, so the `vllm`
+  command fails with `RuntimeError: Failed to infer device type`. That's expected, not a
+  broken install. The command works on a GPU node.
+- **Harmless warnings on the login node.** `Can't initialize NVML`,
+  `No module named 'vllm._C'` (0.34 ships `_C_stable_libtorch.abi3.so` instead) and
+  `FlashInfer kernels are disabled` all show up there. Check the FlashInfer warning again
+  in step 6, on a GPU.
+- **Result on 2026-11-20:** GPU check job 24220517 found an A100-SXM4-40GB with driver
+  595.71.05 (CUDA 13.2), and the compute node has internet access. The install got
+  vllm 0.34.0, torch 2.14.0, transformers 5.22.2, triton 3.8.0 and flashinfer-python 0.7.3.
+
+Step 6 is the real test of whether it works on a GPU. If step 6 fails with a CUDA or driver
+error, stop and share the log.
 
 ## 5. Model weights (Delta login node, one time)
 
