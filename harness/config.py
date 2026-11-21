@@ -21,6 +21,7 @@ class RunConfig:
     max_steps: int = 30
     num_retries: int = 3                # LiteLLM retries on exceptions
     timeout: int = 300                  # seconds per LLM request
+    agent_max_tokens: int = 2048        # agent completion cap (spec §6.6)
     out_dir: str = "out"
 
 
@@ -31,7 +32,7 @@ def llm_args(cfg: RunConfig) -> tuple[dict, dict]:
     would leak seeds. With no api_base, LiteLLM uses the provider default (Ollama locally).
     """
     common = {"num_retries": cfg.num_retries, "timeout": cfg.timeout}
-    agent = {"temperature": AGENT_TEMPERATURE, **common}
+    agent = {"temperature": AGENT_TEMPERATURE, "max_tokens": cfg.agent_max_tokens, **common}
     user = {"temperature": USER_TEMPERATURE, **common}
     if cfg.api_base:
         agent["api_base"] = cfg.api_base
