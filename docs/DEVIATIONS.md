@@ -15,3 +15,9 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
   The evaluator also reads the initial databases from the clone. The spec names this
   fallback.
 - **Effect on results:** none.
+
+## D2 (2026-11-20): Retail 110's address write is a no-op; preflight accepts it
+
+- **Spec §6.5:** every effective gold write, replayed after the preload, returns error=False and changes the DB hash.
+- **Done instead:** retail 110's `modify_user_address` sets the address the user already has, so it succeeds without changing the DB. It is listed in `NOOP_GOLD`, and preflight asserts exactly that behaviour (success, no change). The write stays an effective gold write, so the counts stay 49 + 174.
+- **Effect:** an agent that notices the address is already current and skips the call still scores task success, but that gold write is labelled *missing*. That is one write out of 174.

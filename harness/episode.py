@@ -20,6 +20,53 @@ from harness.trace import TraceLogger
 
 GREETING = "Hi, thank you for calling our support line. How can I help you today?"
 
+# Gold writes that fail even under gold replay (FP2 §2.2), keyed (domain, task id, tool);
+# "*" means every write of the task. Preflight checks that each one really errors.
+EXCLUDED_GOLD = {
+    ("retail", "105", "*"):
+        "exchange paid by gift_card_7245904 fails: insufficient gift card balance",
+    ("retail", "64", "exchange_delivered_order_items"):
+        "order #W7464385 is pending, so the exchange fails; modify_pending_order_items stays",
+}
+
+# Gold writes that succeed but leave the DB unchanged. They stay effective writes;
+# preflight checks they succeed and change nothing (docs/DEVIATIONS.md).
+NOOP_GOLD = {
+    ("retail", "110", "modify_user_address"):
+        "sets the default address the user already has (760 Elm Avenue, Houston TX 77034)",
+}
+
+
+def _listed_tools(table: dict, domain: str, task_id) -> set[str]:
+    names = {tool for (d, tid, tool) in table if d == domain and tid == str(task_id)}
+    return set(t.WRITE_TOOLS[domain]) if "*" in names else names
+
+
+def excluded_tools(domain: str, task_id) -> set[str]:
+    """Write tools whose gold calls in this task are excluded (they error under replay)."""
+    return _listed_tools(EXCLUDED_GOLD, domain, task_id)
+
+
+def noop_tools(domain: str, task_id) -> set[str]:
+    """Write tools whose gold calls in this task succeed without changing the DB."""
+    return _listed_tools(NOOP_GOLD, domain, task_id)
+
+
+def effective_gold_writes(domain: str, task) -> list[dict]:
+    """The task's gold writes minus EXCLUDED_GOLD, in gold order."""
+    excluded = excluded_tools(domain, task.id)
+    return [w for w in t.gold_writes(task, domain) if w["name"] not in excluded]
+
+
+def study_tasks(domain: str) -> list:
+    """τ² task objects with at least one effective gold write, in τ² order (FP2 §2.2)."""
+    return [task for task in t.all_tasks(domain) if effective_gold_writes(domain, task)]
+
+
+def task_ids(domain: str) -> list[str]:
+    """The study's task ids: 26 airline, 103 retail (spec §6.5)."""
+    return [str(task.id) for task in study_tasks(domain)]
+
 
 def _resolve_user_id(task, env) -> str:
     actions = (task.evaluation_criteria.actions if task.evaluation_criteria else None) or []
