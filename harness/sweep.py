@@ -50,6 +50,9 @@ DOMAINS = ("airline", "retail")
 L0_R = 1.0   # L0 never compacts; r = 1.0 ("keep everything") names it in ids and configs
 OUTCOMES = ("done", "timeout", "retryable", "exception", "incomplete", "skipped")
 TIMEOUT = "timeout"   # τ²'s TerminationReason.TIMEOUT value: the episode's wall clock ran out
+# τ²'s llm_utils.py:51-53 gives LiteLLM ONE shared httpx client with max_connections=10,
+# so at most 10 requests are in flight per process; extra workers would only queue there.
+TAU2_POOL_CAP = 10
 REQUIRED = ("name", "profile", "agent", "user", "tokenizer", "budgets", "budgets_sha256",
             "preflight", "conditions", "domains", "seeds")
 
@@ -377,7 +380,8 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--user-api-base", default=None, help="simulator endpoint (default: --api-base)")
     r.add_argument("--model", default=None, help="override the manifest's agent (local runs only)")
     r.add_argument("--user-model", default=None, help="override the simulator (default: --model)")
-    r.add_argument("--workers", type=int, default=8)
+    r.add_argument("--workers", type=int, default=8,
+                   help=f"episodes in flight (at most {TAU2_POOL_CAP}: τ²'s connection pool)")
     r.add_argument("--retries", type=int, default=2, help="re-runs of a retryable episode")
     r.add_argument("--backoff", type=float, default=30.0, help="seconds x retry number")
     r.add_argument("--stop-after", type=float, default=None,
@@ -411,12 +415,17 @@ def cmd_run(a, argv, run_fn=None, list_models=served_models) -> int:
     guard(m, specs, api_base=a.api_base, user_api_base=a.user_api_base, server=server,
           models=models, list_models=list_models)
     tokens.configure(m["tokenizer"])   # once, before the worker threads
+    workers = a.workers
+    if workers > TAU2_POOL_CAP:
+        print(f"warning: --workers {workers} exceeds τ²'s LiteLLM connection pool "
+              f"(max_connections={TAU2_POOL_CAP}); using {TAU2_POOL_CAP}", file=sys.stderr)
+        workers = TAU2_POOL_CAP
     since = a.billed_since or time.time()
     key = runlog.run_key()
     base = runlog.provenance(
         m, argv, budgets_path=repo_path(m["budgets"]), preflight_path=repo_path(m["preflight"]),
         server=server, overrides={"model": models[0], "user_model": models[1]} if models else None)
-    base.update(label=a.label, selection={
+    base.update(label=a.label, workers=workers, selection={
         "seeds": a.seeds, "shard": f"{a.shard[0]}/{a.shard[1]}", "limit": a.limit,
         "episodes": len(specs), "first": specs[0]["id"] if specs else None,
         "last": specs[-1]["id"] if specs else None})
@@ -428,7 +437,7 @@ def cmd_run(a, argv, run_fn=None, list_models=served_models) -> int:
                                     user_api_base=a.user_api_base, models=models)
     status, counts = "crashed", None
     try:
-        counts = run_shard(specs, make_cfg, a.out, log, workers=a.workers, retries=a.retries,
+        counts = run_shard(specs, make_cfg, a.out, log, workers=workers, retries=a.retries,
                            backoff=a.backoff, max_failures=a.max_consecutive_failures,
                            deadline=since + a.stop_after if a.stop_after else None,
                            run_fn=run_fn, on_progress=lambda c: rec.update(counts=c))

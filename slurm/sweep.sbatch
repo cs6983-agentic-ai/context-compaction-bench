@@ -42,6 +42,7 @@ PROFILE=$("$HARNESS_PY" -m harness.sweep profile --manifest "$MANIFEST")
 start_vllm "$PROFILE" "$LOGS/vllm.log"
 wait_vllm 900 > "$LOGS/startup_s.txt"
 server_info "$LOGS/server.json"
+# N_WORKERS (default 8) is capped at 10 by the sweep: τ²'s LiteLLM connection pool size.
 # STOP_AFTER: start no episode later than this many seconds after the job started. Keep it
 # at --time minus the 20-minute orchestrator timeout and a margin (7200 - 1200 - 300).
 "$HARNESS_PY" -m harness.sweep run --manifest "$MANIFEST" --out "$OUT" --seeds "$SEEDS" \

@@ -156,3 +156,17 @@ def test_run_quiets_logs_before_the_first_episode(env, monkeypatch):
     sweep.main(env["base"], run_fn=lambda cfg: calls.append("episode") or real(cfg),
                list_models=SERVED)
     assert calls[0] == "quiet" and calls.count("episode") == 3
+
+
+def test_workers_are_clamped_to_tau2s_connection_pool(env, monkeypatch, capsys):
+    # τ²'s llm_utils gives LiteLLM one httpx client with max_connections=10: more workers
+    # than that would queue on the pool, not on the server.
+    seen = {}
+    real = sweep.run_shard
+    monkeypatch.setattr(sweep, "run_shard",
+                        lambda *a, **kw: seen.update(kw) or real(*a, **kw))
+    argv = env["base"] + ["--workers", "16"]
+    assert sweep.main(argv, run_fn=FakeRunOne(), list_models=SERVED) == 0
+    assert seen["workers"] == sweep.TAU2_POOL_CAP == 10
+    assert json.loads((env["out"] / "runs" / "k1" / "run.json").read_text())["workers"] == 10
+    assert "--workers 16" in capsys.readouterr().err
