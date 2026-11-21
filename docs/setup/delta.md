@@ -223,9 +223,41 @@ folder has `smoke_summary.json` (read this first), `episodes.csv`, `server.txt` 
 cd /Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4
 rsync -av delta:ccb-results/smoke/ results/smoke/
 rsync -av delta:ccb-results/env/ env/
+rsync -av delta:ccb-results/sweep/ results/sweep/     # after step 9
 git status
 ```
 Then commit them on the Mac.
+
+## 9. Sweep (one seed per submission; at most 2 h per shard)
+
+Before the first submission: the pilot passed gate G2, `analysis/study/PREREG.md` is
+committed, and the chosen model's manifest (`manifests/core-<model>.json`) and preflight
+report (`preflight/<model>.json`) are committed and pulled. The sweep refuses to start
+without them.
+
+```bash
+cd ~/ccb && git pull
+accounts
+sbatch --export=ALL,MANIFEST=manifests/core-qwen3-8b.json,SEEDS=1 slurm/sweep.sbatch
+fp4jobs watch
+```
+- This submits 10 array tasks (shards 0-9). Each shard is about 13 tasks x 13 conditions,
+  served by its own vLLM on one GPU, 8 episodes at a time. No new episode starts after
+  95 minutes, so the shard ends before the 2-hour limit.
+- Output goes to `~/ccb-results/sweep/core-qwen3-8b/`:
+  - `episodes/`: one `.sim.json.gz` and one `.trace.jsonl.gz` per episode
+    (`episodes/infra/` keeps attempts that hit an infrastructure error)
+  - `runs/<start>-j<job>_<shard>/run.json` and `attempts.csv`: one folder per array task
+  - `logs/<job>_<shard>/`: `vllm.log`, `server.json`, `git.txt`
+- **Resume.** If a shard timed out, was preempted, or exited 1 (episodes left), submit the
+  same command again: finished episodes are skipped. To resubmit some shards only:
+  `sbatch --array=3,7 --export=ALL,MANIFEST=manifests/core-qwen3-8b.json,SEEDS=1 slurm/sweep.sbatch`.
+- **Half price.** Add `--partition=gpuA100x4-preempt,gpuA40x4-preempt`; a preempted shard
+  resumes like a timed-out one.
+- **Progress and SU.** After the rsync in step 8:
+  `make collect RUN=results/sweep/core-qwen3-8b MODEL=qwen3-8b` prints episodes done per
+  seed and the SU used (an estimate; `accounts` is the authority).
+- **Seed 2** only after gate G3 (spec §11): the same command with `SEEDS=2`.
 
 ## Useful commands
 

@@ -175,3 +175,72 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **FP2 §2.3:** L4 keeps user and assistant turns verbatim and folds the oldest tool results into a running summary; if that cannot reach r·B, the oldest turns are truncated.
 - **Done:** a tool unit (the assistant call plus all its results) is folded as one, so text the agent wrote in the same message as a tool call is folded too. Assistant and customer messages without tool calls stay verbatim. Units removed by a truncation fallback (L4, a failed call, or protected-unit overshoot) are gone and are not summarized later.
 - **Effect on results:** small; Qwen agents rarely write text beside a tool call. `dropped` and `summarized` indices are logged per round, so the share of truncated content under L3/L4 is measurable.
+
+## D21 (2026-11-20): L0 is run and named with r = 1.0
+
+- **Spec §6.8:** episode id `{domain}_{task}_{policy}_r{r}_s{seed}`; L0 has no r.
+- **Done:** L0 episodes run with `r = 1.0` ("keep everything"): ids read
+  `retail_5_L0_r1.0_s1`, `RunConfig.r` is 1.0 and the trace meta's target equals B. L0 never
+  fires, so r is never used.
+- **Why:** one id format for every condition, and `budgets.episode_budget` needs a number.
+  1.0 cannot be mistaken for a compaction target, because L1–L4 require 0 < r < 1.
+- **Effect on results:** none. Analysis treats L0 as its own condition, never as "r = 1.0".
+
+## D22 (2026-11-20): run.json and attempts.csv are per sweep invocation, merged by `collect`
+
+- **Spec §6.8:** `run.json` written at start and updated at end; `attempts.csv` logs every attempt.
+- **Done:** every invocation (one array task, or one local run) writes
+  `runs/<run key>/run.json` and `runs/<run key>/attempts.csv`. `make collect RUN=...`
+  (`python -m harness.sweep collect`) merges them into the run's top-level `run.json`
+  (all records, SU per label) and `attempts.csv`.
+- **Why:** ten array tasks write at the same time to a shared filesystem, and a requeued
+  (preempted) job must not overwrite the record of its first start.
+- **Effect on results:** none.
+
+## D23 (2026-11-20): Retry policy; failed attempts move to `episodes/infra/`
+
+- **Spec §6.6, §6.8:** infrastructure errors mark an episode retryable; an episode counts as
+  done when its trace has an `end` record.
+- **Done:**
+  - a retryable ending is re-run up to 2 more times in the same invocation (wait 30 s × n);
+  - before each re-run, that attempt's files (sim, trace, result) move to `episodes/infra/<id>.a<n>.*`, so a
+    complete trace in `episodes/` never belongs to an infrastructure failure, and a later
+    resume re-runs the episode;
+  - a harness exception is logged and not retried in the same invocation (a resume re-runs it);
+  - 5 failures in a row stop the shard: the server is probably down.
+- **Why:** `run_one` closes an infra-failed episode's trace normally, with an `end` record,
+  so the end record alone would mark it done.
+- **Effect on results:** none; every failed attempt is visible in `attempts.csv`.
+
+## D24 (2026-11-20): One seed per submission; shards are contiguous blocks of one seed
+
+- **Spec §6.8:** specs ordered in task blocks, seed 1 completed before seed 2.
+- **Done:** the manifest's order is kept, but `slurm/sweep.sbatch` takes one seed
+  (`SEEDS=1`, later `SEEDS=2`), and shard i of 10 is the i-th contiguous tenth of that
+  seed's 129 task blocks.
+- **Why:** array tasks run in parallel. Sharding the two-seed list would put seed 2 in the
+  last shards, running alongside seed 1. Gate G3 (spec §11) sits between the seeds anyway.
+- **Effect on results:** none.
+
+## D25 (2026-11-20): SU used is estimated from wall time
+
+- **Spec §11:** SU used is logged per tier in `run.json`.
+- **Done:** `su_used` = GPUs × hours since the job started (vLLM startup included) ×
+  the partition factor in `docs/setup/delta-jobs.md` (A100 1.0, A40 0.5, any `-preempt` 0.5,
+  `-interactive` 2.0). The tier is `--label` (`seed1`, `seed2`); `collect` sums per label.
+- **Why:** the account is shared, so its balance cannot attribute cost to our runs.
+- **Effect on results:** none. Gates still check `accounts` before every submission.
+
+## D26 (2026-11-20): `make reproduce` covers budgets and the firing replay until P5/P6
+
+- **Spec §8:** `make reproduce RUN=` re-runs eval and analysis from committed traces;
+  `make budgets` builds the budgets.
+- **Done (P2):** `make reproduce` rebuilds both budgets files from τ²'s reference
+  trajectories into `out/reproduce/`, reruns the offline firing replay on them, and checks
+  that both equal the committed `budgets/` and `results/replay/` files (they do: firing
+  100.0%, request before first fire 98.6%). `make eval` and `make analysis` stop with
+  "not built yet". `make budgets` compares instead of overwriting the frozen file; a new
+  frozen file (gate G2) is still written deliberately with
+  `python -m harness.budgets --tokenizer <model> --out budgets/<new>.json`, plus a new pin
+  in the manifest.
+- **Effect on results:** none. P7 adds `RUN=` (eval + analysis from committed traces).

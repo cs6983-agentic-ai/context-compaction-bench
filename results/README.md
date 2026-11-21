@@ -37,3 +37,20 @@ outputs all have to be in git. Runs go to one of two places:
 
 Large sweeps: if a run directory goes over about 50 MB, discuss Git LFS or a compressed archive
 with the team before committing.
+
+## Sweep runs (`results/sweep/<manifest name>/`)
+
+`slurm/sweep.sbatch` writes one directory per manifest and keeps adding to it, seed after
+seed and resubmission after resubmission, so a run name is the manifest name
+(e.g. `core-qwen3-8b`), not a date. Layout:
+
+| Path | What |
+|---|---|
+| `episodes/<id>.sim.json.gz`, `<id>.trace.jsonl.gz`, `<id>.result.json` | one episode, id `{domain}_{task}_{policy}_r{r}_s{seed}` (L0: `r1.0`); complete iff the trace has its `end` record |
+| `episodes/infra/<id>.a<n>.*` | attempt n of an episode that hit an infrastructure error |
+| `runs/<run key>/run.json`, `attempts.csv` | one sweep invocation: provenance, counts, SU; every attempt |
+| `run.json`, `attempts.csv` | all invocations merged by `make collect RUN=results/sweep/<name>` |
+| `logs/<job>_<shard>/` | `vllm.log`, `server.json` (what was served), `git.txt` |
+
+Rsync from Delta (`docs/setup/delta.md` step 8), run `make collect`, then commit the whole
+directory.
