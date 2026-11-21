@@ -272,3 +272,46 @@ def h4(short: Est | None, margin_p: float | None, rho4: Est | None, kappa: Est |
     sup = arms.get("margin", False) and arms.get("cost", False)
     return _decide("H4", dis, sup, False, arms, rules,
                    untestable=untestable, pre_met=pre.met, missing=miss)
+
+
+# --- H1b, H3a, H3b: sign tests in a Holm family --------------------------------------------------
+
+def h1b(d: Est | None, rules: Rules = DEFAULT_RULES) -> Result:
+    """PREREG §7.2. d: A7 = G(0.3) − G(0.7), p = Holm-adjusted (family A) two-sided p."""
+    miss = _missing(d=d)
+    arms = {} if miss else {"above": sig_above(d, rules), "below": sig_below(d, rules)}
+    return _decide("H1b", arms.get("below", False), arms.get("above", False), False, arms, rules,
+                   missing=miss)
+
+
+def h3a(b1: Est | None, b2: Est | None, rules: Rules = DEFAULT_RULES) -> Result:
+    """PREREG §7.4. Share missing, r-pooled; p = Holm-adjusted (RQ3 family).
+
+    b1: L1 − L2, b2: L3 − L2. Partial [U6]: exactly one of them significantly above 0.
+    """
+    miss = _missing(b1=b1, b2=b2)
+    arms = {}
+    if not miss:
+        arms = {"b1_above": sig_above(b1, rules), "b2_above": sig_above(b2, rules),
+                "b1_below": sig_below(b1, rules), "b2_below": sig_below(b2, rules)}
+    above = [arms.get("b1_above", False), arms.get("b2_above", False)]
+    dis = arms.get("b1_below", False) or arms.get("b2_below", False)
+    return _decide("H3a", dis, all(above), sum(above) == 1, arms, rules, missing=miss)
+
+
+def h3b(rivals: Mapping[str, Est | None], rules: Rules = DEFAULT_RULES) -> Result:
+    """PREREG §7.5. Confusion rate, r-pooled; {rival: L3 − rival}, p = Holm-adjusted (RQ3).
+
+    The rivals must be exactly rules.h3b_rivals [U6] (default L1, L2, L4).
+    """
+    if set(rivals) != set(rules.h3b_rivals):
+        raise ValueError(f"H3b compares L3 with {rules.h3b_rivals}, got {sorted(rivals)}")
+    miss = [k for k in rules.h3b_rivals if rivals[k] is None]
+    arms = {}
+    if not miss:
+        for k in rules.h3b_rivals:
+            arms[f"vs_{k}_above"] = sig_above(rivals[k], rules)
+            arms[f"vs_{k}_below"] = sig_below(rivals[k], rules)
+    above = [arms.get(f"vs_{k}_above", False) for k in rules.h3b_rivals]
+    dis = any(arms.get(f"vs_{k}_below", False) for k in rules.h3b_rivals)
+    return _decide("H3b", dis, all(above), False, arms, rules, missing=miss)

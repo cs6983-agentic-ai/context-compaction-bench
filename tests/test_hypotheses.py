@@ -236,3 +236,62 @@ def test_h4_strict_disconfirmation_u7():
 def test_h4_supported_wins_when_u1_flipped():
     r = dataclasses.replace(R, disconfirmed_wins=False)
     assert hy.h4(SHORT0, 0.001, RHO4_OK, E(1.3, 1.1, 1.5), MET, r).verdict is S
+
+
+# --- Task 4: H1b, H3a, H3b (PREREG §7.2, §7.4, §7.5) ---------------------------------------------
+
+UP, DOWN, FLAT = E(0.1, 0.05, 0.15, 0.01), E(-0.1, -0.15, -0.05, 0.01), E(0.0, -0.05, 0.05, 0.9)
+UP_NS = E(0.1, 0.05, 0.15, 0.06)          # CI above 0 but Holm p not < α
+DOWN_NS = E(-0.1, -0.15, -0.05, 0.05)
+
+
+@pytest.mark.parametrize("d, want", [
+    (UP, S), (DOWN, D), (FLAT, I), (UP_NS, I), (DOWN_NS, I),
+    (E(0.1, 0.0, 0.2, 0.01), I), (E(0.1, NAN, NAN, 0.01), I),
+])
+def test_h1b(d, want):
+    res = hy.h1b(d)
+    assert res.name == "H1b" and res.verdict is want
+
+
+def test_h1b_not_run():
+    assert "not run" in hy.h1b(None).reason
+
+
+@pytest.mark.parametrize("b1, b2, want", [
+    (UP, UP, S),
+    (UP, FLAT, P), (FLAT, UP, P),
+    (UP, UP_NS, P),
+    (DOWN, FLAT, D), (FLAT, DOWN, D),
+    (UP, DOWN, D),               # partial and disconfirmed both hold → disconfirmed
+    (DOWN, DOWN, D),
+    (FLAT, FLAT, I), (UP_NS, DOWN_NS, I),
+])
+def test_h3a(b1, b2, want):
+    res = hy.h3a(b1, b2)
+    assert res.name == "H3a" and res.verdict is want
+
+
+def test_h3a_not_run():
+    assert hy.h3a(UP, None).reason == "not run: b2"
+
+
+@pytest.mark.parametrize("vals, want", [
+    ((UP, UP, UP), S),
+    ((UP, UP, FLAT), I), ((UP, UP_NS, UP), I),
+    ((UP, UP, DOWN), D), ((DOWN, FLAT, FLAT), D),
+    ((FLAT, FLAT, FLAT), I),
+])
+def test_h3b(vals, want):
+    res = hy.h3b(dict(zip(("L1", "L2", "L4"), vals)))
+    assert res.name == "H3b" and res.verdict is want
+
+
+def test_h3b_rival_set_must_match_rules():
+    with pytest.raises(ValueError):
+        hy.h3b({"L1": UP, "L2": UP})
+    with pytest.raises(ValueError):
+        hy.h3b({"L0": UP, "L1": UP, "L2": UP, "L4": UP})
+    r = dataclasses.replace(R, h3b_rivals=("L0", "L1", "L2", "L4"))
+    assert hy.h3b({"L0": UP, "L1": UP, "L2": UP, "L4": UP}, r).verdict is S
+    assert hy.h3b({"L1": UP, "L2": None, "L4": UP}).reason == "not run: L2"
