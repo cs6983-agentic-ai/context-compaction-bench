@@ -1,7 +1,11 @@
 # Pre-registration: context compaction study (FP4)
 
-> **DRAFT. NOT APPROVED.** Ticket fp4-vbq.6. Drafted 2026-11-20 against commit
-> `a79654a265bfa2ac5e3d7c040b073ba0a3c871ef` (branch `fp4`).
+> **APPROVED 2026-11-20 by the user (Kushal Krishnappa); frozen before the pilot.** Ticket
+> fp4-1ey.3. Drafted 2026-11-20 against commit `a79654a265bfa2ac5e3d7c040b073ba0a3c871ef`;
+> frozen from `analysis/study/PREREG.draft.md` at the commit that adds this file. The user
+> accepted every recommended value U1–U17 (U7: the FP2-literal rule) and every resolution in
+> §13. No pilot or sweep outcome had been seen: only the offline replay (D8) and the local
+> Ollama checkpoint, neither of which measures accuracy under compaction.
 >
 > **Freeze rule.** After the user approves this draft, it is copied to `analysis/study/PREREG.md`
 > and committed **before the pilot runs** (spec §9.3: every numeric threshold is fixed before the
@@ -16,10 +20,9 @@
 
 ---
 
-## Open decisions for the user
+## Decisions (approved 2026-11-20; were "open decisions for the user")
 
-Each item has a recommended value already written into the rules below. Approve, or change the
-value in place before approval.
+Each item's recommended value, already written into the rules below, was approved as is.
 
 | ID | Decision | Recommended value | § |
 |---|---|---|---|
