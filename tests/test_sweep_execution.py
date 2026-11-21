@@ -130,3 +130,27 @@ def test_progress_callback_sees_running_counts(setup):
     seen = []
     run(FakeRunOne(), workers=2, on_progress=lambda c: seen.append(c["done"]))
     assert sorted(seen) == [1, 2, 3, 4, 5, 6]
+
+
+def test_wall_clock_timeout_is_a_final_recorded_outcome(setup):
+    # fp4-1ey.8 #3: τ²'s 1200 s wall clock ends the episode with termination "timeout",
+    # reward 0. It is a property of the episode: never re-run, but counted on its own so
+    # the pilot can measure the rate.
+    _, specs, run, out = setup
+    eid = specs[1]["id"]
+    fake = FakeRunOne({eid: ["timeout", "ok"]})
+    counts, rows = run(fake, workers=1, retries=2)
+    assert fake.calls.count(eid) == 1
+    assert counts["timeout"] == 1 and counts["done"] == 5
+    mine = [r for r in rows if r["episode_id"] == eid]
+    assert [(r["status"], r["termination"], r["reward"]) for r in mine] == [
+        ("timeout", "timeout", "0.0")]
+    counts2, _ = run(FakeRunOne(), key="k2", workers=1)     # resume: the timeout is done
+    assert counts2["already_done"] == 6
+
+
+def test_timeouts_do_not_count_as_consecutive_failures(setup):
+    _, specs, run, _ = setup
+    fake = FakeRunOne({s["id"]: ["timeout"] for s in specs})
+    counts, _ = run(fake, workers=1, max_failures=2)
+    assert counts["timeout"] == 6 and counts["stop_reason"] is None

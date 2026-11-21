@@ -84,6 +84,16 @@ def test_rerun_resumes_and_records_a_new_invocation(env):
     assert rec["counts"]["already_done"] == 3
 
 
+def test_run_reports_timeouts(env, capsys):
+    eid = "airline_7_L0_r1.0_s1"
+    assert sweep.main(env["base"], run_fn=FakeRunOne({eid: ["timeout"]}),
+                      list_models=SERVED) == 0
+    out = capsys.readouterr().out
+    assert "1 wall-clock timeout" in out and "0 left" in out
+    rec = json.loads((env["out"] / "runs" / "k1" / "run.json").read_text())
+    assert rec["counts"]["timeout"] == 1 and rec["counts"]["done"] == 2
+
+
 def test_run_exits_1_when_episodes_remain(env):
     eid = "airline_7_L0_r1.0_s1"
     assert sweep.main(env["base"], run_fn=FakeRunOne({eid: ["partial"]}),

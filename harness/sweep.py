@@ -11,6 +11,9 @@ shard's episodes in order against one local vLLM server:
   resume   an episode is done when harness.trace.is_complete(<its trace>) is True
   retry    a `retryable` ending (infrastructure) is re-run up to --retries times; its files
            move to episodes/infra/ first, so it never looks done and a resume re-runs it
+  timeout  τ²'s wall clock (tau2_adapter.ORCHESTRATOR_TIMEOUT_S) ended the episode: a final
+           outcome (reward 0, never re-run, done for resume) with its own attempts.csv
+           status and shard count, so the pilot can measure its rate (fp4-1ey.8 #3)
   stop     no new episode starts after --stop-after seconds (counted from --billed-since),
            or after --max-consecutive-failures failures in a row (the server is likely down)
 Every attempt is a row of attempts.csv; run.json records provenance (harness/runlog.py).
@@ -45,7 +48,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 POLICIES = ("L0", "L1", "L2", "L3", "L4")
 DOMAINS = ("airline", "retail")
 L0_R = 1.0   # L0 never compacts; r = 1.0 ("keep everything") names it in ids and configs
-OUTCOMES = ("done", "retryable", "exception", "incomplete", "skipped")
+OUTCOMES = ("done", "timeout", "retryable", "exception", "incomplete", "skipped")
+TIMEOUT = "timeout"   # τ²'s TerminationReason.TIMEOUT value: the episode's wall clock ran out
 REQUIRED = ("name", "profile", "agent", "user", "tokenizer", "budgets", "budgets_sha256",
             "preflight", "conditions", "domains", "seeds")
 
@@ -289,7 +293,8 @@ def set_aside(out_dir, eid: str, attempt: int) -> None:
 
 def run_episode(spec: dict, cfg: RunConfig, *, run_fn, log, stop: Stopper, prior: int,
                 retries: int, backoff: float, sleep) -> str:
-    """One episode with retries. Returns done | retryable | exception | incomplete | skipped."""
+    """One episode with retries.
+    Returns done | timeout | retryable | exception | incomplete | skipped."""
     outcome = "skipped"
     for k in range(retries + 1):
         if stop.stopped():
@@ -307,12 +312,12 @@ def run_episode(spec: dict, cfg: RunConfig, *, run_fn, log, stop: Stopper, prior
         if s.get("retryable"):
             outcome = "retryable"
         elif trace.is_complete(trace.episode_paths(cfg.out_dir, spec["id"])[1]):
-            outcome = "done"
+            outcome = TIMEOUT if s.get("termination") == TIMEOUT else "done"
         else:
             outcome = "incomplete"
         log.write(spec, attempt, t0, outcome, summary=s)
         if outcome != "retryable":
-            stop.record(outcome == "done")
+            stop.record(outcome in ("done", TIMEOUT))
             return outcome
         set_aside(cfg.out_dir, spec["id"], attempt)
         if k < retries:
@@ -433,8 +438,10 @@ def cmd_run(a, argv, run_fn=None, list_models=served_models) -> int:
         raise
     finally:
         rec.update(end=True, status=status, **({"counts": counts} if counts else {}))
-    left = counts["specs"] - counts["already_done"] - counts["done"]
-    print(f"{key}: {status}; {counts['done']} run now, {counts['already_done']} already done, "
+    left = counts["specs"] - counts["already_done"] - counts["done"] - counts[TIMEOUT]
+    print(f"{key}: {status}; {counts['done'] + counts[TIMEOUT]} run now "
+          f"({counts[TIMEOUT]} wall-clock timeout{'' if counts[TIMEOUT] == 1 else 's'}, "
+          f"reward 0, not re-run), {counts['already_done']} already done, "
           f"{left} left; SU used {rec.data['su_used']}; {rec.path}")
     return 0 if left == 0 else 1
 

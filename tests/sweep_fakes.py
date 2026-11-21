@@ -27,7 +27,8 @@ def patch_trace(monkeypatch):
 
 class FakeRunOne:
     """Like run_one: writes both episode files and returns a summary.
-    plan[id] lists the outcome of each call: ok | infra | raise | partial | wrong_id | interrupt."""
+    plan[id] lists the outcome of each call:
+    ok | infra | timeout | raise | partial | wrong_id | interrupt."""
 
     def __init__(self, plan=None):
         self.plan, self.calls, self._lock = plan or {}, [], threading.Lock()
@@ -48,6 +49,8 @@ class FakeRunOne:
         sim.write_text("{}")
         tr.write_text("meta\n" + ("" if outcome == "partial" else "end\n"))
         (sim.parent / f"{eid}.result.json").write_text("{}")     # run_one writes it too
+        termination = {"infra": "infrastructure_error", "timeout": "timeout"}.get(outcome,
+                                                                                  "user_stop")
         return {"episode_id": "other" if outcome == "wrong_id" else eid,
-                "termination": "infrastructure_error" if outcome == "infra" else "user_stop",
-                "retryable": outcome == "infra", "reward": 1.0}
+                "termination": termination, "retryable": outcome == "infra",
+                "reward": 0.0 if outcome == "timeout" else 1.0}
