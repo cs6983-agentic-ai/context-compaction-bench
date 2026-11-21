@@ -114,3 +114,32 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Done:** `[output hidden: get_order_details({"order_id": "#W2378156"})]` (the FP3
   format: the arguments string τ² sends to the model). The IDs stay visible either way.
 - **Effect on results:** none intended.
+
+## D13 (2026-11-20): The view hash covers the history view and the summary block, not the raw request
+
+- **Spec §6.7:** `model_call` logs "the view's sha256"; reconstruction is checked against it.
+- **Done:** the hash covers the canonical view: the bridge dicts after the pinned prompt
+  (`_`-prefixed keys dropped), with the L3/L4 summary block as a leading system entry. The
+  pinned system prompt and the tool schemas are hashed once per episode in `meta.prompt_sha256`.
+  τ²'s conversion of these messages to the LiteLLM request is deterministic code at the
+  pinned SHA and is not part of the hash.
+- **Effect on results:** none. Reconstruction is exact on everything the harness controls
+  (tests/test_trace_reconstruction.py).
+
+## D14 (2026-11-20): reconstruct_view takes the SimulationRun
+
+- **Spec §6.7:** `measures.reconstruct_view(trace, call)`.
+- **Done:** `reconstruct_view(trace_records, sim, call)`. The trace stores no message text,
+  only indices, placeholders and summaries; the text comes from the canonical `<id>.sim.json.gz`.
+  Snapshots are complete (all visible indices and masks), not deltas, so the view at a call needs
+  only the last snapshot before it.
+- **Effect on results:** none.
+
+## D15 (2026-11-20): Episode files: sizes and the extra result file
+
+- **Spec §6.7/§6.8:** about 20–40 MB gzipped per full run; `.sim.json.gz` and `.trace.jsonl.gz` per episode.
+- **Done:** measured on scripted episodes, about 15–25 KB per real episode, so about 50–80 MB
+  per run (τ²'s per-message `raw_data` dominates the sim dump). `<id>.result.json` (the
+  run_one summary) is kept next to the two files. Completion is still defined only by the
+  trace's `end` record, which is written last.
+- **Effect on results:** none; no LFS needed.
