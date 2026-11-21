@@ -33,6 +33,7 @@ import itertools
 import json
 import re
 from collections import Counter, defaultdict
+from dataclasses import dataclass, field
 from datetime import date
 
 MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august",
@@ -318,3 +319,77 @@ def domain_report(rows: list) -> dict:
                            for r in rows if r["user_fuzzy"]][:15],
         "rows": [pick(r, REFERENCE_FIELDS) for r in rows],
     }
+
+
+# --------------------------------------------------------------------------- #
+# Same-customer records (spec §6.10 Same-customer confusion)
+# --------------------------------------------------------------------------- #
+def _scalars(obj):
+    if isinstance(obj, dict):
+        for v in obj.values():
+            yield from _scalars(v)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from _scalars(v)
+    elif obj is not None:
+        yield obj
+
+
+@dataclass(frozen=True)
+class CustomerIndex:
+    """The task customer's records in the initial DB, for same-customer confusion.
+
+    records: (kind, id) → frozenset of the record's normalized scalar leaves
+             (matching.norm_scalar; dict keys are not leaves). Kinds:
+             reservation (airline) / order (retail): every record the user owns;
+             payment_method: every entry of the user's payment_methods;
+             item (retail): every variant of every product in the user's orders.
+    The confusion measures (a wrong value found in another of these records) are later work.
+    """
+    domain: str
+    user_id: str
+    records: dict
+    _by_value: dict = field(repr=False, compare=False)
+
+    @classmethod
+    def build(cls, domain: str, db: dict, user_id: str) -> "CustomerIndex":
+        """db: the initial DB as plain dicts (τ² `env.tools.db.model_dump()`)."""
+        from harness.evaluation.matching import norm_scalar
+
+        user = db["users"][user_id]
+        raw = {}
+        kind, table = {"airline": ("reservation", "reservations"),
+                       "retail": ("order", "orders")}[domain]
+        own = user.get(table, [])
+        for rid in own:
+            raw[(kind, rid)] = db[table][rid]
+        for pid, pm in user.get("payment_methods", {}).items():
+            raw[("payment_method", pid)] = pm
+        if domain == "retail":
+            products = dict.fromkeys(it["product_id"] for oid in own
+                                     for it in db["orders"][oid].get("items", []))
+            for p in products:
+                for item_id, variant in db["products"][p]["variants"].items():
+                    raw[("item", item_id)] = variant
+        records = {k: frozenset(norm_scalar(v) for v in _scalars(rec)) for k, rec in raw.items()}
+        by_value = defaultdict(set)
+        for k, values in records.items():
+            for v in values:
+                by_value[v].add(k)
+        return cls(domain, user_id, records,
+                   {v: frozenset(ks) for v, ks in by_value.items()})
+
+    def records_with(self, value) -> frozenset:
+        """The customer's records holding `value` (normalized as in matching)."""
+        from harness.evaluation.matching import norm_scalar
+
+        return self._by_value.get(norm_scalar(value), frozenset())
+
+
+def customer_index(domain: str, task) -> CustomerIndex:
+    """CustomerIndex of the task's customer (episode._resolve_user_id) on the initial DB."""
+    from harness import tau2_adapter as t
+    from harness.episode import _resolve_user_id
+
+    env = t.fresh_environment(domain)
+    return CustomerIndex.build(domain, env.tools.db.model_dump(), _resolve_user_id(task, env))

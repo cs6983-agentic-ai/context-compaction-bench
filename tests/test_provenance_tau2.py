@@ -85,3 +85,24 @@ def test_tool_source_counts_match_method(domain, fetched, all_rows):
            for lab in ("tool", "both")}
     assert got == fetched
     assert all((r["tool_source"] is None) == (not r["in_tool"]) for r in rows)
+
+
+def test_customer_index_on_initial_db():
+    from harness.episode import _resolve_user_id
+    from harness.evaluation.provenance import customer_index
+
+    task = t.load_task("retail", "64")
+    ix = customer_index("retail", task)
+    env = t.fresh_environment("retail")
+    db = env.tools.db
+    user = db.users[_resolve_user_id(task, env)]
+    assert ix.user_id == user.user_id
+    variants = {v for o in user.orders for it in db.orders[o].items
+                for v in db.products[it.product_id].variants}
+    assert set(ix.records) == ({("order", o) for o in user.orders}
+                               | {("payment_method", p) for p in user.payment_methods}
+                               | {("item", v) for v in variants})
+    for o in user.orders:
+        assert ("order", o) in ix.records_with(o)
+    other = next(o for o in db.orders if o not in user.orders)
+    assert ("order", other) not in ix.records_with(other)
