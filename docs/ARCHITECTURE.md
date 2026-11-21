@@ -384,8 +384,9 @@ Layer 3 reads **only** the eval CSVs. No τ², no traces.
   `table_contrasts` (T1), `table_verdicts` (T9). Each figure is saved as PNG + PDF + a CSV of
   the plotted numbers; each table as CSV + LaTeX + Markdown.
 - **CLI:** `uv run python -m analysis.study --run results/<run>` reads `<run>/eval/` and writes
-  `<run>/analysis/{figures,tables}/`. T9 is drawn only if a verdict file
-  (`<out>/hypotheses.json`) exists.
+  `<run>/analysis/{figures,tables}/`. One `hypotheses.evaluate` result is written to
+  `<out>/hypotheses.json` (`hypotheses.to_json`) and feeds both T9 and `numbers.tex`; it needs
+  every `hypotheses.Columns` column in `episodes.csv` (`--verdicts` overrides T9's input).
 - **Spec:** §6.11 (MUST figures).
 
 ### `PREREG.draft.md`
@@ -610,8 +611,6 @@ Things a reviewer may ask about at the walkthrough. None of them changes a commi
 
 - **`make eval` and `make analysis`** still print "not built yet", although
   `python -m analysis.study` exists. They need `run_eval.py` and a `RUN=` argument (spec §8).
-- **T9's input.** `analysis.study` reads `hypotheses.json` for T9, but no code writes that file
-  yet; `hypotheses.evaluate` returns the verdicts in memory.
 - **Matching method.** The spec says Hungarian matching; `matching.assign` is an exact DP over
   subsets with the same objective plus fixed tie-breaks (scipy is not a dependency). This is
   explained in the module docstring but not listed in DEVIATIONS.

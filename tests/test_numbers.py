@@ -327,4 +327,35 @@ def test_study_cli_writes_numbers_tex(tmp_path, capsys):
     assert m["QwenThreeEightBMaxSteps"] == "44"
     # the figures fixture lacks some hypotheses.Columns, so the results are \NA
     assert m["HOneAVerdict"] == NA
-    assert "numbers.tex" in capsys.readouterr().out
+    printed = capsys.readouterr().out
+    assert "numbers.tex" in printed and "skip T9" in printed
+    assert not (out / "hypotheses.json").exists()
+
+
+def test_study_cli_writes_hypotheses_json_for_t9(tmp_path, capsys):
+    """With every hypotheses.Columns column, the CLI writes <out>/hypotheses.json from the
+    same Evaluation as numbers.tex, and T9 is built from it."""
+    import json
+
+    import pandas as pd
+
+    from analysis.study.__main__ import main
+    from tests.test_hypotheses import FOR, make_df
+    df = make_df(FOR)
+    df["episode_id"] = [f"e{i}" for i in range(len(df))]
+    df["n_correct"] = (df["accuracy"].clip(0, 1) * 4).round().astype(int)
+    df["n_wrong_argument"] = 0
+    df["n_gold_writes"] = 4
+    df["accuracy"] = df["n_correct"] / 4
+    ev = tmp_path / "run" / "eval"
+    ev.mkdir(parents=True)
+    df.to_csv(ev / "episodes.csv", index=False)
+    out = tmp_path / "out"
+    assert main(["--run", str(tmp_path / "run"), "--out", str(out), "--n-boot", "100"]) == 0
+    doc = json.loads((out / "hypotheses.json").read_text())
+    t9 = pd.read_csv(out / "tables" / "T9_verdicts.csv")
+    assert list(t9["hypothesis"]) == [h["hypothesis"] for h in doc["hypotheses"]]
+    m = parse((out / "numbers.tex").read_text())
+    for h in doc["hypotheses"]:
+        assert m[nb.macro_name(h["hypothesis"], "Verdict")] == h["verdict"]
+    assert doc["bootstrap"] == {"n_boot": 100, "seed": 20261207}

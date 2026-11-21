@@ -538,3 +538,68 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
         "H4": h4(est["S"], e2p, est["rho4"], est["kappa"], pre, rules, untestable=untestable),
     }
     return Evaluation(pre, results, est, seeds)
+
+
+# --- hypotheses.json (T9's input, written by python -m analysis.study) ---------------------------
+
+def _plain(x):
+    """JSON-safe value: numpy scalars → Python; NaN → None; ±inf → "inf" / "-inf"."""
+    if hasattr(x, "item") and not isinstance(x, (list, tuple, dict)):
+        x = x.item()
+    if isinstance(x, float):
+        if x != x:
+            return None
+        if x in (float("inf"), float("-inf")):
+            return "inf" if x > 0 else "-inf"
+    if isinstance(x, dict):
+        return {str(k): _plain(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [_plain(v) for v in x]
+    return x
+
+
+def key_contrasts(rules: Rules = DEFAULT_RULES) -> dict[str, tuple[str, ...]]:
+    """The Evaluation.contrasts keys each hypothesis's rule reads (its T9 key numbers)."""
+    a = f"A{rules.rs.index(rules.h1a_r) + 1}"
+    return {"H1a": (a, "E1", "rho"), "H1b": ("A7",), "H2": ("e_rec", "e_dia", "I"),
+            "H3a": ("B1", "B2"), "H3b": tuple(f"B{3 + i}" for i in range(len(rules.h3b_rivals))),
+            "H4": ("S", "E2", "rho4", "kappa")}
+
+
+def to_json(ev: Evaluation, rules: Rules = DEFAULT_RULES,
+            boot: tuple[int, int] | None = None) -> dict:
+    """The Evaluation as strict JSON (figures.verdict_rows reads its "hypotheses" list):
+
+    {"bootstrap": {n_boot, seed} | null, "precondition": {met, reason, arms},
+     "hypotheses": [{hypothesis, verdict, reason, arms, numbers}],
+     "contrasts": {key: {point, lo, hi, p, p_raw, seeds} | null (not run)}}
+    numbers: per key the rule reads, "<key>" = point and "<key> 95% CI" = [lo, hi], plus
+    "<key> p" for keys with a family or margin p (E1, E2 carry only their margin p).
+    """
+    def numbers(keys):
+        out = {}
+        for k in keys:
+            e = ev.contrasts.get(k)
+            if e is None:
+                out[k] = "not run"
+                continue
+            if k not in ("E1", "E2"):
+                out[k], out[f"{k} 95% CI"] = e.point, [e.lo, e.hi]
+            if e.p is not None:
+                out[f"{k} p"] = e.p
+        return out
+
+    keys = key_contrasts(rules)
+    pre = ev.precondition
+    doc = {
+        "bootstrap": None if boot is None else {"n_boot": boot[0], "seed": boot[1]},
+        "precondition": {"met": pre.met, "reason": pre.reason, "arms": pre.arms},
+        "hypotheses": [{"hypothesis": h, "verdict": r.verdict.value, "reason": r.reason,
+                        "arms": r.arms, "numbers": numbers(keys.get(h, ()))}
+                       for h, r in ev.results.items()],
+        "contrasts": {k: None if e is None else
+                      {"point": e.point, "lo": e.lo, "hi": e.hi, "p": e.p, "p_raw": e.p_raw,
+                       "seeds": list(ev.seeds.get(k, ()))}
+                      for k, e in ev.contrasts.items()},
+    }
+    return _plain(doc)

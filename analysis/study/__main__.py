@@ -3,8 +3,9 @@
 Spec §5 (layer 3 reads only CSVs), §6.11 (MUST figures and tables), §7 (data flow).
 
 Reads   <run>/eval/episodes.csv (required) and <run>/eval/leaves.csv (optional; F3 and A9 need it),
-        plus a verdict file for T9 (default <out>/hypotheses.json, written by hypotheses.py).
-Writes  <out>/figures/F1_accuracy_vs_r, F3_provenance_crossover, F5_failure_types,
+        and, with --verdicts, a verdict file for T9 instead of this run's hypotheses.json.
+Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only when episodes.csv
+        has every hypotheses.Columns column), <out>/figures/F1_accuracy_vs_r, F3_provenance_crossover, F5_failure_types,
         F7_tokens_per_success (.png, .pdf, .csv) and <out>/tables/T1_contrasts, T9_verdicts
         (.csv, .tex, .md), the GEE robustness tables T10_gee, T10_gee_models, T11_gee_contrasts
         (analysis/study/gee.py; outcomes whose columns are absent are skipped) and
@@ -25,6 +26,7 @@ import pandas as pd
 
 from analysis.study import figures as fg
 from analysis.study import gee
+from analysis.study import hypotheses as hy
 from analysis.study import numbers as nb
 from analysis.study import stats
 
@@ -36,20 +38,22 @@ def _args(argv):
     ap.add_argument("--out", type=Path, help="output directory (default <run>/analysis)")
     ap.add_argument("--n-boot", type=int, default=stats.DEFAULT_N_BOOT)
     ap.add_argument("--seed", type=int, default=stats.DEFAULT_SEED, help="bootstrap seed")
-    ap.add_argument("--verdicts", type=Path, help="T9 input (default <out>/hypotheses.json)")
+    ap.add_argument("--verdicts", type=Path,
+                    help="T9 input (default: the <out>/hypotheses.json this run writes)")
     return ap.parse_args(argv)
 
 
 def main(argv=None) -> int:
     a = _args(argv)
-    ev = a.run / "eval"
-    if not (ev / "episodes.csv").exists():
-        sys.exit(f"error: {ev / 'episodes.csv'} not found (run the evaluator first)")
+    evdir = a.run / "eval"
+    if not (evdir / "episodes.csv").exists():
+        sys.exit(f"error: {evdir / 'episodes.csv'} not found (run the evaluator first)")
     out = a.out or a.run / "analysis"
+    out.mkdir(parents=True, exist_ok=True)
     figs, tabs = out / "figures", out / "tables"
 
-    episodes = pd.read_csv(ev / "episodes.csv", dtype={"task": str})
-    leaves = pd.read_csv(ev / "leaves.csv") if (ev / "leaves.csv").exists() else None
+    episodes = pd.read_csv(evdir / "episodes.csv", dtype={"task": str})
+    leaves = pd.read_csv(evdir / "leaves.csv") if (evdir / "leaves.csv").exists() else None
     df = fg.prepare(episodes, leaves)
     W = stats.weights(stats.tasks_by_domain(df), n_boot=a.n_boot, seed=a.seed)
     print(f"{len(df)} episodes, {len(W.tasks)} tasks, {W.n_boot} bootstrap replicates "
@@ -64,13 +68,21 @@ def main(argv=None) -> int:
     fg.fig_tokens_per_success(df, W, figs)
     fg.table_contrasts(df, W, tabs)
 
-    vpath = a.verdicts or out / "hypotheses.json"
-    if vpath.exists():
+    ev = nb.from_table(df, W)          # one Evaluation feeds hypotheses.json, T9, numbers.tex
+    hpath = out / "hypotheses.json"
+    if ev is not None:
+        hpath.write_text(json.dumps(hy.to_json(ev, boot=(W.n_boot, W.seed)), indent=2,
+                                    allow_nan=False) + "\n")
+        print(hpath)
+    elif hpath.exists():
+        print(f"{hpath} is stale (no verdicts this run); T9 does not read it")
+    vpath = a.verdicts or (hpath if ev is not None else None)
+    if vpath is not None and vpath.exists():
         fg.table_verdicts(json.loads(vpath.read_text()), tabs)
     else:
-        print(f"skip T9: no verdict file {vpath}")
+        print(f"skip T9: no verdicts ({vpath or 'the episode table lacks hypothesis columns'})")
     gee.run(df, tabs)
-    print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex')}")
+    print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex', ev=ev)}")
     for d in (figs, tabs):
         print(f"{d}: {', '.join(sorted(p.name for p in d.iterdir()))}")
     return 0

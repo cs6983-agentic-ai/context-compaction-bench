@@ -487,3 +487,45 @@ def test_evaluate_guards(W):
         hy.evaluate(df, W, dataclasses.replace(R, rs=(0.3, 0.7)))
     with pytest.warns(UserWarning, match="too small"):
         hy.evaluate(df, stats.weights(TBD, n_boot=300, seed=11))
+
+
+# --- hypotheses.json (T9's input) ----------------------------------------------------------------
+
+def test_to_json_is_strict_json_and_feeds_t9(tmp_path):
+    import json
+
+    from analysis.study import figures as fg
+    W = stats.weights(TBD, n_boot=400, seed=11)
+    ev = hy.evaluate(make_df(FOR), W)
+    doc = hy.to_json(ev, boot=(W.n_boot, W.seed))
+    text = json.dumps(doc, allow_nan=False)            # no NaN / Infinity tokens
+    back = json.loads(text)
+    assert back["bootstrap"] == {"n_boot": 400, "seed": 11}
+    assert back["precondition"]["met"] is ev.precondition.met
+    assert [h["hypothesis"] for h in back["hypotheses"]] == list(ev.results)
+    for h in back["hypotheses"]:
+        assert h["verdict"] == ev.results[h["hypothesis"]].verdict.value
+        assert h["numbers"]
+    a2 = ev.contrasts["A2"]
+    assert back["contrasts"]["A2"]["point"] == a2.point
+    assert back["contrasts"]["A2"]["seeds"] == [1, 2]
+    h1a = next(h for h in back["hypotheses"] if h["hypothesis"] == "H1a")
+    assert h1a["numbers"]["A2"] == a2.point and h1a["numbers"]["A2 95% CI"] == [a2.lo, a2.hi]
+    t = fg.table_verdicts(back, tmp_path)
+    assert list(t["verdict"]) == [r.verdict.value for r in ev.results.values()]
+
+
+def test_to_json_not_run_and_infinite_values():
+    W = stats.weights(TBD, n_boot=50, seed=1)
+    df = make_df(FOR)
+    df = df[~((df["policy"] == "L4") & np.isclose(df["r"], 0.7))]
+    import warnings
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        ev = hy.evaluate(df, W)
+    ev.contrasts["rho"] = Est(float("inf"), 1.0, float("inf"))
+    doc = hy.to_json(ev)
+    assert doc["contrasts"]["A8"] is None
+    assert doc["contrasts"]["rho"]["point"] == "inf"
+    h4 = next(h for h in doc["hypotheses"] if h["hypothesis"] == "H4")
+    assert h4["verdict"] == "inconclusive" and h4["numbers"]["S"] == "not run"

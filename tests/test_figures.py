@@ -493,8 +493,9 @@ def test_cli_writes_every_output(tmp_path, capsys):
     run_dir = _write_run(tmp_path)
     out = run_dir / "analysis"
     out.mkdir()
-    (out / "hypotheses.json").write_text(__import__("json").dumps(VERDICTS))
-    assert main(["--run", str(run_dir), "--n-boot", "200"]) == 0
+    (tmp_path / "verdicts.json").write_text(__import__("json").dumps(VERDICTS))
+    assert main(["--run", str(run_dir), "--n-boot", "200",
+                 "--verdicts", str(tmp_path / "verdicts.json")]) == 0
     figs = {p.name for p in (out / "figures").iterdir()}
     for name in ("F1_accuracy_vs_r", "F3_provenance_crossover", "F5_failure_types",
                  "F7_tokens_per_success"):

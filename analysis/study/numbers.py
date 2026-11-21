@@ -438,9 +438,13 @@ def from_table(df, W, rules=None):
     return hy.evaluate(df, W, rules or hy.DEFAULT_RULES, cols)
 
 
-def write_run_numbers(df, W, path, root=ROOT) -> Path:
-    """numbers.tex for a run: design macros + results of hypotheses.evaluate (or \\NA)."""
-    ev = from_table(df, W)
+_UNSET = object()
+
+
+def write_run_numbers(df, W, path, root=ROOT, ev=_UNSET) -> Path:
+    """numbers.tex for a run: design macros + results of hypotheses.evaluate (or \\NA).
+    ev: an Evaluation already computed from (df, W), or None (results \\NA)."""
+    ev = from_table(df, W) if ev is _UNSET else ev
     return write(merge(design_numbers(root), evaluation_numbers(ev, boot=(W.n_boot, W.seed))),
                  path)
 
