@@ -218,3 +218,57 @@ def precondition(pi1: Est | None, pi2: Est | None, rules: Rules = DEFAULT_RULES)
     if all(arms.values()):
         return Precondition(True, "met", arms)
     return Precondition(False, "failed: " + ", ".join(k for k, v in arms.items() if not v), arms)
+
+
+# --- H1a and H4: margin + cost arms, gated by the precondition ----------------------------------
+
+def _margin_arm(e: Est, margin_p: float, rules: Rules) -> bool:
+    """PREREG §5.2: adjusted one-sided p (H0: δ ≥ +m) < margin_alpha and 95% CI hi < m."""
+    return margin_p < rules.margin_alpha and e.hi < rules.margin
+
+
+def _cost_arm(ratio: Est, point_max: float, rules: Rules) -> bool:
+    """PREREG §4.3 [U2]: point ratio ≤ threshold and its 95% CI upper bound < 1.00."""
+    return ratio.point <= point_max and ratio.hi < rules.cost_ci_hi_max
+
+
+def h1a(delta: Est | None, margin_p: float | None, rho: Est | None, pre: Precondition,
+        rules: Rules = DEFAULT_RULES, *, untestable: bool = False) -> Result:
+    """PREREG §7.1, r = 0.5.
+
+    delta: A2 = Acc(L3) − Acc(L2), p = Holm-adjusted (family A) two-sided p.
+    margin_p: E1's one-sided p for H0: A2 ≥ +10 pp, Holm-adjusted across E1/E2 (U9).
+    rho: TPS(L2) ÷ TPS(L3), CI-only.
+    """
+    miss = _missing(delta=delta, margin_p=margin_p, rho=rho)
+    arms = {} if miss else {"disconfirm": sig_above(delta, rules),
+                            "margin": _margin_arm(delta, margin_p, rules),
+                            "cost": _cost_arm(rho, rules.h1a_cost_max, rules)}
+    return _decide("H1a", arms.get("disconfirm", False),
+                   arms.get("margin", False) and arms.get("cost", False), False, arms, rules,
+                   untestable=untestable, pre_met=pre.met, missing=miss)
+
+
+def h4(short: Est | None, margin_p: float | None, rho4: Est | None, kappa: Est | None,
+       pre: Precondition, rules: Rules = DEFAULT_RULES, *, untestable: bool = False) -> Result:
+    """PREREG §7.6, r-pooled.
+
+    short: S = Acc(best single) − Acc(L4) (= −A8), best re-selected per replicate;
+           p = Holm-adjusted (family A) two-sided p of A8.
+    margin_p: E2's one-sided p for H0: S ≥ +10 pp, Holm-adjusted across E1/E2 (U9).
+    rho4: TPS(L4) ÷ TPS(best), the same selected policy per replicate; CI-only.
+    kappa: TPS(L4) ÷ TPS(L2); CI-only.
+    """
+    miss = _missing(short=short, margin_p=margin_p, rho4=rho4, kappa=kappa)
+    arms = {}
+    if not miss:
+        trails = (short.lo > rules.h4_shortfall_max if rules.h4_strict_disconfirm
+                  else short.point > rules.h4_shortfall_max)
+        arms = {"disconfirm_accuracy": trails and sig_above(short, rules),
+                "disconfirm_cost": kappa.lo > rules.h4_masking_cost_max,
+                "margin": _margin_arm(short, margin_p, rules),
+                "cost": _cost_arm(rho4, rules.h4_cost_max, rules)}
+    dis = arms.get("disconfirm_accuracy", False) or arms.get("disconfirm_cost", False)
+    sup = arms.get("margin", False) and arms.get("cost", False)
+    return _decide("H4", dis, sup, False, arms, rules,
+                   untestable=untestable, pre_met=pre.met, missing=miss)

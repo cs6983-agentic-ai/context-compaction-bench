@@ -140,3 +140,99 @@ def test_precondition(pi1, pi2, met, reason):
 def test_precondition_uses_rules():
     r = dataclasses.replace(R, pi2_min=0.5)
     assert not hy.precondition(PI1_OK, PI2_OK, r).met
+
+
+# --- Task 3: H1a and H4 (PREREG §7.1, §7.6) ------------------------------------------------------
+
+MET = hy.Precondition(True, "met")
+UNMET = hy.Precondition(False, "failed: pi2")
+
+DELTA0 = E(0.0, -0.04, 0.05, 0.6)        # Acc(L3) − Acc(L2) at 0.5, Holm p(A2)
+DELTA_UP = E(0.05, 0.01, 0.09, 0.01)     # significantly above 0, yet CI hi < 10 pp
+RHO_OK = E(0.60, 0.50, 0.70)             # TPS(L2) / TPS(L3)
+
+H1A_ROWS = [
+    # name, kwargs, verdict, reason fragment
+    ("supported", {}, S, ""),
+    ("masking better does not disconfirm", dict(delta=E(-0.15, -0.2, -0.1, 0.001)), S, ""),
+    ("disconfirmed", dict(delta=E(0.2, 0.1, 0.3, 0.001)), D, ""),
+    ("disconfirm needs Holm p", dict(delta=E(0.2, 0.1, 0.3, 0.06), margin_p=0.9), I, ""),
+    ("disconfirm needs lo > 0", dict(delta=E(0.2, 0.0, 0.3, 0.01), margin_p=0.9), I, ""),
+    ("U1: both hold, disconfirmed wins", dict(delta=DELTA_UP), D, ""),
+    ("margin CI hi == 10 pp fails", dict(delta=E(0.0, -0.05, 0.10, 0.9)), I, ""),
+    ("margin p == 0.025 fails", dict(margin_p=0.025), I, ""),
+    ("margin p NaN fails", dict(margin_p=NAN), I, ""),
+    ("cost point 0.75 passes", dict(rho=E(0.75, 0.6, 0.9)), S, ""),
+    ("cost point 0.76 fails", dict(rho=E(0.76, 0.6, 0.9)), I, ""),
+    ("cost CI hi 1.00 fails", dict(rho=E(0.6, 0.4, 1.0)), I, ""),
+    ("cost NaN CI fails", dict(rho=E(0.6, NAN, NAN)), I, ""),
+    ("precondition failed beats disconfirmed", dict(delta=E(0.2, 0.1, 0.3, 0.001), pre=UNMET),
+     I, "assay sensitivity not shown"),
+    ("untestable", dict(untestable=True), I, "untestable"),
+    ("not run", dict(rho=None), I, "not run: rho"),
+    ("not run margin", dict(margin_p=None), I, "not run: margin_p"),
+]
+
+
+@pytest.mark.parametrize("name, kw, want, reason", H1A_ROWS, ids=[r[0] for r in H1A_ROWS])
+def test_h1a(name, kw, want, reason):
+    args = dict(delta=DELTA0, margin_p=0.001, rho=RHO_OK, pre=MET)
+    args.update(kw)
+    res = hy.h1a(**args)
+    assert res.name == "H1a" and res.verdict is want and reason in res.reason
+
+
+def test_h1a_supported_wins_when_u1_flipped():
+    r = dataclasses.replace(R, disconfirmed_wins=False)
+    assert hy.h1a(DELTA_UP, 0.001, RHO_OK, MET, r).verdict is S
+
+
+def test_h1a_arms_reported():
+    res = hy.h1a(DELTA0, 0.001, E(0.8, 0.7, 0.9), MET)
+    assert res.arms == {"disconfirm": False, "margin": True, "cost": False}
+
+
+SHORT0 = E(0.0, -0.05, 0.05, 1.0)        # S = Acc(best) − Acc(L4), Holm p(A8)
+RHO4_OK = E(0.80, 0.70, 0.90)            # TPS(L4) / TPS(best)
+KAPPA_OK = E(0.90, 0.80, 1.00)           # TPS(L4) / TPS(L2)
+
+H4_ROWS = [
+    ("supported", {}, S, ""),
+    ("hybrid better is fine", dict(short=E(-0.1, -0.15, -0.05, 0.001)), S, ""),
+    ("disconfirmed (a)", dict(short=E(0.15, 0.05, 0.25, 0.01)), D, ""),
+    ("(a) point == 10 pp is not > 10 pp", dict(short=E(0.10, 0.05, 0.15, 0.01)), I, ""),
+    ("(a) needs Holm p", dict(short=E(0.15, 0.05, 0.25, 0.2)), I, ""),
+    ("(a) needs lo > 0", dict(short=E(0.15, 0.0, 0.25, 0.01)), I, ""),
+    ("disconfirmed (b), U1 wins over supported", dict(kappa=E(1.3, 1.1, 1.5)), D, ""),
+    ("(b) lo == 1.00 does not disconfirm", dict(kappa=E(1.3, 1.0, 1.5)), S, ""),
+    ("(b) NaN does not disconfirm", dict(kappa=E(1.3, NAN, NAN)), S, ""),
+    ("margin CI hi == 10 pp fails", dict(short=E(0.03, -0.02, 0.10, 0.5)), I, ""),
+    ("margin p fails", dict(margin_p=0.03), I, ""),
+    ("cost point 0.90 passes", dict(rho4=E(0.90, 0.8, 0.99)), S, ""),
+    ("cost point 0.91 fails", dict(rho4=E(0.91, 0.8, 0.99)), I, ""),
+    ("cost CI hi 1.00 fails", dict(rho4=E(0.8, 0.6, 1.0)), I, ""),
+    ("precondition failed", dict(pre=UNMET, short=E(0.15, 0.05, 0.25, 0.01)), I, "assay"),
+    ("untestable", dict(untestable=True), I, "untestable"),
+    ("not run", dict(kappa=None), I, "not run: kappa"),
+]
+
+
+@pytest.mark.parametrize("name, kw, want, reason", H4_ROWS, ids=[r[0] for r in H4_ROWS])
+def test_h4(name, kw, want, reason):
+    args = dict(short=SHORT0, margin_p=0.001, rho4=RHO4_OK, kappa=KAPPA_OK, pre=MET)
+    args.update(kw)
+    res = hy.h4(**args)
+    assert res.name == "H4" and res.verdict is want and reason in res.reason
+
+
+def test_h4_strict_disconfirmation_u7():
+    r = dataclasses.replace(R, h4_strict_disconfirm=True)
+    mid = E(0.15, 0.05, 0.25, 0.01)
+    assert hy.h4(mid, 0.9, RHO4_OK, KAPPA_OK, MET).verdict is D
+    assert hy.h4(mid, 0.9, RHO4_OK, KAPPA_OK, MET, r).verdict is I
+    assert hy.h4(E(0.25, 0.12, 0.35, 0.01), 0.9, RHO4_OK, KAPPA_OK, MET, r).verdict is D
+
+
+def test_h4_supported_wins_when_u1_flipped():
+    r = dataclasses.replace(R, disconfirmed_wins=False)
+    assert hy.h4(SHORT0, 0.001, RHO4_OK, E(1.3, 1.1, 1.5), MET, r).verdict is S
