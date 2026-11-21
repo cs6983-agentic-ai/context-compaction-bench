@@ -19,8 +19,17 @@ from tau2.evaluator.evaluator import EvaluationType
 from tau2.orchestrator.orchestrator import Orchestrator
 from tau2.runner import build_user, get_tasks, run_simulation
 
-# Retail WRITE tools (verified against domains/retail/tools.py @is_tool(ToolType.WRITE)).
+# WRITE tools per domain, copied from @is_tool(ToolType.WRITE) in
+# tau2/domains/{airline,retail}/tools.py. tests/test_adapter_tools.py checks them against τ².
 WRITE_TOOLS = {
+    "airline": {
+        "book_reservation",
+        "cancel_reservation",
+        "send_certificate",
+        "update_reservation_baggages",
+        "update_reservation_flights",
+        "update_reservation_passengers",
+    },
     "retail": {
         "cancel_pending_order",
         "exchange_delivered_order_items",
@@ -64,10 +73,21 @@ def fresh_environment(domain: str):
     return registry.get_env_constructor(domain)()
 
 
+def tool_type(env, name: str) -> str:
+    """τ²'s ToolType of an agent tool, as a string: "read", "write", "think" or "generic"."""
+    return env.tools.tool_type(name).value
+
+
 def read_tool_output(env, name: str, arguments: dict) -> str:
-    """Serialized output of a READ tool on the current env (JSON string)."""
+    """Serialized output of a READ tool on the current env (JSON string).
+
+    Raises ValueError if the call errors, so a preload can never contain an error message.
+    """
     tc = ToolCall(id=f"read_{name}", name=name, arguments=arguments, requestor="assistant")
-    return env.get_response(tc).content
+    msg = env.get_response(tc)
+    if msg.error:
+        raise ValueError(f"{name}({arguments}) failed: {msg.content}")
+    return msg.content
 
 
 def read_tool_object(env, name: str, **arguments):
