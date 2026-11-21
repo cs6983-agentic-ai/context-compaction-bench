@@ -426,5 +426,61 @@ def test_t9_from_mapping_and_validation(tmp_path):
                for v in VERDICTS}
     t = fg.table_verdicts(mapping, tmp_path)
     assert t["verdict"].tolist() == ["inconclusive", "partial", "supported"]
+    assert fg.table_verdicts({"hypotheses": VERDICTS}, tmp_path)["hypothesis"].tolist() == \
+        ["H1a", "H2", "H3b"]
     with pytest.raises(ValueError, match="verdict"):
         fg.table_verdicts([{"hypothesis": "H1b", "verdict": "maybe"}], tmp_path)
+
+
+# --- Task 7: CLI -------------------------------------------------------------------------------
+
+def _write_run(tmp_path, with_leaves=True):
+    episodes, leaves = make_run()
+    ev = tmp_path / "run" / "eval"
+    ev.mkdir(parents=True)
+    episodes.to_csv(ev / "episodes.csv", index=False)
+    if with_leaves:
+        leaves.to_csv(ev / "leaves.csv", index=False)
+    return tmp_path / "run"
+
+
+def test_cli_writes_every_output(tmp_path, capsys):
+    from analysis.study.__main__ import main
+    run_dir = _write_run(tmp_path)
+    out = run_dir / "analysis"
+    out.mkdir()
+    (out / "hypotheses.json").write_text(__import__("json").dumps(VERDICTS))
+    assert main(["--run", str(run_dir), "--n-boot", "200"]) == 0
+    figs = {p.name for p in (out / "figures").iterdir()}
+    for name in ("F1_accuracy_vs_r", "F3_provenance_crossover", "F5_failure_types",
+                 "F7_tokens_per_success"):
+        assert {f"{name}.png", f"{name}.pdf", f"{name}.csv"} <= figs
+    tabs = {p.name for p in (out / "tables").iterdir()}
+    assert {f"T{i}_{n}.{e}" for i, n in ((1, "contrasts"), (9, "verdicts"))
+            for e in ("csv", "tex", "md")} <= tabs
+    # same numbers as the library with the same W
+    df = fg.prepare(*make_run())
+    W = stats.weights(stats.tasks_by_domain(df), n_boot=200)
+    a2 = stats.contrast(df, "accuracy", ("L3", 0.5), ("L2", 0.5), W)
+    t1 = pd.read_csv(out / "tables" / "T1_contrasts.csv").set_index("id")
+    assert t1.loc["A2", "point"] == pytest.approx(a2.point, abs=1e-12)
+    assert t1.loc["A2", "ci_lo"] == pytest.approx(a2.ci()[0], abs=1e-12)
+
+
+def test_cli_without_leaves_or_verdicts(tmp_path, capsys):
+    from analysis.study.__main__ import main
+    run_dir = _write_run(tmp_path, with_leaves=False)
+    out = tmp_path / "elsewhere"
+    assert main(["--run", str(run_dir), "--out", str(out), "--n-boot", "100"]) == 0
+    msg = capsys.readouterr().out
+    assert "skip F3" in msg and "skip T9" in msg
+    assert not (out / "figures" / "F3_provenance_crossover.png").exists()
+    assert (out / "figures" / "F1_accuracy_vs_r.png").exists()
+    t1 = pd.read_csv(out / "tables" / "T1_contrasts.csv", keep_default_na=False)
+    assert t1.set_index("id").loc["A9", "note"].startswith("needs leaves.csv")
+
+
+def test_cli_missing_episodes_is_an_error(tmp_path):
+    from analysis.study.__main__ import main
+    with pytest.raises(SystemExit):
+        main(["--run", str(tmp_path / "nope")])

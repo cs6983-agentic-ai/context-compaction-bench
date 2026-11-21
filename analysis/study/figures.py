@@ -237,7 +237,10 @@ def _boot(df, metric, cond, W) -> stats.Boot:
 
 def condition_estimates(df: pd.DataFrame, W: stats.BootWeights, metric: str, conds=None,
                         scopes=("all", "airline", "retail"), alpha=stats.DEFAULT_ALPHA):
-    """One row per (scope, condition): point and percentile CI from stats.py; absent cells skipped."""
+    """One row per (scope, condition): point and percentile CI from stats.py.
+
+    Conditions with no episodes in a scope (dropped cells) are skipped.
+    """
     conds = conditions(df) if conds is None else [stats.as_cond(c) for c in conds]
     rows = []
     for scope in scopes:
@@ -440,7 +443,10 @@ def _two_sided(b):
 
 
 def _contrast_specs(rs):
-    """(family, id, label, metric, r label, conditions, needed columns, fn(df, W) -> (Boot, p, p_tost))."""
+    """Rows (family, id, label, metric, r label, test, conditions, needed columns, fn).
+
+    fn(df, W) returns (Boot, p, p_tost) for the contrast as PREREG §5 defines it.
+    """
     P = stats.Cond
     pooled = {p: P(p, rs) for p in POLICIES}
     acc = ("accuracy",)
@@ -506,9 +512,11 @@ def _contrast_specs(rs):
         ("E", "E2", "best single - L4 (H4 shortfall)", "accuracy", "pooled", m_test,
          list(pooled.values()), acc, margin(lambda d, W: -hybrid_vs_best(d, W))),
         ("RQ3", "B1", "L1 - L2", "share missing", "pooled", "two-sided",
-         [pooled["L1"], pooled["L2"]], ("n_missing",), diff("n_missing", "L1", "L2", "n_gold_writes")),
+         [pooled["L1"], pooled["L2"]], ("n_missing",),
+         diff("n_missing", "L1", "L2", "n_gold_writes")),
         ("RQ3", "B2", "L3 - L2", "share missing", "pooled", "two-sided",
-         [pooled["L3"], pooled["L2"]], ("n_missing",), diff("n_missing", "L3", "L2", "n_gold_writes")),
+         [pooled["L3"], pooled["L2"]], ("n_missing",),
+         diff("n_missing", "L3", "L2", "n_gold_writes")),
         ("RQ3", "B3", "L3 - L1", "confusion rate", "pooled", "two-sided",
          [pooled["L3"], pooled["L1"]], ("confused",), diff("confused", "L3", "L1")),
         ("RQ3", "B4", "L3 - L2", "confusion rate", "pooled", "two-sided",
@@ -591,13 +599,16 @@ def _num(v) -> str:
 def verdict_rows(verdicts) -> pd.DataFrame:
     """Normalize hypotheses.py output: a list of {hypothesis, verdict, reason?, numbers?} or a
     mapping {hypothesis: {verdict, reason?, numbers?}}. numbers is {name: value} (value a number,
-    string or [lo, hi])."""
+    string or [lo, hi]). A {"hypotheses": [...]} wrapper is unwrapped."""
+    if isinstance(verdicts, dict) and isinstance(verdicts.get("hypotheses"), list):
+        verdicts = verdicts["hypotheses"]
     if isinstance(verdicts, dict):
         verdicts = [{"hypothesis": h, **v} for h, v in verdicts.items()]
     rows = []
     for v in verdicts:
         if v.get("verdict") not in VERDICTS:
-            raise ValueError(f"{v.get('hypothesis')}: verdict {v.get('verdict')!r} not in {VERDICTS}")
+            raise ValueError(f"{v.get('hypothesis')}: verdict {v.get('verdict')!r} "
+                             f"not in {VERDICTS}")
         nums = v.get("numbers") or {}
         rows.append({"hypothesis": v["hypothesis"], "verdict": v["verdict"],
                      "reason": v.get("reason") or "",
