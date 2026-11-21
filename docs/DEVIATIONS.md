@@ -80,3 +80,37 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
   request-any 98.6% / gold 91.1% with re-fetches removed, 92.6% / 81.0% raw. The hand-check
   of 30 sampled first firings (`results/replay/qwen3.5-9b.handcheck.md`) is pending (user).
 - **Effect on results:** none on outcomes; it defines a gate.
+
+## D9 (2026-11-20): Compaction is a sawtooth on the visible history (spec §16.1 takes effect)
+
+- **FP3 did:** compared the full history to B on every call, so after the first firing
+  compaction fired every call (a sliding window at r·B).
+- **Now:** one stateful manager per episode fires only when the visible history exceeds B
+  and compacts it to <= r·B, as FP2 §2.3 states. Rounds are counted per episode.
+- **Effect on results:** FP3 dry-run numbers are not comparable; rounds now mean firings.
+
+## D10 (2026-11-20): Neutral stub user message when no user turn is visible
+
+- **FP2 says:** nothing; the Qwen3.5 chat template raises on a view with no user query.
+- **Done:** if a compacted view holds no user turn, `[Earlier messages in this
+  conversation are not shown.]` is inserted as the first view message. It is identical under every
+  policy, never stored in the trajectory, and counted toward the view's tokens. Calls
+  that needed it are counted (`stub_inserts`, trace `stub`). L0 never needs it.
+- **Effect on results:** a few tokens; possible small cue that history was cut. Reported
+  as a per-policy count.
+
+## D11 (2026-11-20): Protected set = newest unit plus newest tool unit
+
+- **FP2 §2.3:** "the newest tool call and its result are never compacted"; spec §6.3:
+  "the newest unit is never compacted". They differ when the agent is called after a
+  customer turn (the newest unit is then the customer's message).
+- **Done:** both are protected; units between them may be compacted. If the protected
+  units alone exceed r·B, the target is overshot and `overshoot` is logged.
+- **Effect on results:** the record the agent just looked up survives the customer's reply.
+
+## D12 (2026-11-20): L2 placeholder shows the arguments as JSON
+
+- **FP2 example:** `[output hidden: get_order_details(order_id="#W2378156")]`.
+- **Done:** `[output hidden: get_order_details({"order_id": "#W2378156"})]` (the FP3
+  format: the arguments string τ² sends to the model). The IDs stay visible either way.
+- **Effect on results:** none intended.
