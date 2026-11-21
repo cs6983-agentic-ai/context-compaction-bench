@@ -3,7 +3,9 @@
 Overrides the single method that builds the model's message list
 (`_generate_next_message`, agent/llm_agent.py:115). The pinned system prompt
 (`state.system_messages`) is never compacted and is the only system message sent; the
-view of `state.messages` comes from the episode's manager (spec §6.3).
+view of `state.messages` comes from the episode's manager (spec §6.3). Under L3/L4 the
+manager's summary block is appended to that one system message, after the pinned text,
+which stays byte-identical (spec §6.4); the summary never enters `state.messages`.
 `state.messages` itself stays the complete trajectory.
 
 Robustness (spec §6.6, defect 8). LiteLLM's `num_retries` retries exceptions only, so:
@@ -24,6 +26,7 @@ from tau2.agent.llm_agent import LLMAgent
 from tau2.data_model.message import MultiToolMessage, UserMessage
 from tau2.utils.llm_utils import generate
 
+from harness.context_manager import SUMMARY_SEP
 from harness.errors import AgentTermination, EmptyAgentResponse, classify_llm_error
 from harness.tau2_adapter import from_dicts, to_dicts
 from harness.tokens import count_tokens
@@ -57,7 +60,7 @@ class CompactingAgent(LLMAgent):
         reply, error = None, None
         t0 = time.perf_counter()
         try:
-            reply = self._generate_with_retries(state.system_messages + view)
+            reply = self._generate_with_retries(self._system_messages(state) + view)
             return reply
         except AgentTermination as e:
             error = e.label
@@ -73,6 +76,7 @@ class CompactingAgent(LLMAgent):
                     history_len=len(history),
                     view_len=len(view_dicts),
                     view_tokens=count_tokens(view_dicts),
+                    summary_tokens=self._mgr.summary_tokens(),
                     prompt_tokens=usage.get("prompt_tokens"),
                     completion_tokens=usage.get("completion_tokens"),
                     latency_s=round(time.perf_counter() - t0, 3),
@@ -82,6 +86,15 @@ class CompactingAgent(LLMAgent):
                     stub=bool(view_dicts and view_dicts[0].get("_stub")),
                     error=error,
                 )
+
+    def _system_messages(self, state):
+        """The pinned system message, plus the summary block when the manager has one.
+        Called after compaction, so it carries this round's summary. `state` is not changed."""
+        block = self._mgr.summary_block()
+        if not block:
+            return state.system_messages
+        first, *rest = state.system_messages
+        return [first.model_copy(update={"content": first.content + SUMMARY_SEP + block})] + rest
 
     def _generate_with_retries(self, messages):
         base_seed = self.llm_args.get("seed")
