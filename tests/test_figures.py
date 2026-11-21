@@ -5,6 +5,7 @@ import pandas as pd
 import pytest
 
 from analysis.study import figures as fg
+from analysis.study import stats
 
 
 # --- Task 1: writers and deterministic figures -------------------------------------------------
@@ -68,3 +69,145 @@ def test_policy_styles_distinct_without_colour():
     assert len({s["marker"] for s in styles}) == 4
     assert len({s["linestyle"] for s in styles}) == 4
     assert len({s["color"] for s in styles}) == 4
+
+
+# --- synthetic run fixture ---------------------------------------------------------------------
+
+DOMAINS = {"airline": ["0", "3", "7"], "retail": ["12", "40", "57", "88"]}
+RS = (0.3, 0.5, 0.7)
+SEEDS = (1, 2)
+CONDS = [("L0", np.nan)] + [(p, r) for p in fg.POLICIES for r in RS]
+ACC = {"L0": lambda r: 0.78, "L1": lambda r: 0.30 + 0.55 * r, "L2": lambda r: 0.55 + 0.25 * r,
+       "L3": lambda r: 0.60 + 0.15 * r, "L4": lambda r: 0.62 + 0.20 * r}
+P_MISSING = {"L0": 0.3, "L1": 0.7, "L2": 0.25, "L3": 0.6, "L4": 0.35}
+COST = {"L0": 1.0, "L1": 0.55, "L2": 0.6, "L3": 0.85, "L4": 0.7}
+# Leaf layout of every gold write: (low_info, provenance_l0); leaf 2's label depends on what the
+# customer said in the L0 run of that (task, seed).
+LAYOUT = [(False, "record-only"), (False, "dialogue"), (False, None), (True, "record-only"),
+          (False, "derived")]
+
+
+def make_run(seed: int = 0):
+    """A small, realistic run: (episodes.csv frame, leaves.csv frame) with planted effects.
+
+    2 domains (3 + 4 tasks), 13 conditions, 2 seeds = 182 episodes. L1 loses accuracy at low r;
+    L1 and L3 fail more often by missing writes; L2's wrong arguments hit record-only leaves, L3's
+    hit dialogue leaves (a crossover); L3 has more same-customer confusion; compaction saves tokens.
+    """
+    rng = np.random.default_rng(seed)
+    eps, leaves = [], []
+    for dom, tasks in DOMAINS.items():
+        for t in tasks:
+            n_gold = 1 + int(t) % 3
+            ease = rng.uniform(-0.12, 0.12)
+            base_tokens = (18_000 if dom == "airline" else 55_000) * (1 + 0.3 * n_gold)
+            for s in SEEDS:
+                said = "dialogue" if (int(t) + s) % 2 else "record-only"
+                for pol, r in CONDS:
+                    rr = 1.0 if np.isnan(r) else r
+                    eid = f"{dom}_{t}_{pol}" + ("" if np.isnan(r) else f"_r{r}") + f"_s{s}"
+                    labels = []
+                    for _ in range(n_gold):
+                        if rng.random() < np.clip(ACC[pol](rr) + ease, 0.05, 0.97):
+                            labels.append("correct")
+                        elif rng.random() < P_MISSING[pol]:
+                            labels.append("missing")
+                        else:
+                            labels.append("wrong-argument")
+                    for g, lab in enumerate(labels):
+                        bad = {"L2": 0, "L3": 1}.get(pol, int(rng.integers(0, 3)))
+                        for k, (low, prov) in enumerate(LAYOUT):
+                            right = lab == "correct" or (lab == "wrong-argument" and k != bad)
+                            leaves.append({"episode_id": eid, "gold_index": g, "leaf_index": k,
+                                           "write_label": lab, "right_primary": right,
+                                           "low_info": low, "provenance_l0": prov or said})
+                    n_ok = labels.count("correct")
+                    eps.append({
+                        "episode_id": eid, "domain": dom, "task": t, "seed": s, "policy": pol,
+                        "r": r, "n_gold_writes": n_gold, "n_correct": n_ok,
+                        "n_wrong_argument": labels.count("wrong-argument"),
+                        "n_missing": labels.count("missing"),
+                        "success": int(n_ok == n_gold and rng.random() < 0.9),
+                        "agent_tokens": int(base_tokens * COST[pol] * (0.85 + 0.3 * rr)
+                                            * rng.lognormal(0, 0.15)),
+                        "confused": int(rng.random() < (0.25 if pol == "L3" else 0.06)),
+                    })
+    return pd.DataFrame(eps), pd.DataFrame(leaves)
+
+
+@pytest.fixture(scope="module")
+def run():
+    episodes, leaves = make_run()
+    df = fg.prepare(episodes, leaves)
+    W = stats.weights(stats.tasks_by_domain(df), n_boot=300, seed=11)
+    return df, W, episodes, leaves
+
+
+def test_fixture_shape():
+    episodes, leaves = make_run()
+    assert len(episodes) == 7 * 13 * 2
+    assert set(leaves["episode_id"]) <= set(episodes["episode_id"])
+
+
+# --- Task 2: prepare and condition estimates ---------------------------------------------------
+
+def test_prepare_requires_columns():
+    episodes, leaves = make_run()
+    with pytest.raises(KeyError, match="agent_tokens"):
+        fg.prepare(episodes.drop(columns="agent_tokens"))
+    with pytest.raises(KeyError, match="provenance_l0"):
+        fg.prepare(episodes, leaves.drop(columns="provenance_l0"))
+
+
+def test_prepare_derives_accuracy_and_types():
+    episodes, _ = make_run()
+    csv_like = episodes.astype({"task": int})  # read_csv would parse task ids as int
+    df = fg.prepare(csv_like)
+    assert df["task"].map(type).eq(str).all()
+    assert np.allclose(df["accuracy"], episodes["n_correct"] / episodes["n_gold_writes"])
+    assert df.loc[df["policy"] == "L0", "r"].isna().all()
+
+
+def test_prepare_stratum_counts_from_leaves():
+    episodes, leaves = make_run()
+    as_text = leaves.astype({"right_primary": str, "low_info": str})  # "True"/"False" from CSV
+    df = fg.prepare(episodes, as_text).set_index("episode_id")
+    hi = leaves[~leaves["low_info"]]
+    for prov, suf in (("record-only", "rec"), ("dialogue", "dia")):
+        part = hi[hi["provenance_l0"] == prov].groupby("episode_id")
+        n = part.size().reindex(df.index, fill_value=0)
+        wrong = part["right_primary"].apply(lambda x: int((~x).sum())).reindex(df.index,
+                                                                               fill_value=0)
+        assert (df[f"n_leaves_{suf}"] == n).all()
+        assert (df[f"n_wrong_{suf}"] == wrong).all()
+
+
+def test_condition_estimates_equal_stats(run):
+    df, W, *_ = run
+    est = fg.condition_estimates(df, W, "accuracy")
+    assert len(est) == 13 * 3
+    row = est[(est["scope"] == "all") & (est["policy"] == "L2") & np.isclose(est["r"], 0.5)]
+    b = stats.boot_mean(df, "accuracy", ("L2", 0.5), W)
+    assert row["point"].item() == b.point
+    assert (row["ci_lo"].item(), row["ci_hi"].item()) == b.ci()
+    l0 = est[(est["scope"] == "retail") & (est["policy"] == "L0")]
+    b0 = stats.boot_mean(df[df["domain"] == "retail"], "accuracy", "L0", W.subset(["retail"]))
+    assert l0["point"].item() == b0.point and l0["ci_lo"].item() == b0.ci()[0]
+    tps = fg.condition_estimates(df, W, "tps", scopes=("all",))
+    bt = stats.boot_ratio(df, "agent_tokens", "success", ("L3", 0.3), W)
+    assert tps.query("policy == 'L3' and r == 0.3")["point"].item() == bt.point
+
+
+def test_condition_estimates_skip_missing_cell(run):
+    df, W, *_ = run
+    cut = df[~((df["policy"] == "L4") & np.isclose(df["r"], 0.7))]
+    est = fg.condition_estimates(cut, W, "accuracy", scopes=("all",))
+    assert len(est) == 12
+    assert not ((est["policy"] == "L4") & np.isclose(est["r"], 0.7)).any()
+
+
+def test_figure_frame_keeps_complete_seeds(run):
+    df, *_ = run
+    partial = df[(df["seed"] == 1) | df["policy"].isin(["L0"])]  # seed 2 has only L0
+    assert sorted(fg.figure_frame(partial)["seed"].unique()) == [1]
+    assert sorted(fg.figure_frame(df)["seed"].unique()) == [1, 2]

@@ -132,3 +132,123 @@ def write_table(df: pd.DataFrame, out_dir, name: str, caption: str = "",
     body = [md_row(cols), "|" + "|".join("---" for _ in cols) + "|"] + [md_row(r) for r in rows]
     md.write_text(("**" + caption + "**\n\n" if caption else "") + "\n".join(body) + "\n")
     return [csv, tex, md]
+
+
+# --- inputs ------------------------------------------------------------------------------------
+
+EPISODE_COLUMNS = ("episode_id", "domain", "task", "seed", "policy", "r", "n_gold_writes",
+                   "n_correct", "n_wrong_argument", "n_missing", "success", "agent_tokens",
+                   "confused")
+LEAF_COLUMNS = ("episode_id", "right_primary", "low_info", "provenance_l0")
+STRATA = {"rec": "record-only", "dia": "dialogue"}
+_PROVENANCE = {"dialogue", "record-only", "derived"}
+
+# name: (numerator column, denominator column or None = per-episode mean)  (PREREG §3)
+METRICS = {
+    "accuracy": ("accuracy", None),
+    "wrong_argument_share": ("n_wrong_argument", "n_gold_writes"),
+    "missing_share": ("n_missing", "n_gold_writes"),
+    "confusion_rate": ("confused", None),
+    "tps": ("agent_tokens", "success"),
+    "error_rec": ("n_wrong_rec", "n_leaves_rec"),
+    "error_dia": ("n_wrong_dia", "n_leaves_dia"),
+}
+
+
+def _require(df: pd.DataFrame, cols, what: str):
+    absent = [c for c in cols if c not in df.columns]
+    if absent:
+        raise KeyError(f"{what} lacks columns {absent}")
+
+
+def _as_bool(s: pd.Series) -> pd.Series:
+    if s.dtype == bool:
+        return s
+    m = s.astype(str).str.strip().str.lower().map({"true": True, "1": True, "1.0": True,
+                                                   "false": False, "0": False, "0.0": False})
+    if m.isna().any():
+        raise ValueError(f"column {s.name!r} has non-boolean values")
+    return m.astype(bool)
+
+
+def prepare(episodes: pd.DataFrame, leaves: pd.DataFrame | None = None) -> pd.DataFrame:
+    """Validated episode table with `accuracy` and, given leaves, the H2 stratum counts."""
+    _require(episodes, EPISODE_COLUMNS, "episodes")
+    df = episodes.copy()
+    df["task"] = df["task"].astype(str)
+    df["seed"] = df["seed"].astype(int)
+    df["r"] = pd.to_numeric(df["r"], errors="coerce").astype(float)
+    if (df["n_gold_writes"] <= 0).any():
+        raise ValueError("every episode needs n_gold_writes > 0")
+    df["accuracy"] = df["n_correct"] / df["n_gold_writes"]
+    if leaves is None:
+        return df
+    _require(leaves, LEAF_COLUMNS, "leaves")
+    lv = leaves[list(LEAF_COLUMNS)].copy()
+    lv["right_primary"] = _as_bool(lv["right_primary"])
+    lv["low_info"] = _as_bool(lv["low_info"])
+    bad = set(lv["provenance_l0"].unique()) - _PROVENANCE
+    if bad:
+        raise ValueError(f"unknown provenance_l0 labels {sorted(map(str, bad))}")
+    lv = lv[~lv["low_info"]]
+    for suf, label in STRATA.items():
+        part = lv[lv["provenance_l0"] == label].groupby("episode_id")["right_primary"]
+        df[f"n_leaves_{suf}"] = df["episode_id"].map(part.size()).fillna(0).astype(int)
+        df[f"n_wrong_{suf}"] = df["episode_id"].map(part.apply(lambda x: int((~x).sum()))) \
+            .fillna(0).astype(int)
+    return df
+
+
+def r_values(df: pd.DataFrame) -> tuple[float, ...]:
+    return tuple(sorted(float(r) for r in df["r"].dropna().unique()))
+
+
+def conditions(df: pd.DataFrame) -> list[stats.Cond]:
+    """L0 and every (policy, r) present in the data, in plotting order."""
+    present = set(zip(df["policy"], df["r"].round(9)))
+    out = [stats.Cond("L0")] if (df["policy"] == "L0").any() else []
+    return out + [stats.Cond(p, r) for p in POLICIES for r in r_values(df)
+                  if (p, round(r, 9)) in present]
+
+
+def figure_frame(df: pd.DataFrame) -> pd.DataFrame:
+    """The episodes of the seeds in which every condition present is complete (paired points)."""
+    seeds = stats.complete_seeds(df, conditions(df))
+    if not seeds:
+        raise stats.PairingError("no seed has every condition complete")
+    return df[df["seed"].isin(seeds)]
+
+
+def _scope(df, W, scope):
+    if scope == "all":
+        return df, W
+    return df[df["domain"] == scope], W.subset([scope])
+
+
+def _boot(df, metric, cond, W) -> stats.Boot:
+    num, den = METRICS[metric]
+    if den is None:
+        return stats.boot_mean(df, num, cond, W)
+    return stats.boot_ratio(df, num, den, cond, W)
+
+
+def condition_estimates(df: pd.DataFrame, W: stats.BootWeights, metric: str, conds=None,
+                        scopes=("all", "airline", "retail"), alpha=stats.DEFAULT_ALPHA):
+    """One row per (scope, condition): point and percentile CI from stats.py; absent cells skipped."""
+    conds = conditions(df) if conds is None else [stats.as_cond(c) for c in conds]
+    rows = []
+    for scope in scopes:
+        sub, Ws = _scope(df, W, scope)
+        for c in conds:
+            try:
+                b = _boot(sub, metric, c, Ws)
+            except stats.PairingError:
+                continue
+            lo, hi = b.ci(alpha)
+            r = np.nan if c.r is None else c.r
+            n = int(((sub["policy"] == c.policy)
+                     & (sub["r"].isna() if c.r is None else np.isclose(sub["r"], r))).sum())
+            rows.append({"scope": scope, "policy": c.policy, "r": r, "metric": metric,
+                         "point": b.point, "ci_lo": lo, "ci_hi": hi, "n_episodes": n})
+    return pd.DataFrame(rows, columns=["scope", "policy", "r", "metric", "point", "ci_lo",
+                                       "ci_hi", "n_episodes"])
