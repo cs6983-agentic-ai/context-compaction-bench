@@ -32,12 +32,15 @@ episodes.csv (one row per episode)
   rounds                      compaction rounds that compacted (event compacted, missing =
                               true in older traces)
   noop_rounds                 rounds that fired with nothing to compact (compacted false)
-  cut_rounds                  rounds an exception (summarizer endpoint) cut; end record, 0 if
-                              absent
+  cut_rounds                  rounds an exception cut; end record, 0 if absent. Only traces
+                              older than D39 could have one (a summarizer endpoint error);
+                              it is 0 in every complete trace now
   first_round_call            model call before the first compacting round ("" if none)
   agent_prompt_tokens, agent_completion_tokens   empty-reply retries included (end
                               agent_usage, else model_call usage + retry_usage)
   summarizer_calls, summarizer_failures, summarizer_prompt_tokens, summarizer_completion_tokens
+  summarizer_infra_failures   failed summarizer requests the endpoint caused (record `infra`
+                              true; D39: logged and counted, the episode is not re-run)
   agent_tokens                agent + summarizer, prompt + completion, retries included
                               [PREREG U16]
   n_gold_writes, n_correct, n_wrong_argument, n_missing, n_extra_writes, n_error_writes,
@@ -118,8 +121,8 @@ EPISODE_COLUMNS = IDENTITY + [
     "termination", "has_l0", "db_reward", "communicate_reward", "success",
     "n_model_calls", "rounds", "noop_rounds", "cut_rounds", "first_round_call", "stub_calls",
     "agent_prompt_tokens", "agent_completion_tokens", "summarizer_calls",
-    "summarizer_failures", "summarizer_prompt_tokens", "summarizer_completion_tokens",
-    "agent_tokens", *matching.SUMMARY_COLUMNS, "accuracy", "n_pressure", "n_in_context",
+    "summarizer_failures", "summarizer_infra_failures", "summarizer_prompt_tokens",
+    "summarizer_completion_tokens", "agent_tokens", *matching.SUMMARY_COLUMNS, "accuracy", "n_pressure", "n_in_context",
     "n_leaf_confusions", "n_record_confusions", "confused",
     "n_rec", "wrong_rec", "n_dia", "wrong_dia",
     "n_rec_own", "wrong_rec_own", "n_dia_own", "wrong_dia_own",

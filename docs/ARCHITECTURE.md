@@ -235,13 +235,14 @@ The heart of the study. One **stateful** manager per episode.
   `SummarizingManager._compact_round`, `snapshot`, `render_view`, `make_manager`.
 - **Spec:** §6.3, §6.4; FP2 §2.3; D9–D12, D16, D17, D20.
 
-### `summarizer.py` and `prompts/` — L3/L4 summaries (284 lines)
+### `summarizer.py` and `prompts/` — L3/L4 summaries (290 lines)
 - **Purpose:** `summarize(...)` builds the summarizer's input as role-typed, escaped
   `<EVENT role=...>` blocks plus the still-visible dialogue as read-only `<CONTEXT>`
   (`build_input`, `render_events`), calls the injected summarizer, and handles failures:
   `finish_reason == length` → re-ask once at half the limit (D18), then `cut_to` the cap C;
-  empty reply or exception → return `text=None`, so the manager keeps the old summary and
-  truncates; infrastructure errors raise `InfraError` (D19).
+  empty reply or exception, infrastructure errors included → return `text=None` (`infra`
+  set for an endpoint failure), so the manager keeps the old summary and drops the units it
+  would have folded; the episode goes on and is not re-run (D39, which replaces D19).
 - **Implementations:** `Summarizer` is a protocol. `FakeSummarizer` is scripted (tests).
   `LiteLLMSummarizer` calls the agent's own model at T = 0 with the episode seed.
 - **Cap:** `summary_cap(B, r)` = min(512, ⌊0.25·r·B⌋).
@@ -526,11 +527,11 @@ and how often compaction fires (spec §6.3). L0 is the flat line: it never fires
 | Record | When | Main fields |
 |---|---|---|
 | `meta` | first | episode id, config, B, target, max_steps, P, D_ref, models, tokenizer sha, prompt and preload hashes, git and τ² SHAs, manager settings |
-| `summarizer_call` | L3/L4, each summarizer request | input, output, usage, latency, finish reason, attempt |
+| `summarizer_call` | L3/L4, each summarizer request | input, output, usage, latency, finish reason, attempt, ok, error, `error_class`, `infra` (D39) |
 | `compaction` | each round, before that call's `model_call` | the event (round, rule, tokens before/after, overshoot, dropped/masked/summarized indices, `compacted`: false when nothing was compactable) and the snapshot (`view_idx`, `masked`, `summary`) |
 | `model_call` | every agent call | history_len, view_len, view_tokens, prompt/completion tokens, latency, retries, `retry_usage` (usage of each discarded empty reply), finish_reason, `view_sha256`, stub, error |
 | `early_end` | the agent or an endpoint ended the episode | label, retryable, error |
-| `end` | last | reward, termination, rounds (compacting only), `noop_rounds`, `cut_rounds`, stub inserts, `agent_usage` (retries included), summarizer usage |
+| `end` | last | reward, termination, rounds (compacting only), `noop_rounds`, `cut_rounds` (0 in complete traces since D39), stub inserts, `agent_usage` (retries included), summarizer usage (`failures`, `infra_failures`) |
 
 The trace stores message indices, never message text; the text is in `<id>.sim.json.gz`.
 

@@ -22,10 +22,13 @@ State, kept for the whole episode and keyed by message index:
 Round counts (fp4-1ey.8 #7). The trigger "fires" a round; `fired` numbers them (the
 event's `round`, the summarizer records' `round`). Each fired round lands in exactly one of:
   rounds       it compacted: something was dropped, masked or summarized (event compacted)
-  noop_rounds  nothing was compactable (rule "none", or a failed summary with nothing to
-               truncate): the view is unchanged (event compacted: false)
-  cut_rounds   an exception escaped the round (the summarizer's endpoint failed): it
-               ended the episode, and no event was returned
+  noop_rounds  nothing was compactable (rule "none"): the view is unchanged (event
+               compacted: false)
+  cut_rounds   an exception escaped the round and no event was returned. Since D39 a
+               summarizer failure (endpoint errors included) no longer escapes: the round
+               drops what it would have folded and counts in `rounds`. What can still
+               escape is a harness bug, which crashes the episode, so a complete trace has
+               cut_rounds 0 (field kept for schema v1 and older traces)
 `round_counts()` gives the three for the trace's `end` record.
 
 Rules shared by every level:
@@ -303,8 +306,13 @@ class SummarizingManager(ContextManager):
     oldest first, until the rest of the view plus `reserve` (C plus the block's wrapper)
     fits r·B. The summarizer then rewrites the old summary plus the folded units, seeing the
     rest of the view as read-only context. If the view still does not fit, the oldest
-    units are truncated. If the call fails (empty reply or exception), nothing is folded,
-    the old summary stays, and this round truncates: rule `summarize_failed+truncate`.
+    units are truncated. If the call fails (empty reply, model error, or an endpoint
+    failure after LiteLLM's retries), the old summary stays (or there is none yet) and the
+    chosen units are dropped instead of folded, so the round cuts at the same point as a
+    successful one (D39): rule `summarize_failed`, `+truncate` only if the view still
+    misses r·B. The episode goes on; nothing is re-run. `summary_usage` counts failed
+    rounds (`failures`) and those the endpoint caused (`infra_failures`); the event says
+    which (`summary_ok` false, `summary_infra`).
     Rules: summarize | summarize+truncate | truncate | summarize_failed[+truncate] | none.
     """
 
@@ -319,8 +327,8 @@ class SummarizingManager(ContextManager):
         self.cap = summary_cap(trigger_budget_B, r)
         wrapper = count_text(SUMMARY_SEP + SUMMARY_HEADER + "\n" + "\n" + SUMMARY_FOOTER)
         self.reserve = self.cap + wrapper + SEAM_SLACK
-        self.summary_usage = {"calls": 0, "failures": 0, "prompt_tokens": 0,
-                              "completion_tokens": 0}
+        self.summary_usage = {"calls": 0, "failures": 0, "infra_failures": 0,
+                              "prompt_tokens": 0, "completion_tokens": 0}
         self._round_info: dict = {}
 
     def summary_block(self) -> str | None:
@@ -361,7 +369,8 @@ class SummarizingManager(ContextManager):
         keep = protected(history, all_units)
         fold = self._choose_fold(history, all_units, keep)
         actions = []
-        self._round_info = {"summary_attempts": 0, "summary_cut": False, "summary_ok": None}
+        self._round_info = {"summary_attempts": 0, "summary_cut": False, "summary_ok": None,
+                            "summary_infra": False}
         if fold:
             folded = [history[i] for i in sorted(fold)]
             saved = self.summarized
@@ -375,9 +384,13 @@ class SummarizingManager(ContextManager):
             for k in ("prompt_tokens", "completion_tokens"):
                 self.summary_usage[k] += out.usage.get(k, 0)
             self._round_info = {"summary_attempts": out.attempts, "summary_cut": out.cut,
-                                "summary_ok": out.text is not None}
+                                "summary_ok": out.text is not None,
+                                "summary_infra": out.infra}
             if out.text is None:
+                # D39: keep the old summary; the fold leaves the view as it would have.
                 self.summary_usage["failures"] += 1
+                self.summary_usage["infra_failures"] += out.infra
+                self.dropped |= fold
                 actions.append("summarize_failed")
             else:
                 self.summary = out.text

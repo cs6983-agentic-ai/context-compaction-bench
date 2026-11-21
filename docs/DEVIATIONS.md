@@ -169,6 +169,7 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Done:** empty replies and model/request exceptions do exactly that. Connection errors, timeouts and 5xx after LiteLLM's retries raise `InfraError` instead, and the episode ends as `infrastructure_error`, retryable (spec §6.6), like a failed agent call.
 - **Why:** an endpoint outage is not a property of the policy; treating it as a failed summary would silently turn L3/L4 rounds into truncation.
 - **Effect on results:** `summarize_failed+truncate` counts only model-side failures. Re-runs are visible in `attempts.csv`.
+- **Superseded by D39 (2026-11-20):** summarizer infrastructure errors no longer end the episode.
 
 ## D20 (2026-11-20): L4 folds whole tool units; summaries never cover truncated units
 
@@ -394,7 +395,8 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Done:** fields added, none removed or renamed: `model_call.retry_usage` (prompt and
   completion tokens of each discarded empty reply), `compaction.event.compacted` (false when
   the round fired but nothing was compactable), and in `end`: `noop_rounds`, `cut_rounds`
-  (rounds an exception from the summarizer's endpoint cut) and `agent_usage` (agent tokens
+  (rounds an exception from the summarizer's endpoint cut; always 0 in complete traces since
+  D39) and `agent_usage` (agent tokens
   summed over model calls, retries included). `end.rounds` now counts only rounds that
   compacted something. The evaluator reads a missing `compacted` as true and a missing
   `agent_usage` as the sum over model calls, so older traces still evaluate.
@@ -410,3 +412,34 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Done:** the user decided (2026-11-20) to smoke-test the harness the pilot and sweep will use. `harness/smoke.py` now gives the study models their own tokenizer and the frozen `budgets/<slug>.json` (B, targets and step cap 44), the same settings as the sweep. Other models keep the old defaults: cl100k, budgets computed per task, 50 steps.
 - **Why:** a smoke failure should point at code we will actually run. The FP3 harness still had the compaction defects P1b fixed, so a "before" baseline from it would cost SU without telling us anything for gate G1.
 - **Effect on results:** none on the study. G1's throughput and cost projection now come from the real harness, so they are more relevant than the spec intended.
+
+## D39 (2026-11-20): A failed summarizer call is logged and counted, never re-run
+
+- **Spec §6.4 / §6.6 and the P2 plan (D19):** an empty reply or a model error keeps the old
+  summary and truncates the round (`summarize_failed+truncate`); an infrastructure error
+  (connection, timeout, 5xx after LiteLLM's retries) raises `InfraError`, so the episode ends
+  as `infrastructure_error`, retryable, and the sweep re-runs it (up to 3 attempts, PREREG U14).
+  D37's `end.cut_rounds` counted the round that error cut.
+- **Done:** every failure of the summarizer request, infrastructure included, is handled the
+  same way inside the round: the previous summary stays (none if the first round failed), and
+  the units the round chose to fold are dropped instead, so the view is cut at the same point
+  as after a successful round (rule `summarize_failed`; `+truncate` only if the view still
+  misses r·B, as after a success). The episode goes on and is never retryable on this account.
+  The trace logs it additively (schema v1, nothing renamed or removed):
+  `summarizer_call.ok` false with `error`, `error_class` (exception class name) and `infra`;
+  `compaction.event.summary_infra`; `end.summarizer_usage.infra_failures` (beside `failures`).
+  `episodes.csv` gains `summarizer_infra_failures`. `cut_rounds` is kept and is 0 in every
+  complete trace (only a harness bug can still escape a round, and that crashes the
+  episode). Harness bugs outside the request (e.g. a broken prompt template) still crash;
+  agent-side infrastructure errors are still retryable (D19's agent half is unchanged).
+- **Why:** user decision 2026-11-20: no GPU time spent rerunning episodes; failures are
+  logged and counted. Using the success path's cut point keeps the failed round's effect to
+  the summary content alone, so a failure does not also change what stays visible.
+- **Effect on results:** L3/L4 episodes hit by a summarizer outage are kept and scored as
+  they ran, with a stale (or missing) summary for the folded units; they are not re-run, not
+  in `episodes/infra/`, and do not count toward U14's 3-attempt exclusion. Their number is in
+  `summarizer_infra_failures` (per episode) and is reported. Empty-reply and model-error
+  rounds now drop the fold instead of truncating the oldest units to r·B: this can drop a
+  little more than before (room for the summary cap stays reserved), and under L4 it drops
+  tool units rather than the oldest units of any role. Traces written before D39 still
+  evaluate (`infra` missing = false).

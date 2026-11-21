@@ -7,7 +7,7 @@ Input:  `summarize(summarizer, policy, prior, fold, context, cap, ...)` gets the
         summary (or None), the messages being folded now and the messages that stay
         visible, as OpenAI-style dicts (`tau2_adapter.to_dicts`).
 Output: an `Outcome`: the new summary text, or text=None when the call failed (the
-        caller then keeps the old summary and truncates this round).
+        caller then keeps the old summary and drops what it would have folded; D39).
 
 Request: system = harness/prompts/summarize_<policy>.txt (body only, "{limit}" filled in);
 user = role-typed, escaped events:
@@ -22,11 +22,16 @@ Length and failures (spec §6.4). Every request has max_tokens = cap C.
     if that is cut off too, its text is used, hard-cut to C.
   * Any accepted text is hard-cut to C with the configured tokenizer (`cut_to`), since the
     server's count and ours can differ by a few tokens.
-  * Empty text, or an exception: text=None (caller: keep old summary, truncate).
-  * Infrastructure errors (connection, timeout, 5xx after LiteLLM's retries) are NOT a
-    summary failure: they raise `errors.InfraError`, so the episode ends as retryable,
-    exactly like a failed agent call (spec §6.6).
-Each request is logged with `trace.summarizer_call(...)` when a trace is given.
+  * Empty text, or an exception from the request: text=None (caller: keep the old
+    summary, drop the units it would have folded; D39).
+  * Infrastructure errors (connection, timeout, 5xx after LiteLLM's retries) are a
+    summary failure like any other (D39, user decision 2026-11-20; this replaces D19,
+    which ended the episode as retryable): `infra` is set, nothing is raised, and the
+    episode goes on. Exceptions outside the request (e.g. a broken prompt template)
+    still escape.
+Each request is logged with `trace.summarizer_call(...)` when a trace is given; a failed
+one has ok=false, `error` ("<ExceptionClass>: <message>" or "empty reply"), `error_class`
+(the exception's class name, None for an empty reply) and `infra` (bool).
 """
 import hashlib
 import html
@@ -178,10 +183,11 @@ class FakeSummarizer:
 # --------------------------------------------------------------------------- #
 @dataclass
 class Outcome:
-    text: str | None                 # None: failed; keep the old summary and truncate
+    text: str | None                 # None: failed; keep the old summary, drop the fold
     attempts: int = 0
     cut: bool = False                # hard-cut to the cap
     error: str | None = None
+    infra: bool = False              # the failure was the endpoint's (errors.InfraError)
     usage: dict = field(default_factory=lambda: {"prompt_tokens": 0, "completion_tokens": 0})
 
 
@@ -203,19 +209,18 @@ def summarize(summarizer, policy: str, prior: str | None, fold: list[dict],
         except Exception as exc:
             from harness.errors import InfraError, classify_llm_error
 
-            ending = classify_llm_error(exc)
+            out.infra = isinstance(classify_llm_error(exc), InfraError)
             out.error = f"{type(exc).__name__}: {exc}"[:500]
             _log(trace, user, None, None, 0.0, None, round_no, False, attempt, limit, policy,
-                 out.error)
-            if isinstance(ending, InfraError):
-                raise ending from exc
+                 out.error, error_class=type(exc).__name__, infra=out.infra)
             return out
         for k in out.usage:
             out.usage[k] += (reply.usage or {}).get(k) or 0
         text = _clean(reply.text, footer)
         ok = bool(text)
         _log(trace, user, reply.text, reply.usage, reply.latency_s, reply.finish_reason,
-             round_no, ok, attempt, limit, policy, None if ok else "empty reply")
+             round_no, ok, attempt, limit, policy, None if ok else "empty reply",
+             error_class=None, infra=False)
         if not ok:
             out.error = "empty reply"
             return out
@@ -230,13 +235,14 @@ def summarize(summarizer, policy: str, prior: str | None, fold: list[dict],
 
 
 def _log(trace, user, output, usage, latency_s, finish_reason, round_no, ok, attempt, limit,
-         policy, error):
+         policy, error, error_class, infra):
     if trace is None:
         return
     trace.summarizer_call(
         input=user, output=output, usage=usage, latency_s=latency_s,
         finish_reason=finish_reason, round=round_no, ok=ok,
         attempt=attempt, limit=limit, policy=policy, error=error,
+        error_class=error_class, infra=infra,
     )
 
 

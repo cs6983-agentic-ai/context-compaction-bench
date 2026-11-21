@@ -19,8 +19,9 @@ EpisodeMeasures(trace_records, sim):
                                 history_len; None if it never occurs. Meaningful on the L0
                                 run, whose view is the full history (spec §6.10).
   usage()                       agent (empty-reply retries included) and summarizer token
-                                sums; rounds (compacting only), noop_rounds, cut_rounds;
-                                stub calls
+                                sums; summarizer requests, failed ones and those the
+                                endpoint failed (D39); rounds (compacting only),
+                                noop_rounds, cut_rounds; stub calls
 "Occurs" is provenance.MessageValues (JSON tool outputs leaf-wise, text with paraphrases,
 tool-call arguments leaf-wise). Token counts use the configured tokenizer (harness.tokens).
 
@@ -163,7 +164,9 @@ class EpisodeMeasures:
         discarded and re-asked: the `end` record's agent_usage when present, else Σ over
         model_call records of usage + retry_usage. A compaction round is a `compaction`
         record whose event has compacted true (missing = true: traces written before the
-        field); noop_rounds are the others; cut_rounds come from `end` (0 if absent)."""
+        field); noop_rounds are the others; cut_rounds come from `end` (0 if absent; 0 in
+        every complete trace since D39). A summarizer request failed if its record has ok
+        false; it failed at the endpoint if `infra` is true (missing = false)."""
         def total(recs, key, field):
             return sum(((r.get(key) if key else r) or {}).get(field) or 0 for r in recs)
 
@@ -180,6 +183,9 @@ class EpisodeMeasures:
              "agent_completion_tokens": agent.get("completion_tokens") or 0,
              "summarizer_calls": len(summ),
              "summarizer_failures": sum(not r.get("ok") for r in summ),
+             # D39: older traces have no `infra` field; their endpoint failures ended the
+             # episode as retryable, so it never reached evaluation: 0 is right for them.
+             "summarizer_infra_failures": sum(bool(r.get("infra")) for r in summ),
              "summarizer_prompt_tokens": total(summ, "usage", "prompt_tokens"),
              "summarizer_completion_tokens": total(summ, "usage", "completion_tokens")}
         u["agent_tokens"] = (u["agent_prompt_tokens"] + u["agent_completion_tokens"]

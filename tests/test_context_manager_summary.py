@@ -8,7 +8,6 @@ from harness import summarizer as sm
 from harness.context_manager import (
     SUMMARY_FOOTER, SUMMARY_HEADER, SUMMARY_SEP, make_manager,
 )
-from harness.errors import InfraError
 from harness.summarizer import FakeSummarizer, Reply, summary_cap
 from tests.test_context_manager_state import (
     agent_call_points, call_unit, char_count, conversation, pairing_ok, real, say, user,
@@ -199,29 +198,58 @@ def test_l4_with_nothing_left_to_fold_just_truncates():
 # --------------------------------------------------------------------------- #
 # Failures (spec §6.4)
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("policy", ["L3", "L4"])
-@pytest.mark.parametrize("bad", ["", RuntimeError("model said nonsense")])
-def test_failed_call_keeps_the_old_summary_and_truncates(policy, bad):
+def round_two(policy, second, trace=None):
+    """(manager, view, event) right after round 2 of `conversation()`: round 1 summarizes
+    to "FIRST", and the round-2 summarizer request answers `second`."""
     msgs = conversation()
-    mgr = make_manager(policy, 1500, 0.5, summarizer=FakeSummarizer("FIRST", bad))
-    views, events = drive(mgr, msgs)
-    fired = [(v, e) for v, e in zip(views, events) if e]
-    assert len(fired) >= 2
-    v1, e1 = fired[1]
-    assert e1["rule"] == "summarize_failed+truncate"
-    assert e1["summarized"] == [] and e1["dropped"] and e1["summary_ok"] is False
-    assert mgr.summary_usage["failures"] >= 1
-    assert e1["tokens_after"] <= mgr.target and pairing_ok(real(v1))
+    mgr = make_manager(policy, 1500, 0.5, summarizer=FakeSummarizer("FIRST", second),
+                       trace=trace)
+    for n in agent_call_points(msgs):
+        view, event = mgr.compact(msgs[:n])
+        if event and event["round"] == 2:
+            return mgr, view, event
+    raise AssertionError("round 2 never fired")
+
+
+FAILURES = {"empty": "", "model": RuntimeError("model said nonsense"),
+            "infra": connection_refused()}
+
+
+@pytest.mark.parametrize("policy", ["L3", "L4"])
+@pytest.mark.parametrize("kind", FAILURES)
+def test_failed_call_keeps_the_old_summary_and_drops_what_it_would_fold(policy, kind):
+    """D39: a failed summary (empty reply, model error, endpoint failure) keeps the old
+    summary and drops exactly the units a successful round folds: the same cut point.
+    (The successful run's round-2 summary has the same length as the kept one, so any
+    truncation after the fold is the same too.)"""
+    _, ok_view, ok = round_two(policy, "FIRS2")
+    mgr, view, e = round_two(policy, FAILURES[kind])
+    assert ok["rule"].startswith("summarize") and ok["summarized"]
+    assert e["rule"] == ok["rule"].replace("summarize", "summarize_failed")
+    assert e["compacted"] is True and e["summarized"] == []
+    assert e["dropped"] == sorted(ok["summarized"] + ok["dropped"])
+    assert e["view_idx"] == ok["view_idx"] and real(view) == real(ok_view)
+    assert e["summary_ok"] is False and mgr.summary == "FIRST"
+    assert e["tokens_after"] <= mgr.target and pairing_ok(real(view))
+    assert mgr.summary_usage["failures"] == 1
+    assert e["summary_infra"] is (kind == "infra")
+    assert mgr.summary_usage["infra_failures"] == (kind == "infra")
+    assert mgr.round_counts() == {"rounds": 2, "noop_rounds": 0, "cut_rounds": 0}
+
+
+def test_failed_first_round_has_no_summary_and_still_drops():
+    msgs = conversation(6)
+    mgr = make_manager("L3", char_count(msgs) - 1, 0.5,
+                       summarizer=FakeSummarizer(connection_refused()))
+    view, event = mgr.compact(msgs)
+    assert event["rule"] == "summarize_failed" and event["dropped"]
+    assert mgr.summary is None and mgr.summary_block() is None
+    assert event["tokens_after"] <= mgr.target and pairing_ok(real(view))
 
 
 def test_failed_call_leaves_the_summary_text_unchanged():
-    msgs = conversation()
-    mgr = make_manager("L3", 1500, 0.5, summarizer=FakeSummarizer("FIRST", ""))
-    for n in agent_call_points(msgs):
-        _, event = mgr.compact(msgs[:n])
-        if event and event["round"] == 2:
-            break
-    assert event["rule"] == "summarize_failed+truncate" and mgr.summary == "FIRST"
+    mgr, _, event = round_two("L3", "")
+    assert event["rule"] == "summarize_failed" and mgr.summary == "FIRST"
 
 
 def test_length_twice_is_hard_cut_and_used():
@@ -234,13 +262,26 @@ def test_length_twice_is_hard_cut_and_used():
     assert [c["max_tokens"] for c in fake.calls] == [mgr.cap, mgr.cap]
 
 
-def test_infrastructure_error_propagates():
-    exc = connection_refused()
+def test_infrastructure_error_does_not_escape_the_round():
+    """D39: a summarizer endpoint failure never ends the episode; it is logged and counted."""
+    trace = Trace()
+    mgr, _, event = round_two("L3", connection_refused(), trace=trace)
+    assert event["rule"] == "summarize_failed" and event["summary_infra"] is True
+    failed = [c for c in trace.calls if not c["ok"]]
+    assert [(c["round"], c["infra"], c["error_class"]) for c in failed] == [
+        (2, True, "APIConnectionError")]
+    assert mgr.round_counts()["cut_rounds"] == 0
+
+
+def test_an_exception_outside_the_summarizer_call_still_escapes(monkeypatch):
+    """Harness bugs (here: a broken prompt template) still crash the round, as before."""
+    def broken(policy, limit):
+        raise KeyError("template")
+    monkeypatch.setattr(sm, "system_prompt", broken)
     msgs = conversation(6)
-    mgr = make_manager("L3", char_count(msgs) - 1, 0.5, summarizer=FakeSummarizer(exc))
-    with pytest.raises(InfraError):
+    mgr = make_manager("L3", char_count(msgs) - 1, 0.5, summarizer=FakeSummarizer())
+    with pytest.raises(KeyError):
         mgr.compact(msgs)
-    # fp4-1ey.8 #7: the round the summarizer's endpoint cut short compacted nothing
     assert mgr.round_counts() == {"rounds": 0, "noop_rounds": 0, "cut_rounds": 1}
 
 

@@ -118,9 +118,14 @@ def test_usage_sums_agent_and_summarizer_tokens_and_counts_rounds():
     ep = EpisodeMeasures(recs, HISTORY)
     assert ep.usage() == {
         "n_model_calls": 2, "agent_prompt_tokens": 100, "agent_completion_tokens": 10,
-        "summarizer_calls": 2, "summarizer_failures": 1, "summarizer_prompt_tokens": 50,
+        "summarizer_calls": 2, "summarizer_failures": 1, "summarizer_infra_failures": 0,
+        "summarizer_prompt_tokens": 50,
         "summarizer_completion_tokens": 7, "agent_tokens": 167, "rounds": 2,
         "noop_rounds": 0, "cut_rounds": 0, "first_round_call": 1, "stub_calls": 1}
+    # D39: an endpoint failure is a summarizer_call with infra true (no field: older trace)
+    recs[2] = {**recs[2], "infra": True, "error_class": "APIConnectionError"}
+    u = EpisodeMeasures(recs, HISTORY).usage()
+    assert (u["summarizer_failures"], u["summarizer_infra_failures"]) == (1, 1)
     assert EpisodeMeasures(L0, HISTORY).usage()["rounds"] == 0
     assert EpisodeMeasures(L0, HISTORY).usage()["first_round_call"] is None
 

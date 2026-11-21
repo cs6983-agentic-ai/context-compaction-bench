@@ -4,7 +4,6 @@ import pytest
 from tests.llm_errors import connection_refused  # noqa: E402
 
 from harness import summarizer as sm
-from harness.errors import InfraError
 from harness.summarizer import FakeSummarizer, Reply, summarize
 
 CAP = 40
@@ -42,7 +41,8 @@ def test_ok_reply_is_used_and_logged_in_full():
     assert rec == {"input": call["user"], "output": "  short summary \n",
                    "usage": {"prompt_tokens": 90, "completion_tokens": 4}, "latency_s": 0.5,
                    "finish_reason": "stop", "round": 3, "ok": True, "attempt": 1,
-                   "limit": CAP, "policy": "L3", "error": None}
+                   "limit": CAP, "policy": "L3", "error": None, "error_class": None,
+                   "infra": False}
 
 
 def test_length_is_re_asked_once_at_half_the_limit():
@@ -82,12 +82,34 @@ def test_exception_fails_and_is_logged():
     assert rec["ok"] is False and rec["output"] is None and rec["error"] == out.error
 
 
-def test_infrastructure_error_ends_the_episode_as_retryable():
-    exc = connection_refused()
+def test_infrastructure_error_is_a_logged_failure_not_an_ending():
+    """D39: an endpoint failure is a failed summary (keep the old one), never an episode
+    ending; the record says it was infrastructure and names the exception class."""
     trace = Trace()
-    with pytest.raises(InfraError):
-        run(FakeSummarizer(exc), trace)
-    assert trace.calls[0]["ok"] is False
+    out = run(FakeSummarizer(connection_refused()), trace)
+    assert out.text is None and out.infra is True and out.attempts == 1
+    assert out.error.startswith("APIConnectionError: ")
+    [rec] = trace.calls
+    assert rec["ok"] is False and rec["output"] is None and rec["error"] == out.error
+    assert rec["infra"] is True and rec["error_class"] == "APIConnectionError"
+
+
+def test_infrastructure_error_on_the_re_ask_is_a_failure_too():
+    trace = Trace()
+    out = run(FakeSummarizer(Reply("x" * 90, "length"), connection_refused()), trace)
+    assert out.text is None and out.infra is True and out.attempts == 2
+    assert [r["ok"] for r in trace.calls] == [True, False]
+    assert [r["infra"] for r in trace.calls] == [False, True]
+
+
+def test_a_model_side_failure_is_not_marked_infrastructure():
+    trace = Trace()
+    out = run(FakeSummarizer(RuntimeError("bad json")), trace)
+    assert out.infra is False and trace.calls[0]["infra"] is False
+    assert trace.calls[0]["error_class"] == "RuntimeError"
+    out = run(FakeSummarizer(""), trace)
+    assert out.infra is False and trace.calls[1]["infra"] is False
+    assert trace.calls[1]["error_class"] is None
 
 
 def test_summary_cannot_close_its_own_block():

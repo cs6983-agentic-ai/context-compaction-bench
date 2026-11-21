@@ -38,8 +38,8 @@ def test_l3_l4_get_the_agent_endpoint_summarizer(monkeypatch, tmp_path, policy):
     assert mgr.cap == summary_cap(summary["B"], 0.3)
     assert mgr.trace is seen["trace"]
     assert summary["manager"]["summary_cap"] == mgr.cap
-    assert summary["summarizer_usage"] == {"calls": 0, "failures": 0, "prompt_tokens": 0,
-                                           "completion_tokens": 0}
+    assert summary["summarizer_usage"] == {"calls": 0, "failures": 0, "infra_failures": 0,
+                                           "prompt_tokens": 0, "completion_tokens": 0}
     records = read_trace(summary["trace"])                 # the reserved meta keys (part T)
     meta, end = records[0], records[-1]
     assert meta["manager"] == summary["manager"]

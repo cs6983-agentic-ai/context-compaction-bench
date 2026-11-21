@@ -113,7 +113,8 @@ All metrics are computed from traces by code (`harness/evaluation/`), with no LL
 | Value-in-context, tokens-since-visible, rounds, re-lookups, re-asks, auth compliance, extra-write rate | As in FP2 §2.5 and spec §6.10. Descriptive. |
 
 Terminations by step cap, context overflow, `agent_empty`, or summarizer failure are **outcomes**:
-the episode is scored as it stands (spec §6.6).
+the episode is scored as it stands (spec §6.6). A summarizer failure never ends an episode: the
+episode continues with the previous summary (D39).
 
 ## 4. Statistical machinery
 
@@ -464,9 +465,13 @@ scores 0. With 43, a 43-step conversation that ended normally would score as a f
    The whole task is excluded if its request cannot be completed. Exclusions apply to **every
    condition and seed**, are logged in DEVIATIONS with date and evidence, and §8 item 7 reports
    results with them included.
-4. **Infrastructure failures [U14].** Connection or 5xx errors mark an episode retryable (spec
-   §6.6). After **3** failed attempts, the whole (task, seed) block is excluded from every
-   condition. All attempts are in `attempts.csv`. Model errors are final outcomes, not exclusions.
+4. **Infrastructure failures [U14].** Connection or 5xx errors from the agent's or the user
+   simulator's endpoint mark an episode retryable (spec §6.6). After **3** failed attempts, the
+   whole (task, seed) block is excluded from every condition. All attempts are in
+   `attempts.csv`. Model errors are final outcomes, not exclusions. A failed L3/L4 summarizer
+   call, infrastructure errors included, is not retried (DEVIATIONS D39): the round keeps the
+   previous summary and drops what it would have folded, the episode goes on, and the failure
+   is logged in the trace and counted (`summarizer_infra_failures` in `episodes.csv`).
 5. **No outcome-based exclusions.** Step-cap, overflow, `agent_empty`, summarizer-failure and
    simulator-error episodes are kept. Simulator errors are reported from the 20-episode
    spot-check (FP2 §2.7).

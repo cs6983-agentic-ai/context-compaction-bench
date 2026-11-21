@@ -3,10 +3,8 @@
 from types import SimpleNamespace
 
 import litellm
-import pytest
 
 from harness.config import RunConfig, summarizer_args
-from harness.errors import InfraError
 from harness.summarizer import LiteLLMSummarizer, summarize
 
 
@@ -59,5 +57,5 @@ def test_summarizer_args_follow_the_agent():
 def test_unreachable_endpoint_is_an_infrastructure_error():
     s = LiteLLMSummarizer("hosted_vllm/fake", api_base="http://127.0.0.1:9/v1", seed=1,
                           num_retries=0, timeout=5)
-    with pytest.raises(InfraError):
-        summarize(s, "L3", None, [{"role": "user", "content": "hi"}], [], 64)
+    out = summarize(s, "L3", None, [{"role": "user", "content": "hi"}], [], 64)
+    assert out.text is None and out.infra is True        # D39: a failed summary, not raised

@@ -10,12 +10,15 @@ run_one renames the sim first, so a complete trace implies a complete sim.
 Records (every record has "kind"; field table: the P2 plan, "Trace schema v1 (FROZEN)"):
   meta             first record: schema, episode id, config, budgets, seeds, models, hashes
   compaction       {call, event, snapshot}: one per round, before that call's model_call
-  summarizer_call  {call, ...}: one per summarizer request (L3/L4), before its compaction
+  summarizer_call  {call, ...}: one per summarizer request (L3/L4), before its compaction;
+                   a failed one has ok false, error, error_class and infra (D39: an
+                   endpoint failure is logged here, never ends the episode)
   model_call       {call, history_len, view_len, view_tokens, prompt_tokens, ...,
                    retry_usage: [{prompt_tokens, completion_tokens}] of discarded empty replies}
   early_end        the agent or an endpoint ended the episode with an exception
   end              last record: outcome and counts (rounds = compacting rounds only;
-                   noop_rounds, cut_rounds: see harness/context_manager.py); agent_usage =
+                   noop_rounds, cut_rounds: see harness/context_manager.py; summarizer_usage
+                   counts failures and infra_failures); agent_usage =
                    agent-call tokens summed over model_call records, retry_usage included
 
 `call` is the 1-based number of the agent model call a record belongs to: model_call

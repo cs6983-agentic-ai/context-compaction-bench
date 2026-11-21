@@ -131,3 +131,52 @@ def test_l3_l4_reconstruction_includes_the_summary_block(monkeypatch, tmp_path, 
         assert view_sha256(view) == rec["view_sha256"], f"call {rec['call']}"
         with_summary += bool(view[0].get("_summary"))
     assert with_summary > 0
+
+
+@pytest.mark.parametrize("domain,tid,policy,B", [
+    ("retail", "64", "L3", 2000), ("airline", "7", "L4", 1200),
+])
+def test_summarizer_endpoint_failure_is_logged_not_retried(monkeypatch, tmp_path, domain, tid,
+                                                          policy, B):
+    """D39: the round-2 summarizer request fails with a connection error. The episode still
+    completes (not retryable); the round keeps round 1's summary and drops what it would
+    have folded; the trace logs the failure and `end` counts it; reconstruction still
+    matches the logged hash at every call, before and after the failed round."""
+    from harness.evaluation.measures import EpisodeMeasures
+    from harness.summarizer import FakeSummarizer
+    from tests.llm_errors import connection_refused
+
+    monkeypatch.setattr(episode, "build_summarizer",
+                        lambda cfg: FakeSummarizer("ROUND ONE SUMMARY", connection_refused()))
+    summary, records, sim = run_scripted(monkeypatch, tmp_path, domain, tid, policy, B)
+    end = records[-1]
+    assert summary["reward"] == 1.0 and summary["termination"] == "user_stop"
+    assert summary["retryable"] is False and end["retryable"] is False
+    assert not any(r["kind"] == "early_end" for r in records)
+
+    asks = [r for r in records if r["kind"] == "summarizer_call"]
+    failed = [a for a in asks if not a["ok"]]
+    assert [(a["round"], a["infra"], a["error_class"]) for a in failed] == [
+        (2, True, "APIConnectionError")]
+    assert failed[0]["error"].startswith("APIConnectionError: ")
+
+    rounds = {r["event"]["round"]: r for r in records if r["kind"] == "compaction"}
+    bad = rounds[2]
+    assert bad["event"]["rule"] == "summarize_failed" and bad["event"]["summary_infra"] is True
+    assert bad["event"]["dropped"] and bad["event"]["summarized"] == []
+    assert not set(bad["event"]["dropped"]) & set(bad["snapshot"]["view_idx"])
+    assert "ROUND ONE SUMMARY" in bad["snapshot"]["summary"]
+    assert end["summarizer_usage"]["infra_failures"] == 1
+    assert end["summarizer_usage"]["failures"] == 1 and end["cut_rounds"] == 0
+
+    calls = [r for r in records if r["kind"] == "model_call"]
+    assert [c for c in calls if c["call"] > bad["call"]], "no call after the failed round"
+    for rec in calls:
+        view = reconstruct_view(records, sim, rec["call"])
+        assert view_sha256(view) == rec["view_sha256"], f"call {rec['call']}"
+    first_after = reconstruct_view(records, sim, bad["call"])
+    assert first_after[0].get("_summary") and "ROUND ONE SUMMARY" in first_after[0]["content"]
+
+    u = EpisodeMeasures(records, sim).usage()
+    assert u["summarizer_failures"] == 1 and u["summarizer_infra_failures"] == 1
+    assert u["cut_rounds"] == 0

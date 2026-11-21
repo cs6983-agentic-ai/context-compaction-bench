@@ -46,11 +46,12 @@ Conventions:
 | `n_model_calls` | agent model calls (`model_call` records) |
 | `rounds` | compaction rounds that compacted something (`compaction` records whose event has `compacted` true; a record without the field, from an older trace, counts) |
 | `noop_rounds` | rounds that fired with nothing compactable (`compacted` false); the view was unchanged |
-| `cut_rounds` | rounds cut by an exception (the summarizer's endpoint failed), from the `end` record (0 if the trace has no such field) |
+| `cut_rounds` | rounds cut by an exception, from the `end` record (0 if the trace has no such field). Before D39 a summarizer endpoint error cut the round and ended the episode as retryable; since D39 it no longer does, so a complete trace has 0 |
 | `first_round_call` | model call before which the first compacting round fired (empty if none) |
 | `stub_calls` | calls whose view needed the user-query stub |
 | `agent_prompt_tokens`, `agent_completion_tokens` | Σ vLLM usage over agent calls, discarded empty replies (retries) included: the `end` record's `agent_usage`, else Σ `model_call` usage + `retry_usage` |
 | `summarizer_calls`, `summarizer_failures` | summarizer requests and failed ones (L3/L4) |
+| `summarizer_infra_failures` | failed summarizer requests the endpoint caused (connection, timeout, 5xx after LiteLLM's retries: `summarizer_call.infra` true; 0 for traces without the field). D39: the round keeps the old summary and drops what it would have folded; the episode is not re-run |
 | `summarizer_prompt_tokens`, `summarizer_completion_tokens` | Σ summarizer usage |
 | `agent_tokens` | agent (retries included) + summarizer, prompt + completion (PREREG U16; tokens per success = Σ agent_tokens ÷ Σ success) |
 | `n_gold_writes` | effective gold writes |
@@ -132,6 +133,11 @@ Conventions:
 - Agent tokens include empty-reply retries (PREREG U16): the trace logs each discarded reply's
   usage (`model_call.retry_usage`) and the totals (`end.agent_usage`). Traces written before
   those fields have no retry usage, so their retries are missing.
+- A failed summary is an outcome, not an exclusion (D39): whatever the cause (empty reply,
+  model error, endpoint failure), the round keeps the previous summary, drops the units it would
+  have folded (`compaction.event.rule` `summarize_failed`, `summary_ok` false, `summary_infra`
+  true for an endpoint failure) and the episode goes on. Endpoint failures are counted
+  (`summarizer_infra_failures`), not re-run.
 - A value "occurs" in a message when it is a key or leaf of a JSON tool output (numbers as
   numbers), or appears in text with word boundaries (paraphrases such as "May 26" included), or
   is a tool-call argument. Under-pressure counts a compacted message that held the value even
