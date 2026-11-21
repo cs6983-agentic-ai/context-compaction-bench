@@ -1,7 +1,11 @@
 """harness/viewer.py on hand-built trace records (no τ², no LLM): page sections, the
 sawtooth sparkline, per-round stats, escaping, determinism, and the FP3 CLI behaviour."""
+import json
 import re
 
+import pytest
+
+from harness import tokens
 from harness.viewer import render_html
 
 META = {"kind": "meta", "schema": 1, "episode_id": "retail_64_L2_r0.5_s3",
@@ -135,3 +139,96 @@ def test_main_writes_to_the_output_flag(tmp_path):
     w.close()
     out = viewer.main([str(path), "-o", str(tmp_path / "page.html")])
     assert out == str(tmp_path / "page.html") and "No compaction" in open(out).read()
+
+
+# --------------------------------------------------------------------------- #
+# Before / after views (T2): a bridge-dict history behind l2_records()
+# --------------------------------------------------------------------------- #
+@pytest.fixture(autouse=True)
+def _cl100k():
+    tokens.reset()
+    yield
+    tokens.reset()
+
+
+def _tc(name, args, cid):
+    return [{"id": cid, "type": "function",
+             "function": {"name": name, "arguments": json.dumps(args)}}]
+
+
+HISTORY = [
+    {"role": "user", "content": "Hi, I need help with order #W1.", "_idx": 0},
+    {"role": "assistant", "content": None, "_idx": 1,
+     "tool_calls": _tc("get_order_details", {"order_id": "#W1"}, "c1")},
+    {"role": "tool", "tool_call_id": "c1", "name": "get_order_details", "_idx": 2,
+     "content": '{"order_id": "#W1", "items": ["lamp", "kettle"], "note": "' + "x" * 400 + '"}'},
+    {"role": "assistant", "content": "Your order has 2 items.", "_idx": 3},
+    {"role": "user", "content": "Please cancel it <script>alert(2)</script>", "_idx": 4},
+    {"role": "assistant", "content": None, "_idx": 5,
+     "tool_calls": _tc("cancel_pending_order", {"order_id": "#W1", "reason": "no longer needed"}, "c2")},
+    {"role": "tool", "tool_call_id": "c2", "name": "cancel_pending_order", "_idx": 6,
+     "content": '{"status": "cancelled"}'},
+    {"role": "assistant", "content": "Done.", "_idx": 7},
+]
+
+
+def _article(page, n):
+    return page.split(f'id="round-{n}"')[1].split("</article>")[0]
+
+
+def _view(article, side):
+    return article.split(f'class="view {side}"')[1].split("</table>")[0]
+
+
+def test_round_shows_context_before_and_after_side_by_side():
+    page = render_html(l2_records(), HISTORY)
+    r2 = _article(page, 2)
+    before, after = _view(r2, "before"), _view(r2, "after")
+    assert before.count('<tr class="msg') == 7 and after.count('<tr class="msg') == 4
+    assert before.count('class="msg dropped"') == 3
+    assert "[output hidden: x]" in before      # masked in round 1, dropped in round 2
+    assert "dropped" not in after
+    expected = tokens.count_tokens(HISTORY[3:7])
+    assert f'<td class="total">{expected}</td>' in after
+
+
+def test_masked_message_and_its_placeholder():
+    page = render_html(l2_records(), HISTORY)
+    r1 = _article(page, 1)
+    before, after = _view(r1, "before"), _view(r1, "after")
+    assert before.count('class="msg masked"') == 1 and "lamp" in before
+    assert after.count('class="msg masked"') == 1 and "[output hidden: x]" in after
+    assert "get_order_details" in before                         # tool name / tool call
+
+
+def test_stub_and_summary_rows():
+    recs = l2_records()
+    recs[5] = _round(4, 2, 1050, 300, 7, [5, 6], dropped=[], stub=True, policy="L3",
+                     rule="summarize", summary="SUMMARY: customer wants <b>cancel</b>")
+    recs[5]["event"]["summarized"] = [0, 1, 2, 3, 4]
+    page = render_html(recs, HISTORY)
+    r2 = _article(page, 2)
+    before, after = _view(r2, "before"), _view(r2, "after")
+    assert before.count('class="msg summarized"') == 5
+    assert after.count('class="msg summary"') == 1 and after.count('class="msg stub"') == 1
+    assert "SUMMARY: customer wants &lt;b&gt;cancel&lt;/b&gt;" in r2
+
+
+def test_message_text_is_escaped():
+    page = render_html(l2_records(), HISTORY)
+    assert "<script" not in page
+    assert "&lt;script&gt;alert(2)&lt;/script&gt;" in page
+
+
+def test_long_messages_are_folded():
+    page = render_html(l2_records(), HISTORY)
+    before = _view(_article(page, 1), "before")
+    assert "<details>" in before and "x" * 400 in before
+
+
+def test_a_placeholder_from_an_earlier_round_is_marked_as_such():
+    recs = l2_records()
+    recs[5] = _round(4, 2, 1050, 900, 7, [0, 1, 2, 3, 4, 5, 6], {"2": "[output hidden: x]"})
+    recs[5]["event"]["masked"] = []
+    after = _view(_article(render_html(recs, HISTORY), 2), "after")
+    assert after.count('class="msg was-masked"') == 1 and 'class="msg masked"' not in after

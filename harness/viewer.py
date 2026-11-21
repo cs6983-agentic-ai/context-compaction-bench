@@ -16,7 +16,14 @@ import argparse
 import html
 import json
 
+from harness import tokens
+from harness.context_manager import SUMMARY_SEP
+from harness.evaluation.measures import history_dicts, reconstruct_view
 from harness.trace import read_trace
+
+PREVIEW = 240        # characters of a message shown before folding the rest
+STATUS = {"kept": "kept", "dropped": "dropped", "masked": "masked", "was-masked": "masked earlier",
+          "summarized": "summarized", "stub": "user-query stub", "summary": "summary block"}
 
 CSS = """
 :root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
@@ -172,7 +179,77 @@ def _timeline(calls, rounds, writes_by_call) -> str:
             + "".join(rows) + "</table></section>")
 
 
-def _round(rec, asks) -> str:
+def _msg_text(m) -> str:
+    text = m.get("content") if isinstance(m.get("content"), str) else ""
+    for tc in m.get("tool_calls") or []:
+        fn = tc.get("function", tc)
+        text += ("\n" if text else "") + f"-> {fn.get('name')}({fn.get('arguments')})"
+    return text
+
+
+def _role(m) -> str:
+    if m.get("_summary"):
+        return "system"
+    return f"tool: {m.get('name')}" if m.get("role") == "tool" else str(m.get("role"))
+
+
+def _counts(view) -> list[int]:
+    """Per-message tokens as the manager counts them: messages rendered in the chat format
+    (tokens.render), the summary block as count_text(SUMMARY_SEP + block)."""
+    rest = [m for m in view if not m.get("_summary")]
+    counts = iter(tokens.count_text(s) for s in tokens.render(rest))
+    return [tokens.count_text(SUMMARY_SEP + (m.get("content") or "")) if m.get("_summary")
+            else next(counts) for m in view]
+
+
+def _view_table(view, status, side, logged) -> str:
+    rows, counts = [], _counts(view)
+    for m, n in zip(view, counts):
+        st = status(m)
+        text = _msg_text(m)
+        cell = (f"<details><summary>{_e(text[:PREVIEW])}&#8230;</summary><pre>{_e(text)}</pre>"
+                f"</details>" if len(text) > PREVIEW else f"<pre>{_e(text)}</pre>")
+        idx = m.get("_idx")
+        rows.append(f'<tr class="msg {st}"><td>{_v(idx)}</td><td>{_e(_role(m))}</td>'
+                    f'<td>{n}</td><td>{_e(STATUS[st])}</td><td>{cell}</td></tr>')
+    title = "Before the round" if side == "before" else "After the round (what the model saw)"
+    return (f'<div><h3>{title}: {len(view)} messages</h3><table class="view {side}">'
+            "<tr><th>idx</th><th>role</th><th>tokens</th><th>status</th><th>content</th></tr>"
+            + "".join(rows) + f'<tr><td colspan="2">total (logged {_v(logged)})</td>'
+            f'<td class="total">{sum(counts)}</td><td colspan="2"></td></tr></table></div>')
+
+
+def _views(records, pos, history) -> str:
+    """The context before and after the round at records[pos], via reconstruct_view on a
+    probe model_call at the round's call and history length."""
+    rec = records[pos]
+    ev, snap = rec.get("event") or {}, rec["snapshot"]
+    call = rec["call"]
+    probe = {"kind": "model_call", "call": call, "history_len": snap["history_len"]}
+    prior = [r for r in records[:pos] if r.get("kind") == "compaction"]
+    before = reconstruct_view(prior + [probe], history, call)
+    after = reconstruct_view(prior + [rec, probe], history, call)
+    was = {int(k) for k in (prior[-1]["snapshot"]["masked"] if prior else {})}
+    now = {int(k) for k in snap.get("masked") or {}}
+    dropped, masked = set(ev.get("dropped") or []), set(ev.get("masked") or [])
+    summarized = set(ev.get("summarized") or [])
+
+    def status_before(m):
+        i = m.get("_idx")
+        return ("summary" if m.get("_summary") else "stub" if m.get("_stub")
+                else "dropped" if i in dropped else "masked" if i in masked
+                else "summarized" if i in summarized else "was-masked" if i in was else "kept")
+
+    def status_after(m):
+        i = m.get("_idx")
+        return ("summary" if m.get("_summary") else "stub" if m.get("_stub")
+                else "masked" if i in masked else "was-masked" if i in now else "kept")
+
+    return ('<div class="pair">' + _view_table(before, status_before, "before", ev.get("tokens_before"))
+            + _view_table(after, status_after, "after", ev.get("tokens_after")) + "</div>")
+
+
+def _round(rec, asks, views="") -> str:
     ev, snap = rec.get("event") or {}, rec.get("snapshot") or {}
     n = ev.get("round")
     pairs = [("before call", rec.get("call")), ("policy", ev.get("policy")),
@@ -201,21 +278,35 @@ def _round(rec, asks) -> str:
                    f'ok {_v(a.get("ok"))}, finish {_v(a.get("finish_reason"))})</summary>'
                    f'<p class="muted">input</p><pre>{_e(a.get("input"))}</pre>'
                    f'<p class="muted">output</p><pre>{_e(a.get("output"))}</pre></details>')
+    if views:
+        out.append(views)
     out.append("</article>")
     return "".join(out)
 
 
-def _compactions(records) -> str:
+LEGEND = ('<p class="legend">' + "".join(
+    f'<span class="{c}" style="background:var(--{v})">{_e(STATUS[c])}</span>'
+    for c, v in (("dropped", "drop"), ("masked", "mask"), ("summarized", "sum"),
+                 ("stub", "stub"), ("summary", "summary"))) + "</p>")
+
+
+def _compactions(records, history=None) -> str:
     rounds = [r for r in records if r.get("kind") == "compaction"]
     if not rounds:
         return ('<section id="compactions"><h2>Compactions</h2>'
                 '<p>No compaction: the model saw the full history at every call.</p></section>')
     asks = [r for r in records if r.get("kind") == "summarizer_call"]
-    parts = [_round(r, [a for a in asks if a.get("call") == r.get("call")
-                        and a.get("round", (r.get("event") or {}).get("round"))
-                        == (r.get("event") or {}).get("round")]) for r in rounds]
+    parts = []
+    for pos, r in enumerate(records):
+        if r.get("kind") != "compaction":
+            continue
+        n = (r.get("event") or {}).get("round")
+        mine = [a for a in asks if a.get("call") == r.get("call") and a.get("round", n) == n]
+        parts.append(_round(r, mine, _views(records, pos, history) if history else ""))
+    note = ("" if history else '<p class="muted">No sim given: message contents are not '
+            "shown (pass --sim).</p>")
     return (f'<section id="compactions"><h2>Compactions ({len(rounds)} rounds)</h2>'
-            + "".join(parts) + "</section>")
+            + (LEGEND if history else note) + "".join(parts) + "</section>")
 
 
 def _raw(records) -> str:
@@ -227,13 +318,16 @@ def _raw(records) -> str:
 # --------------------------------------------------------------------------- #
 # Page
 # --------------------------------------------------------------------------- #
-def render_html(records: list[dict]) -> str:
-    """The episode page for `records` (trace.read_trace)."""
+def render_html(records: list[dict], history=None) -> str:
+    """The episode page for `records` (trace.read_trace). `history`: the episode's
+    SimulationRun or its bridge dicts (measures.history_dicts); without it the rounds show
+    statistics and indices only. Per-message tokens use the configured tokenizer."""
+    history = history_dicts(history) if history is not None else None
     meta = _first(records, "meta")
     calls = [r for r in records if r.get("kind") == "model_call"]
     rounds = [r for r in records if r.get("kind") == "compaction"]
     body = [_header(records), _sparkline(meta, calls, rounds), _timeline(calls, rounds, {}),
-            _compactions(records), _raw(records)]
+            _compactions(records, history), _raw(records)]
     return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             f"<meta name='color-scheme' content='light dark'>"
