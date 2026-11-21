@@ -49,4 +49,7 @@ server_info "$LOGS/server.json"
   --shard "$SHARD/$N_SHARDS" --workers "${N_WORKERS:-8}" --api-base "$API_BASE" \
   --server-info "$LOGS/server.json" --billed-since "$JOB_START" \
   --stop-after "${STOP_AFTER:-5700}" --label "seed$SEEDS"
-echo "SWEEP SHARD DONE: $OUT shard $SHARD/$N_SHARDS"
+# Exit 0: all done, or cleanly stopped at STOP_AFTER with episodes left (resubmit to
+# continue). Exit 1 (set -e ends the job here): an episode failed or the server stopped
+# answering.
+echo "SWEEP SHARD OK (finished or stopped at STOP_AFTER): $OUT shard $SHARD/$N_SHARDS"

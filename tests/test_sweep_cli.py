@@ -100,6 +100,34 @@ def test_run_exits_1_when_episodes_remain(env):
                       list_models=SERVED) == 1
 
 
+def test_clean_time_limit_stop_exits_0_and_says_what_is_left(env, capsys):
+    # fp4-1ey.8: a shard that stops starting episodes at --stop-after did its job; exit 1 is
+    # kept for real failures (sweep.sbatch runs under `set -e`).
+    argv = env["base"] + ["--billed-since", "1", "--stop-after", "10"]   # long past
+    fake = FakeRunOne()
+    assert sweep.main(argv, run_fn=fake, list_models=SERVED) == 0
+    assert fake.calls == []
+    out = capsys.readouterr().out
+    assert "stopped: stop-after" in out and "3 left: 3 not started" in out
+    assert "0 failed" in out
+
+
+@pytest.mark.parametrize("counts, code", [
+    ({"specs": 3, "already_done": 1, "done": 2, "timeout": 0, "skipped": 0, "exception": 0,
+      "incomplete": 0, "retryable": 0, "stop_reason": None}, 0),
+    ({"specs": 3, "already_done": 0, "done": 1, "timeout": 1, "skipped": 1, "exception": 0,
+      "incomplete": 0, "retryable": 0, "stop_reason": "stop-after"}, 0),
+    ({"specs": 3, "already_done": 0, "done": 1, "timeout": 0, "skipped": 1, "exception": 1,
+      "incomplete": 0, "retryable": 0, "stop_reason": "stop-after"}, 1),
+    ({"specs": 3, "already_done": 0, "done": 0, "timeout": 0, "skipped": 0, "exception": 0,
+      "incomplete": 0, "retryable": 3, "stop_reason": None}, 1),
+    ({"specs": 6, "already_done": 0, "done": 0, "timeout": 0, "skipped": 1, "exception": 5,
+      "incomplete": 0, "retryable": 0, "stop_reason": "5 consecutive failures"}, 1),
+])
+def test_exit_code(counts, code):
+    assert sweep.exit_code(counts) == code
+
+
 def test_run_refuses_without_preflight(env):
     env["preflight"].unlink()
     with pytest.raises(SystemExit, match="not found"):

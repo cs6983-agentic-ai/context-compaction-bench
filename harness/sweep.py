@@ -17,6 +17,8 @@ shard's episodes in order against one local vLLM server:
   stop     no new episode starts after --stop-after seconds (counted from --billed-since),
            or after --max-consecutive-failures failures in a row (the server is likely down)
 Every attempt is a row of attempts.csv; run.json records provenance (harness/runlog.py).
+`run` exits 0 when every episode is done or it stopped cleanly at --stop-after (it prints
+what is left; resubmit to continue), and 1 when an episode failed (`exit_code`).
 The sweep refuses to start without a passing preflight report for the manifest's tokenizer,
 the exact budgets file the manifest pins, and (with --api-base) a server that serves the
 manifest's models at the pinned revision.
@@ -407,6 +409,20 @@ def cmd_list(a) -> int:
     return 0
 
 
+FAILED = ("exception", "incomplete", "retryable")
+
+
+def exit_code(counts: dict) -> int:
+    """0: every episode is done, or the shard stopped starting episodes at --stop-after
+    with no failed episode (resubmit to continue). 1: any episode failed this run, or a
+    stop on consecutive failures (the server is likely down)."""
+    left = counts["specs"] - counts["already_done"] - counts["done"] - counts[TIMEOUT]
+    if left == 0:
+        return 0
+    clean = counts["stop_reason"] == "stop-after" and not any(counts[k] for k in FAILED)
+    return 0 if clean else 1
+
+
 def cmd_run(a, argv, run_fn=None, list_models=served_models) -> int:
     m = load_manifest(a.manifest)
     specs = select(expand(m), a.seeds, a.shard, a.limit)
@@ -452,7 +468,13 @@ def cmd_run(a, argv, run_fn=None, list_models=served_models) -> int:
           f"({counts[TIMEOUT]} wall-clock timeout{'' if counts[TIMEOUT] == 1 else 's'}, "
           f"reward 0, not re-run), {counts['already_done']} already done, "
           f"{left} left; SU used {rec.data['su_used']}; {rec.path}")
-    return 0 if left == 0 else 1
+    if left:
+        failed = sum(counts[k] for k in FAILED)
+        print(f"{left} left: {counts['skipped']} not started"
+              f"{' (' + counts['stop_reason'] + ')' if counts['stop_reason'] else ''}, "
+              f"{failed} failed ({', '.join(f'{counts[k]} {k}' for k in FAILED)}); "
+              f"resubmit the same command to continue")
+    return exit_code(counts)
 
 
 def cmd_collect(a) -> int:
