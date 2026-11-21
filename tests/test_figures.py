@@ -211,3 +211,47 @@ def test_figure_frame_keeps_complete_seeds(run):
     partial = df[(df["seed"] == 1) | df["policy"].isin(["L0"])]  # seed 2 has only L0
     assert sorted(fg.figure_frame(partial)["seed"].unique()) == [1]
     assert sorted(fg.figure_frame(df)["seed"].unique()) == [1, 2]
+
+
+# --- Task 3: F1 and F7 -------------------------------------------------------------------------
+
+def _files(out, name):
+    return sorted(p.name for p in out.glob(f"{name}.*"))
+
+
+def test_f1_accuracy_files_and_numbers(run, tmp_path):
+    df, W, *_ = run
+    est = fg.fig_accuracy(df, W, tmp_path)
+    assert _files(tmp_path, "F1_accuracy_vs_r") == [f"F1_accuracy_vs_r.{e}" for e in
+                                                    ("csv", "pdf", "png")]
+    assert len(est) == 13 * 3
+    back = pd.read_csv(tmp_path / "F1_accuracy_vs_r.csv")
+    assert np.allclose(back["point"], est["point"]) and np.allclose(back["ci_hi"], est["ci_hi"])
+    b = stats.boot_mean(df, "accuracy", ("L1", 0.3), W)
+    row = est.query("scope == 'all' and policy == 'L1' and r == 0.3")
+    assert row["point"].item() == b.point and row["ci_lo"].item() == b.ci()[0]
+
+
+def test_f7_tokens_per_success_with_infinite_ci(run, tmp_path):
+    df, W, *_ = run
+    cut = df.copy()
+    sel = (cut["policy"] == "L1") & np.isclose(cut["r"], 0.3) & (cut["domain"] == "airline")
+    keep = cut.index[sel][:1]                 # one successful episode left in this cell
+    cut.loc[sel, "success"] = 0
+    cut.loc[keep, "success"] = 1
+    est = fg.fig_tokens_per_success(cut, W, tmp_path)
+    assert _files(tmp_path, "F7_tokens_per_success") == [
+        f"F7_tokens_per_success.{e}" for e in ("csv", "pdf", "png")]
+    row = est.query("scope == 'airline' and policy == 'L1' and r == 0.3")
+    assert np.isinf(row["ci_hi"].item())
+    bt = stats.boot_ratio(cut, "agent_tokens", "success", ("L4", 0.5), W)
+    assert est.query("scope == 'all' and policy == 'L4' and r == 0.5")["point"].item() == bt.point
+
+
+def test_figures_use_complete_seeds_only(run, tmp_path):
+    df, W, *_ = run
+    g3 = df[(df["seed"] == 1) | ((df["policy"] == "L0")
+                                 | ((df["policy"].isin(["L2", "L3"])) & np.isclose(df["r"], 0.5)))]
+    est = fg.fig_accuracy(g3, W, tmp_path)
+    b = stats.boot_mean(g3[g3["seed"] == 1], "accuracy", ("L2", 0.5), W)
+    assert est.query("scope == 'all' and policy == 'L2' and r == 0.5")["point"].item() == b.point

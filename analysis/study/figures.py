@@ -37,6 +37,7 @@ import matplotlib
 matplotlib.use("Agg")
 
 from matplotlib.figure import Figure  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
 
@@ -252,3 +253,100 @@ def condition_estimates(df: pd.DataFrame, W: stats.BootWeights, metric: str, con
                          "point": b.point, "ci_lo": lo, "ci_hi": hi, "n_episodes": n})
     return pd.DataFrame(rows, columns=["scope", "policy", "r", "metric", "point", "ci_lo",
                                        "ci_hi", "n_episodes"])
+
+
+# --- policy × r panels (F1, F5, F7) ------------------------------------------------------------
+
+_DODGE = {"L1": -0.018, "L2": -0.006, "L3": 0.006, "L4": 0.018}
+R_LABEL = "Kept fraction r (history kept after compaction ÷ trigger budget B)"
+L0_LABEL = "Full history (L0), 95% CI band"
+SCOPE_TITLE = {"all": "All tasks", "airline": "Airline", "retail": "Retail"}
+
+
+def _top(values) -> float:
+    v = np.asarray([x for x in values if np.isfinite(x)], dtype=float)
+    return float(v.max()) if v.size else 1.0
+
+
+def _policy_r_panel(ax, est: pd.DataFrame, scale: float, ylim=None):
+    """L0 as a horizontal line + CI band; L1–L4 as dodged points with 95% CIs, joined across r."""
+    finite_top = _top(pd.concat([est["point"], est["ci_hi"]]) * scale)
+    # Extreme CI ends (few successes in a replicate) are clipped at 2.5× the largest point.
+    top = ylim[1] if ylim else min(finite_top, 2.5 * _top(est["point"] * scale)) * 1.08 + 1e-12
+    rs = sorted(est["r"].dropna().unique())
+    l0 = est[est["policy"] == "L0"]
+    if not l0.empty:
+        lo, hi, pt = (min(l0[k].item() * scale, top) for k in ("ci_lo", "ci_hi", "point"))
+        ax.axhspan(lo, hi, color=L0_FILL, alpha=0.7, lw=0, zorder=0, label=L0_LABEL)
+        ax.axhline(pt, color=L0_COLOR, lw=1.2, ls=(0, (6, 2)), zorder=1)
+    for pol in POLICIES:
+        part = est[est["policy"] == pol].sort_values("r")
+        if part.empty:
+            continue
+        x = part["r"].to_numpy() + _DODGE[pol]
+        y = part["point"].to_numpy() * scale
+        lo = part["ci_lo"].to_numpy() * scale
+        hi = np.minimum(part["ci_hi"].to_numpy() * scale, top)
+        st = policy_style(pol)
+        ax.errorbar(x, y, yerr=[y - lo, hi - y], fmt="none", ecolor=st["color"], elinewidth=1.0,
+                    capsize=2, zorder=2)
+        ax.plot(x, y, zorder=3, **st)
+        clipped = part["ci_hi"].to_numpy() * scale > top
+        if clipped.any():  # CI runs past the axis (up to +inf with no success): open arrowhead
+            ax.plot(x[clipped], np.full(clipped.sum(), top), marker="^", ls="none",
+                    mfc="white", mec=st["color"], ms=5, zorder=4)
+    ax.set_xticks(rs, [f"{r:g}" for r in rs])
+    if rs:
+        ax.set_xlim(min(rs) - 0.06, max(rs) + 0.06)
+    ax.set_ylim(*(ylim or (0, top)))
+
+
+def _scopes(df):
+    return ["all"] + sorted(df["domain"].unique()) if df["domain"].nunique() > 1 else ["all"]
+
+
+def _scope_title(df, scope):
+    sub = df if scope == "all" else df[df["domain"] == scope]
+    n = sub[["domain", "task"]].drop_duplicates().shape[0]
+    return f"{SCOPE_TITLE.get(scope, scope)} ({n} tasks)"
+
+
+def _legend(fig, ax):
+    handles, labels = ax.get_legend_handles_labels()
+    handles = [(h, Line2D([], [], color=L0_COLOR, lw=1.2, ls=(0, (6, 2)))) if lab == L0_LABEL
+               else h for h, lab in zip(handles, labels)]
+    order = sorted(range(len(labels)), key=lambda i: labels[i] != L0_LABEL)
+    fig.legend([handles[i] for i in order], [labels[i] for i in order], loc="outside upper center",
+               ncol=5, frameon=False, handlelength=2.6, columnspacing=1.2)
+
+
+def _by_scope_figure(df, W, out_dir, metric, name, scale, ylabel, sharey):
+    df = figure_frame(df)
+    scopes = _scopes(df)
+    est = condition_estimates(df, W, metric, scopes=scopes)
+    fig, axes = new_figure(len(scopes), sharey=sharey, height=2.7)
+    ylim = None
+    if sharey:
+        ylim = (0, min(100.0, _top(pd.concat([est["point"], est["ci_hi"]]) * scale) * 1.08)) \
+            if scale == 100 else None
+    for ax, scope in zip(axes, scopes):
+        _policy_r_panel(ax, est[est["scope"] == scope], scale, ylim)
+        ax.set_title(_scope_title(df, scope))
+    axes[0].set_ylabel(ylabel)
+    fig.supxlabel(R_LABEL, fontsize=RC["axes.labelsize"])
+    _legend(fig, axes[0])
+    save_figure(fig, out_dir, name)
+    est.to_csv(Path(out_dir) / f"{name}.csv", index=False)
+    return est
+
+
+def fig_accuracy(df, W, out_dir) -> pd.DataFrame:
+    """F1: gold-write accuracy vs r per policy, 95% CIs, L0 band; all tasks and per domain."""
+    return _by_scope_figure(df, W, out_dir, "accuracy", "F1_accuracy_vs_r", 100,
+                            "Gold-write accuracy (%)", sharey=True)
+
+
+def fig_tokens_per_success(df, W, out_dir) -> pd.DataFrame:
+    """F7: agent tokens per successful episode (ratio of sums) vs r per policy, L0 band."""
+    return _by_scope_figure(df, W, out_dir, "tps", "F7_tokens_per_success", 1e-3,
+                            "Agent tokens per success (thousands)", sharey=False)
