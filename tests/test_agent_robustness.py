@@ -29,11 +29,19 @@ class Script:
 
 
 class Trace:
+    """Stands in for harness.trace.TraceWriter: each call becomes {"kind": <method>, ...}."""
+
     def __init__(self):
         self.records = []
 
-    def step(self, **fields):
-        self.records.append(fields)
+    def compaction(self, event, snapshot):
+        self.records.append({"kind": "compaction", "event": event, "snapshot": snapshot})
+
+    def model_call(self, **fields):
+        self.records.append({"kind": "model_call", **fields})
+
+    def early_end(self, **fields):
+        self.records.append({"kind": "early_end", **fields})
 
 
 def empty():

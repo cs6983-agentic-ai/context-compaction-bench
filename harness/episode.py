@@ -19,7 +19,7 @@ from harness.agent import CompactingAgent  # noqa: F401  (ensures import graph i
 from harness.config import RunConfig, llm_args
 from harness.context_manager import make_manager
 from harness.evaluator import label_writes
-from harness.trace import TraceLogger
+from harness.trace import TraceWriter
 
 GREETING = "Hi, thank you for calling our support line. How can I help you today?"
 
@@ -188,8 +188,9 @@ def run_one(cfg: RunConfig) -> dict:
     bud = budgets.episode_budget(cfg, preload)   # B, target, max_steps (defect 5)
     os.makedirs(cfg.out_dir, exist_ok=True)
     stem = f"{cfg.domain}_{cfg.task_id}_{cfg.policy}_r{cfg.r}_s{cfg.seed}"
-    trace_path = os.path.join(cfg.out_dir, stem + ".jsonl")
-    log = TraceLogger(trace_path, meta={**cfg.__dict__, **bud, "preload_msgs": len(preload)})
+    trace_path = os.path.join(cfg.out_dir, stem + ".trace.jsonl.gz")
+    log = TraceWriter(trace_path)
+    log.meta({**cfg.__dict__, **bud, "preload_msgs": len(preload)})
 
     mgr = make_manager(cfg.policy, trigger_budget_B=bud["B"], r=cfg.r)
     agent_args, user_args = llm_args(cfg)
@@ -198,7 +199,8 @@ def run_one(cfg: RunConfig) -> dict:
         manager=mgr, trace=log,
         agent_args=agent_args, user_args=user_args, max_steps=bud["max_steps"],
     )
-    log.close(reward=res["reward"])
+    log.end(reward=res["reward"])
+    log.close()
 
     labels = label_writes(effective_gold_writes(cfg.domain, task), res["agent_writes"])
     summary = {

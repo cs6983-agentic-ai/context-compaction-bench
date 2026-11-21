@@ -12,23 +12,31 @@ Robustness (spec §6.6, defect 8). LiteLLM's `num_retries` retries exceptions on
   * errors from `generate` go through `errors.classify_llm_error`: context overflow,
     infrastructure (retryable) and malformed model output end the episode as recorded
     outcomes; anything else propagates unchanged.
+
+Trace (spec §6.7, harness/trace.py): a round that fires writes a `compaction` record (the
+event and the manager's snapshot); every call then writes a `model_call` record, also
+when the call fails. Its `view_sha256` hashes the view sent after the pinned prompt, with
+the manager's summary block prepended when there is one (`trace.model_view`).
 """
+import time
+
 from tau2.agent.llm_agent import LLMAgent
 from tau2.data_model.message import MultiToolMessage, UserMessage
 from tau2.utils.llm_utils import generate
 
-from harness.errors import EmptyAgentResponse, classify_llm_error
-from harness.tau2_adapter import compact_view
+from harness.errors import AgentTermination, EmptyAgentResponse, classify_llm_error
+from harness.tau2_adapter import from_dicts, to_dicts
+from harness.tokens import count_tokens
+from harness.trace import model_view, view_sha256
 
 EMPTY_RETRIES = 2   # spec §6.6
 
 
 class CompactingAgent(LLMAgent):
     def configure_compaction(self, manager, trace=None):
-        """Attach the episode's ContextManager (and optional TraceLogger) after construction."""
+        """Attach the episode's ContextManager (and optional TraceWriter) after construction."""
         self._mgr = manager
         self._trace = trace
-        self._calls = 0
         return self
 
     def _generate_next_message(self, message, state):
@@ -39,22 +47,40 @@ class CompactingAgent(LLMAgent):
         else:
             state.messages.append(message)
 
-        stubs_before = self._mgr.stub_inserts
-        view, event = compact_view(self._mgr, state.messages)
-        self._calls += 1
+        history = to_dicts(state.messages)
+        view_dicts, event = self._mgr.compact(history)
+        if event is not None and self._trace is not None:
+            self._trace.compaction({k: v for k, v in event.items() if k != "view_idx"},
+                                   self._mgr.snapshot(history))
+        view = from_dicts(view_dicts, state.messages)
         self._retries = 0
+        reply, error = None, None
+        t0 = time.perf_counter()
         try:
-            return self._generate_with_retries(state.system_messages + view)
+            reply = self._generate_with_retries(state.system_messages + view)
+            return reply
+        except AgentTermination as e:
+            error = e.label
+            raise
+        except Exception as e:
+            error = type(e).__name__
+            raise
         finally:
             if self._trace is not None:
-                self._trace.step(
-                    kind="model_call",
-                    call=self._calls,
-                    history_len=len(state.messages),
-                    view_len=len(view),
-                    compaction=event,
-                    stub=self._mgr.stub_inserts > stubs_before,
+                usage = (reply.usage if reply is not None else None) or {}
+                raw = (reply.raw_data if reply is not None else None) or {}
+                self._trace.model_call(
+                    history_len=len(history),
+                    view_len=len(view_dicts),
+                    view_tokens=count_tokens(view_dicts),
+                    prompt_tokens=usage.get("prompt_tokens"),
+                    completion_tokens=usage.get("completion_tokens"),
+                    latency_s=round(time.perf_counter() - t0, 3),
                     retries=self._retries,
+                    finish_reason=(raw.get("choices") or [{}])[0].get("finish_reason"),
+                    view_sha256=view_sha256(model_view(view_dicts, self._mgr.summary_block())),
+                    stub=bool(view_dicts and view_dicts[0].get("_stub")),
+                    error=error,
                 )
 
     def _generate_with_retries(self, messages):

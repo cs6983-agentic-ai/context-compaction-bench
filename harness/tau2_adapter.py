@@ -365,6 +365,7 @@ def run_episode(
     the agent ended the episode ("agent_empty", "context_window_exceeded", "agent_error")
     or either endpoint failed ("infrastructure_error", the only `retryable` ending).
     The user simulator's other errors are not the agent's outcome and propagate.
+    `sim` is τ²'s SimulationRun (run_one dumps it as the episode's canonical trajectory).
     """
     from harness.agent import CompactingAgent
 
@@ -400,12 +401,12 @@ def run_episode(
         if not isinstance(exc, AgentTermination) and not isinstance(ending, InfraError):
             raise
         if trace is not None:
-            trace.step(kind="early_end", label=ending.label,
-                       retryable=ending.retryable, error=str(exc)[:500])
+            trace.early_end(label=ending.label, retryable=ending.retryable, error=str(exc)[:500])
         sim = close_early(orch, ending)
     info = sim.info or {}
     msgs = sim.messages or []
     return {
+        "sim": sim,
         "messages": msgs,
         "agent_writes": extract_agent_writes(msgs, domain),
         "reward": sim.reward_info.reward if sim.reward_info else None,
