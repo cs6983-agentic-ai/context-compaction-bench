@@ -85,6 +85,21 @@ def placeholder(history: list[dict], i: int) -> str:
     return f"[output hidden: {m.get('name') or 'tool'}({args})]"
 
 
+def render_view(history: list[dict], indices: list[int], masked: dict[int, str]) -> list[dict]:
+    """The view of `history` showing `indices` in order, with masked tool results replaced by
+    their placeholder and the user-query guard applied. Shared by `ContextManager.view` and
+    `harness.evaluation.measures.reconstruct_view`."""
+    out = []
+    for i in indices:
+        m = history[i]
+        if i in masked:
+            m = {**m, "content": masked[i]}
+        out.append(m)
+    if not any(m.get("role") == "user" for m in out):
+        out.insert(0, {"role": "user", "content": STUB_USER_TEXT, "_stub": True})
+    return out
+
+
 class ContextManager:
     """Shared state, trigger and view. `L0` is this class with compaction off."""
 
@@ -120,15 +135,19 @@ class ContextManager:
 
     def view(self, history: list[dict]) -> list[dict]:
         """The visible history under the current state, with the user-query guard."""
-        out = []
-        for i in self.visible_indices(history):
-            m = history[i]
-            if i in self.masked:
-                m = {**m, "content": self.masked[i]}
-            out.append(m)
-        if not any(m.get("role") == "user" for m in out):
-            out.insert(0, {"role": "user", "content": STUB_USER_TEXT, "_stub": True})
-        return out
+        return render_view(history, self.visible_indices(history), self.masked)
+
+    def snapshot(self, history: list[dict]) -> dict:
+        """The state that determines the view, for the trace's compaction record (spec §6.7).
+        `render_view(history, view_idx + indices appended since, masked)` rebuilds the view
+        until the next round. `masked` keys are strings (JSON object keys)."""
+        idx = self.visible_indices(history)
+        return {
+            "history_len": len(history),
+            "view_idx": idx,
+            "masked": {str(i): self.masked[i] for i in idx if i in self.masked},
+            "summary": self.summary_block(),
+        }
 
     def visible_indices(self, history: list[dict]) -> list[int]:
         return [
