@@ -143,3 +143,35 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
   run_one summary) is kept next to the two files. Completion is still defined only by the
   trace's `end` record, which is written last.
 - **Effect on results:** none; no LFS needed.
+
+## D16 (2026-11-20): The L3/L4 summary sits in the system message (spec §16.2 takes effect)
+
+- **FP2 §2.3:** the oldest messages are folded "into a running summary"; FP2 does not say where it goes, and the FP3 design put it in the history.
+- **Done:** the summary is appended to the single leading system message, after the pinned prompt (byte-identical), as `[System-generated context summary — not said by the customer]` … `[end summary]`. It is never a user message, never in the stored trajectory, and the user simulator never sees it.
+- **Why:** a summary in a user message would put record values in the customer's voice, where it could stand in for confirmation or authentication; the Qwen3.5 template also rejects a non-leading system message (defect 7).
+- **Effect on results:** the summary counts toward B and r·B like history. Changing the system message after the pinned prompt breaks vLLM prefix-cache reuse after that point, which only affects speed.
+
+## D17 (2026-11-20): The summary cap is reserved before the call; summaries are hard-cut with our tokenizer
+
+- **Spec §6.4:** C = min(512, ⌊0.25·r·B⌋); the fold set is chosen against C before the call, so C + rest ≤ r·B.
+- **Done:** as specified, with the reserve = C + the block's wrapper (header, footer, separators; ~16 Qwen3.5 tokens) + 2 tokens for merges at the seams. Every accepted summary is cut to C tokens by the configured tokenizer, since vLLM's completion count and ours can differ.
+- **Effect on results:** compaction lands slightly below r·B (by the wrapper and whatever the summary leaves unused). Summary length is logged per round (`summary_tokens`) and reported as a covariate (FP2 §2.7).
+
+## D18 (2026-11-20): Summary length rule: max_tokens stays C; the re-ask halves the prompt's limit
+
+- **Spec §6.4:** `finish_reason == length` → re-ask once at half length, then hard-cut to C.
+- **Done:** both requests have `max_tokens = C`; the second prompt asks for at most C // 2 tokens. If it is cut off again, its text is used, cut to C. Both requests are logged (`attempt` 1 and 2).
+- **Effect on results:** a long-winded summary costs one extra summarizer call; counted in the agent's tokens (spec §6.10).
+
+## D19 (2026-11-20): Infrastructure errors in the summarizer end the episode as retryable
+
+- **Spec §6.4:** empty reply or exception → keep the old summary, truncate this round (`summarize_failed+truncate`).
+- **Done:** empty replies and model/request exceptions do exactly that. Connection errors, timeouts and 5xx after LiteLLM's retries raise `InfraError` instead, and the episode ends as `infrastructure_error`, retryable (spec §6.6), like a failed agent call.
+- **Why:** an endpoint outage is not a property of the policy; treating it as a failed summary would silently turn L3/L4 rounds into truncation.
+- **Effect on results:** `summarize_failed+truncate` counts only model-side failures. Re-runs are visible in `attempts.csv`.
+
+## D20 (2026-11-20): L4 folds whole tool units; summaries never cover truncated units
+
+- **FP2 §2.3:** L4 keeps user and assistant turns verbatim and folds the oldest tool results into a running summary; if that cannot reach r·B, the oldest turns are truncated.
+- **Done:** a tool unit (the assistant call plus all its results) is folded as one, so text the agent wrote in the same message as a tool call is folded too. Assistant and customer messages without tool calls stay verbatim. Units removed by a truncation fallback (L4, a failed call, or protected-unit overshoot) are gone and are not summarized later.
+- **Effect on results:** small; Qwen agents rarely write text beside a tool call. `dropped` and `summarized` indices are logged per round, so the share of truncated content under L3/L4 is measurable.
