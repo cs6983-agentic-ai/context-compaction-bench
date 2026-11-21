@@ -99,3 +99,18 @@ def test_write_csv_is_deterministic(tmp_path):
 def test_sample_leaves_needs_label_fields(bad):
     with pytest.raises(KeyError):
         an.sample_leaves([bad])
+
+
+def test_guidelines_document_every_label_code_quota_and_file_name():
+    text = an.GUIDELINES.read_text()
+    for lab in an.LEAF_LABELS:
+        assert f"`{lab}`" in text
+    for code, (name, _) in {**an.FAILURE_CODES, **an.SIM_ERROR_TYPES}.items():
+        assert f"`{code}` {name}" in text, code
+    for s, q in an.LEAF_QUOTAS.items():
+        assert f"| {s} | {q} |" in text, s
+    for kind in an.KINDS:
+        assert f"analysis/annotate/labels/{kind}/{kind}_<initials>.csv" in text
+    for col in {c for k in an.KINDS.values() for c in [*k["scored"], *k["free"]]}:
+        assert f"`{col}`" in text, col
+    assert "PROPOSAL" in text and "κ < 0.8" in text
