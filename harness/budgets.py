@@ -215,3 +215,34 @@ def load_budgets(path) -> dict:
 def task_budget(budgets: dict, domain: str, task_id: str) -> dict:
     row = budgets["tasks"][domain][str(task_id)]
     return {k: row[k] for k in ("P", "D_ref", "B", "targets")}
+
+
+# --------------------------------------------------------------------------- #
+# CLI
+# --------------------------------------------------------------------------- #
+def main(argv=None) -> None:
+    p = argparse.ArgumentParser(description="Build the frozen per-task budgets file (spec §6.2).")
+    p.add_argument("--tokenizer", required=True, help="qwen3.5-9b | qwen3-8b | hf:<repo>@<sha> | path | cl100k")
+    p.add_argument("--family", default=None, help="qwen3 | qwen3.5 (inferred for Qwen specs)")
+    p.add_argument("--out", default=None, help="default: budgets/<model-slug>.json")
+    p.add_argument("--allow-dirty", action="store_true", help="build from a tree with uncommitted changes")
+    a = p.parse_args(argv)
+    tokens.configure(a.tokenizer, a.family)
+    slug = tokens.slug(a.tokenizer)
+    _, dirty = _git()
+    if dirty and not a.allow_dirty:
+        sys.exit("refusing to build budgets from a dirty tree (commit first, or --allow-dirty)")
+    b = build_budgets(study_task_ids(), slug)
+    out = Path(a.out or ROOT / "budgets" / f"{slug}.json")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(b, indent=1, sort_keys=True) + "\n")
+    h = b["header"]
+    for d, rows in b["tasks"].items():
+        Bs = [r["B"] for r in rows.values()]
+        print(f"{d}: {len(rows)} tasks, B median {statistics.median(Bs):.0f} (min {min(Bs)}, max {max(Bs)})")
+    print(f"max_steps {h['max_steps']} (p99 {h['steps']['p99']} over {h['steps']['n']} trials)")
+    print(f"wrote {out}")
+
+
+if __name__ == "__main__":
+    main()
