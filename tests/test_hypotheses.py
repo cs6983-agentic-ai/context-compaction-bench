@@ -295,3 +295,51 @@ def test_h3b_rival_set_must_match_rules():
     r = dataclasses.replace(R, h3b_rivals=("L0", "L1", "L2", "L4"))
     assert hy.h3b({"L0": UP, "L1": UP, "L2": UP, "L4": UP}, r).verdict is S
     assert hy.h3b({"L1": UP, "L2": None, "L4": UP}).reason == "not run: L2"
+
+
+# --- Task 5: H2 (PREREG §7.3) --------------------------------------------------------------------
+
+H2_ROWS = [
+    # name, e_rec, e_dia, I (p = Holm p(A9)), verdict
+    ("supported", E(0.15, 0.05, 0.25), E(0.12, 0.02, 0.22), E(0.135, 0.06, 0.21, 0.01), S),
+    ("supported at exactly 10 pp", E(0.10, 0.05, 0.15), E(0.10, 0.02, 0.18),
+     E(0.10, 0.05, 0.15, 0.01), S),
+    ("partial: 5-10 pp band", E(0.07, 0.01, 0.13), E(0.06, 0.0, 0.12), E(0.065, 0.02, 0.11, 0.01), P),
+    ("partial: I >= 10 pp but a simple effect < 10 pp", E(0.20, 0.1, 0.3), E(0.08, 0.02, 0.14),
+     E(0.14, 0.08, 0.20, 0.01), P),
+    ("partial: simple-effect CI touches 0", E(0.15, 0.05, 0.25), E(0.12, 0.0, 0.24),
+     E(0.135, 0.06, 0.21, 0.01), P),
+    ("partial needs Holm-significant I", E(0.07, 0.01, 0.13), E(0.06, 0.0, 0.12),
+     E(0.065, 0.02, 0.11, 0.06), I),
+    ("supported needs Holm-significant I", E(0.15, 0.05, 0.25), E(0.12, 0.02, 0.22),
+     E(0.135, 0.06, 0.21, 0.06), I),
+    ("partial needs both points > 0", E(0.15, 0.05, 0.25), E(-0.01, -0.1, 0.08),
+     E(0.07, 0.01, 0.13, 0.01), I),
+    ("partial needs I point >= 5 pp", E(0.06, 0.01, 0.11), E(0.038, 0.0, 0.08),
+     E(0.049, 0.01, 0.09, 0.01), I),
+    ("disconfirmed (a): I CI hi < 5 pp", E(0.02, -0.02, 0.06), E(0.0, -0.04, 0.04),
+     E(0.01, -0.02, 0.04, 0.5), D),
+    ("(a) boundary: I CI hi == 5 pp", E(0.02, -0.02, 0.06), E(0.0, -0.04, 0.04),
+     E(0.01, -0.02, 0.05, 0.5), I),
+    ("disconfirmed (b): L2 − L3 significantly same sign (rec up)", E(0.2, 0.1, 0.3),
+     E(-0.15, -0.25, -0.05), E(0.025, -0.05, 0.10, 0.5), D),
+    ("disconfirmed (b): (rec down)", E(-0.2, -0.3, -0.1), E(0.15, 0.05, 0.25),
+     E(-0.025, -0.1, 0.05, 0.5), D),
+    ("(b) needs both CIs to exclude 0", E(0.2, 0.1, 0.3), E(-0.15, -0.25, 0.0),
+     E(0.025, -0.05, 0.10, 0.5), I),
+    ("inconclusive: I CI spans 0 and 5 pp", E(0.06, -0.02, 0.14), E(0.06, -0.02, 0.14),
+     E(0.06, -0.01, 0.13, 0.2), I),
+    ("NaN simple effects", E(0.15, NAN, NAN), E(0.12, NAN, NAN), E(0.135, 0.06, 0.21, 0.01), P),
+]
+
+
+@pytest.mark.parametrize("name, e_rec, e_dia, inter, want", H2_ROWS, ids=[r[0] for r in H2_ROWS])
+def test_h2(name, e_rec, e_dia, inter, want):
+    res = hy.h2(e_rec, e_dia, inter)
+    assert res.name == "H2" and res.verdict is want
+
+
+def test_h2_not_run_and_thresholds_from_rules():
+    assert hy.h2(None, UP, UP).reason == "not run: e_rec"
+    r = dataclasses.replace(R, h2_simple_min=0.20)
+    assert hy.h2(E(0.15, 0.05, 0.25), E(0.12, 0.02, 0.22), E(0.135, 0.06, 0.21, 0.01), r).verdict is P

@@ -315,3 +315,33 @@ def h3b(rivals: Mapping[str, Est | None], rules: Rules = DEFAULT_RULES) -> Resul
     above = [arms.get(f"vs_{k}_above", False) for k in rules.h3b_rivals]
     dis = any(arms.get(f"vs_{k}_below", False) for k in rules.h3b_rivals)
     return _decide("H3b", dis, all(above), False, arms, rules, missing=miss)
+
+
+# --- H2: provenance crossover --------------------------------------------------------------------
+
+def h2(e_rec: Est | None, e_dia: Est | None, inter: Est | None,
+       rules: Rules = DEFAULT_RULES) -> Result:
+    """PREREG §7.3, r-pooled, leaf error by L0-run stratum.
+
+    e_rec: Err_rec(L2) − Err_rec(L3); e_dia: Err_dia(L3) − Err_dia(L2) (both CI-only).
+    inter: I = (e_rec + e_dia) / 2 [U3], p = Holm-adjusted (family A) two-sided p of A9.
+    """
+    miss = _missing(e_rec=e_rec, e_dia=e_dia, inter=inter)
+    arms = {}
+    if not miss:
+        i_sig = sig_above(inter, rules)
+        arms = {
+            "disconfirm_small_interaction": inter.hi < rules.h2_disconfirm_ci_hi,
+            "disconfirm_same_sign": ((ci_above(e_rec) and ci_below(e_dia))
+                                     or (ci_below(e_rec) and ci_above(e_dia))),
+            "simple_effects_large": (e_rec.point >= rules.h2_simple_min
+                                     and e_dia.point >= rules.h2_simple_min
+                                     and ci_above(e_rec) and ci_above(e_dia)),
+            "interaction_above_0": i_sig,
+            "partial_band": (inter.point >= rules.h2_partial_min
+                             and e_rec.point > 0 and e_dia.point > 0),
+        }
+    dis = arms.get("disconfirm_small_interaction", False) or arms.get("disconfirm_same_sign", False)
+    sup = arms.get("simple_effects_large", False) and arms.get("interaction_above_0", False)
+    par = arms.get("partial_band", False) and arms.get("interaction_above_0", False)
+    return _decide("H2", dis, sup, par, arms, rules, missing=miss)
