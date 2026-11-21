@@ -15,6 +15,7 @@ trace or sim string is HTML-escaped. The output is a pure function of the inputs
 import argparse
 import html
 import json
+import os
 
 from harness import tokens
 from harness.context_manager import SUMMARY_SEP
@@ -291,7 +292,7 @@ LEGEND = ('<p class="legend">' + "".join(
                  ("stub", "stub"), ("summary", "summary"))) + "</p>")
 
 
-def _compactions(records, history=None) -> str:
+def _compactions(records, history=None, tokenizer=None) -> str:
     rounds = [r for r in records if r.get("kind") == "compaction"]
     if not rounds:
         return ('<section id="compactions"><h2>Compactions</h2>'
@@ -307,7 +308,9 @@ def _compactions(records, history=None) -> str:
     note = ("" if history else '<p class="muted">No sim given: message contents are not '
             "shown (pass --sim).</p>")
     return (f'<section id="compactions"><h2>Compactions ({len(rounds)} rounds)</h2>'
-            + (LEGEND if history else note) + "".join(parts) + "</section>")
+            + (LEGEND + f'<p class="muted">Per-message tokens: {_e(tokenizer)}; totals '
+               "include the summary block, as the trigger counts.</p>" if history else note)
+            + "".join(parts) + "</section>")
 
 
 def _call_of(calls, message_index):
@@ -384,11 +387,12 @@ def _raw(records) -> str:
 # --------------------------------------------------------------------------- #
 # Page
 # --------------------------------------------------------------------------- #
-def render_html(records: list[dict], history=None, writes=None) -> str:
+def render_html(records: list[dict], history=None, writes=None, tokenizer=None) -> str:
     """The episode page for `records` (trace.read_trace). `history`: the episode's
     SimulationRun or its bridge dicts (measures.history_dicts); without it the rounds show
     statistics and indices only. Per-message tokens use the configured tokenizer.
-    `writes`: matching.episode_rows output (`episode_writes`), for the gold-write labels."""
+    `writes`: matching.episode_rows output (`episode_writes`), for the gold-write labels.
+    `tokenizer`: how the per-message counts were made (default: the configured spec)."""
     history = history_dicts(history) if history is not None else None
     meta = _first(records, "meta")
     calls = [r for r in records if r.get("kind") == "model_call"]
@@ -397,7 +401,8 @@ def render_html(records: list[dict], history=None, writes=None) -> str:
                                           for k in ("gold_writes", "agent_writes")}
     by_call = _write_labels(writes, calls)[2] if writes is not None else {}
     body = [_header(records), _sparkline(meta, calls, rounds), _timeline(calls, rounds, by_call),
-            _compactions(records, history), _writes(writes, calls), _raw(records)]
+            _compactions(records, history, tokenizer or tokens.current()["spec"]),
+            _writes(writes, calls), _raw(records)]
     return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             f"<meta name='color-scheme' content='light dark'>"
@@ -405,13 +410,65 @@ def render_html(records: list[dict], history=None, writes=None) -> str:
             "<body>" + "".join(body) + "</body></html>")
 
 
+def use_tokenizer(spec) -> str:
+    """Count with the trace's tokenizer when it is available offline (cl100k, a local
+    tokenizer.json, or hf:<repo>@<sha> already in the HF cache: never downloads); otherwise
+    cl100k. Returns the label shown on the page."""
+    try:
+        if spec and spec.startswith("hf:"):
+            from huggingface_hub import try_to_load_from_cache
+
+            repo, _, rev = spec[len("hf:"):].partition("@")
+            path = try_to_load_from_cache(repo, "tokenizer.json", revision=rev)
+            if not isinstance(path, str):
+                raise FileNotFoundError(spec)
+            tokens.configure(path, family=tokens._infer_family(spec))
+        else:
+            tokens.configure(spec or tokens.DEFAULT_SPEC)
+        return spec or tokens.DEFAULT_SPEC
+    except Exception:
+        tokens.configure(tokens.DEFAULT_SPEC)
+        return f"{tokens.DEFAULT_SPEC} (the trace used {spec}; not available offline)"
+
+
+def episode_writes(records, sim) -> dict:
+    """matching.episode_rows for this episode's sim against its task's effective gold writes."""
+    from harness import tau2_adapter as t
+    from harness.evaluation.matching import evaluate_task_episode
+
+    meta = _first(records, "meta")
+    cfg = meta.get("config") or {}
+    task = t.load_task(cfg["domain"], cfg["task_id"])
+    return evaluate_task_episode(meta.get("episode_id"), cfg["domain"], task, sim.messages)
+
+
+def _sibling_sim(trace_path: str):
+    for suffix in (".trace.jsonl.gz", ".trace.jsonl.gz.partial"):
+        if trace_path.endswith(suffix):
+            path = trace_path[: -len(suffix)] + ".sim.json.gz"
+            return path if os.path.isfile(path) else None
+    return None
+
+
 def main(argv=None) -> str:
     ap = argparse.ArgumentParser(prog="python -m harness.viewer", description=__doc__.split("\n")[0])
     ap.add_argument("trace", help="<id>.trace.jsonl.gz (gzipped or plain JSONL)")
+    ap.add_argument("--sim", help="<id>.sim.json.gz (default: the sibling file, if present)")
     ap.add_argument("-o", "--out", help="output HTML (default: <id>.trace.html next to the trace)")
     args = ap.parse_args(argv)
     out = args.out or args.trace.removesuffix(".gz").removesuffix(".jsonl") + ".html"
-    page = render_html(read_trace(args.trace))
+    records = read_trace(args.trace)
+    meta = _first(records, "meta")
+    sim_path = args.sim or _sibling_sim(args.trace)
+    sim = writes = label = None
+    if sim_path:
+        from harness.tau2_adapter import load_simulation
+
+        sim = load_simulation(sim_path)
+        label = use_tokenizer(meta.get("tokenizer"))
+        if (meta.get("config") or {}).get("task_id") is not None:
+            writes = episode_writes(records, sim)
+    page = render_html(records, sim, writes, label)
     with open(out, "w", encoding="utf-8") as f:
         f.write(page)
     print(f"wrote {out}")
