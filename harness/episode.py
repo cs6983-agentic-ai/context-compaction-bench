@@ -206,6 +206,7 @@ def run_one(cfg: RunConfig) -> dict:
         **bud,
         "reward": res["reward"],
         "termination": res["termination"],
+        "retryable": res.get("retryable", False),
         "labels": [l["label"] for l in labels],
         "n_agent_writes": len(res["agent_writes"]),
         "stats": t.message_stats(res["messages"]),
