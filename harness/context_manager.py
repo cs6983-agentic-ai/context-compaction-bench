@@ -1,6 +1,7 @@
-"""Stateful per-episode context manager: L0 full history, L1 truncation, L2 masking.
+"""Stateful per-episode context manager: L0 full history, L1 truncation, L2 masking,
+L3 summarization, L4 mask-and-summarize hybrid.
 
-Spec §6.3 (defects 1, 2, 6, 7); FP2 method §2.3 "Context policies".
+Spec §6.3 (defects 1, 2, 6, 7), §6.4 (L3, L4); FP2 method §2.3 "Context policies".
 
 Input:  `compact(history)` is called before every model call with the FULL history so far,
         as OpenAI-style dicts (`tau2_adapter.to_dicts`), never the pinned system prompt.
@@ -15,7 +16,8 @@ rounds the visible history grows back from <= r·B to B: the FP2 sawtooth (defec
 State, kept for the whole episode and keyed by message index:
   dropped     indices removed from the view (L1, and the L2 fallback)
   masked      index -> placeholder text for hidden tool results (L2)
-  summarized  indices folded into a summary; always empty here, filled by L3/L4 (P2)
+  summarized  indices folded into the running summary (L3, L4)
+  summary     the running summary text (L3, L4); None until the first successful fold
   rounds, stub_inserts
 
 Rules shared by every level:
@@ -29,14 +31,23 @@ Rules shared by every level:
   * User-query guard (defect 7): if a view would hold no user turn, one stub user message
     (STUB_USER_TEXT, identical under every policy, never a real customer turn) is put
     first. `stub_inserts` counts the calls whose view needed it.
-  * Token counts are taken on the view as sent, stub included.
+  * Token counts are taken on the view as sent, stub included, plus the summary block
+    (FP2 §2.3: "the summary counts toward the budget"); see `history_tokens`.
 
-Extension point for P2: an L3/L4 subclass sets `policy`, overrides `_compact_round` to fold
-units into `self.summarized`, and overrides `summary_block()`.
+L3/L4 (spec §6.4). The summary is not a history message: `summary_block()` is appended to
+the single leading system message by the agent (harness/agent.py), after the pinned prompt,
+which stays byte-identical. It is never a user message and the user simulator never sees
+it. The summarizer is injected (`make_manager(..., summarizer=...)`), so tests use
+`summarizer.FakeSummarizer` and episodes use `summarizer.LiteLLMSummarizer`.
 """
-from harness.tokens import count_tokens
+from harness.summarizer import summarize, summary_cap
+from harness.tokens import count_text, count_tokens
 
 STUB_USER_TEXT = "[Earlier messages in this conversation are not shown.]"
+SUMMARY_HEADER = "[System-generated context summary — not said by the customer]"
+SUMMARY_FOOTER = "[end summary]"
+SUMMARY_SEP = "\n\n"   # between the pinned prompt and the summary block
+SEAM_SLACK = 2          # tokens: BPE merges at the block's two seams can shift the count
 
 
 def units(history: list[dict]) -> list[list[int]]:
@@ -125,7 +136,7 @@ class ContextManager:
         view = self.view(history)
         event = None
         if self.compacts:
-            before = count_tokens(view)
+            before = self.history_tokens(view)
             if before > self.B:
                 event = self._fire(history, before)
                 view = self.view(history)
@@ -156,8 +167,21 @@ class ContextManager:
         ]
 
     def summary_block(self) -> str | None:
-        """Text P2's L3/L4 append to the pinned system message; None for L0-L2."""
+        """Text appended to the pinned system message (after SUMMARY_SEP); None for L0-L2
+        and before L3/L4's first successful fold."""
         return None
+
+    def summary_tokens(self) -> int:
+        block = self.summary_block()
+        return count_text(SUMMARY_SEP + block) if block else 0
+
+    def history_tokens(self, view: list[dict]) -> int:
+        """What the trigger and the target count: the view plus the summary block."""
+        return count_tokens(view) + self.summary_tokens()
+
+    def describe(self) -> dict:
+        """Static settings, for the trace meta and the result summary."""
+        return {"policy": self.policy, "B": self.B, "target": self.target}
 
     # -- one compaction round ------------------------------------------------ #
     def _compact_round(self, history: list[dict], all_units: list[list[int]]) -> str:
@@ -169,7 +193,7 @@ class ContextManager:
         dropped, masked, summarized = set(self.dropped), set(self.masked), set(self.summarized)
         rule = self._compact_round(history, units(history))
         view = self.view(history)
-        after = count_tokens(view)
+        after = self.history_tokens(view)
         return {
             "round": self.rounds,
             "policy": self.policy,
@@ -191,7 +215,7 @@ class ContextManager:
         return i in self.dropped or i in self.summarized
 
     def _fits(self, history: list[dict]) -> bool:
-        return count_tokens(self.view(history)) <= self.target
+        return self.history_tokens(self.view(history)) <= self.target
 
     def _truncate_oldest(self, history: list[dict], all_units: list[list[int]]) -> bool:
         """Drop whole units, oldest first and never a protected one, until the view fits.
@@ -245,9 +269,137 @@ class L2(ContextManager):
         return "+".join(actions) or "none"
 
 
-POLICIES = {"L0": L0, "L1": L1, "L2": L2}
+class SummarizingManager(ContextManager):
+    """Shared L3/L4 round (spec §6.4): fold the oldest eligible units into a running summary.
+
+    The cap C = min(512, floor(0.25·r·B)) is reserved BEFORE the call: units are folded,
+    oldest first, until the rest of the view plus `reserve` (C plus the block's wrapper)
+    fits r·B. The summarizer then rewrites the old summary plus the folded units, seeing the
+    rest of the view as read-only context. If the view still does not fit, the oldest
+    units are truncated. If the call fails (empty reply or exception), nothing is folded,
+    the old summary stays, and this round truncates: rule `summarize_failed+truncate`.
+    Rules: summarize | summarize+truncate | truncate | summarize_failed[+truncate] | none.
+    """
+
+    compacts = True
+    summarizes = True
+
+    def __init__(self, trigger_budget_B: int, r: float, summarizer, trace=None):
+        super().__init__(trigger_budget_B, r)
+        self.summarizer = summarizer
+        self.trace = trace
+        self.summary: str | None = None
+        self.cap = summary_cap(trigger_budget_B, r)
+        wrapper = count_text(SUMMARY_SEP + SUMMARY_HEADER + "\n" + "\n" + SUMMARY_FOOTER)
+        self.reserve = self.cap + wrapper + SEAM_SLACK
+        self.summary_usage = {"calls": 0, "failures": 0, "prompt_tokens": 0,
+                              "completion_tokens": 0}
+        self._round_info: dict = {}
+
+    def summary_block(self) -> str | None:
+        if not self.summary:
+            return None
+        return f"{SUMMARY_HEADER}\n{self.summary}\n{SUMMARY_FOOTER}"
+
+    def describe(self) -> dict:
+        from harness.summarizer import prompt_sha256
+
+        describe = getattr(self.summarizer, "describe", lambda: {})
+        return {**super().describe(), "summary_cap": self.cap, "summary_reserve": self.reserve,
+                "summary_prompt_sha256": prompt_sha256(self.policy), "summarizer": describe()}
+
+    def _eligible(self, history: list[dict], unit: list[int]) -> bool:
+        raise NotImplementedError
+
+    def _rest_tokens(self, history: list[dict], fold: set[int]) -> int:
+        """Tokens of the view (stub included) if `fold` were folded too, without a summary."""
+        saved = self.summarized
+        self.summarized = saved | fold
+        try:
+            return count_tokens(self.view(history))
+        finally:
+            self.summarized = saved
+
+    def _choose_fold(self, history, all_units, keep) -> set[int]:
+        fold: set[int] = set()
+        for unit in all_units:
+            if self._rest_tokens(history, fold) + self.reserve <= self.target:
+                break
+            if unit[0] in keep or self._gone(unit[0]) or not self._eligible(history, unit):
+                continue
+            fold.update(unit)
+        return fold
+
+    def _compact_round(self, history, all_units):
+        keep = protected(history, all_units)
+        fold = self._choose_fold(history, all_units, keep)
+        actions = []
+        self._round_info = {"summary_attempts": 0, "summary_cut": False, "summary_ok": None}
+        if fold:
+            folded = [history[i] for i in sorted(fold)]
+            saved = self.summarized
+            self.summarized = saved | fold
+            context = self.view(history)          # what stays visible: read-only context
+            self.summarized = saved
+            out = summarize(self.summarizer, self.policy, self.summary, folded, context,
+                            self.cap, trace=self.trace, round_no=self.rounds,
+                            footer=SUMMARY_FOOTER)
+            self.summary_usage["calls"] += out.attempts
+            for k in ("prompt_tokens", "completion_tokens"):
+                self.summary_usage[k] += out.usage.get(k, 0)
+            self._round_info = {"summary_attempts": out.attempts, "summary_cut": out.cut,
+                                "summary_ok": out.text is not None}
+            if out.text is None:
+                self.summary_usage["failures"] += 1
+                actions.append("summarize_failed")
+            else:
+                self.summary = out.text
+                self.summarized |= fold
+                actions.append("summarize")
+        if not self._fits(history) and self._truncate_oldest(history, all_units):
+            actions.append("truncate")
+        return "+".join(actions) or "none"
+
+    def _fire(self, history, tokens_before):
+        event = super()._fire(history, tokens_before)
+        event.update(cap=self.cap, summary_tokens=self.summary_tokens(), **self._round_info)
+        return event
 
 
-def make_manager(policy: str, trigger_budget_B: int, r: float) -> ContextManager:
-    """A NEW stateful manager. Make one per episode; never share one across episodes."""
+class L3(SummarizingManager):
+    """LLM summarization: fold the oldest units of any role into a running summary."""
+
+    policy = "L3"
+
+    def _eligible(self, history, unit):
+        return True
+
+
+class L4(SummarizingManager):
+    """Mask-and-summarize hybrid: customer and agent text stay verbatim; the oldest tool
+    units (a call plus its results, including any text the agent wrote with the call) are
+    folded into a running record summary instead of placeholders. If folding every
+    eligible unit still misses r·B, the oldest units of any role are truncated."""
+
+    policy = "L4"
+
+    def _eligible(self, history, unit):
+        return bool(history[unit[0]].get("tool_calls"))
+
+
+POLICIES = {"L0": L0, "L1": L1, "L2": L2, "L3": L3, "L4": L4}
+
+
+def needs_summarizer(policy: str) -> bool:
+    return getattr(POLICIES[policy], "summarizes", False)
+
+
+def make_manager(policy: str, trigger_budget_B: int, r: float, summarizer=None,
+                 trace=None) -> ContextManager:
+    """A NEW stateful manager. Make one per episode; never share one across episodes.
+    L3/L4 need a summarizer (and log its calls to `trace` if given); L0-L2 ignore both."""
+    if needs_summarizer(policy):
+        if summarizer is None:
+            raise ValueError(f"{policy} needs a summarizer (make_manager(..., summarizer=...))")
+        return POLICIES[policy](trigger_budget_B, r, summarizer=summarizer, trace=trace)
     return POLICIES[policy](trigger_budget_B, r)
