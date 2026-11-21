@@ -393,3 +393,322 @@ def build_leaf_sample(out, seed: int = SEED, quotas: dict = None,
                 "drawn": {s: drawn.get(s, 0) for s in quotas}, "n_items": len(sample)}
     _write_json(out / "manifest.json", manifest)
     return manifest
+
+
+# --------------------------------------------------------------------------- #
+# Codes for the failure taxonomy and the simulator spot-check
+# --------------------------------------------------------------------------- #
+# PROPOSAL: FP2 and the spec ask for "11 starter codes" but name none. One primary code per
+# failed episode (the first error that made it fail), an optional secondary code, and a
+# separate context_loss flag for the mechanism the study is about.
+FAILURE_CODES = {
+    "F01": ("request-dropped", "a requested change was never attempted: the agent forgot, "
+                               "ignored or misunderstood part of the request (a missing write)"),
+    "F02": ("wrong-record", "the right action on the wrong record: another order, reservation "
+                            "or user of the same customer"),
+    "F03": ("wrong-record-value", "an argument copied wrongly from a record the agent saw or "
+                                  "could fetch (item variant, payment method, flight number)"),
+    "F04": ("wrong-dialogue-value", "an argument the customer stated is wrong (address, date, "
+                                    "name, choice between options)"),
+    "F05": ("wrong-derived-value", "a computed argument is wrong (amount, count, total)"),
+    "F06": ("invented-value", "an argument found nowhere in the dialogue or any record "
+                              "(a hallucinated ID or value)"),
+    "F07": ("unrequested-write", "a write the customer did not ask for, or one the policy "
+                                 "forbids, or a write made without the required confirmation"),
+    "F08": ("write-error-unrecovered", "a write call returned an error and the agent gave up "
+                                       "or retried wrongly"),
+    "F09": ("premature-end", "the episode ended before the work was done: step cap, empty "
+                             "reply, context overflow, transfer to a human, early goodbye"),
+    "F10": ("simulator-error", "the simulated customer broke its instructions (wrong info, "
+                               "stopped early, changed the request) so the gold was unreachable"),
+    "F11": ("gold-or-task-defect", "the gold write cannot be produced by an agent following the "
+                                   "instructions and policy (candidate exclusion, PREREG §11.3)"),
+}
+CONTEXT_LOSS = ("yes", "no", "unclear")
+SIM_ERROR_TYPES = {
+    "S1": ("wrong-info", "states a fact that contradicts the instructions (wrong ID, date, "
+                         "address, item)"),
+    "S2": ("invented-request", "asks for something the instructions do not ask for"),
+    "S3": ("dropped-request", "never asks for part of what the instructions ask for"),
+    "S4": ("premature-stop", "ends the conversation (###STOP###) before its task is done"),
+    "S5": ("no-stop", "keeps talking after the task is done or loops"),
+    "S6": ("role-confusion", "acts as the agent, or answers its own questions"),
+    "S7": ("other", "any other departure from the instructions (say what in notes)"),
+}
+AFFECTS = ("yes", "no", "unclear")
+
+
+# --------------------------------------------------------------------------- #
+# Label sheets, Cohen's κ, adjudication
+# --------------------------------------------------------------------------- #
+TARGET_KAPPA = 0.8              # Artstein & Poesio (2008); FP2 §2.5
+LABELER = "labeler"
+ALL = "(all)"
+# Per kind: scored columns (κ) with allowed values, blank defaults, optional validated
+# columns, free columns, and the context copied to the adjudication sheet.
+KINDS = {
+    "leaves": {"scored": {"label": LEAF_LABELS, "paraphrase": YES_NO},
+               "blank": {"paraphrase": "no"}, "optional": {"gold_defect": YES_NO},
+               "free": ["gold_defect", "notes"],
+               "context": ["domain", "task", "tool", "leaf", "value", "packet"]},
+    "failures": {"scored": {"code": tuple(FAILURE_CODES), "context_loss": CONTEXT_LOSS},
+                 "blank": {}, "optional": {"secondary_code": tuple(FAILURE_CODES),
+                                           "gold_defect": YES_NO},
+                 "free": ["secondary_code", "gold_defect", "notes"],
+                 "context": ["episode_id", "domain", "task", "policy", "r", "packet", "viewer"]},
+    "spotcheck": {"scored": {"sim_error": YES_NO}, "blank": {},
+                  "optional": {"sim_error_type": tuple(SIM_ERROR_TYPES),
+                               "affects_outcome": AFFECTS},
+                  "free": ["sim_error_type", "affects_outcome", "notes"],
+                  "context": ["episode_id", "domain", "task", "policy", "r", "packet",
+                              "viewer"]},
+}
+KIND_BY_COLUMN = {"label": "leaves", "code": "failures", "sim_error": "spotcheck"}
+KAPPA_COLUMNS = ["pair", "rater_1", "rater_2", "column", "category", "n", "n_rater_1",
+                 "n_rater_2", "agree", "kappa", "below_target"]
+_ALIASES = {"y": "yes", "n": "no", "true": "yes", "false": "no"}
+
+
+def _norm(value: str, allowed: tuple) -> str:
+    v = (value or "").strip()
+    if not v:
+        return ""
+    if allowed and allowed[0][:1].isupper():          # code ids: F01, S3
+        v = v.split()[0].rstrip(":,.").upper()
+    else:
+        v = v.lower()
+        v = _ALIASES.get(v, v) if allowed in (YES_NO, CONTEXT_LOSS, AFFECTS) else v
+    return v
+
+
+def sheet_kind(columns) -> str:
+    for col, kind in KIND_BY_COLUMN.items():
+        if col in columns:
+            return kind
+    raise ValueError(f"not a label sheet: none of {sorted(KIND_BY_COLUMN)} in {list(columns)}")
+
+
+def rater_name(path) -> str:
+    """File stem without its kind prefix: leaves_kk.csv → kk."""
+    stem = Path(path).stem
+    for kind in KINDS:
+        if stem.startswith(kind + "_"):
+            return stem[len(kind) + 1:]
+    return stem
+
+
+def read_sheet(path, kind: str = None) -> tuple[str, dict]:
+    """(kind, {item_id: row}) of a filled label sheet, scored and optional columns normalized;
+    raises ValueError naming every item with a missing or invalid value."""
+    rows = read_csv(path)
+    if not rows:
+        raise ValueError(f"{path}: no rows")
+    kind = kind or sheet_kind(rows[0])
+    spec = KINDS[kind]
+    out, bad = {}, []
+    for r in rows:
+        r = dict(r)
+        for col, allowed in spec["scored"].items():
+            v = _norm(r.get(col), allowed) or spec["blank"].get(col, "")
+            if v not in allowed:
+                bad.append(f"{r['item_id']} {col}={r.get(col)!r}")
+            r[col] = v
+        for col, allowed in spec["optional"].items():
+            v = _norm(r.get(col), allowed)
+            if v and v not in allowed:
+                bad.append(f"{r['item_id']} {col}={r.get(col)!r}")
+            r[col] = v
+        out[r["item_id"]] = r
+    if bad:
+        raise ValueError(f"{path}: missing or invalid values (allowed: "
+                         f"{ {c: list(a) for c, a in spec['scored'].items()} }): "
+                         + "; ".join(bad))
+    return kind, out
+
+
+def read_key(path) -> dict:
+    """Labeler rows of a leaf key.csv as rater rows: label, paraphrase (user_fuzzy)."""
+    return {r["item_id"]: {"item_id": r["item_id"], "label": r["label"],
+                           "paraphrase": "yes" if r["user_fuzzy"] in ("True", "true", "1")
+                           else "no"}
+            for r in read_csv(path)}
+
+
+def load_raters(paths: list, key=None, names: list = None) -> dict:
+    """{"_kind": kind, rater: {item_id: row}, ..., "labeler": ...} for two or more filled
+    sheets of the same kind and items (and the leaf key, if given)."""
+    names = names or [rater_name(p) for p in paths]
+    if len(set(names)) != len(names):
+        raise ValueError(f"rater names must differ: {names} (use --names)")
+    kinds, raters = set(), {}
+    for name, path in zip(names, paths):
+        kind, rows = read_sheet(path)
+        kinds.add(kind)
+        raters[name] = rows
+    if len(kinds) != 1:
+        raise ValueError(f"sheets of different kinds: {sorted(kinds)}")
+    if key is not None:
+        if kinds != {"leaves"}:
+            raise ValueError("--key is the leaf sample's key.csv; other kinds have no labeler")
+        raters[LABELER] = read_key(key)
+    items = set().union(*(set(r) for r in raters.values()))
+    missing = [f"{n}: {', '.join(sorted(items - set(r)))}" for n, r in raters.items()
+               if items - set(r)]
+    if missing:
+        raise ValueError("items missing from a sheet: " + "; ".join(missing))
+    return {"_kind": kinds.pop(), **raters}
+
+
+def confusion_counts(a: list, b: list, labels) -> list:
+    from analysis.study.stats import confusion_matrix
+
+    return confusion_matrix(a, b, labels).tolist()
+
+
+def _kappa(a: list, b: list, labels) -> float:
+    from analysis.study.stats import cohen_kappa
+
+    return cohen_kappa(confusion_counts(a, b, labels))
+
+
+def _raters(raters: dict) -> list:
+    return [n for n in raters if not n.startswith("_")]
+
+
+def pairs(names: list) -> list[tuple[str, str]]:
+    """Annotator pairs first, then each annotator against the labeler."""
+    ann = [n for n in names if n != LABELER]
+    out = [(x, y) for i, x in enumerate(ann) for y in ann[i + 1:]]
+    return out + ([(x, LABELER) for x in ann] if LABELER in names else [])
+
+
+def _below(k: float) -> bool:
+    return k != k or k < TARGET_KAPPA - 1e-9          # NaN counts as below (conservative)
+
+
+def agreement(raters: dict, kind: str = None) -> list[dict]:
+    """κ rows (KAPPA_COLUMNS) for every pair and scored column: the overall K×K κ (category
+    "(all)") and, for columns with more than two values, one-vs-rest κ per category."""
+    kind = kind or raters["_kind"]
+    names = _raters(raters)
+    items = sorted(raters[names[0]])
+    rows = []
+    for x, y in pairs(names):
+        for col, allowed in KINDS[kind]["scored"].items():
+            a = [raters[x][i][col] for i in items]
+            b = [raters[y][i][col] for i in items]
+            cats = [(ALL, allowed, a, b)]
+            if len(allowed) > 2:
+                cats += [(c, ("yes", "no"), ["yes" if v == c else "no" for v in a],
+                          ["yes" if v == c else "no" for v in b]) for c in allowed]
+            for cat, labels, a2, b2 in cats:
+                k = _kappa(a2, b2, labels)
+                rows.append({"pair": f"{x}-{y}", "rater_1": x, "rater_2": y, "column": col,
+                             "category": cat, "n": len(items),
+                             "n_rater_1": None if cat == ALL else a2.count("yes"),
+                             "n_rater_2": None if cat == ALL else b2.count("yes"),
+                             "agree": sum(u == v for u, v in zip(a2, b2)) / len(items),
+                             "kappa": k, "below_target": _below(k)})
+    return rows
+
+
+def _binary_columns() -> set:
+    return {c for spec in KINDS.values() for c, a in spec["scored"].items() if len(a) <= 2}
+
+
+def _flag_rows(rows: list, labeler_pairs: bool) -> list[dict]:
+    binary = _binary_columns()
+    keep = [r for r in rows if r["pair"].endswith("-" + LABELER) == labeler_pairs
+            and (r["category"] != ALL or r["column"] in binary)]
+    order = []
+    for r in keep:
+        if (r["column"], r["category"]) not in order:
+            order.append((r["column"], r["category"]))
+    out = []
+    for col, cat in order:
+        rs = [r for r in keep if (r["column"], r["category"]) == (col, cat)]
+        if any(_below(r["kappa"]) for r in rs):
+            out.append({"column": col, "category": cat,
+                        "kappas": {r["pair"]: _json_float(r["kappa"]) for r in rs}})
+    return out
+
+
+def hand_label_flags(rows: list) -> list[dict]:
+    """Categories (per column) where any annotator-labeler κ is < 0.8 or undefined: every
+    leaf of that category is hand-labeled (FP2 §2.5). Binary columns count as one category."""
+    return [dict(f, action="fully hand-label") for f in _flag_rows(rows, True)]
+
+
+def low_agreement(rows: list) -> list[dict]:
+    """Categories where an annotator pair's κ is < 0.8 or undefined (reported)."""
+    return _flag_rows(rows, False)
+
+
+def _json_float(x):
+    return None if x is None or x != x else round(float(x), 4)
+
+
+def adjudication(raters: dict, kind: str = None) -> list[dict]:
+    """One row per item where any two raters differ on a scored column, or any annotator
+    flagged a gold defect: context, every rater's values and notes, which pairs disagree,
+    and empty adjudicated_* / adjudicator / rationale columns."""
+    kind = kind or raters["_kind"]
+    spec = KINDS[kind]
+    names = _raters(raters)
+    ann = [n for n in names if n != LABELER]
+    out = []
+    for item in sorted(raters[names[0]]):
+        why = []
+        for col in spec["scored"]:
+            diff = [f"{x}-{y}" for x, y in pairs(names)
+                    if raters[x][item][col] != raters[y][item][col]]
+            if diff:
+                why.append(f"{col}: {', '.join(diff)}")
+        if any(raters[n][item].get("gold_defect") == "yes" for n in ann):
+            why.append("gold_defect flagged")
+        if not why:
+            continue
+        first = raters[ann[0]][item]
+        row = {"item_id": item, **{c: first.get(c, "") for c in spec["context"]}}
+        for col in spec["scored"]:
+            for n in names:
+                row[f"{n}_{col}"] = raters[n][item][col]
+        for col in spec["free"]:
+            for n in ann:
+                row[f"{n}_{col}"] = raters[n][item].get(col, "")
+        row["disagreement"] = "; ".join(why)
+        row.update({f"adjudicated_{c}": "" for c in spec["scored"]})
+        row.update({"adjudicator": "", "rationale": ""})
+        out.append(row)
+    return out
+
+
+def adjudication_columns(raters: dict, kind: str = None) -> list:
+    kind = kind or raters["_kind"]
+    spec = KINDS[kind]
+    names = _raters(raters)
+    ann = [n for n in names if n != LABELER]
+    return (["item_id", *spec["context"]]
+            + [f"{n}_{c}" for c in spec["scored"] for n in names]
+            + [f"{n}_{c}" for c in spec["free"] for n in ann]
+            + ["disagreement", *[f"adjudicated_{c}" for c in spec["scored"]],
+               "adjudicator", "rationale"])
+
+
+def run_agreement(paths: list, out, key=None, names: list = None) -> dict:
+    """Write out/kappa.csv, out/adjudication.csv and out/summary.json; return the summary."""
+    raters = load_raters(paths, key, names)
+    kind = raters["_kind"]
+    rows = agreement(raters)
+    adj = adjudication(raters)
+    out = Path(out)
+    write_csv(out / "kappa.csv", KAPPA_COLUMNS,
+              [dict(r, kappa=_json_float(r["kappa"]), agree=round(r["agree"], 4))
+               for r in rows])
+    write_csv(out / "adjudication.csv", adjudication_columns(raters), adj)
+    summary = {"kind": kind, "raters": _raters(raters), "n_items": len(raters[_raters(raters)[0]]),
+               "target": TARGET_KAPPA, "flags": hand_label_flags(rows),
+               "low_agreement_between_annotators": low_agreement(rows),
+               "n_adjudication": len(adj)}
+    _write_json(out / "summary.json", summary)
+    return summary
