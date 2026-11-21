@@ -75,3 +75,107 @@ def test_tex_text_escapes_specials_and_unicode():
     assert nb.tex_text("arms holding: disconfirm_cost, margin") == \
         r"arms holding: disconfirm\_cost, margin"
     assert nb.tex_text("50% & ≥ 1") == r"50\% \& $\geq$ 1"
+
+
+# --- Task 2: results from an Evaluation, render, golden ------------------------------------------
+
+from pathlib import Path  # noqa: E402
+import re  # noqa: E402
+
+from analysis.study import hypotheses as hy  # noqa: E402
+from analysis.study.hypotheses import Est, Verdict  # noqa: E402
+
+GOLDEN = Path(__file__).parent / "fixtures" / "numbers" / "golden.tex"
+NEWCOMMAND = re.compile(r"^\\newcommand\{\\([^}]*)\}\{(.*)\}  % (.*)$")
+
+
+def synthetic_evaluation() -> hy.Evaluation:
+    """Hand-built Evaluation: A9 / H2 inputs not run, an infinite ratio bound, p < 0.001."""
+    E = Est
+    c = {
+        "A1": E(0.031, -0.02, 0.085, 0.62, 0.21), "A2": E(0.012, -0.041, 0.066, 0.62, 0.66),
+        "A3": E(-0.0451, -0.1, 0.004, 0.31, 0.08),
+        "A4": E(0.21, 0.12, 0.30, 0.004, 0.0005), "A5": E(0.18, 0.09, 0.27, 0.006, 0.001),
+        "A6": E(0.14, 0.05, 0.22, 0.012, 0.004), "A7": E(0.07, -0.01, 0.15, 0.31, 0.09),
+        "A8": E(0.02, -0.03, 0.07, 0.62, 0.43), "A9": None,
+        "E1": E(0.012, -0.041, 0.066, 0.009, 0.0045), "E2": E(-0.02, -0.07, 0.03, 0.002, 0.001),
+        "B1": E(0.09, 0.03, 0.15, 0.02, 0.005), "B2": E(0.04, -0.01, 0.09, 0.2, 0.1),
+        "B3": E(-0.01, -0.04, 0.02, 0.9, 0.5), "B4": E(0.0, -0.03, 0.03, 1.0, 1.0),
+        "B5": E(0.02, -0.01, 0.05, 0.6, 0.2),
+        "S": E(-0.02, -0.07, 0.03, 0.62, 0.43), "I": None, "e_rec": None, "e_dia": None,
+        "rho": E(0.734, 0.61, 0.882), "rho4": E(0.95, 0.81, math.inf),
+        "kappa": E(1.12, 0.97, 1.3), "pi1": E(0.156, 0.08, 0.23), "pi2": E(0.4123, 0.36, 0.47),
+    }
+    pre = hy.Precondition(True, "met", {"pi1": True, "pi2": True})
+    R = hy.Result
+    results = {
+        "H1a": R("H1a", Verdict.SUPPORTED, "arms holding: margin, cost"),
+        "H1b": R("H1b", Verdict.INCONCLUSIVE, "arms holding: none"),
+        "H2": R("H2", Verdict.INCONCLUSIVE, "not run: e_rec, e_dia, inter"),
+        "H3a": R("H3a", Verdict.PARTIAL, "arms holding: b1_above"),
+        "H3b": R("H3b", Verdict.INCONCLUSIVE, "arms holding: none"),
+        "H4": R("H4", Verdict.DISCONFIRMED, "arms holding: disconfirm_cost"),
+    }
+    seeds = {k: (1, 2) for k, v in c.items() if v is not None}
+    seeds["B1"] = (1,)
+    return hy.Evaluation(pre, results, c, seeds)
+
+
+def parse(tex: str) -> dict[str, str]:
+    out = {}
+    for line in tex.splitlines():
+        m = NEWCOMMAND.match(line)
+        if m:
+            assert m.group(1) not in out, f"duplicate {m.group(1)}"
+            out[m.group(1)] = m.group(2)
+    return out
+
+
+def test_golden_numbers_tex():
+    tex = nb.render(nb.evaluation_numbers(synthetic_evaluation(), boot=(2000, 20261207)))
+    assert tex == GOLDEN.read_text()
+
+
+def test_rendered_macros_are_valid_and_unique():
+    tex = nb.render(nb.evaluation_numbers(synthetic_evaluation()))
+    lines = [ln for ln in tex.splitlines() if ln.startswith("\\newcommand")]
+    names = [NEWCOMMAND.match(ln).group(1) for ln in lines]
+    assert all(re.fullmatch(r"[A-Za-z]+", n) for n in names)
+    assert len(names) == len(set(names))
+    assert r"\providecommand{\NA}{n/a}" in tex
+
+
+def test_result_values():
+    m = parse(nb.render(nb.evaluation_numbers(synthetic_evaluation(), boot=(2000, 20261207))))
+    assert m["AOnePoint"] == "3.1" and m["AOneCI"] == r"[\ensuremath{-}2.0, 8.5]"
+    assert m["AThreePoint"] == r"\ensuremath{-}4.5"
+    assert m["AFourP"] == "0.004" and m["AFourPRaw"] == r"\ensuremath{<}0.001"
+    assert m["ANinePoint"] == m["ANineCI"] == m["ANineP"] == m["ANineSeeds"] == NA
+    assert m["RhoPoint"] == "0.73" and m["RhoFourCI"] == r"[0.81, \ensuremath{\infty}]"
+    assert "RhoP" not in m and "PiTwoP" not in m
+    assert m["PiTwoPoint"] == "41.2"
+    assert m["HOneAVerdict"] == "supported" and m["HFourReason"] == \
+        r"arms holding: disconfirm\_cost"
+    assert m["PreconditionMet"] == "met"
+    assert m["BOneSeeds"] == "1" and m["BOneNSeeds"] == "1" and m["AOneSeeds"] == "1, 2"
+    assert m["BootReplicates"] == "2{,}000" and m["BootSeed"] == "20261207"
+
+
+def test_no_evaluation_gives_all_na_with_the_same_names():
+    full = nb.evaluation_numbers(synthetic_evaluation())
+    empty = nb.evaluation_numbers(None)
+    assert list(full) == list(empty)
+    assert all(m.value == NA for m in empty.values())
+
+
+def test_unknown_contrast_key_is_an_error():
+    ev = synthetic_evaluation()
+    ev.contrasts["Z9"] = Est(0.1, 0.0, 0.2)
+    with pytest.raises(ValueError, match="Z9"):
+        nb.evaluation_numbers(ev)
+
+
+def test_merge_rejects_duplicates():
+    a = nb.evaluation_numbers(None)
+    with pytest.raises(ValueError, match="duplicate"):
+        nb.merge(a, a)
