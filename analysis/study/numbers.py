@@ -25,8 +25,10 @@ Run:  python -m analysis.study.numbers --design-only --out numbers-design.tex
 
 from __future__ import annotations
 
+import json
 import math
 import re
+import statistics
 from pathlib import Path
 from typing import NamedTuple
 
@@ -246,6 +248,138 @@ def evaluation_numbers(ev=None, rules=None, boot: tuple[int, int] | None = None)
     return out
 
 
+# --- design (committed artefacts) ---------------------------------------------------------------
+
+ROOT = Path(__file__).resolve().parents[2]
+DESIGN = "Design: study (model-independent)"
+
+
+def _load(path: Path) -> dict:
+    return json.loads(path.read_text())
+
+
+def _same(values: dict, what: str):
+    """The one value all models share, else ValueError."""
+    distinct = {json.dumps(v, sort_keys=True) for v in values.values()}
+    if len(distinct) != 1:
+        raise ValueError(f"{what} differ across models: {values}")
+    return next(iter(values.values()))
+
+
+def _rules_numbers(rules) -> dict:
+    out: dict = {}
+    R = rules
+    for name, value, doc in [
+        ("RGrid", ", ".join(plain(float(r)) for r in R.rs), "kept fractions r (PREREG 1)"),
+        ("Alpha", plain(R.alpha), "family-wise alpha, Holm per family (PREREG 4.2)"),
+        ("MarginPP", pct(R.margin), "equivalence margin, pp (PREREG 5.2)"),
+        ("MarginAlpha", plain(R.margin_alpha), "one-sided alpha of the margin tests E1, E2"),
+        ("HOneACostMax", ratio(R.h1a_cost_max), "H1a cost arm: TPS(L2)/TPS(L3) at most"),
+        ("HFourCostMax", ratio(R.h4_cost_max), "H4 cost arm: TPS(L4)/TPS(best) at most"),
+        ("HFourShortfallMax", pct(R.h4_shortfall_max), "H4 disconfirmed if S exceeds, pp"),
+        ("HTwoSimpleMin", pct(R.h2_simple_min), "H2 supported: both simple effects at least, pp"),
+        ("HTwoPartialMin", pct(R.h2_partial_min), "H2 partial: interaction at least, pp"),
+        ("PiOneMin", pct(R.pi1_min), "precondition pi1: Acc(L0) - Acc(L1) at least, pp"),
+        ("PiTwoMin", pct(R.pi2_min), "precondition pi2: under-pressure share at least, %"),
+    ]:
+        _add(out, name, value, doc, DESIGN)
+    return out
+
+
+def design_numbers(root=ROOT, rules=None) -> dict:
+    """Design macros from budgets/, results/replay/ and preflight/ (one JSON per model slug).
+
+    Every model with a budgets file needs its replay and preflight report.
+    """
+    from analysis.study.hypotheses import DEFAULT_RULES
+    root = Path(root)
+    slugs = sorted(p.stem for p in (root / "budgets").glob("*.json"))
+    if not slugs:
+        raise FileNotFoundError(f"no budgets/*.json under {root}")
+    bud = {s: _load(root / "budgets" / f"{s}.json") for s in slugs}
+    rep = {s: _load(root / "results" / "replay" / f"{s}.json") for s in slugs}
+    pre = {s: _load(root / "preflight" / f"{s}.json") for s in slugs}
+
+    out: dict = {}
+    counts = _same({s: p["counts"] for s, p in pre.items()}, "preflight task / gold-write counts")
+    domains = sorted(counts)
+    for dom in domains:
+        _add(out, macro_name("NTasks", dom), str(counts[dom]["tasks"]), f"{dom} study tasks",
+             DESIGN)
+        _add(out, macro_name("NGoldWrites", dom), str(counts[dom]["writes"]),
+             f"{dom} effective gold writes", DESIGN)
+    _add(out, "NTasksTotal", str(sum(c["tasks"] for c in counts.values())), "study tasks",
+         DESIGN)
+    _add(out, "NGoldWritesTotal", str(sum(c["writes"] for c in counts.values())),
+         "effective gold writes", DESIGN)
+    window = _same({s: p["overflow"]["window"] for s, p in pre.items()}, "context windows")
+    _add(out, "ContextWindow", count(window), "context window, tokens (vLLM --max-model-len)",
+         DESIGN)
+    _add(out, "BudgetFactor", plain(_same({s: b["header"]["factor"] for s, b in bud.items()},
+                                          "budget factors")),
+         "B = P + factor * D_ref", DESIGN)
+    _add(out, "FiringThreshold",
+         pct(_same({s: r["firing_threshold"] for s, r in rep.items()}, "firing thresholds")),
+         "replay firing-rate gate, %", DESIGN)
+    out = merge(out, _rules_numbers(rules or DEFAULT_RULES))
+
+    for s in slugs:
+        out = merge(out, _model_numbers(s, bud[s], rep[s], pre[s]))
+    return out
+
+
+def _model_numbers(slug: str, bud: dict, rep: dict, pre: dict) -> dict:
+    sec = f"Design: {slug} (budgets/, results/replay/, preflight/)"
+    out: dict = {}
+
+    def add(parts, value, doc):
+        _add(out, macro_name(slug, *parts), value, f"{slug}: {doc}", sec)
+
+    h = bud["header"]
+    add(["MaxSteps"], str(h["max_steps"]), "agent step cap (max_steps)")
+    add(["StepsMedian"], count(h["steps"]["median"]), "median steps, reference replay")
+    add(["StepsPNinetyNine"], count(h["steps"]["p99"]), "99th percentile steps, reference replay")
+    every = []
+    for dom in sorted(bud["tasks"]):
+        tasks = bud["tasks"][dom].values()
+        for key, field, doc in (("MedianB", "B", "median budget B"),
+                                ("MedianP", "P", "median preload tokens P"),
+                                ("MedianDRef", "D_ref", "median reference dialogue tokens D_ref")):
+            add([key, dom], count(statistics.median(t[field] for t in tasks)),
+                f"{doc}, {dom}, tokens")
+        every += [t["B"] for t in tasks]
+    add(["MedianB", "all"], count(statistics.median(every)), "median budget B, all tasks, tokens")
+
+    variant = h["dialogue_variant"]
+    rates = []
+    for r in sorted(rep["results"][variant], key=float):
+        by_dom = rep["results"][variant][r]
+        for dom in sorted(by_dom):
+            row = by_dom[dom]
+            rates.append(row["firing_rate"])
+            where = f"{dom}, r = {r}, replay {variant}"
+            add(["FiringRate", dom, "r", r], pct(row["firing_rate"]), f"firing rate, {where}, %")
+            add(["RequestAnyBeforeFire", dom, "r", r], pct(row["request_any_before_first_fire"]),
+                f"request stated before first firing, {where}, %")
+            add(["RequestGoldBeforeFire", dom, "r", r],
+                pct(row["request_gold_before_first_fire"]),
+                f"gold-write request stated before first firing, {where}, %")
+    add(["FiringRateMin"], pct(min(rates)), "lowest firing rate over r and domain, %")
+
+    ov = pre["overflow"]
+    add(["OverflowMaxTotal"], count(ov["max_total"]),
+        "worst case P + pinned prompt + 2 D_ref, tokens")
+    add(["OverflowHeadroom"], count(ov["headroom"]), "window - worst case, tokens")
+    add(["OverflowHeadroomPct"], pct(ov["headroom"] / ov["window"]), "headroom, % of window")
+    add(["MaxPreload"], count(ov["max_P"]["P"]), "largest preload P, tokens")
+    add(["MaxPreloadTask"], f"{ov['max_P']['domain']} {ov['max_P']['task_id']}",
+        "task with the largest preload")
+    for dom in sorted(pre["pinned_prompt_tokens"]):
+        add(["PinnedPrompt", dom], count(pre["pinned_prompt_tokens"][dom]),
+            f"pinned system prompt, {dom}, tokens")
+    return out
+
+
 # --- rendering -----------------------------------------------------------------------------------
 
 HEADER = r"""% numbers.tex -- generated by analysis/study/numbers.py. Do not edit: regenerate.
@@ -261,6 +395,9 @@ HEADER = r"""% numbers.tex -- generated by analysis/study/numbers.py. Do not edi
 % Units: shares and differences in percent / percentage points, 1 decimal, no % sign;
 %   cost ratios 2 decimals; p 3 decimals; token counts with {,} thousands separators.
 % \NA marks a number that is not available (contrast not run, or no run yet).
+% Sources: results from hypotheses.Evaluation (python -m analysis.study --run results/<run>);
+%   design from budgets/<model>.json, results/replay/<model>.json, preflight/<model>.json and
+%   hypotheses.DEFAULT_RULES (PREREG thresholds). Design macros of a model start with its slug.
 """
 
 

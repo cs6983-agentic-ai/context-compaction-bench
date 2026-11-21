@@ -179,3 +179,109 @@ def test_merge_rejects_duplicates():
     a = nb.evaluation_numbers(None)
     with pytest.raises(ValueError, match="duplicate"):
         nb.merge(a, a)
+
+
+# --- Task 3: design numbers from the committed artefacts ----------------------------------------
+
+import json  # noqa: E402
+import statistics  # noqa: E402
+
+ROOT = Path(__file__).resolve().parents[1]
+MODELS = sorted(p.stem for p in (ROOT / "budgets").glob("*.json"))
+
+
+def _load(*parts):
+    return json.loads(ROOT.joinpath(*parts).read_text())
+
+
+@pytest.fixture(scope="module")
+def design():
+    return nb.design_numbers(ROOT)
+
+
+def test_design_covers_every_committed_model(design):
+    assert MODELS == ["qwen3-8b", "qwen3.5-9b"]
+    for slug in MODELS:
+        assert nb.macro_name(slug, "MaxSteps") in design
+
+
+@pytest.mark.parametrize("slug", MODELS)
+def test_design_budgets_match_json(design, slug):
+    b = _load("budgets", f"{slug}.json")
+    v = lambda *p: design[nb.macro_name(slug, *p)].value  # noqa: E731
+    assert v("MaxSteps") == str(b["header"]["max_steps"])
+    assert v("StepsMedian") == nb.count(b["header"]["steps"]["median"])
+    assert v("StepsPNinetyNine") == nb.count(b["header"]["steps"]["p99"])
+    every = []
+    for dom, tasks in b["tasks"].items():
+        for key, field in (("MedianB", "B"), ("MedianP", "P"), ("MedianDRef", "D_ref")):
+            assert v(key, dom) == nb.count(statistics.median(t[field] for t in tasks.values()))
+        every += [t["B"] for t in tasks.values()]
+    assert v("MedianB", "all") == nb.count(statistics.median(every))
+
+
+@pytest.mark.parametrize("slug", MODELS)
+def test_design_replay_matches_json(design, slug):
+    rep = _load("results", "replay", f"{slug}.json")
+    variant = _load("budgets", f"{slug}.json")["header"]["dialogue_variant"]
+    v = lambda *p: design[nb.macro_name(slug, *p)].value  # noqa: E731
+    rates = []
+    for r, by_dom in rep["results"][variant].items():
+        for dom, row in by_dom.items():
+            assert v("FiringRate", dom, "r", r) == nb.pct(row["firing_rate"])
+            assert v("RequestAnyBeforeFire", dom, "r", r) == \
+                nb.pct(row["request_any_before_first_fire"])
+            assert v("RequestGoldBeforeFire", dom, "r", r) == \
+                nb.pct(row["request_gold_before_first_fire"])
+            rates.append(row["firing_rate"])
+    assert v("FiringRateMin") == nb.pct(min(rates))
+    assert design["FiringThreshold"].value == nb.pct(rep["firing_threshold"])
+
+
+@pytest.mark.parametrize("slug", MODELS)
+def test_design_preflight_matches_json(design, slug):
+    pf = _load("preflight", f"{slug}.json")
+    ov = pf["overflow"]
+    v = lambda *p: design[nb.macro_name(slug, *p)].value  # noqa: E731
+    assert v("OverflowMaxTotal") == nb.count(ov["max_total"])
+    assert v("OverflowHeadroom") == nb.count(ov["headroom"])
+    assert v("OverflowHeadroomPct") == nb.pct(ov["headroom"] / ov["window"])
+    assert v("MaxPreload") == nb.count(ov["max_P"]["P"])
+    assert v("MaxPreloadTask") == f"{ov['max_P']['domain']} {ov['max_P']['task_id']}"
+    for dom, n in pf["pinned_prompt_tokens"].items():
+        assert v("PinnedPrompt", dom) == nb.count(n)
+    assert design["ContextWindow"].value == nb.count(ov["window"])
+    for dom, c in pf["counts"].items():
+        assert design[nb.macro_name("NTasks", dom)].value == str(c["tasks"])
+        assert design[nb.macro_name("NGoldWrites", dom)].value == str(c["writes"])
+
+
+def test_design_known_values(design):
+    # spot checks against the committed files (spec §6.5 counts; qwen3-8b preflight)
+    assert design["NTasksTotal"].value == "129" and design["NGoldWritesTotal"].value == "223"
+    assert design["ContextWindow"].value == "40{,}960"
+    assert design["QwenThreeEightBOverflowHeadroom"].value == "7{,}184"
+    assert design["QwenThreeEightBMaxSteps"].value == "44"
+    assert design["BudgetFactor"].value == "0.25"
+    assert design["RGrid"].value == "0.3, 0.5, 0.7"
+    assert design["MarginPP"].value == "10.0"
+
+
+def test_design_names_valid_and_render_deterministic(design):
+    assert all(re.fullmatch(r"[A-Za-z]+", n) for n in design)
+    both = nb.merge(design, nb.evaluation_numbers(None))
+    assert nb.render(both) == nb.render(nb.merge(nb.design_numbers(ROOT),
+                                                 nb.evaluation_numbers(None)))
+
+
+def test_design_rejects_inconsistent_counts(tmp_path):
+    for sub in ("budgets", "preflight", "results/replay"):
+        (tmp_path / sub).mkdir(parents=True)
+    for slug in MODELS:
+        for sub in ("budgets", "preflight", "results/replay"):
+            (tmp_path / sub / f"{slug}.json").write_text((ROOT / sub / f"{slug}.json").read_text())
+    pf = _load("preflight", f"{MODELS[0]}.json")
+    pf["counts"]["airline"]["tasks"] = 25
+    (tmp_path / "preflight" / f"{MODELS[0]}.json").write_text(json.dumps(pf))
+    with pytest.raises(ValueError, match="differ"):
+        nb.design_numbers(tmp_path)
