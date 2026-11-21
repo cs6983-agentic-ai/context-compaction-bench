@@ -1,5 +1,5 @@
 """Per-episode measures from a trace and its SimulationRun (spec §5, §6.10; FP2 §2.5;
-PREREG.draft §3). All of them read the logged trace and the canonical trajectory; nothing
+PREREG §3). All of them read the logged trace and the canonical trajectory; nothing
 is re-simulated.
 
 EpisodeMeasures(trace_records, sim):

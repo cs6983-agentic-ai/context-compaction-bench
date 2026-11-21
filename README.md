@@ -87,7 +87,7 @@ Episode specs and shards can be listed without running anything:
 |---|---|
 | `harness/` | Layer 1: runs episodes and writes traces. The policies live in `context_manager.py`. |
 | `harness/evaluation/` | Layer 2: offline grading (matching, provenance, view reconstruction). |
-| `analysis/study/` | Layer 3: statistics, hypothesis verdicts, figures and tables; `PREREG.draft.md`. |
+| `analysis/study/` | Layer 3: statistics, hypothesis verdicts, figures and tables; `PREREG.md` (approved, frozen). |
 | `analysis/feasibility/` | FP2 offline analysis of τ²-bench |
 | `budgets/`, `preflight/`, `manifests/` | Frozen inputs of the sweep, one file per model |
 | `slurm/` | Delta job scripts and the exact vLLM flags |
@@ -114,7 +114,8 @@ coding agent (Claude models; commits name Claude Opus 4.8, Opus 5.5 and Sonnet 5
   (`docs/ARCHITECTURE.md` §9).
 - **Tests.** Wrote the test suite in `tests/`.
 - **Docs.** Wrote most documentation, including `docs/ARCHITECTURE.md`,
-  `docs/DEVIATIONS.md`, `docs/setup/delta.md`, the PREREG draft and this README.
+  `docs/DEVIATIONS.md`, `docs/setup/delta.md`, the pre-registration draft (approved by the
+  user as `analysis/study/PREREG.md`) and this README.
 - **Parallel subagents.** Several Claude agents often worked at the same time on separate
   git worktrees and branches (for example the evaluator, the viewer and the analysis), and
   their work was merged into `fp4`.

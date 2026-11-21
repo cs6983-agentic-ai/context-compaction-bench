@@ -1,4 +1,4 @@
-"""Gates G1/G2/G3 (spec §10, §11; PREREG.draft §9): table-driven tests of every branch."""
+"""Gates G1/G2/G3 (spec §10, §11; PREREG §9): table-driven tests of every branch."""
 import csv
 import json
 
@@ -84,7 +84,7 @@ def pilot(**kw):
 # Tests use balance 120: pilot_su 0.4 / 20 x 3354 = 67.08 SU; x 1.25 = 83.85 <= 0.8 x 120 = 96
 G2_CASES = [
     # id, overrides, outcome, failing check (prefix) or None, action text
-    ("all pass", {}, PASS, None, "Commit analysis/study/PREREG.md"),
+    ("all pass", {}, PASS, None, "Submit seed 1"),
     ("episodes missing", {"n_done": 19}, FAIL, "episodes complete", "Resubmit the pilot"),
     ("accuracy below floor", {"accuracy": 0.39}, FAIL, "L0 accuracy", "Next branch of spec §10"),
     ("accuracy at floor", {"accuracy": 0.40}, PASS, None, ""),
@@ -122,11 +122,10 @@ def test_g2_projection_and_warn():
     assert timeout.result == WARN and timeout.value == 0.1 and timeout.draft
 
 
-def test_g2_draft_marks_follow_the_prereg_u_items():
+def test_g2_draft_marks_only_values_prereg_does_not_fix():
     d = gate_g2(pilot(balance=120.0))
     drafts = {c.name.split(" (")[0] for c in d.checks if c.draft}
-    assert drafts == {"request before first fire", "crashes", "context overflows",
-                      "timeout rate"}
+    assert drafts == {"timeout rate"}
     assert "[U11]" in next(c.source for c in d.checks if c.name.startswith("request"))
 
 
@@ -180,8 +179,9 @@ def test_markdown_record():
     d.overrides = {"min_request_share": 0.75}
     md = gates.to_markdown(d, date="2026-11-25")
     assert md.startswith("### Gate G2 (2026-11-25): PASS")
-    assert "| request before first fire (request_any) † | 90.0% | ≥ 80.0% | PASS |" in md
-    assert "† Threshold not yet approved" in md
+    assert "| request before first fire (request_any) | 90.0% | ≥ 80.0% | PASS |" in md
+    assert "| timeout rate (1200 s) † |" in md
+    assert "† Threshold not fixed by the approved PREREG.md" in md
     assert "`min_request_share` = 0.75" in md
     assert '"projected_sweep_su"' in md
 

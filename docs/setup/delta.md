@@ -332,8 +332,8 @@ uv run python -m harness.gates g2 --run results/pilot/pilot-qwen3-8b --balance 8
 - `replay` writes `results/pilot/pilot-qwen3-8b/replay/l0.json` (firing rate, request
   before first fire) and `l0.first_fire.csv` (one row per firing episode, to hand-check).
 - `gates g2` prints the decision record and writes `gates/g2.md` and `gates/g2.json`. It
-  exits 0 when the pilot passes and 1 when it fails. A dagger (†) marks a threshold that is
-  still a PREREG draft value.
+  exits 0 when the pilot passes and 1 when it fails. A dagger (†) marks a threshold that
+  `analysis/study/PREREG.md` does not fix (proposed by `harness/gates.py`).
 - The SU figure comes from `run.json`, which counts the whole job including vLLM startup,
   so the projected sweep cost is on the high side. To use another figure, add
   `--pilot-su 0.6` (an example value).

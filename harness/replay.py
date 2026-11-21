@@ -16,7 +16,7 @@ request lexicon of a state-changing action.
                 for a change the policy turns into another write)
 Both are regexes over the customer's text, so the CSV of first firings is checked by hand.
 
-Pilot traces (`--traces results/<run>`; gate G2, PREREG.draft §9.3). Every complete L0
+Pilot traces (`--traces results/<run>`; gate G2, PREREG §9.3). Every complete L0
 episode of a run (trace schema v1 + its sim dump) is replayed the same way on the
 trajectory as it happened (re-fetches included): the history at each logged model call
 (`model_call.history_len`) goes through a fresh L1 manager with the episode's B, and the

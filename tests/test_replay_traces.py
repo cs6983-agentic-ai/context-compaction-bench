@@ -1,4 +1,4 @@
-"""Firing replay of real L0 runs (`harness.replay --traces`; spec §11 G2, PREREG.draft §9.3).
+"""Firing replay of real L0 runs (`harness.replay --traces`; spec §11 G2, PREREG §9.3).
 
 Scripted fake runs (tests/run_eval_fakes.run_episode: the real run_one, orchestrator,
 CompactingAgent and TraceWriter with a fake `generate`) stand in for the pilot. The replay
@@ -86,7 +86,7 @@ def test_replay_fires_where_the_live_l1_agent_fired(tmp_path):
 
 
 def test_budgets_file_overrides_the_trace_B(run, tmp_path):
-    """Remedy path (PREREG.draft §9.3): replay the same traces under a rebuilt budgets file."""
+    """Remedy path (PREREG §9.3): replay the same traces under a rebuilt budgets file."""
     b = budgets.build_budgets({"retail": ["20", "88"], "airline": ["7", "19"]}, "cl100k")
     for dom in b["tasks"].values():
         for row in dom.values():

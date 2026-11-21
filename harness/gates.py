@@ -1,4 +1,4 @@
-"""Budget and quality gates G1, G2, G3 (spec §10, §11; PREREG.draft §9).
+"""Budget and quality gates G1, G2, G3 (spec §10, §11; PREREG §9).
 
 Pure functions decide each gate from numbers; small loaders read those numbers from the
 files the harness writes; the CLI prints a markdown decision record for docs/DEVIATIONS.md
@@ -11,11 +11,13 @@ and the PREREG (and, with --out STEM, writes STEM.md and STEM.json).
       traces (`python -m harness.replay --traces`), crashes and overflows, episodes
       complete, cost per episode -> projected sweep SU (the G1 rule), timeout rate
   G3  before seed 2: remaining SU >= 1.5 x seed 2's cost, estimated from seed 1's
-      measured cost per episode (PREREG.draft §9.4)
+      measured cost per episode (PREREG §9.4)
 
 Every threshold is a field of G1Params / G2Params / G3Params. Each default cites its
-source. Sources marked DRAFT are not approved yet: PREREG.draft U-items, or values this
-module proposes where the spec gives none. The record marks those checks with a dagger.
+source (spec, FP2, or the approved PREREG.md, frozen 2026-11-20). Sources marked DRAFT are
+values this module proposes where neither the spec nor PREREG.md gives one (the 3x
+32B-simulator cost multiplier and the advisory timeout rate); the record marks those
+checks with a dagger.
 
 Results: PASS, FAIL, WARN (an advisory check, never blocking) and MISSING (no value,
 counted as FAIL). A gate passes when no check fails.
@@ -40,7 +42,7 @@ from dataclasses import dataclass, field
 SWEEP_EPISODES = 3354     # 13 conditions x 129 tasks x 2 seeds (spec §2)
 SEED_EPISODES = 1677      # one seed of the core tier
 PILOT_EPISODES = 20       # 10 airline + 10 retail (spec §10)
-CORE_CELLS = 3            # L0, L2@0.5, L3@0.5 (spec §11 G3, PREREG.draft §9.4)
+CORE_CELLS = 3            # L0, L2@0.5, L3@0.5 (spec §11 G3, PREREG §9.4)
 CONDITIONS = 13
 TREE = ("qwen3.5-9b", "qwen3-8b", "qwen3-14b")   # spec §10 agent-model order
 PASS, FAIL, WARN, MISSING = "PASS", "FAIL", "WARN", "MISSING"
@@ -51,8 +53,8 @@ PASS, FAIL, WARN, MISSING = "PASS", "FAIL", "WARN", "MISSING"
 # --------------------------------------------------------------------------- #
 @dataclass(frozen=True)
 class G1Params:
-    max_parse_failure_rate: float = 0.02   # spec §10 step 1; PREREG.draft §9.1
-    max_agent_error_rate: float = 0.03     # spec §10 step 1 ("<= 3% empty"); PREREG.draft §9.1
+    max_parse_failure_rate: float = 0.02   # spec §10 step 1; PREREG §9.1
+    max_agent_error_rate: float = 0.03     # spec §10 step 1 ("<= 3% empty"); PREREG §9.1
     margin: float = 1.25                   # spec §11 G1 ("plus a 25% margin")
     balance_fraction: float = 0.8          # spec §11 G1 ("<= 0.8 x the current balance")
     sim_cost_multiplier: float = 3.0       # DRAFT (this module): spec §10 32B-FP8 simulator
@@ -61,11 +63,11 @@ class G1Params:
 
 @dataclass(frozen=True)
 class G2Params:
-    min_accuracy: float = 0.40             # spec §10 step 1; PREREG.draft §9.1, §9.3
-    min_firing_rate: float = 0.70          # FP2 §2.7; spec §11 G2; PREREG.draft §9.3
-    min_request_share: float = 0.80        # DRAFT: PREREG.draft §9.3 [U11]
-    max_crashes: int = 0                   # DRAFT: PREREG.draft §9.3 [U13]
-    max_overflows: int = 0                 # DRAFT: PREREG.draft §9.3 [U13]
+    min_accuracy: float = 0.40             # spec §10 step 1; PREREG §9.1, §9.3
+    min_firing_rate: float = 0.70          # FP2 §2.7; spec §11 G2; PREREG §9.3
+    min_request_share: float = 0.80        # PREREG §9.3 [U11]
+    max_crashes: int = 0                   # PREREG §9.3 [U13]
+    max_overflows: int = 0                 # PREREG §9.3 [U13]
     expected_episodes: int = PILOT_EPISODES   # spec §10 (10 airline + 10 retail)
     max_timeout_rate: float = 0.05         # DRAFT (this module; advisory): D35 measures the
     #   1200 s timeout rate in the pilot but sets no threshold
@@ -76,31 +78,30 @@ class G2Params:
 
 @dataclass(frozen=True)
 class G3Params:
-    factor: float = 1.5                    # spec §11 G3; PREREG.draft §9.4
+    factor: float = 1.5                    # spec §11 G3; PREREG §9.4
     seed_episodes: int = SEED_EPISODES     # spec §2: 13 x 129
     core_cells: int = CORE_CELLS           # spec §11 G3 fallback cells
     conditions: int = CONDITIONS
 
 
-DRAFT_PARAMS = {"sim_cost_multiplier", "min_request_share", "max_crashes", "max_overflows",
-                "max_timeout_rate"}
+DRAFT_PARAMS = {"sim_cost_multiplier", "max_timeout_rate"}   # not fixed by PREREG.md
 SOURCES = {
-    "max_parse_failure_rate": "spec §10; PREREG.draft §9.1",
-    "max_agent_error_rate": "spec §10; PREREG.draft §9.1",
+    "max_parse_failure_rate": "spec §10; PREREG §9.1",
+    "max_agent_error_rate": "spec §10; PREREG §9.1",
     "margin": "spec §11",
     "balance_fraction": "spec §11",
     "sim_cost_multiplier": "DRAFT: proposed here (spec §10 '2 extra GPUs')",
-    "min_accuracy": "spec §10; PREREG.draft §9.1/§9.3",
-    "min_firing_rate": "FP2 §2.7; spec §11; PREREG.draft §9.3",
-    "min_request_share": "DRAFT: PREREG.draft §9.3 [U11]",
-    "max_crashes": "DRAFT: PREREG.draft §9.3 [U13]",
-    "max_overflows": "DRAFT: PREREG.draft §9.3 [U13]",
+    "min_accuracy": "spec §10; PREREG §9.1/§9.3",
+    "min_firing_rate": "FP2 §2.7; spec §11; PREREG §9.3",
+    "min_request_share": "PREREG §9.3 [U11]",
+    "max_crashes": "PREREG §9.3 [U13]",
+    "max_overflows": "PREREG §9.3 [U13]",
     "expected_episodes": "spec §10",
     "max_timeout_rate": "DRAFT: proposed here, advisory (D35)",
     "sweep_episodes": "spec §2",
-    "factor": "spec §11; PREREG.draft §9.4",
+    "factor": "spec §11; PREREG §9.4",
     "seed_episodes": "spec §2",
-    "core_cells": "spec §11; PREREG.draft §9.4",
+    "core_cells": "spec §11; PREREG §9.4",
     "conditions": "spec §2",
 }
 
@@ -248,13 +249,13 @@ def gate_g1(smokes: dict, balance: float, p: G1Params = G1Params(), tree=TREE) -
 
 
 # --------------------------------------------------------------------------- #
-# G2: pilot (spec §11 G2; PREREG.draft §9.3)
+# G2: pilot (spec §11 G2; PREREG §9.3)
 # --------------------------------------------------------------------------- #
 @dataclass
 class PilotResult:
     model: str
     n_done: int                  # complete L0 episodes
-    accuracy: float | None       # mean per-episode gold-write accuracy (PREREG.draft §9.1)
+    accuracy: float | None       # mean per-episode gold-write accuracy (PREREG §9.1)
     firing_rate: float | None    # pilot L0 replay, pooled
     request_share: float | None  # request_any before first fire, among firing episodes
     pilot_su: float | None       # SU the pilot used (run.json su_used_total)
@@ -278,11 +279,11 @@ def gate_g2(r: PilotResult, p: G2Params = G2Params()) -> Decision:
         _cmp("firing rate (pilot L0 replay)", r.firing_rate, p.min_firing_rate, ">=",
              SOURCES["min_firing_rate"]),
         _cmp("request before first fire (request_any)", r.request_share,
-             p.min_request_share, ">=", SOURCES["min_request_share"], draft=True),
+             p.min_request_share, ">=", SOURCES["min_request_share"]),
         _cmp("crashes (exception / incomplete attempts)", r.crashes, p.max_crashes, "<=",
-             SOURCES["max_crashes"], fmt=count, draft=True),
+             SOURCES["max_crashes"], fmt=count),
         _cmp("context overflows", overflows, p.max_overflows, "<=", SOURCES["max_overflows"],
-             fmt=count, draft=True),
+             fmt=count),
         _budget_check("projected sweep SU (pilot SU per episode × "
                       f"{p.sweep_episodes})", projected, r.balance, p.margin,
                       p.balance_fraction, SOURCES["margin"]),
@@ -292,17 +293,17 @@ def gate_g2(r: PilotResult, p: G2Params = G2Params()) -> Decision:
     remedies = {
         "episodes complete": "Resubmit the pilot (finished episodes are skipped), then re-run G2.",
         "L0 accuracy (mean per episode)": "Next branch of spec §10: pilot the next model "
-                                          "(PREREG.draft §9.1).",
+                                          "(PREREG §9.1).",
         "firing rate (pilot L0 replay)": "Lower the 0.25 factor, rebuild budgets as a new file, "
                                          "re-run `harness.replay --traces ... --budgets NEW` "
                                          "(spec §11).",
         "request before first fire (request_any)": "Stop; the user decides. Recommended: raise "
                                                     "the factor to 0.35, rebuild budgets as a "
-                                                    "new file, re-run both replays (PREREG.draft "
-                                                    "§9.3 [U11]).",
+                                                    "new file, re-run both replays (PREREG §9.3 "
+                                                    "[U11]).",
         "crashes (exception / incomplete attempts)": "Sweep blocked until diagnosed and fixed "
-                                                     "(PREREG.draft §9.3 [U13]).",
-        "context overflows": "Sweep blocked until diagnosed and fixed (PREREG.draft §9.3 [U13]).",
+                                                     "(PREREG §9.3 [U13]).",
+        "context overflows": "Sweep blocked until diagnosed and fixed (PREREG §9.3 [U13]).",
     }
     failed = _failed(checks)
     actions = []
@@ -315,8 +316,8 @@ def gate_g2(r: PilotResult, p: G2Params = G2Params()) -> Decision:
             actions.append(f"Advisory: {c.name} is {pct(c.value)}; report it per condition "
                            "(D35) and tell the user.")
     if not failed:
-        actions = ["Commit analysis/study/PREREG.md (approved), then submit seed 1 "
-                   f"(manifests/core-{r.model}.json)."] + actions
+        actions = [f"Submit seed 1 (manifests/core-{r.model}.json); analysis/study/PREREG.md "
+                   "is already frozen."] + actions
     decision = (f"{r.model}: pilot passes G2" if not failed else
                 f"{r.model}: pilot fails G2 on " + ", ".join(c.name for c in failed))
     return Decision("G2", FAIL if failed else PASS, decision, actions, checks,
@@ -326,12 +327,12 @@ def gate_g2(r: PilotResult, p: G2Params = G2Params()) -> Decision:
 
 
 # --------------------------------------------------------------------------- #
-# G3: before seed 2 (spec §11 G3; PREREG.draft §9.4)
+# G3: before seed 2 (spec §11 G3; PREREG §9.4)
 # --------------------------------------------------------------------------- #
 def gate_g3(remaining_su: float, seed1_su: float, seed1_done: int,
             p: G3Params = G3Params()) -> Decision:
     """Seed 2's cost is estimated by seed 1's measured cost per episode x one seed's
-    episodes (seed 2 has not run yet; PREREG.draft §9.4)."""
+    episodes (seed 2 has not run yet; PREREG §9.4)."""
     per_ep = seed1_su / seed1_done if seed1_done else None
     full = per_ep * p.seed_episodes if per_ep is not None else None
     core = full * p.core_cells / p.conditions if full is not None else None
@@ -357,7 +358,7 @@ def gate_g3(remaining_su: float, seed1_su: float, seed1_done: int,
     else:
         outcome = FAIL
         decision = "seed 2 only on the core cells L0, L2@0.5, L3@0.5 (spec §11 G3)"
-        actions = ["Run seed 2 with a core-cells manifest (PREREG.draft §4.6 seed rule)."]
+        actions = ["Run seed 2 with a core-cells manifest (PREREG §4.6 seed rule)."]
         if core_c.result != PASS:
             actions.append("Even the core cells exceed 1.5 × cost: the user chooses between a "
                            "supplement request, other compute, or the spec §11 cut order.")
@@ -395,8 +396,8 @@ def to_markdown(d: Decision, date: str | None = None) -> str:
                      f"{c.source} |")
     lines += ["", "**Next:**"] + [f"- {a}" for a in d.actions]
     if any(c.draft for c in d.checks):
-        lines += ["", "† Threshold not yet approved: a PREREG.draft U-item or a value proposed "
-                      "by `harness/gates.py`. Approve it before relying on this record."]
+        lines += ["", "† Threshold not fixed by the approved PREREG.md: a value proposed by "
+                      "`harness/gates.py`. Approve it before relying on this record."]
     if d.overrides:
         lines += ["", "Overridden thresholds: " +
                   ", ".join(f"`{k}` = {v}" for k, v in sorted(d.overrides.items())) + "."]

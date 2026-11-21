@@ -108,8 +108,8 @@ the gold writes from it (spec §7).
 | Evaluator: per-episode provenance label (H2's primary stratifier) | MUST | **not built**: `provenance.episode_labels` raises `NotImplementedError` |
 | Evaluator: value-in-context, under-pressure, tokens-since-visible, confusion rates, success, tokens | MUST | **not built**: `measures.py` holds only view reconstruction |
 | `run_eval.py` CLI writing `eval/*.csv` | MUST | **in progress** (separate branch at the time of writing) |
-| Statistics core, hypothesis verdicts, F1/F3/F5/F7/T1/T9 | MUST | built; verdict thresholds follow the **unapproved** `PREREG.draft.md` |
-| `analysis/study/PREREG.md` (approved, frozen) | MUST | **not yet**: only `PREREG.draft.md` exists |
+| Statistics core, hypothesis verdicts, F1/F3/F5/F7/T1/T9 | MUST | built; verdict thresholds follow the approved `PREREG.md` |
+| `analysis/study/PREREG.md` (approved, frozen) | MUST | done: approved 2026-11-20, frozen before the pilot (commit `ee1160d`) |
 | Viewer showing the context before/after each compaction | SHOULD | minimal FP3 table viewer; the full viewer is in progress |
 | Annotation tooling (`analysis/annotate/`) | SHOULD | **not built** |
 | `numbers.tex`, remaining figures, GEE | SHOULD | **not built** |
@@ -367,7 +367,7 @@ Layer 3 reads **only** the eval CSVs. No τ², no traces.
   bootstrap distributions, `.ci()`, `.p_two_sided()`), `percentile_ci`, `tost_p`, `select` and
   `gap` (best/worst policy re-chosen inside every replicate), `holm`, `cohen_kappa`,
   `check_paired`, `complete_seeds`.
-- **Spec:** §6.11; PREREG draft §4–§5.
+- **Spec:** §6.11; PREREG §4–§5.
 
 ### `hypotheses.py` — verdicts (540 lines, over the 300 target)
 - **Purpose:** one pure function per hypothesis — `h1a`, `h1b`, `h2`, `h3a`, `h3b`, `h4` — plus
@@ -376,8 +376,8 @@ Layer 3 reads **only** the eval CSVs. No τ², no traces.
   disconfirmed / partial / inconclusive) and a reason. `evaluate(df, W)` computes every
   contrast with `stats.py` and returns all verdicts; with `untestable=True` (decision-tree
   branch 4) H1a and H4 come back inconclusive with the reason "untestable".
-- **Caution:** the thresholds in `DEFAULT_RULES` are the *recommended values of the unapproved*
-  `PREREG.draft.md`. They must be re-checked against the approved `PREREG.md`.
+- **Thresholds:** `DEFAULT_RULES` holds the values of the approved `PREREG.md` (U1–U17); a
+  change needs a dated PREREG §14 amendment.
 - **Spec:** §6.11, §9.
 
 ### `figures.py` and `__main__.py` — figures and tables (628 + 73 lines)
@@ -392,10 +392,10 @@ Layer 3 reads **only** the eval CSVs. No τ², no traces.
   every `hypotheses.Columns` column in `episodes.csv` (`--verdicts` overrides T9's input).
 - **Spec:** §6.11 (MUST figures).
 
-### `PREREG.draft.md`
-The pre-registration draft: decision rules, the nine family-A contrasts, gates, and 17 open
-user decisions (U1–U17). It becomes `PREREG.md` once approved and is then never edited
-(spec §9).
+### `PREREG.md`
+The pre-registration: decision rules, the nine family-A contrasts, gates, and the 17 user
+decisions (U1–U17). Approved 2026-11-20 and frozen before the pilot; it is never edited, and
+any change is a dated amendment appended in its §14 (spec §9).
 
 ---
 
@@ -577,7 +577,7 @@ integration` adds the tokenizer calibration and the all-129-task checks.
 | Firing replay | `results/replay/<model>.json`, `.first_fire.csv`; hand-check `results/replay/qwen3.5-9b.handcheck.md` (pending, user) | `make reproduce` |
 | Summarizer prompts | `harness/prompts/summarize_L3.txt`, `summarize_L4.txt` | hash in every trace's meta |
 | vLLM flags | `slurm/serve_vllm.sh`, `slurm/models/*.env` | recorded per job in `logs/.../server.json` |
-| Pre-registration | `analysis/study/PREREG.draft.md` now; `PREREG.md` after approval | spec §9 |
+| Pre-registration | `analysis/study/PREREG.md` (approved 2026-11-20, frozen) | spec §9 |
 | Deviations | `docs/DEVIATIONS.md` | dated entries D1–D26 |
 | Runs | `results/<run>/` (see `results/README.md`) | immutable once committed |
 

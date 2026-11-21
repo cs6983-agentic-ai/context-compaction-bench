@@ -128,7 +128,7 @@ Conventions:
 | `label` | `matched` / `extra` / `error` / `unanswered` |
 | `gold_index` | matched gold write |
 
-## Readings chosen (not fixed by FP2 or the PREREG draft)
+## Readings chosen (not fixed by FP2 or the PREREG)
 
 - Agent tokens include empty-reply retries (PREREG U16): the trace logs each discarded reply's
   usage (`model_call.retry_usage`) and the totals (`end.agent_usage`). Traces written before

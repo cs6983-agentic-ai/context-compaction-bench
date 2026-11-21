@@ -21,7 +21,7 @@ def test_weights_shape_and_stratification():
     assert abs(W.matrix.mean() - 1.0) < 0.01
 
 
-def test_weights_default_matches_prereg_draft():
+def test_weights_default_matches_prereg():
     W = stats.weights(TBD)
     assert W.matrix.shape == (2000, 129)
     assert W.seed == 20261207

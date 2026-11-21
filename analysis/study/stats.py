@@ -1,8 +1,8 @@
 """Statistics core for the FP4 analysis: paired, task-clustered, domain-stratified bootstrap.
 
 Implements spec §6.11 (bootstrap, contrasts, TOST, Holm) and the machinery of PREREG §4–§5.
-Numeric defaults (2000 resamples, seed 20261207, alpha 0.05) follow the PREREG draft but are
-parameters everywhere. No hypothesis verdicts live here (see hypotheses.py, once PREREG is approved).
+Numeric defaults (2000 resamples, seed 20261207, alpha 0.05) follow the approved PREREG.md
+(§1, §4.1) but are parameters everywhere. No hypothesis verdicts live here (see hypotheses.py).
 
 Input: a tidy per-episode pandas DataFrame, one row per episode, read from the eval CSVs.
     domain   str     τ² domain ("airline", "retail")

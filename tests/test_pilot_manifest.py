@@ -1,4 +1,4 @@
-"""Pilot manifests (spec §10, §13; PREREG.draft §9.1): L0 only, pilot seed 0, 10 airline +
+"""Pilot manifests (spec §10, §13; PREREG §9.1): L0 only, pilot seed 0, 10 airline +
 10 retail tasks chosen by select_tasks(domain, 10, distinct_users=True), and the same
 model, budgets and preflight pins as the model's core manifest."""
 import json

@@ -1,15 +1,15 @@
 """Hypothesis verdicts and the assay-sensitivity precondition (spec §6.11; PREREG §6–§7).
 
-    !!! The defaults in DEFAULT_RULES mirror the UNAPPROVED draft analysis/study/PREREG.draft.md
-    !!! at commit 13e2c73 (its recommended values for U1–U17). Before any verdict is reported,
-    !!! re-check every Rules field against the approved analysis/study/PREREG.md.
+The defaults in DEFAULT_RULES are the values of the approved analysis/study/PREREG.md (U1–U17
+as recommended, U7 the FP2-literal rule; approved 2026-11-20, frozen before the pilot). A change
+needs a dated PREREG §14 amendment and a DEVIATIONS entry.
 
 One pure function per hypothesis (h1a, h1b, h2, h3a, h3b, h4) and one for the precondition. They
 take Est values (point, 95% CI, and the p-value the rule reads), never data, and return a Result:
 a Verdict, a reason string, and the truth value of every arm. evaluate() computes those Est values
 from the per-episode table with stats.py, applies Holm per family and calls the functions.
 
-Readings chosen where the draft is ambiguous (the most conservative one each time):
+Readings chosen where PREREG.md is ambiguous (the most conservative one each time):
  1. "Holm-adjusted p < 0.05" is strict (PREREG §4.2), although stats.holm_reject uses ≤.
  2. A NaN anywhere in an arm (e.g. a cost ratio with inf/inf replicates, PREREG §3 TPS) makes
     that arm false: NaN never supports and never disconfirms.
@@ -50,7 +50,7 @@ from analysis.study import stats
 
 @dataclass(frozen=True)
 class Rules:
-    """Every threshold, α, comparison set and tie-break the verdicts use (PREREG draft values)."""
+    """Every threshold, α, comparison set and tie-break the verdicts use (approved PREREG.md)."""
 
     # §1, §4.2: family-wise α for Holm families A and RQ3; "adjusted p < alpha" is strict.
     alpha: float = 0.05

@@ -1,4 +1,4 @@
-"""Tests for analysis/study/hypotheses.py (spec §6.11; PREREG draft §6–§7).
+"""Tests for analysis/study/hypotheses.py (spec §6.11; PREREG §6–§7).
 
 Verdict functions are tested with tables of hand-written Est values, one row per branch.
 """
@@ -23,7 +23,7 @@ def E(point, lo, hi, p=None):
 
 # --- Task 1: Rules and common machinery --------------------------------------------------------
 
-def test_default_rules_mirror_the_draft():
+def test_default_rules_mirror_prereg():
     assert R.alpha == 0.05 and R.ci_alpha == 0.05
     assert R.margin == 0.10 and R.margin_alpha == 0.025 and R.margin_holm is True
     assert R.disconfirmed_wins is True
