@@ -111,3 +111,32 @@ def test_decide_supported_wins_when_u1_flipped():
     r = dataclasses.replace(R, disconfirmed_wins=False)
     assert hy._decide("Hx", True, True, False, {}, r).verdict is S
     assert hy._decide("Hx", True, False, False, {}, r).verdict is D
+
+
+# --- Task 2: precondition (PREREG §6) ------------------------------------------------------------
+
+PI1_OK, PI2_OK = E(0.15, 0.05, 0.25), E(0.40, 0.35, 0.45)
+
+
+@pytest.mark.parametrize("pi1, pi2, met, reason", [
+    (PI1_OK, PI2_OK, True, "met"),
+    (E(0.10, 0.01, 0.2), E(0.25, 0.2, 0.3), True, "met"),     # both thresholds are ≥
+    (E(0.09, 0.01, 0.2), PI2_OK, False, "pi1"),                # Π1 point below 10 pp
+    (E(0.15, 0.0, 0.3), PI2_OK, False, "pi1"),                 # Π1 lower bound must be > 0
+    (E(0.15, NAN, NAN), PI2_OK, False, "pi1"),
+    (PI1_OK, E(0.24, 0.2, 0.3), False, "pi2"),                 # Π2 point below 25%
+    (PI1_OK, E(0.30, 0.1, 0.5), True, "met"),                  # Π2 is a point criterion
+    (PI1_OK, E(NAN, NAN, NAN), False, "pi2"),
+    (E(0.0, -0.1, 0.1), E(0.1, 0.0, 0.2), False, "pi1, pi2"),
+    (None, PI2_OK, False, "not run: pi1"),
+    (PI1_OK, None, False, "not run: pi2"),
+])
+def test_precondition(pi1, pi2, met, reason):
+    pre = hy.precondition(pi1, pi2)
+    assert pre.met is met
+    assert reason in pre.reason
+
+
+def test_precondition_uses_rules():
+    r = dataclasses.replace(R, pi2_min=0.5)
+    assert not hy.precondition(PI1_OK, PI2_OK, r).met

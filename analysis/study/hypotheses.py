@@ -200,3 +200,21 @@ def _decide(name: str, dis: bool, sup: bool, par: bool, arms: dict, rules: Rules
         if cond:
             return Result(name, verdict, f"arms holding: {held}", arms)
     return Result(name, Verdict.INCONCLUSIVE, f"arms holding: {held}", arms)
+
+
+# --- precondition --------------------------------------------------------------------------------
+
+def precondition(pi1: Est | None, pi2: Est | None, rules: Rules = DEFAULT_RULES) -> Precondition:
+    """PREREG §6 assay sensitivity. Both must hold, else H1a and H4 are inconclusive.
+
+    pi1: Acc(L0) − Acc(L1 at r = 0.3), CI-only (unadjusted, "a check, not a claim").
+    pi2: under-pressure share over L1–L4 episodes, r-pooled; point criterion.
+    """
+    miss = _missing(pi1=pi1, pi2=pi2)
+    if miss:
+        return Precondition(False, f"not run: {', '.join(miss)}", {})
+    arms = {"pi1": pi1.point >= rules.pi1_min and ci_above(pi1),
+            "pi2": pi2.point >= rules.pi2_min}
+    if all(arms.values()):
+        return Precondition(True, "met", arms)
+    return Precondition(False, "failed: " + ", ".join(k for k, v in arms.items() if not v), arms)
