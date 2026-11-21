@@ -5,7 +5,7 @@ import subprocess
 import pytest
 
 SLURM = pathlib.Path(__file__).resolve().parents[1] / "slurm"
-SCRIPTS = ["common.sh", "serve_vllm.sh", "serve_check.sbatch", "smoke.sbatch"]
+SCRIPTS = ["common.sh", "serve_vllm.sh", "serve_check.sbatch", "smoke.sbatch", "sweep.sbatch"]
 PROFILES = ["qwen3.5-9b", "qwen3-8b"]
 
 
@@ -14,7 +14,7 @@ def test_script_is_valid_bash(name):
     subprocess.run(["bash", "-n", str(SLURM / name)], check=True)
 
 
-@pytest.mark.parametrize("name", ["serve_check.sbatch", "smoke.sbatch"])
+@pytest.mark.parametrize("name", ["serve_check.sbatch", "smoke.sbatch", "sweep.sbatch"])
 def test_sbatch_uses_gpu_account_and_one_gpu(name):
     text = (SLURM / name).read_text()
     assert "#SBATCH --account=bjff-delta-gpu" in text
@@ -46,3 +46,49 @@ def test_serve_flags_match_spec():
     for flag in ["--max-model-len 40960", "--enable-auto-tool-choice", "--tool-call-parser",
                  "enable_thinking", "--enable-prefix-caching", "--seed 0"]:
         assert flag in text
+
+
+def test_sweep_sbatch_conventions():
+    text = (SLURM / "sweep.sbatch").read_text()
+    for line in ["#SBATCH --partition=gpuA100x4,gpuA40x4", "#SBATCH --array=0-9",
+                 "#SBATCH --output=slurm-%x-%A_%a.out", "trap stop_vllm EXIT",
+                 'OUT="$RESULTS_DIR/sweep/$RUN_NAME"', 'N_SHARDS="${N_SHARDS:-10}"',
+                 "-m harness.sweep profile", "-m harness.sweep run", '--shard "$SHARD/$N_SHARDS"',
+                 '--billed-since "$JOB_START"', 'server_info "$LOGS/server.json"',
+                 "gpuA100x4-preempt,gpuA40x4-preempt",
+                 "git status --porcelain --untracked-files=no"]:
+        assert line in text, line
+
+
+def test_start_vllm_runs_the_pinned_flags_and_server_info_records_them(tmp_path):
+    """Fake vLLM venv and HF cache: start_vllm's command and server_info's JSON, no GPU."""
+    import json
+    import os
+    import sys
+
+    venv = tmp_path / "vllm-venv" / "bin"
+    venv.mkdir(parents=True)
+    (venv / "vllm").write_text('#!/bin/bash\nprintf "%s\\n" "$@"\n')
+    (venv / "vllm").chmod(0o755)
+    (venv / "python").symlink_to(sys.executable)
+    rev = "b968826d9c46dd6066d109eabc6255188de91218"
+    repo = tmp_path / "hf" / "hub" / "models--Qwen--Qwen3-8B"
+    (repo / "refs").mkdir(parents=True)
+    (repo / "refs" / "main").write_text(rev)
+    (repo / "snapshots" / rev).mkdir(parents=True)
+    (repo / "snapshots" / rev / "tokenizer_config.json").write_text("{}")
+    log, out = tmp_path / "vllm.log", tmp_path / "server.json"
+    script = (f'set -euo pipefail; source "{SLURM}/common.sh"; source "{SLURM}/serve_vllm.sh"; '
+              f'start_vllm qwen3-8b "{log}"; wait "$VLLM_PID"; server_info "{out}"')
+    subprocess.run(["bash", "-c", script], check=True,
+                   env={**os.environ, "FP4_STORE": str(tmp_path)})
+    args = log.read_text().splitlines()
+    assert args[:2] == ["serve", "Qwen/Qwen3-8B"]
+    assert "--max-model-len" in args and args[args.index("--max-model-len") + 1] == "40960"
+    assert args[args.index("--tool-call-parser") + 1] == "hermes"
+    info = json.loads(out.read_text())
+    assert info["hf_repo"] == "Qwen/Qwen3-8B" and info["revision"] == rev
+    assert info["profile"] == "qwen3-8b" and info["served_name"] == "qwen3-8b"
+    assert info["serve_cmd"][1:3] == ["serve", "Qwen/Qwen3-8B"]
+    assert info["chat_template_sha256"] is None and len(info["tokenizer_config_sha256"]) == 64
+    assert set(info) >= {"vllm", "torch", "cuda", "cuda_driver", "gpu"}
