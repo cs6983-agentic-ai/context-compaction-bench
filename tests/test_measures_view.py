@@ -120,9 +120,49 @@ def test_usage_sums_agent_and_summarizer_tokens_and_counts_rounds():
         "n_model_calls": 2, "agent_prompt_tokens": 100, "agent_completion_tokens": 10,
         "summarizer_calls": 2, "summarizer_failures": 1, "summarizer_prompt_tokens": 50,
         "summarizer_completion_tokens": 7, "agent_tokens": 167, "rounds": 2,
-        "first_round_call": 1, "stub_calls": 1}
+        "noop_rounds": 0, "cut_rounds": 0, "first_round_call": 1, "stub_calls": 1}
     assert EpisodeMeasures(L0, HISTORY).usage()["rounds"] == 0
     assert EpisodeMeasures(L0, HISTORY).usage()["first_round_call"] is None
+
+
+def noop(k, n, view_idx):
+    rec = compaction(k, n, view_idx)
+    rec["event"]["compacted"] = False
+    return rec
+
+
+def test_a_noop_round_is_not_a_compaction_round():
+    recs = [{"kind": "meta"}, noop(1, 5, [1, 2, 3, 4]), mc(1, 5),
+            {**compaction(2, 7, [3, 4, 5, 6], dropped=[1, 2]),
+             "event": {"dropped": [1, 2], "masked": [], "summarized": [], "compacted": True}},
+            mc(2, 7), {"kind": "end", "rounds": 1, "noop_rounds": 1, "cut_rounds": 1}]
+    u = EpisodeMeasures(recs, HISTORY).usage()
+    assert (u["rounds"], u["noop_rounds"], u["cut_rounds"], u["first_round_call"]) == (1, 1, 1, 2)
+
+
+def test_an_older_trace_without_compacted_counts_every_record_as_a_round():
+    u = EpisodeMeasures(LATE, HISTORY).usage()
+    assert (u["rounds"], u["noop_rounds"], u["cut_rounds"], u["first_round_call"]) == (1, 0, 0, 2)
+
+
+def test_agent_tokens_include_empty_reply_retries():
+    retry = [{"prompt_tokens": 90, "completion_tokens": 0},
+             {"prompt_tokens": 95, "completion_tokens": 1}]
+    summ = {"kind": "summarizer_call", "call": 2, "ok": True,
+            "usage": {"prompt_tokens": 50, "completion_tokens": 7}}
+    calls = [mc(1, 5, prompt_tokens=100, completion_tokens=10, retry_usage=retry),
+             summ, mc(2, 7, prompt_tokens=120, completion_tokens=5, retry_usage=[])]
+    # no agent_usage in `end` (older trace): model calls + their retries + summarizer
+    u = EpisodeMeasures([{"kind": "meta"}, *calls, {"kind": "end"}], HISTORY).usage()
+    assert (u["agent_prompt_tokens"], u["agent_completion_tokens"]) == (405, 16)
+    assert u["agent_tokens"] == 405 + 16 + 57
+    # end.agent_usage is preferred when present
+    end = {"kind": "end", "agent_usage": {"prompt_tokens": 1000, "completion_tokens": 20,
+                                          "retry_prompt_tokens": 185,
+                                          "retry_completion_tokens": 1}}
+    u = EpisodeMeasures([{"kind": "meta"}, *calls, end], HISTORY).usage()
+    assert (u["agent_prompt_tokens"], u["agent_completion_tokens"]) == (1000, 20)
+    assert u["agent_tokens"] == 1000 + 20 + 57
 
 
 # --------------------------------------------------------------------------- #

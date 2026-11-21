@@ -28,10 +28,18 @@ episodes.csv (one row per episode)
   termination, has_l0
   db_reward, communicate_reward   τ²: logged DB reward; COMMUNICATE string check
   success                     0/1: db x communicate (airline), db (retail)  [PREREG §3]
-  n_model_calls, rounds (compaction rounds), first_round_call, stub_calls
-  agent_prompt_tokens, agent_completion_tokens, summarizer_calls, summarizer_failures,
-  summarizer_prompt_tokens, summarizer_completion_tokens
-  agent_tokens                agent + summarizer, prompt + completion  [PREREG U16]
+  n_model_calls, stub_calls
+  rounds                      compaction rounds that compacted (event compacted, missing =
+                              true in older traces)
+  noop_rounds                 rounds that fired with nothing to compact (compacted false)
+  cut_rounds                  rounds an exception (summarizer endpoint) cut; end record, 0 if
+                              absent
+  first_round_call            model call before the first compacting round ("" if none)
+  agent_prompt_tokens, agent_completion_tokens   empty-reply retries included (end
+                              agent_usage, else model_call usage + retry_usage)
+  summarizer_calls, summarizer_failures, summarizer_prompt_tokens, summarizer_completion_tokens
+  agent_tokens                agent + summarizer, prompt + completion, retries included
+                              [PREREG U16]
   n_gold_writes, n_correct, n_wrong_argument, n_missing, n_extra_writes, n_error_writes,
   n_leaves, n_wrong_leaves_primary, n_matched_leaves, n_wrong_leaves_matched  (matching.py)
   accuracy                    n_correct / n_gold_writes
@@ -108,7 +116,7 @@ DEPENDENCE_TOKENS = 4000
 IDENTITY = ["episode_id", "domain", "task", "seed", "policy", "r"]
 EPISODE_COLUMNS = IDENTITY + [
     "termination", "has_l0", "db_reward", "communicate_reward", "success",
-    "n_model_calls", "rounds", "first_round_call", "stub_calls",
+    "n_model_calls", "rounds", "noop_rounds", "cut_rounds", "first_round_call", "stub_calls",
     "agent_prompt_tokens", "agent_completion_tokens", "summarizer_calls",
     "summarizer_failures", "summarizer_prompt_tokens", "summarizer_completion_tokens",
     "agent_tokens", *matching.SUMMARY_COLUMNS, "accuracy", "n_pressure", "n_in_context",

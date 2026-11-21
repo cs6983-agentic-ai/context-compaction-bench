@@ -527,10 +527,10 @@ and how often compaction fires (spec §6.3). L0 is the flat line: it never fires
 |---|---|---|
 | `meta` | first | episode id, config, B, target, max_steps, P, D_ref, models, tokenizer sha, prompt and preload hashes, git and τ² SHAs, manager settings |
 | `summarizer_call` | L3/L4, each summarizer request | input, output, usage, latency, finish reason, attempt |
-| `compaction` | each round, before that call's `model_call` | the event (round, rule, tokens before/after, overshoot, dropped/masked/summarized indices) and the snapshot (`view_idx`, `masked`, `summary`) |
-| `model_call` | every agent call | history_len, view_len, view_tokens, prompt/completion tokens, latency, retries, finish_reason, `view_sha256`, stub, error |
+| `compaction` | each round, before that call's `model_call` | the event (round, rule, tokens before/after, overshoot, dropped/masked/summarized indices, `compacted`: false when nothing was compactable) and the snapshot (`view_idx`, `masked`, `summary`) |
+| `model_call` | every agent call | history_len, view_len, view_tokens, prompt/completion tokens, latency, retries, `retry_usage` (usage of each discarded empty reply), finish_reason, `view_sha256`, stub, error |
 | `early_end` | the agent or an endpoint ended the episode | label, retryable, error |
-| `end` | last | reward, termination, rounds, stub inserts, summarizer usage |
+| `end` | last | reward, termination, rounds (compacting only), `noop_rounds`, `cut_rounds`, stub inserts, `agent_usage` (retries included), summarizer usage |
 
 The trace stores message indices, never message text; the text is in `<id>.sim.json.gz`.
 
@@ -621,7 +621,4 @@ Things a reviewer may ask about at the walkthrough. None of them changes a commi
   under `results/<run>/prompts/`; today only their hashes are in each trace's `meta`.
 - **vLLM environment freeze.** Spec §6.9 names `env/delta-vllm.txt`; the Delta guide writes it
   to `~/ccb-results/env/` on Delta, and it is not committed in the repo yet.
-- **Empty-reply retries and agent tokens.** When the agent retries an empty reply, the retried
-  call's usage is not in the trace, so `agent_tokens` misses it (PREREG U16 counts retries).
-  Open; being fixed in `agent.py`/`trace.py` (ticket fp4-7u7.9 item 9).
 - **Module sizes.** Nine modules are over the ~300-line target (§11).

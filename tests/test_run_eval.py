@@ -108,6 +108,7 @@ def test_episode_rows(run):
     assert int(r["agent_prompt_tokens"]) == 100 * int(r["n_model_calls"])
     assert r["summarizer_calls"] == "0" and r["first_round_call"] != ""
     assert rows[A7("L0")]["first_round_call"] == ""
+    assert {(r["noop_rounds"], r["cut_rounds"]) for r in rows.values()} == {("0", "0")}
 
 
 GOLD_COLS = ("gold_index", "tool", "label", "noop_gold", "decision_call", "n_high_info_leaves",

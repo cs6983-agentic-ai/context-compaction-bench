@@ -18,7 +18,9 @@ EpisodeMeasures(trace_records, sim):
                                 h[:occ+1]) over non-system messages, n = the call's
                                 history_len; None if it never occurs. Meaningful on the L0
                                 run, whose view is the full history (spec §6.10).
-  usage()                       agent and summarizer token sums, rounds, stub calls
+  usage()                       agent (empty-reply retries included) and summarizer token
+                                sums; rounds (compacting only), noop_rounds, cut_rounds;
+                                stub calls
 "Occurs" is provenance.MessageValues (JSON tool outputs leaf-wise, text with paraphrases,
 tool-call arguments leaf-wise). Token counts use the configured tokenizer (harness.tokens).
 
@@ -157,22 +159,36 @@ class EpisodeMeasures:
         return out
 
     def usage(self) -> dict:
+        """Token sums and round counts. Agent tokens include the empty replies that were
+        discarded and re-asked: the `end` record's agent_usage when present, else Σ over
+        model_call records of usage + retry_usage. A compaction round is a `compaction`
+        record whose event has compacted true (missing = true: traces written before the
+        field); noop_rounds are the others; cut_rounds come from `end` (0 if absent)."""
         def total(recs, key, field):
             return sum(((r.get(key) if key else r) or {}).get(field) or 0 for r in recs)
 
         calls = list(self.calls.values())
         summ = [r for r in self.records if r.get("kind") == "summarizer_call"]
+        end = next((r for r in reversed(self.records) if r.get("kind") == "end"), {})
+        agent = end.get("agent_usage")
+        if agent is None:
+            agent = {k: total(calls, None, k)
+                     + sum(total(r.get("retry_usage") or [], None, k) for r in calls)
+                     for k in ("prompt_tokens", "completion_tokens")}
         u = {"n_model_calls": len(calls),
-             "agent_prompt_tokens": total(calls, None, "prompt_tokens"),
-             "agent_completion_tokens": total(calls, None, "completion_tokens"),
+             "agent_prompt_tokens": agent.get("prompt_tokens") or 0,
+             "agent_completion_tokens": agent.get("completion_tokens") or 0,
              "summarizer_calls": len(summ),
              "summarizer_failures": sum(not r.get("ok") for r in summ),
              "summarizer_prompt_tokens": total(summ, "usage", "prompt_tokens"),
              "summarizer_completion_tokens": total(summ, "usage", "completion_tokens")}
         u["agent_tokens"] = (u["agent_prompt_tokens"] + u["agent_completion_tokens"]
                              + u["summarizer_prompt_tokens"] + u["summarizer_completion_tokens"])
-        u["rounds"] = len(self.rounds)
-        u["first_round_call"] = self.rounds[0]["call"] if self.rounds else None
+        compacting = [r for r in self.rounds if r["event"].get("compacted", True)]
+        u["rounds"] = len(compacting)
+        u["noop_rounds"] = len(self.rounds) - len(compacting)
+        u["cut_rounds"] = end.get("cut_rounds") or 0
+        u["first_round_call"] = compacting[0]["call"] if compacting else None
         u["stub_calls"] = sum(bool(r.get("stub")) for r in calls)
         return u
 
