@@ -322,27 +322,116 @@ def domain_report(rows: list) -> dict:
 
 
 # --------------------------------------------------------------------------- #
-# Per-episode labels (signature only; needs the trace work in P2)
+# Where a value occurs in a message; per-episode labels
 # --------------------------------------------------------------------------- #
 EPISODE_LABELS = ("dialogue", "record-only", "derived")
 
 
-def episode_labels(sim, gold: list, cutoffs: list) -> list[dict]:
+class MessageValues:
+    """Where values occur in one bridge-dict message (spec §6.10; shared by the per-episode
+    label, value-in-context, under-pressure and tokens-since-visible).
+
+    A tool result that parses as a JSON object, list or number is compared leaf-wise
+    (leaf_values / in_values: keys and scalar leaves, numbers as numbers). Any other text
+    (user and agent text, the summary block, a masking placeholder, a non-JSON tool output)
+    is matched with in_text, paraphrases included. An assistant message's tool-call
+    arguments are compared leaf-wise too.
+    """
+
+    def __init__(self, m: dict):
+        self.role = m.get("role")
+        self.values: set = set()
+        content = m.get("content")
+        text = content if isinstance(content, str) else ""
+        if self.role == "tool" and text:
+            try:
+                obj = json.loads(text)
+            except ValueError:
+                obj = None
+            if isinstance(obj, (dict, list, int, float)) and not isinstance(obj, bool):
+                leaf_values(obj, self.values)
+                text = ""
+        for tc in m.get("tool_calls") or []:
+            args = (tc.get("function") or {}).get("arguments", tc.get("arguments"))
+            if isinstance(args, str):
+                try:
+                    args = json.loads(args)
+                except ValueError:
+                    text += " " + args
+                    args = None
+            if args is not None:
+                leaf_values(args, self.values)
+        self.text = text_index(text) if text else None
+
+    def match(self, value):
+        """"exact" | "fuzzy" (only after paraphrase expansion) | None."""
+        if self.values and in_values(value, self.values):
+            return "exact"
+        if self.text is None:
+            return None
+        if in_text(value, self.text):
+            return "exact"
+        return "fuzzy" if in_text(value, self.text, fuzzy=True) else None
+
+    def holds(self, value) -> bool:
+        return self.match(value) is not None
+
+
+def history_of(sim) -> list[dict]:
+    """Bridge dicts of a SimulationRun (measures.history_dicts) or a list of them."""
+    if isinstance(sim, list):
+        return sim
+    from harness.evaluation.measures import history_dicts
+
+    return history_dicts(sim)
+
+
+def _all_write_tools() -> set:
+    from harness.tau2_adapter import WRITE_TOOLS
+
+    return set().union(*WRITE_TOOLS.values())
+
+
+def episode_labels(sim, gold: list, cutoffs: list, write_tools=None) -> list[dict]:
     """Per-episode provenance (FP2 "Per-episode label"; spec §6.10: the primary H2 label is
     this function on the L0 run of the same task and seed; each policy's own run is a
     sensitivity check).
 
-    sim:     τ² SimulationRun of the episode (sim.messages, preload included)
+    sim:     τ² SimulationRun of the episode (preload included), or its bridge dicts
+             (tool results may carry `_error`, as measures.history_dicts sets it)
     gold:    the effective gold writes, as passed to matching (gold_index = position)
     cutoffs: per gold write, the message index of its matched agent call (agent_writes.csv
              message_index); None for a missing write, meaning the episode end
+    write_tools: tool names whose outputs are not records (default: every τ² write tool)
     Returns one row per leaf, in matching.compare_args order: gold_index, leaf_index, leaf,
     arg, value, episode_label ∈ EPISODE_LABELS, user_fuzzy. "dialogue" if the value or a
-    paraphrase (in_text, fuzzy) occurs in a user turn before the cutoff; "record-only" if it
-    occurs only in read-tool outputs before the cutoff, preloaded or fetched (in_values over
-    leaf_values); "derived" otherwise.
+    paraphrase (in_text, fuzzy) occurs in a user turn before the cutoff (user_fuzzy: only
+    as a paraphrase); else "record-only" if it occurs in a successful read-tool output
+    before the cutoff, preloaded or fetched (in_values over leaf_values); else "derived".
     """
-    raise NotImplementedError("per-episode provenance labels are not implemented yet")
+    from harness.evaluation.matching import compare_args
+
+    history = history_of(sim)
+    writes = _all_write_tools() if write_tools is None else set(write_tools)
+    users = [(i, MessageValues(m)) for i, m in enumerate(history) if m.get("role") == "user"]
+    records = [(i, MessageValues(m)) for i, m in enumerate(history)
+               if m.get("role") == "tool" and m.get("name") not in writes
+               and not m.get("_error", m.get("error", False))]
+    rows = []
+    for g, w in enumerate(gold):
+        cut = len(history) if cutoffs[g] is None else cutoffs[g]
+        for k, leaf in enumerate(compare_args(w["arguments"], None)[0]):
+            said = {mv.match(leaf.gold) for i, mv in users if i < cut} - {None}
+            if said:
+                label = "dialogue"
+            elif any(mv.holds(leaf.gold) for i, mv in records if i < cut):
+                label = "record-only"
+            else:
+                label = "derived"
+            rows.append({"gold_index": g, "leaf_index": k, "leaf": leaf.path, "arg": leaf.arg,
+                         "value": leaf.gold, "episode_label": label,
+                         "user_fuzzy": said == {"fuzzy"}})
+    return rows
 
 
 # --------------------------------------------------------------------------- #
@@ -368,7 +457,7 @@ class CustomerIndex:
              reservation (airline) / order (retail): every record the user owns;
              payment_method: every entry of the user's payment_methods;
              item (retail): every variant of every product in the user's orders.
-    The confusion measures (a wrong value found in another of these records) are later work.
+    leaf_confusion and record_confusions below use it.
     """
     domain: str
     user_id: str
@@ -417,3 +506,56 @@ def customer_index(domain: str, task) -> CustomerIndex:
 
     env = t.fresh_environment(domain)
     return CustomerIndex.build(domain, env.tools.db.model_dump(), _resolve_user_id(task, env))
+
+
+RECORD_KINDS = {"order_id": "order", "reservation_id": "reservation"}
+
+
+def _record_name(key) -> str:
+    return f"{key[0]}:{key[1]}"
+
+
+def leaf_confusion(index: CustomerIndex, arg: str, gold_value, agent_value) -> list[str]:
+    """Leaf confusion (spec §6.10, PREREG §3): the agent's wrong value belongs to another of
+    the customer's records. Returns the sorted "kind:id" names of the records that hold the
+    agent's value but not the gold value; [] if the leaf is right, the agent passed nothing
+    (None, or a missing write: pass None), the leaf is low-information (is_low_info on the
+    gold value), or no customer record holds the agent's value."""
+    from harness.evaluation.matching import MISSING, norm_scalar
+
+    if agent_value is None or agent_value is MISSING or is_low_info(arg, gold_value):
+        return []
+    if norm_scalar(agent_value) == norm_scalar(gold_value):
+        return []
+    other = index.records_with(agent_value) - index.records_with(gold_value)
+    return sorted(_record_name(k) for k in other)
+
+
+def record_confusions(index: CustomerIndex, gold_rows: list, call_rows: list) -> dict:
+    """Record confusion (spec §6.10, PREREG §3): a missing gold write paired with an extra
+    write of the same tool to another of the customer's records (order / reservation).
+
+    gold_rows: gold_writes.csv-like dicts (gold_index, tool, primary_key, primary_value, label)
+    call_rows: agent_writes.csv-like dicts (call_index, tool, primary_key, primary_value, label)
+    Returns {gold_index: call_index}; each missing write, in gold order, takes the earliest
+    unused extra call that targets a different record the customer owns. Error and
+    unanswered calls changed nothing and never count; user-keyed writes have no record.
+    """
+    from harness.evaluation.matching import norm_scalar
+
+    out, used = {}, set()
+    for g in gold_rows:
+        kind = RECORD_KINDS.get(g["primary_key"])
+        if g["label"] != "missing" or kind is None:
+            continue
+        for c in call_rows:
+            if (c["label"] != "extra" or c["tool"] != g["tool"] or c["call_index"] in used
+                    or c["primary_key"] != g["primary_key"]
+                    or norm_scalar(c["primary_value"]) == norm_scalar(g["primary_value"])):
+                continue
+            if any(k[0] == kind and norm_scalar(k[1]) == norm_scalar(c["primary_value"])
+                   for k in index.records):
+                out[g["gold_index"]] = c["call_index"]
+                used.add(c["call_index"])
+                break
+    return out
