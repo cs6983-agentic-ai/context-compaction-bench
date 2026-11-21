@@ -1,7 +1,28 @@
-"""Per-episode measures from a trace and its SimulationRun (spec §5, §6.10).
+"""Per-episode measures from a trace and its SimulationRun (spec §5, §6.10; FP2 §2.5;
+PREREG.draft §3). All of them read the logged trace and the canonical trajectory; nothing
+is re-simulated.
 
-This module starts with view reconstruction (spec §6.7); the measures of §6.10
-(value-in-context, under-pressure, tokens-since-visible, ...) build on it in P5.
+EpisodeMeasures(trace_records, sim):
+  decision_call(message_index)  the model call that produced the write at message_index
+                                (the last call whose history_len <= it); None = the
+                                episode's last call (a missing write, PREREG §3)
+  in_context(call, values)      value-in-context: each value occurs in the view sent at that
+                                call (reconstruct_view; the summary block and masking
+                                placeholders count, FP2 §2.5)
+  lost_before(call, values)     a compaction round at a call <= `call` dropped, masked or
+                                summarized a history message holding the value (the leaf
+                                part of "under pressure", PREREG §3)
+  tokens_since_visible(call, values)
+                                history tokens after the value's newest occurrence before
+                                the call's view ends: count_tokens(h[:n]) - count_tokens(
+                                h[:occ+1]) over non-system messages, n = the call's
+                                history_len; None if it never occurs. Meaningful on the L0
+                                run, whose view is the full history (spec §6.10).
+  usage()                       agent and summarizer token sums, rounds, stub calls
+"Occurs" is provenance.MessageValues (JSON tool outputs leaf-wise, text with paraphrases,
+tool-call arguments leaf-wise). Token counts use the configured tokenizer (harness.tokens).
+
+task_success(domain, task, sim): τ²'s DB reward and COMMUNICATE check (spec §6.10).
 
 Compaction is stateful, so the view at model call k is the last compaction snapshot
 written before call k plus every message appended since, rendered by the manager's own
@@ -10,6 +31,7 @@ block in front (`trace.model_view`). `trace.view_sha256` of the result equals th
 model_call record's `view_sha256`.
 """
 from harness.context_manager import render_view
+from harness.tokens import count_tokens
 from harness.trace import model_view
 
 _NO_SNAPSHOT = {"history_len": 0, "view_idx": [], "masked": {}, "summary": None}
@@ -17,12 +39,17 @@ _NO_SNAPSHOT = {"history_len": 0, "view_idx": [], "masked": {}, "summary": None}
 
 def history_dicts(sim) -> list[dict]:
     """The episode's full history as bridge dicts: from a τ² SimulationRun (its
-    `.messages`), or a list that already holds bridge dicts."""
+    `.messages`; tool results carry `_error`, τ²'s ToolMessage.error), or a list that
+    already holds bridge dicts."""
     if isinstance(sim, list):
         return sim
     from harness.tau2_adapter import to_dicts
 
-    return to_dicts(sim.messages)
+    out = to_dicts(sim.messages)
+    for d, m in zip(out, sim.messages):
+        if d.get("role") == "tool":
+            d["_error"] = bool(getattr(m, "error", False))
+    return out
 
 
 def reconstruct_view(trace_records: list[dict], sim, call: int) -> list[dict]:
@@ -49,3 +76,104 @@ def reconstruct_view(trace_records: list[dict], sim, call: int) -> list[dict]:
     appended = [i for i in range(snap["history_len"], n) if history[i].get("role") != "system"]
     masked = {int(k): v for k, v in snap["masked"].items()}
     return model_view(render_view(history, snap["view_idx"] + appended, masked), snap["summary"])
+
+
+# --------------------------------------------------------------------------- #
+# Episode measures
+# --------------------------------------------------------------------------- #
+class EpisodeMeasures:
+    """Measures of one episode; see the module docstring."""
+
+    def __init__(self, trace_records: list[dict], sim):
+        from harness.evaluation.provenance import MessageValues
+
+        self.records = trace_records
+        self.history = history_dicts(sim)
+        self._mv = MessageValues
+        self.mvs = [MessageValues(m) for m in self.history]
+        self.calls = {r["call"]: r for r in trace_records if r.get("kind") == "model_call"}
+        self.rounds = [r for r in trace_records if r.get("kind") == "compaction"]
+        self._views: dict = {}
+        self._prefix: dict = {}
+
+    def decision_call(self, message_index):
+        if not self.calls:
+            return None
+        if message_index is None:
+            return max(self.calls)
+        before = [k for k, r in self.calls.items() if r["history_len"] <= message_index]
+        return max(before) if before else None
+
+    def history_len(self, call: int) -> int:
+        return self.calls[call]["history_len"]
+
+    def in_context(self, call: int, values: list) -> list[bool]:
+        if call not in self._views:
+            view = reconstruct_view(self.records, self.history, call)
+            self._views[call] = [self._mv(m) for m in view]
+        mvs = self._views[call]
+        return [any(mv.holds(v) for mv in mvs) for v in values]
+
+    def lost_before(self, call: int, values: list) -> list[bool]:
+        lost = set()
+        for r in self.rounds:
+            if r["call"] <= call:
+                ev = r["event"]
+                for key in ("dropped", "masked", "summarized"):
+                    lost.update(ev.get(key) or [])
+        mvs = [self.mvs[i] for i in sorted(lost) if i < len(self.mvs)]
+        return [any(mv.holds(v) for mv in mvs) for v in values]
+
+    def _tokens_upto(self, j: int) -> int:
+        if j not in self._prefix:
+            self._prefix[j] = count_tokens([m for m in self.history[:j]
+                                            if m.get("role") != "system"])
+        return self._prefix[j]
+
+    def tokens_since_visible(self, call: int, values: list) -> list:
+        n = self.history_len(call)
+        out = []
+        for v in values:
+            occ = next((i for i in range(n - 1, -1, -1)
+                        if self.history[i].get("role") != "system" and self.mvs[i].holds(v)),
+                       None)
+            out.append(None if occ is None else self._tokens_upto(n) - self._tokens_upto(occ + 1))
+        return out
+
+    def usage(self) -> dict:
+        def total(recs, key, field):
+            return sum(((r.get(key) if key else r) or {}).get(field) or 0 for r in recs)
+
+        calls = list(self.calls.values())
+        summ = [r for r in self.records if r.get("kind") == "summarizer_call"]
+        u = {"n_model_calls": len(calls),
+             "agent_prompt_tokens": total(calls, None, "prompt_tokens"),
+             "agent_completion_tokens": total(calls, None, "completion_tokens"),
+             "summarizer_calls": len(summ),
+             "summarizer_failures": sum(not r.get("ok") for r in summ),
+             "summarizer_prompt_tokens": total(summ, "usage", "prompt_tokens"),
+             "summarizer_completion_tokens": total(summ, "usage", "completion_tokens")}
+        u["agent_tokens"] = (u["agent_prompt_tokens"] + u["agent_completion_tokens"]
+                             + u["summarizer_prompt_tokens"] + u["summarizer_completion_tokens"])
+        u["rounds"] = len(self.rounds)
+        u["first_round_call"] = self.rounds[0]["call"] if self.rounds else None
+        u["stub_calls"] = sum(bool(r.get("stub")) for r in calls)
+        return u
+
+
+# --------------------------------------------------------------------------- #
+# Task success (τ²)
+# --------------------------------------------------------------------------- #
+def task_success(domain: str, task, sim) -> dict:
+    """Task success (spec §6.10, PREREG §3): db_reward is τ²'s reward_info.reward logged in
+    the sim (EvaluationType.ENV: the DB match; no study task has env assertions; 0 for a
+    premature end); communicate_reward is τ²'s CommunicateEvaluator on the sim's messages
+    (string match, no LLM). success = db × communicate (airline), db (retail)."""
+    from tau2.evaluator.evaluator_communicate import CommunicateEvaluator
+
+    info = sim.reward_info
+    db = float(info.reward) if info is not None and info.reward is not None else 0.0
+    comm = float(CommunicateEvaluator.calculate_reward(task=task,
+                                                       full_trajectory=sim.messages).reward)
+    success = db * comm if domain == "airline" else db
+    return {"db_reward": db, "communicate_reward": comm, "success": int(success == 1.0)}
