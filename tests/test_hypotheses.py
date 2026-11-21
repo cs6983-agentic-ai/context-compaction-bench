@@ -4,7 +4,6 @@ Verdict functions are tested with tables of hand-written Est values, one row per
 """
 
 import dataclasses
-import math
 
 import numpy as np
 import pytest
@@ -343,3 +342,148 @@ def test_h2_not_run_and_thresholds_from_rules():
     assert hy.h2(None, UP, UP).reason == "not run: e_rec"
     r = dataclasses.replace(R, h2_simple_min=0.20)
     assert hy.h2(E(0.15, 0.05, 0.25), E(0.12, 0.02, 0.22), E(0.135, 0.06, 0.21, 0.01), r).verdict is P
+
+
+# --- Task 6: evaluate() on synthetic data with planted effects ------------------------------------
+
+import pandas as pd  # noqa: E402
+
+TBD = {"airline": [f"a{i}" for i in range(12)], "retail": [str(i) for i in range(24)]}
+RS = (0.3, 0.5, 0.7)
+POLS = ("L1", "L2", "L3", "L4")
+
+FOR = dict(  # every hypothesis planted in its predicted direction, precondition met
+    acc={("L1", 0.3): -0.30},
+    tok={"L0": 1.0, "L1": 0.8, "L2": 0.6, "L3": 1.0, "L4": 0.45},
+    miss={"L1": 0.4, "L2": 0.1, "L3": 0.4, "L4": 0.2},
+    conf={"L1": 0.1, "L2": 0.1, "L3": 0.5, "L4": 0.1},
+    err_rec={"L2": 0.4, "L3": 0.1}, err_dia={"L2": 0.1, "L3": 0.4},
+    press=0.5)
+AGAINST = dict(  # precondition fails (Π1); H1b, H2, H3a, H3b planted against
+    acc={("L1", 0.7): -0.30},
+    tok={"L0": 1.0, "L1": 1.0, "L2": 1.0, "L3": 1.0, "L4": 1.0},
+    miss={"L1": 0.1, "L2": 0.4, "L3": 0.1, "L4": 0.2},
+    conf={"L1": 0.3, "L2": 0.3, "L3": 0.0, "L4": 0.3},
+    err_rec={}, err_dia={},
+    press=0.5)
+
+
+def make_df(sc, seeds=(1, 2), rng_seed=0):
+    rng = np.random.default_rng(rng_seed)
+    conds = [("L0", np.nan)] + [(p, r) for p in POLS for r in RS]
+    rows = []
+    for dom in sorted(TBD):
+        for task in TBD[dom]:
+            base = rng.uniform(0.5, 0.8)
+            for seed in seeds:
+                for pol, r in conds:
+                    comp = pol != "L0"
+                    rows.append(dict(
+                        domain=dom, task=task, seed=seed, policy=pol, r=r,
+                        accuracy=base + sc["acc"].get((pol, r), 0.0) + rng.normal(0, 0.03),
+                        success=int(rng.uniform() < 0.9),
+                        tokens=sc["tok"][pol] * rng.uniform(3000, 5000),
+                        n_gold=2,
+                        n_missing=rng.binomial(2, sc["miss"].get(pol, 0.1)),
+                        confused=int(rng.uniform() < sc["conf"].get(pol, 0.1)),
+                        n_rec=8, wrong_rec=rng.binomial(8, sc["err_rec"].get(pol, 0.2)),
+                        n_dia=8, wrong_dia=rng.binomial(8, sc["err_dia"].get(pol, 0.2)),
+                        n_pressure=rng.binomial(2, sc["press"]) if comp else 0))
+    return pd.DataFrame(rows)
+
+
+@pytest.fixture(scope="module")
+def W():
+    return stats.weights(TBD, n_boot=500, seed=11)  # B=300: Holm×9 of 2/301 > 0.05
+
+
+@pytest.fixture(scope="module")
+def ev_for(W):
+    return hy.evaluate(make_df(FOR), W)
+
+
+def test_evaluate_planted_for(ev_for):
+    assert ev_for.precondition.met, ev_for.precondition
+    got = {k: v.verdict for k, v in ev_for.results.items()}
+    assert got == {h: S for h in ("H1a", "H1b", "H2", "H3a", "H3b", "H4")}, ev_for.results
+
+
+def test_evaluate_planted_against(W):
+    ev = hy.evaluate(make_df(AGAINST), W)
+    assert not ev.precondition.met and ev.precondition.arms["pi1"] is False
+    got = {k: v.verdict for k, v in ev.results.items()}
+    assert got == {"H1a": I, "H4": I, "H1b": D, "H2": D, "H3a": D, "H3b": D}, ev.results
+    assert "assay" in ev.results["H1a"].reason and "assay" in ev.results["H4"].reason
+
+
+def test_evaluate_contrasts_match_stats(ev_for, W):
+    df = make_df(FOR)
+    a2 = stats.contrast(df, "accuracy", ("L3", 0.5), ("L2", 0.5), W)
+    c = ev_for.contrasts
+    assert c["A2"].point == pytest.approx(a2.point)
+    assert (c["A2"].lo, c["A2"].hi) == pytest.approx(a2.ci())
+    assert c["A2"].p_raw == pytest.approx(a2.p_two_sided())
+    fam_a = [f"A{i}" for i in range(1, 10)]
+    raw = [c[k].p_raw for k in fam_a]
+    assert [c[k].p for k in fam_a] == pytest.approx(list(stats.holm(raw)))
+    rq3 = ["B1", "B2", "B3", "B4", "B5"]
+    assert [c[k].p for k in rq3] == pytest.approx(list(stats.holm([c[k].p_raw for k in rq3])))
+    tps = lambda p: stats.boot_ratio(df, "tokens", "success", (p, 0.5), W)  # noqa: E731
+    assert c["rho"].point == pytest.approx((tps("L2") / tps("L3")).point)
+    assert c["S"].point == pytest.approx(-c["A8"].point)
+    assert c["I"].point == pytest.approx((c["e_rec"].point + c["e_dia"].point) / 2)
+    sub = df[df.policy != "L0"]
+    assert c["pi2"].point == pytest.approx(sub.n_pressure.sum() / sub.n_gold.sum())
+    assert c["pi1"].p is None
+    e1, e2 = stats.p_margin_upper(a2.dist, 0.10), c["E2"].p_raw
+    assert c["E1"].p_raw == pytest.approx(e1)
+    assert c["E1"].p == pytest.approx(stats.holm([e1, e2])[0])
+
+
+def test_evaluate_seeds_follow_g3(W):
+    df = make_df(FOR)
+    core = (df.policy == "L0") | ((df.policy.isin(["L2", "L3"])) & (df.r == 0.5))
+    ev = hy.evaluate(df[(df.seed == 1) | core], W)
+    assert ev.seeds["A2"] == (1, 2)
+    assert ev.seeds["A7"] == (1,) and ev.seeds["A8"] == (1,) and ev.seeds["pi1"] == (1,)
+    assert ev.results["H1a"].verdict is S
+
+
+def test_evaluate_dropped_cell_is_not_run(W):
+    df = make_df(FOR)
+    ev = hy.evaluate(df[~((df.policy == "L1") & (df.r == 0.7))], W)
+    c = ev.contrasts
+    assert c["A6"] is None and c["A7"] is None and c["A8"] is None and c["B1"] is None
+    assert c["A2"] is not None and c["A2"].p >= c["A2"].p_raw
+    # missing family members count as p = 1, so Holm still uses all nine
+    raw = [c[f"A{i}"].p_raw if c[f"A{i}"] else 1.0 for i in range(1, 10)]
+    assert c["A2"].p == pytest.approx(stats.holm(raw)[1])
+    r = ev.results
+    for h in ("H1b", "H3a", "H3b"):
+        assert r[h].verdict is I and "not run" in r[h].reason
+    # Π2 pools L1–L4 at every r, so it is not run either and the precondition fails
+    assert not ev.precondition.met and "not run: pi2" in ev.precondition.reason
+    assert r["H1a"].verdict is I and r["H4"].verdict is I
+
+
+def test_evaluate_untestable(W):
+    ev = hy.evaluate(make_df(FOR), W, untestable=True)
+    assert ev.results["H1a"].reason.startswith("untestable")
+    assert ev.results["H4"].reason.startswith("untestable")
+    assert ev.results["H1b"].verdict is S
+
+
+def test_evaluate_rules_flow_through(W):
+    r = dataclasses.replace(R, pi2_min=0.9)
+    ev = hy.evaluate(make_df(FOR), W, r)
+    assert not ev.precondition.met and ev.results["H1a"].verdict is I
+
+
+def test_evaluate_guards(W):
+    df = make_df(FOR)
+    with pytest.raises(ValueError):
+        hy.evaluate(df, W, dataclasses.replace(R, h1a_r=0.4))
+    with pytest.raises(ValueError):
+        hy.evaluate(df, W, dataclasses.replace(R, rs=(0.3, 0.7)))
+    with pytest.warns(UserWarning, match="too small"):
+        hy.evaluate(df, stats.weights(TBD, n_boot=300, seed=11))

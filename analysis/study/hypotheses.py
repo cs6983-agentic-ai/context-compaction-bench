@@ -22,12 +22,23 @@ Readings chosen where the draft is ambiguous (the most conservative one each tim
     disconfirmation arm holds (as §7.0 states).
  6. Each contrast uses the seeds in which ALL conditions of that contrast are complete (U15);
     for H4 and H1b that means every condition the rule reads (accuracy and TPS, all r).
- 7. Π2 pools L1–L4 and all r into one ratio of sums (Σ under pressure ÷ Σ effective gold writes).
+ 7. Π2 pools L1–L4 and all r into one ratio of sums (Σ under pressure ÷ Σ effective gold writes);
+    so if any L1–L4 cell is dropped (PREREG §9.4 cuts), Π2 is not run and H1a/H4 are inconclusive.
+ 8. H4's disconfirmation (b) (κ, hybrid vs masking) and its supported arms can both hold when the
+    best single policy is not L2; U1 then makes H4 disconfirmed. Likewise H3a with one difference
+    significantly above 0 and the other below is disconfirmed, not partial.
+ 9. Family contrasts (A, RQ3) need Holm-significance for "below 0" as well as "above 0" (§4.2),
+    including the disconfirmation arms; H2's simple effects and the cost ratios are CI-only.
+10. E1/E2 carry the margin p; their point and CI are A2's and S's (the margin arm reads the 95%
+    two-sided CI upper bound, §5.2).
+
+Bootstrap size: the smallest two-sided p is 2/(B+1), so Holm over the 9 family-A contrasts can
+only reject if 18/(B+1) < α, i.e. B ≥ 360 at α = 0.05; evaluate() warns below that.
 """
 
 from __future__ import annotations
 
-import math
+import warnings
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from enum import Enum
@@ -345,3 +356,185 @@ def h2(e_rec: Est | None, e_dia: Est | None, inter: Est | None,
     sup = arms.get("simple_effects_large", False) and arms.get("interaction_above_0", False)
     par = arms.get("partial_band", False) and arms.get("interaction_above_0", False)
     return _decide("H2", dis, sup, par, arms, rules, missing=miss)
+
+
+# --- orchestration -------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Columns:
+    """Per-episode outcome columns evaluate() reads (PREREG §3)."""
+
+    accuracy: str = "accuracy"        # per-episode gold-write accuracy
+    success: str = "success"          # τ² task success, 0/1
+    tokens: str = "tokens"            # agent tokens [U16]
+    n_missing: str = "n_missing"      # gold writes labelled missing
+    n_gold: str = "n_gold"            # effective gold writes (= gold-write decisions)
+    confused: str = "confused"        # 1 if ≥ 1 same-customer confusion
+    wrong_rec: str = "wrong_rec"      # wrong high-information leaves, record-only stratum
+    n_rec: str = "n_rec"              # leaves in the record-only stratum
+    wrong_dia: str = "wrong_dia"      # wrong leaves, dialogue stratum
+    n_dia: str = "n_dia"              # leaves in the dialogue stratum
+    n_pressure: str = "n_pressure"    # gold-write decisions under pressure
+
+
+@dataclass(frozen=True)
+class Evaluation:
+    """All verdicts, the precondition, every Est the rules read, and the seeds each one used.
+
+    Contrast keys: A1–A9 (family A, §5.1), E1/E2 (margin tests, §5.2), B1–B5 (RQ3, §5.3; B3…
+    follow rules.h3b_rivals), S (= −A8), rho, rho4, kappa (cost ratios), e_rec, e_dia, I (= A9),
+    pi1, pi2. A value of None means not run.
+    """
+
+    precondition: Precondition
+    results: dict[str, Result]
+    contrasts: dict[str, Est | None]
+    seeds: dict[str, tuple]
+
+
+def _seeded(df, conds):
+    """The rows of the seeds in which every condition is complete (U15), or None (not run)."""
+    seeds = stats.complete_seeds(df, conds)
+    if not seeds:
+        return None, ()
+    return df[df["seed"].isin(seeds)], tuple(int(s) for s in seeds)
+
+
+def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Columns = Columns(),
+             *, untestable: bool = False) -> Evaluation:
+    """Compute every contrast PREREG §5–§7 needs with stats.py, then every verdict.
+
+    df: tidy per-episode table (stats.py schema plus the Columns). W: the shared weights.
+    untestable: the model decision tree ended in branch 4 (PREREG §9.1) → H1a, H4 untestable.
+    """
+    if len(rules.rs) != 3:
+        raise ValueError("PREREG §5.1 numbers A1–A6 for exactly three r values")
+    if rules.h1a_r not in rules.rs:
+        raise ValueError(f"h1a_r={rules.h1a_r} is not in rs={rules.rs}")
+    if 2 * 9 / (W.n_boot + 1) >= rules.alpha:
+        warnings.warn(f"n_boot={W.n_boot} is too small for any family-A contrast to pass Holm",
+                      stacklevel=2)
+    C = stats.Cond
+    boots: dict[str, stats.Boot | None] = {}
+    raw: dict[str, float | None] = {}
+    seeds: dict[str, tuple] = {}
+
+    def put(key, boot, p, used):
+        boots[key], raw[key] = boot, p
+        if boot is not None:
+            seeds[key] = used
+
+    acc, pooled = cols.accuracy, rules.rs
+    tps = lambda d, c: stats.boot_ratio(d, cols.tokens, cols.success, c, W)  # noqa: E731
+
+    # A1–A3: Acc(L3) − Acc(L2) at each r; at h1a_r also ρ = TPS(L2) / TPS(L3).
+    for k, r in enumerate(rules.rs, start=1):
+        sub, used = _seeded(df, [C(SUMM, r), C(MASK, r)])
+        b = None if sub is None else stats.contrast(sub, acc, C(SUMM, r), C(MASK, r), W)
+        put(f"A{k}", b, None if b is None else b.p_two_sided(), used)
+        if r == rules.h1a_r:
+            put("rho", None if sub is None else tps(sub, C(MASK, r)) / tps(sub, C(SUMM, r)),
+                None, used)
+            put("E1", b, None if b is None else stats.p_margin_upper(b.dist, rules.margin), used)
+
+    # A4–A6: best − worst over L1–L4 at each r, range test; A7: G(r_lo) − G(r_hi).
+    def gap_boots(sub, r):
+        return stats.boot_means(sub, acc, [C(p, r) for p in rules.compacting_policies], W)
+
+    for k, r in enumerate(rules.rs, start=4):
+        sub, used = _seeded(df, [C(p, r) for p in rules.compacting_policies])
+        bs = None if sub is None else gap_boots(sub, r)
+        put(f"A{k}", None if bs is None else stats.gap(bs),
+            None if bs is None else stats.range_test_p(bs), used)
+    sub, used = _seeded(df, [C(p, r) for p in rules.compacting_policies
+                             for r in (rules.h1b_r_lo, rules.h1b_r_hi)])
+    b = None if sub is None else (stats.gap(gap_boots(sub, rules.h1b_r_lo))
+                                  - stats.gap(gap_boots(sub, rules.h1b_r_hi)))
+    put("A7", b, None if b is None else b.p_two_sided(), used)
+
+    # A8 / S, E2, ρ₄, κ: hybrid vs best single, r-pooled, best re-selected per replicate.
+    sub, used = _seeded(df, [C(p, pooled) for p in rules.compacting_policies])
+    if sub is None:
+        for key in ("A8", "S", "E2", "rho4", "kappa"):
+            put(key, None, None, used)
+    else:
+        singles = [C(p, pooled) for p in rules.single_policies]
+        best, sel = stats.select(stats.boot_means(sub, acc, [*singles, C(HYBRID, pooled)], W)[:-1])
+        short = best - stats.boot_mean(sub, acc, C(HYBRID, pooled), W)
+        put("A8", -short, short.p_two_sided(), used)
+        put("S", short, short.p_two_sided(), used)
+        put("E2", short, stats.p_margin_upper(short.dist, rules.margin), used)
+        t4 = tps(sub, C(HYBRID, pooled))
+        put("rho4", t4 / stats.take([tps(sub, c) for c in singles], sel), None, used)
+        put("kappa", t4 / tps(sub, C(MASK, pooled)), None, used)
+
+    # A9: H2 interaction from stratum error rates (ratios of sums), r-pooled, L2 vs L3.
+    sub, used = _seeded(df, [C(MASK, pooled), C(SUMM, pooled)])
+    if sub is None:
+        for key in ("e_rec", "e_dia", "A9"):
+            put(key, None, None, used)
+    else:
+        m_rec, s_rec = stats.boot_means(sub, cols.wrong_rec, [C(MASK, pooled), C(SUMM, pooled)],
+                                        W, den=cols.n_rec)
+        m_dia, s_dia = stats.boot_means(sub, cols.wrong_dia, [C(MASK, pooled), C(SUMM, pooled)],
+                                        W, den=cols.n_dia)
+        inter = ((m_rec - s_rec) + (s_dia - m_dia)) * 0.5
+        put("e_rec", m_rec - s_rec, None, used)
+        put("e_dia", s_dia - m_dia, None, used)
+        put("A9", inter, inter.p_two_sided(), used)
+
+    # RQ3: B1, B2 share missing vs L2; B3… confusion of L3 vs each rival (r-pooled).
+    rq3 = [("B1", cols.n_missing, cols.n_gold, TRUNC, MASK),
+           ("B2", cols.n_missing, cols.n_gold, SUMM, MASK)]
+    rq3 += [(f"B{3 + i}", cols.confused, None, SUMM, rv) for i, rv in enumerate(rules.h3b_rivals)]
+    for key, num, den, a, bpol in rq3:
+        ca = C(a, pooled) if a != FULL else C(FULL)
+        cb = C(bpol, pooled) if bpol != FULL else C(FULL)
+        sub, used = _seeded(df, [ca, cb])
+        b = None if sub is None else stats.contrast(sub, num, ca, cb, W, den=den)
+        put(key, b, None if b is None else b.p_two_sided(), used)
+
+    # Precondition: Π1 = Acc(L0) − Acc(L1 at pi1_r); Π2 = Σ under pressure ÷ Σ gold, L1–L4 pooled.
+    sub, used = _seeded(df, [C(FULL), C(TRUNC, rules.pi1_r)])
+    put("pi1", None if sub is None else stats.contrast(sub, acc, C(FULL), C(TRUNC, rules.pi1_r), W),
+        None, used)
+    pconds = [C(p, pooled) for p in rules.compacting_policies]
+    sub, used = _seeded(df, pconds)
+    if sub is None:
+        put("pi2", None, None, used)
+    else:
+        num = stats.boot_means(sub, cols.n_pressure, pconds, W)
+        den = stats.boot_means(sub, cols.n_gold, pconds, W)
+        tot_n, tot_d = num[0], den[0]
+        for x, y in zip(num[1:], den[1:]):
+            tot_n, tot_d = tot_n + x, tot_d + y
+        put("pi2", tot_n / tot_d, None, used)
+
+    # Holm per family; margin tests Holm across E1/E2 [U9].
+    adj = {}
+    adj.update(holm_family({f"A{k}": raw[f"A{k}"] for k in range(1, 10)}))
+    adj.update(holm_family({k: raw[k] for k, *_ in rq3}))
+    adj.update(holm_family({"E1": raw["E1"], "E2": raw["E2"]}) if rules.margin_holm
+               else {"E1": raw["E1"], "E2": raw["E2"]})
+    adj["S"] = adj["A8"]
+    adj["I"] = adj["A9"]
+    boots["I"], raw["I"] = boots["A9"], raw["A9"]
+    if "A9" in seeds:
+        seeds["I"] = seeds["A9"]
+
+    est = {k: None if b is None else Est.from_boot(b, adj.get(k), raw[k], rules.ci_alpha)
+           for k, b in boots.items()}
+    # E1/E2 carry their margin p; their point/CI are those of A2 and S.
+    pre = precondition(est["pi1"], est["pi2"], rules)
+    e1p = None if est["E1"] is None else est["E1"].p
+    e2p = None if est["E2"] is None else est["E2"].p
+    a2 = est[f"A{rules.rs.index(rules.h1a_r) + 1}"]
+    results = {
+        "H1a": h1a(a2, e1p, est["rho"], pre, rules, untestable=untestable),
+        "H1b": h1b(est["A7"], rules),
+        "H2": h2(est["e_rec"], est["e_dia"], est["I"], rules),
+        "H3a": h3a(est["B1"], est["B2"], rules),
+        "H3b": h3b({rv: est[f"B{3 + i}"] for i, rv in enumerate(rules.h3b_rivals)}, rules),
+        "H4": h4(est["S"], e2p, est["rho4"], est["kappa"], pre, rules, untestable=untestable),
+    }
+    return Evaluation(pre, results, est, seeds)
