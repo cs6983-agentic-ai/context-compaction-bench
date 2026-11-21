@@ -13,7 +13,8 @@ Records (every record has "kind"; field table: the P2 plan, "Trace schema v1 (FR
   summarizer_call  {call, ...}: one per summarizer request (L3/L4), before its compaction
   model_call       {call, history_len, view_len, view_tokens, prompt_tokens, ...}
   early_end        the agent or an endpoint ended the episode with an exception
-  end              last record: outcome and counts
+  end              last record: outcome and counts (rounds = compacting rounds only;
+                   noop_rounds, cut_rounds: see harness/context_manager.py)
 
 `call` is the 1-based number of the agent model call a record belongs to: model_call
 records number themselves; compaction and summarizer_call records carry the number of the
@@ -117,6 +118,7 @@ class TraceWriter:
         self._calls = 0
         self._started = False
         self._ended = False
+        self._end_fields: list = []
 
     def _write(self, kind: str, fields: dict) -> None:
         if self._f is None or self._ended:
@@ -144,8 +146,17 @@ class TraceWriter:
     def early_end(self, **fields) -> None:
         self._write("early_end", fields)
 
+    def add_end_fields(self, provider) -> None:
+        """Register `provider() -> dict`, called when `end` is written; its fields go into
+        the record (the caller's own `end` fields win). The agent registers its manager's
+        round counts (rounds, noop_rounds, cut_rounds)."""
+        self._end_fields.append(provider)
+
     def end(self, **fields) -> None:
-        self._write("end", {"model_calls": self._calls, **fields})
+        extra: dict = {}
+        for provider in self._end_fields:
+            extra.update(provider())
+        self._write("end", {"model_calls": self._calls, **extra, **fields})
         self._ended = True
 
     def close(self) -> None:

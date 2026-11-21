@@ -41,6 +41,9 @@ class CompactingAgent(LLMAgent):
         """Attach the episode's ContextManager (and optional TraceWriter) after construction."""
         self._mgr = manager
         self._trace = trace
+        register = getattr(trace, "add_end_fields", None)   # test fakes may lack it
+        if register is not None and hasattr(manager, "round_counts"):
+            register(manager.round_counts)
         return self
 
     def _generate_next_message(self, message, state):

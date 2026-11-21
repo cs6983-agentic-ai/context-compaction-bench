@@ -79,6 +79,17 @@ def test_a_retryable_end_is_not_complete(tmp_path):
     assert is_complete(ok)
 
 
+def test_end_fields_providers_are_merged_into_end(tmp_path):
+    _, path = episode_paths(str(tmp_path), "ep")
+    w = TraceWriter(path)
+    w.meta({})
+    w.add_end_fields(lambda: {"rounds": 1, "noop_rounds": 2})
+    w.end(rounds=3, reward=1.0)                # explicit fields win
+    w.close()
+    end = read_trace(path)[-1]
+    assert (end["rounds"], end["noop_rounds"], end["reward"]) == (3, 2, 1.0)
+
+
 def test_is_complete_is_false_for_missing_or_corrupt_files(tmp_path):
     assert not is_complete(str(tmp_path / "nope.trace.jsonl.gz"))
     bad = tmp_path / "bad.trace.jsonl.gz"

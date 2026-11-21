@@ -120,3 +120,15 @@ def test_failed_call_is_still_logged_with_its_error(monkeypatch, tmp_path):
     assert call["error"] == "agent_empty" and call["retries"] == 2
     assert call["prompt_tokens"] is None and call["finish_reason"] is None
     assert call["view_sha256"] == view_sha256([{"role": "user", "content": turn(0)}])
+
+
+def test_end_record_carries_the_round_counts(monkeypatch, tmp_path):
+    # fp4-1ey.8 #7: the agent registers its manager's round counts with the trace, so `end`
+    # separates compacting rounds from rounds that fired with nothing to compact.
+    path = tmp_path / "ep.trace.jsonl.gz"
+    mgr = make_manager("L1", 300, 0.5)
+    converse(mgr, Script(*[reply() for _ in range(6)]), 6, monkeypatch, path)
+    end = read_trace(str(path))[-1]
+    assert end["kind"] == "end" and mgr.rounds >= 1
+    assert (end["rounds"], end["noop_rounds"], end["cut_rounds"]) == (
+        mgr.rounds, mgr.noop_rounds, 0)

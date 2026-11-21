@@ -162,7 +162,9 @@ def test_event_records_round_budget_and_indices():
     assert set(event) == {
         "round", "policy", "rule", "B", "target", "tokens_before", "tokens_after",
         "overshoot", "dropped", "masked", "summarized", "view_idx", "stub", "history_len",
+        "compacted",
     }
+    assert event["compacted"] is True
     assert (event["round"], event["policy"], event["rule"]) == (1, "L1", "truncate")
     assert (event["B"], event["target"]) == (1000, 500)
     assert event["tokens_before"] == char_count(msgs)
@@ -259,3 +261,25 @@ def test_truncation_never_splits_a_unit(policy):
     for B in range(200, total, 37):
         view, _ = make_manager(policy, trigger_budget_B=B, r=0.5).compact(msgs)
         assert pairing_ok(view), B
+
+
+# --------------------------------------------------------------------------- #
+# Round counts (fp4-1ey.8 #7): `rounds` counts only rounds that changed the view state
+# --------------------------------------------------------------------------- #
+def test_a_round_with_nothing_compactable_is_not_counted():
+    # One tool unit only: it is the newest unit, so it is protected and nothing can go.
+    msgs = [user("hi"), *call_unit("c0", size=400)]
+    mgr = make_manager("L1", trigger_budget_B=100, r=0.5)
+    _, event = mgr.compact(msgs[1:])          # no user turn yet: the stub goes first
+    assert event["rule"] == "none" and event["compacted"] is False and event["round"] == 1
+    assert (mgr.rounds, mgr.noop_rounds, mgr.cut_rounds) == (0, 1, 0)
+    assert mgr.round_counts() == {"rounds": 0, "noop_rounds": 1, "cut_rounds": 0}
+    _, event = mgr.compact(msgs[1:] + [say("ok " * 10)])   # fires again, can drop nothing
+    assert event["round"] == 2 and (mgr.rounds, mgr.noop_rounds) == (0, 2)
+
+
+def test_rounds_count_compacting_rounds():
+    msgs = conversation()
+    mgr = make_manager("L1", trigger_budget_B=1000, r=0.5)
+    mgr.compact(msgs)
+    assert mgr.round_counts() == {"rounds": 1, "noop_rounds": 0, "cut_rounds": 0}

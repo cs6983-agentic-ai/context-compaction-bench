@@ -19,6 +19,14 @@ State, kept for the whole episode and keyed by message index:
   summarized  indices folded into the running summary (L3, L4)
   summary     the running summary text (L3, L4); None until the first successful fold
   rounds, stub_inserts
+Round counts (fp4-1ey.8 #7). The trigger "fires" a round; `fired` numbers them (the
+event's `round`, the summarizer records' `round`). Each fired round lands in exactly one of:
+  rounds       it compacted: something was dropped, masked or summarized (event compacted)
+  noop_rounds  nothing was compactable (rule "none", or a failed summary with nothing to
+               truncate): the view is unchanged (event compacted: false)
+  cut_rounds   an exception escaped the round (the summarizer's endpoint failed): it
+               ended the episode, and no event was returned
+`round_counts()` gives the three for the trace's `end` record.
 
 Rules shared by every level:
   * Units (defect 6): an assistant message with tool calls plus all of its results is one
@@ -124,7 +132,10 @@ class ContextManager:
         self.dropped: set[int] = set()
         self.masked: dict[int, str] = {}
         self.summarized: set[int] = set()
+        self.fired = 0
         self.rounds = 0
+        self.noop_rounds = 0
+        self.cut_rounds = 0
         self.stub_inserts = 0
         self._seen = 0
 
@@ -183,19 +194,34 @@ class ContextManager:
         """Static settings, for the trace meta and the result summary."""
         return {"policy": self.policy, "B": self.B, "target": self.target}
 
+    def round_counts(self) -> dict:
+        """Fired rounds by result (module docstring), for the trace's `end` record."""
+        return {"rounds": self.rounds, "noop_rounds": self.noop_rounds,
+                "cut_rounds": self.cut_rounds}
+
     # -- one compaction round ------------------------------------------------ #
     def _compact_round(self, history: list[dict], all_units: list[list[int]]) -> str:
         """Update dropped/masked/summarized so the view fits the target; return the rule."""
         raise NotImplementedError
 
     def _fire(self, history: list[dict], tokens_before: int) -> dict:
-        self.rounds += 1
+        self.fired += 1
         dropped, masked, summarized = set(self.dropped), set(self.masked), set(self.summarized)
-        rule = self._compact_round(history, units(history))
+        try:
+            rule = self._compact_round(history, units(history))
+        except BaseException:
+            self.cut_rounds += 1
+            raise
+        compacted = (self.dropped != dropped or set(self.masked) != masked
+                     or self.summarized != summarized)
+        if compacted:
+            self.rounds += 1
+        else:
+            self.noop_rounds += 1
         view = self.view(history)
         after = self.history_tokens(view)
         return {
-            "round": self.rounds,
+            "round": self.fired,
             "policy": self.policy,
             "rule": rule,
             "B": self.B,
@@ -209,6 +235,7 @@ class ContextManager:
             "view_idx": self.visible_indices(history),
             "stub": bool(view and view[0].get("_stub")),
             "history_len": len(history),
+            "compacted": compacted,
         }
 
     def _gone(self, i: int) -> bool:
@@ -342,7 +369,7 @@ class SummarizingManager(ContextManager):
             context = self.view(history)          # what stays visible: read-only context
             self.summarized = saved
             out = summarize(self.summarizer, self.policy, self.summary, folded, context,
-                            self.cap, trace=self.trace, round_no=self.rounds,
+                            self.cap, trace=self.trace, round_no=self.fired,
                             footer=SUMMARY_FOOTER)
             self.summary_usage["calls"] += out.attempts
             for k in ("prompt_tokens", "completion_tokens"):

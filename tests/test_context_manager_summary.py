@@ -240,6 +240,8 @@ def test_infrastructure_error_propagates():
     mgr = make_manager("L3", char_count(msgs) - 1, 0.5, summarizer=FakeSummarizer(exc))
     with pytest.raises(InfraError):
         mgr.compact(msgs)
+    # fp4-1ey.8 #7: the round the summarizer's endpoint cut short compacted nothing
+    assert mgr.round_counts() == {"rounds": 0, "noop_rounds": 0, "cut_rounds": 1}
 
 
 def test_each_call_is_logged_with_its_round():
