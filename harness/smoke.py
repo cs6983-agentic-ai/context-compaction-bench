@@ -1,7 +1,8 @@
 """Smoke test for one served model (FP4 spec §10).
 
 Runs n retail tasks x {L0, L2@r} at seed 0 against a local vLLM server, with the same
-model as agent and user simulator (FP3 harness with defects 3 and 9 fixed), then writes:
+model as agent and user simulator (the current harness: the model's own tokenizer and frozen budgets/<slug>.json;
+DEVIATIONS D38), then writes:
 
   <out>/episodes.csv                one row per episode
   <out>/metrics_before.txt / _after raw vLLM Prometheus metrics around the run
@@ -177,6 +178,18 @@ def ping(model: str, api_base: str) -> dict:
             "content": msg.content, "tool_calls": calls}
 
 
+def study_settings(model: str) -> tuple[str, str | None]:
+    """(tokenizer spec, budgets file) for a served model. The study models count tokens with
+    their own tokenizer and use the frozen budgets/<slug>.json (B, targets, step cap), exactly
+    as the sweep does; any other model falls back to cl100k with budgets computed per task."""
+    from harness.tokens import PINNED
+
+    slug = model.split("/")[-1]
+    if slug in PINNED:
+        return slug, f"budgets/{slug}.json"
+    return "cl100k", None
+
+
 # ----------------------------------------------------------------------------- #
 # CLI
 # ----------------------------------------------------------------------------- #
@@ -191,7 +204,8 @@ def main(argv=None):
     p.add_argument("--r", type=float, default=0.5)
     p.add_argument("--seed", type=int, default=0, help="pilot/smoke seed; never used in the sweep")
     p.add_argument("--workers", type=int, default=8)
-    p.add_argument("--max-steps", type=int, default=50)
+    p.add_argument("--max-steps", type=int, default=None,
+                   help="default: the budgets file's cap (44), else 50")
     p.add_argument("--charge-factor", type=float, default=1.0, help="SU per GPU-hour (A40=0.5)")
     p.add_argument("--out", default="out/smoke")
     a = p.parse_args(argv)
@@ -201,11 +215,15 @@ def main(argv=None):
         print(json.dumps(result, indent=2))
         sys.exit(0 if result["ok"] else 1)
 
+    tokenizer, budgets_file = study_settings(a.model)
+    if a.max_steps is None and budgets_file is None:
+        a.max_steps = 50
     tasks = select_tasks("retail", a.n_tasks)
     cfgs = [
         RunConfig(domain="retail", task_id=tid, policy=pol, r=a.r, seed=a.seed,
                   model=a.model, user_model=a.user_model or a.model, api_base=a.api_base,
-                  max_steps=a.max_steps, out_dir=a.out)   # run_one writes <out>/episodes/
+                  max_steps=a.max_steps, out_dir=a.out,   # run_one writes <out>/episodes/
+                  tokenizer=tokenizer, budgets_file=budgets_file)
         for tid in tasks for pol in a.policies
     ]
     os.makedirs(a.out, exist_ok=True)
@@ -224,6 +242,7 @@ def main(argv=None):
         "model": a.model, "user_model": a.user_model or a.model, "api_base": a.api_base,
         "tasks": tasks, "policies": a.policies, "r": a.r, "seed": a.seed,
         "workers": a.workers, "max_steps": a.max_steps,
+        "tokenizer": tokenizer, "budgets_file": budgets_file,
     }
     with open(os.path.join(a.out, "smoke_summary.json"), "w") as f:
         json.dump(summary, f, indent=2)

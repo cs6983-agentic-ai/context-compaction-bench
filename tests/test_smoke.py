@@ -120,3 +120,11 @@ def test_main_puts_episode_files_under_out_episodes(monkeypatch, tmp_path):
     smoke.main(["--model", "hosted_vllm/m", "--api-base", "http://127.0.0.1:8000/v1",
                 "--n-tasks", "1", "--out", str(tmp_path)])
     assert seen == [str(tmp_path), str(tmp_path)]
+
+
+def test_study_model_uses_its_tokenizer_and_frozen_budgets():
+    from harness import smoke as s
+
+    assert s.study_settings("hosted_vllm/qwen3.5-9b") == ("qwen3.5-9b", "budgets/qwen3.5-9b.json")
+    assert s.study_settings("hosted_vllm/qwen3-8b") == ("qwen3-8b", "budgets/qwen3-8b.json")
+    assert s.study_settings("hosted_vllm/m") == ("cl100k", None)

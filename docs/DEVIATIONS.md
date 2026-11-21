@@ -403,3 +403,10 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Effect on results:** `agent_tokens` (tokens per success) now includes empty-reply
   retries; `rounds` and `first_round_call` in `episodes.csv` exclude no-op rounds, which are
   in the new `noop_rounds` and `cut_rounds` columns.
+
+## D38 (2026-11-20): Smoke test runs the current harness, not the FP3 harness
+
+- **Spec says (§10):** smoke-test the FP3 harness with only defects 3 and 9 fixed (Delta checkout `787c987`).
+- **Done:** the user decided (2026-11-20) to smoke-test the harness the pilot and sweep will use. `harness/smoke.py` now gives the study models their own tokenizer and the frozen `budgets/<slug>.json` (B, targets and step cap 44), the same settings as the sweep. Other models keep the old defaults: cl100k, budgets computed per task, 50 steps.
+- **Why:** a smoke failure should point at code we will actually run. The FP3 harness still had the compaction defects P1b fixed, so a "before" baseline from it would cost SU without telling us anything for gate G1.
+- **Effect on results:** none on the study. G1's throughput and cost projection now come from the real harness, so they are more relevant than the spec intended.
