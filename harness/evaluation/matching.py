@@ -1,6 +1,57 @@
-"""Gold-write matching, labels and leaf scoring (FP2 §2.5, spec §6.10).
+"""Gold-write matching, labels and leaf scoring (FP2 §2.5 "Gold-write outcome", "Argument
+error by provenance"; spec §6.10 Matching + Leaf scoring).
 
-(Full contract in the module docstring is filled in as the module grows.)
+Input:  one episode's τ² SimulationRun messages (objects or dicts) and the task's effective
+        gold writes (harness.episode.effective_gold_writes). Pure Python: only
+        evaluate_task_episode imports the harness/τ².
+Output: episode_rows() → rows for gold_writes.csv, leaves.csv, agent_writes.csv and the
+        write fields of episodes.csv (columns below).
+
+Matching. Per write tool, gold writes are matched to the agent's successful calls of that
+tool by exact assignment (assign): cost = disagreeing gold leaves + agent leaves with no gold
+counterpart; forbidden (∞) when the primary record differs (order_id / reservation_id;
+user_id for modify_user_address, book_reservation, send_certificate). The objective is most
+matched pairs, then least cost, then earlier gold ↔ earlier call (scipy is not installed;
+sizes are ≤ 5 per tool per task, so a DP over subsets is exact). Labels: correct (cost 0),
+wrong-argument (matched, cost > 0), missing (unmatched); unmatched successful calls are
+extra writes. Calls whose ToolMessage.error is true (label "error") or that got no result
+("unanswered") changed nothing: they are listed in agent_writes but never matched.
+
+Normalization (norm_scalar). bool stays bool; numbers and numeric strings without a leading
+zero compare as numbers rounded to 2 dp (500 = 500.0 = "500"); other strings are stripped,
+case kept (τ² stores them verbatim); None equals an absent argument. Every list is a list of
+units matched inside the write by the same solver: scalar lists are one-leaf units (a
+multiset comparison), item_ids/new_item_ids are positional two-leaf pairs, lists of dicts are
+one unit per dict. A non-scalar inside a unit compares as one leaf (none occur in τ²).
+
+Leaves. One per gold scalar, in the order and count of analysis/feasibility/scripts/
+provenance.py::flatten_args (1,173 over all gold writes), each with a positional path
+("flights[1].date") and the provenance join key ("flights[].date"). Agent leaves with no gold
+counterpart (extra list units or keys) make a write wrong-argument but are not leaves.
+Primary scoring counts every leaf of a missing write as wrong; matched-only scoring drops
+missing writes.
+
+New IDs. book_reservation and send_certificate create IDs that later calls may name. Both
+sides' IDs become "new:<tool>:<k>", k = gold index of the creating write: gold IDs follow
+τ²'s deterministic generator in gold order (HATHAT, HATHAU, HATHAV; certificate_3221322… per
+user); an agent ID (read from its call's result) takes the token of the gold write its
+creating call matched, else "new:<tool>:agent<call_index>". Creating tools are matched
+first. No current gold write names a new ID, so this only shapes extra writes today.
+
+CSV columns (values JSON-encoded where marked; "" = agent passed nothing):
+  gold_writes.csv  episode_id, gold_index (in effective gold order), tool, primary_key,
+                   primary_value, label, agent_call_index, cost (None if missing), n_leaves,
+                   n_wrong_leaves (all leaves if missing), n_extra_leaves
+  leaves.csv       episode_id, gold_index, tool, write_label, leaf_index, leaf (path), arg
+                   (provenance key), gold_value (JSON), agent_value (JSON), matched,
+                   right_primary (False for a missing write), right_matched (None if missing)
+  agent_writes.csv episode_id, call_index (among write calls), message_index (in messages),
+                   tool_call_id, tool, primary_key, primary_value (canonical), arguments
+                   (JSON), canonical_arguments (JSON), created_id, error (True/False/None),
+                   label (matched|extra|error|unanswered), gold_index
+  episodes.csv     n_gold_writes, n_correct, n_wrong_argument, n_missing, n_extra_writes,
+                   n_error_writes, n_leaves, n_wrong_leaves_primary, n_matched_leaves,
+                   n_wrong_leaves_matched
 """
 import json
 import re
@@ -320,3 +371,120 @@ def match_writes(gold: list, calls: list) -> tuple:
         if r.label in ("error", "unanswered"):
             r.canonical_arguments = _substitute(calls[r.call_index]["arguments"], agent_ids)
     return g_out, c_out
+
+
+# --------------------------------------------------------------------------- #
+# From a SimulationRun's messages to CSV rows
+# --------------------------------------------------------------------------- #
+GOLD_WRITE_COLUMNS = ["episode_id", "gold_index", "tool", "primary_key", "primary_value",
+                      "label", "agent_call_index", "cost", "n_leaves", "n_wrong_leaves",
+                      "n_extra_leaves"]
+LEAF_COLUMNS = ["episode_id", "gold_index", "tool", "write_label", "leaf_index", "leaf", "arg",
+                "gold_value", "agent_value", "matched", "right_primary", "right_matched"]
+AGENT_WRITE_COLUMNS = ["episode_id", "call_index", "message_index", "tool_call_id", "tool",
+                       "primary_key", "primary_value", "arguments", "canonical_arguments",
+                       "created_id", "error", "label", "gold_index"]
+SUMMARY_COLUMNS = ["n_gold_writes", "n_correct", "n_wrong_argument", "n_missing",
+                   "n_extra_writes", "n_error_writes", "n_leaves", "n_wrong_leaves_primary",
+                   "n_matched_leaves", "n_wrong_leaves_matched"]
+
+_CERTIFICATE = re.compile(r"\b(certificate_\d+) added\b")
+
+
+def _get(m, attr, default=None):
+    return m.get(attr, default) if isinstance(m, dict) else getattr(m, attr, default)
+
+
+def _role(m):
+    role = _get(m, "role")
+    return getattr(role, "value", role)
+
+
+def created_id(tool: str, content) -> object:
+    """The ID a successful creating call made, read from its tool result."""
+    if not content:
+        return None
+    if tool == "book_reservation":
+        try:
+            return json.loads(content).get("reservation_id")
+        except (ValueError, AttributeError):
+            return None
+    if tool == "send_certificate":
+        m = _CERTIFICATE.search(content)
+        return m.group(1) if m else None
+    return None
+
+
+def agent_write_calls(messages, write_tools) -> list:
+    """The agent's write calls in trajectory order, each paired with its result.
+
+    messages: τ² message objects or their dicts (a SimulationRun's `messages`).
+    Returns [{"call_index", "message_index", "tool_call_id", "name", "arguments", "error",
+    "created_id"}]; error is the ToolMessage's flag, or None if the call got no result.
+    """
+    calls, used = [], set()
+    for mi, m in enumerate(messages):
+        if _role(m) != "assistant":
+            continue
+        for tc in _get(m, "tool_calls") or []:
+            name = _get(tc, "name")
+            if name not in write_tools or (_get(tc, "requestor") or "assistant") != "assistant":
+                continue
+            tid, error, content = _get(tc, "id"), None, None
+            for ri in range(mi + 1, len(messages)):
+                r = messages[ri]
+                if ri not in used and _role(r) == "tool" and _get(r, "id") == tid:
+                    used.add(ri)
+                    error, content = bool(_get(r, "error", False)), _get(r, "content")
+                    break
+            calls.append({"call_index": len(calls), "message_index": mi, "tool_call_id": tid,
+                          "name": name, "arguments": dict(_get(tc, "arguments") or {}),
+                          "error": error,
+                          "created_id": created_id(name, content) if error is False else None})
+    return calls
+
+
+def _json(v) -> str:
+    return "" if v is MISSING else json.dumps(v, sort_keys=True)
+
+
+def episode_rows(episode_id: str, gold: list, messages, write_tools) -> dict:
+    """Rows for gold_writes.csv, leaves.csv, agent_writes.csv and the write fields of
+    episodes.csv (`summary`). Columns are the *_COLUMNS lists above."""
+    calls = agent_write_calls(messages, write_tools)
+    g_res, c_res = match_writes(gold, calls)
+    gold_rows, leaf_rows = [], []
+    for g in g_res:
+        n_wrong = sum(not l.right for l in g.leaves) if g.label != "missing" else len(g.leaves)
+        gold_rows.append(dict(zip(GOLD_WRITE_COLUMNS, [
+            episode_id, g.gold_index, g.tool, g.primary_key, g.primary_value, g.label,
+            g.call_index, g.cost, len(g.leaves), n_wrong, g.n_extra_leaves])))
+        matched = g.label != "missing"
+        for k, l in enumerate(g.leaves):
+            right = matched and l.right
+            leaf_rows.append(dict(zip(LEAF_COLUMNS, [
+                episode_id, g.gold_index, g.tool, g.label, k, l.path, l.arg, _json(l.gold),
+                _json(l.agent), matched, right, right if matched else None])))
+    agent_rows = [dict(zip(AGENT_WRITE_COLUMNS, [
+        episode_id, c["call_index"], c["message_index"], c["tool_call_id"], c["name"],
+        r.primary_key, r.primary_value, _json(c["arguments"]), _json(r.canonical_arguments),
+        c["created_id"], c["error"], r.label, r.gold_index])) for c, r in zip(calls, c_res)]
+    labels = [g.label for g in g_res]
+    m_leaves = [l for l in leaf_rows if l["matched"]]
+    summary = dict(zip(SUMMARY_COLUMNS, [
+        len(g_res), labels.count("correct"), labels.count("wrong-argument"),
+        labels.count("missing"), sum(r.label == "extra" for r in c_res),
+        sum(r.label in ("error", "unanswered") for r in c_res), len(leaf_rows),
+        sum(not l["right_primary"] for l in leaf_rows), len(m_leaves),
+        sum(not l["right_matched"] for l in m_leaves)]))
+    return {"gold_writes": gold_rows, "leaves": leaf_rows, "agent_writes": agent_rows,
+            "summary": summary}
+
+
+def evaluate_task_episode(episode_id: str, domain: str, task, messages) -> dict:
+    """episode_rows against the task's effective gold writes (EXCLUDED_GOLD removed)."""
+    from harness.episode import effective_gold_writes
+    from harness.tau2_adapter import WRITE_TOOLS
+
+    return episode_rows(episode_id, effective_gold_writes(domain, task), messages,
+                        WRITE_TOOLS[domain])

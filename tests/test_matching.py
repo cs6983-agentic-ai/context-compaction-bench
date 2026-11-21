@@ -261,3 +261,70 @@ def test_ids_created_by_unmatched_calls_never_equal_gold():
     # Gold never booked, so its HATHAT is a pre-existing ID and the agent's is new.
     assert g[0].label == "missing"
     assert c[1].canonical_arguments["reservation_id"] == "new:book_reservation:agent0"
+
+
+# ---------------------------------------------------------------- messages → rows
+import json  # noqa: E402
+
+from harness.evaluation.matching import (  # noqa: E402
+    AGENT_WRITE_COLUMNS, GOLD_WRITE_COLUMNS, LEAF_COLUMNS, SUMMARY_COLUMNS,
+    agent_write_calls, episode_rows,
+)
+
+TOOLS = {"cancel_pending_order", "modify_pending_order_items", "book_reservation",
+         "send_certificate"}
+
+
+def _call(cid, name, **args):
+    return {"role": "assistant", "content": None,
+            "tool_calls": [{"id": cid, "name": name, "arguments": args, "requestor": "assistant"}]}
+
+
+def _result(cid, content="ok", error=False):
+    return {"role": "tool", "id": cid, "content": content, "error": error, "requestor": "assistant"}
+
+
+def test_agent_write_calls_pair_calls_with_results():
+    msgs = [{"role": "user", "content": "hi"},
+            _call("r1", "get_order_details", order_id="#W1"), _result("r1"),
+            _call("w1", "cancel_pending_order", order_id="#W1", reason="r"),
+            _result("w1", "Error: order is not pending", error=True),
+            _call("w2", "book_reservation", user_id="u"),
+            _result("w2", json.dumps({"reservation_id": "HATHAT", "user_id": "u"})),
+            _call("w3", "send_certificate", user_id="u", amount=50),
+            _result("w3", "Certificate certificate_3221322 added to user u with amount 50."),
+            _call("w4", "cancel_pending_order", order_id="#W2", reason="r")]   # no result
+    calls = agent_write_calls(msgs, TOOLS)
+    assert [(c["call_index"], c["message_index"], c["tool_call_id"], c["error"], c["created_id"])
+            for c in calls] == [(0, 3, "w1", True, None), (1, 5, "w2", False, "HATHAT"),
+                                (2, 7, "w3", False, "certificate_3221322"),
+                                (3, 9, "w4", None, None)]
+
+
+def test_episode_rows_columns_and_leaf_scoring():
+    gold = [{"name": "cancel_pending_order", "arguments": {"order_id": "#W1", "reason": "r"}},
+            {"name": "modify_pending_order_items",
+             "arguments": {"order_id": "#W2", "item_ids": ["a"], "new_item_ids": ["x"],
+                           "payment_method_id": "pp_1"}}]
+    msgs = [_call("w1", "modify_pending_order_items", order_id="#W2", item_ids=["a"],
+                  new_item_ids=["y"], payment_method_id="pp_1"), _result("w1"),
+            _call("w2", "cancel_pending_order", order_id="#W9", reason="r"), _result("w2")]
+    out = episode_rows("ep1", gold, msgs, TOOLS)
+    gw, leaves, aw, s = out["gold_writes"], out["leaves"], out["agent_writes"], out["summary"]
+    assert [list(r) for r in gw] == [GOLD_WRITE_COLUMNS] * 2
+    assert [list(r) for r in leaves] == [LEAF_COLUMNS] * 6
+    assert [list(r) for r in aw] == [AGENT_WRITE_COLUMNS] * 2
+    assert list(s) == SUMMARY_COLUMNS
+    assert [(r["label"], r["agent_call_index"], r["n_leaves"], r["n_wrong_leaves"]) for r in gw] \
+        == [("missing", None, 2, 2), ("wrong-argument", 0, 4, 1)]
+    assert [(r["leaf"], r["right_primary"], r["right_matched"]) for r in leaves] == [
+        ("order_id", False, None), ("reason", False, None),
+        ("order_id", True, True), ("item_ids[0]", True, True),
+        ("new_item_ids[0]", False, False), ("payment_method_id", True, True)]
+    assert leaves[4]["gold_value"] == '"x"' and leaves[4]["agent_value"] == '"y"'
+    assert leaves[0]["agent_value"] == ""
+    assert [(r["label"], r["gold_index"]) for r in aw] == [("matched", 1), ("extra", None)]
+    assert s == {"n_gold_writes": 2, "n_correct": 0, "n_wrong_argument": 1, "n_missing": 1,
+                 "n_extra_writes": 1, "n_error_writes": 0, "n_leaves": 6,
+                 "n_wrong_leaves_primary": 3, "n_matched_leaves": 4,
+                 "n_wrong_leaves_matched": 1}
