@@ -30,3 +30,18 @@ def test_every_task_has_a_budget_above_its_preload(study):
         for tid, row in rows.items():
             assert row["P"] < row["B"] < row["P"] + row["D_ref"], (domain, tid)
             assert len(row["D_trials"]) == 4, (domain, tid)
+
+
+def test_replay_with_the_stateful_L1(study):
+    """Needs the stateful context manager (P1b part A): later rounds depend on r."""
+    from harness import replay
+
+    _, b = study
+    small = {"header": b["header"],
+             "tasks": {d: dict(list(rows.items())[:3]) for d, rows in b["tasks"].items()}}
+    report, rows = replay.replay_all(small)
+    res = report["results"]["no_refetch"]
+    assert res["0.5"]["pooled"]["episodes"] == 24
+    assert res["0.3"]["pooled"]["firing_rate"] == res["0.7"]["pooled"]["firing_rate"]
+    assert res["0.3"]["pooled"]["rounds_mean"] <= res["0.7"]["pooled"]["rounds_mean"]
+    assert rows
