@@ -366,9 +366,9 @@ class Columns:
 
     accuracy: str = "accuracy"        # per-episode gold-write accuracy
     success: str = "success"          # τ² task success, 0/1
-    tokens: str = "tokens"            # agent tokens [U16]
+    tokens: str = "agent_tokens"      # agent tokens [U16]
     n_missing: str = "n_missing"      # gold writes labelled missing
-    n_gold: str = "n_gold"            # effective gold writes (= gold-write decisions)
+    n_gold: str = "n_gold_writes"     # effective gold writes (= gold-write decisions)
     confused: str = "confused"        # 1 if ≥ 1 same-customer confusion
     wrong_rec: str = "wrong_rec"      # wrong high-information leaves, record-only stratum
     n_rec: str = "n_rec"              # leaves in the record-only stratum

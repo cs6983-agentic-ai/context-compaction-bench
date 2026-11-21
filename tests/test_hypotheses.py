@@ -382,8 +382,8 @@ def make_df(sc, seeds=(1, 2), rng_seed=0):
                         domain=dom, task=task, seed=seed, policy=pol, r=r,
                         accuracy=base + sc["acc"].get((pol, r), 0.0) + rng.normal(0, 0.03),
                         success=int(rng.uniform() < 0.9),
-                        tokens=sc["tok"][pol] * rng.uniform(3000, 5000),
-                        n_gold=2,
+                        agent_tokens=sc["tok"][pol] * rng.uniform(3000, 5000),
+                        n_gold_writes=2,
                         n_missing=rng.binomial(2, sc["miss"].get(pol, 0.1)),
                         confused=int(rng.uniform() < sc["conf"].get(pol, 0.1)),
                         n_rec=8, wrong_rec=rng.binomial(8, sc["err_rec"].get(pol, 0.2)),
@@ -428,12 +428,12 @@ def test_evaluate_contrasts_match_stats(ev_for, W):
     assert [c[k].p for k in fam_a] == pytest.approx(list(stats.holm(raw)))
     rq3 = ["B1", "B2", "B3", "B4", "B5"]
     assert [c[k].p for k in rq3] == pytest.approx(list(stats.holm([c[k].p_raw for k in rq3])))
-    tps = lambda p: stats.boot_ratio(df, "tokens", "success", (p, 0.5), W)  # noqa: E731
+    tps = lambda p: stats.boot_ratio(df, "agent_tokens", "success", (p, 0.5), W)  # noqa: E731
     assert c["rho"].point == pytest.approx((tps("L2") / tps("L3")).point)
     assert c["S"].point == pytest.approx(-c["A8"].point)
     assert c["I"].point == pytest.approx((c["e_rec"].point + c["e_dia"].point) / 2)
     sub = df[df.policy != "L0"]
-    assert c["pi2"].point == pytest.approx(sub.n_pressure.sum() / sub.n_gold.sum())
+    assert c["pi2"].point == pytest.approx(sub.n_pressure.sum() / sub.n_gold_writes.sum())
     assert c["pi1"].p is None
     e1, e2 = stats.p_margin_upper(a2.dist, 0.10), c["E2"].p_raw
     assert c["E1"].p_raw == pytest.approx(e1)
