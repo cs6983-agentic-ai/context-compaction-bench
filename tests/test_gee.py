@@ -264,3 +264,75 @@ def test_contrast_with_absent_cell_is_not_run(df):
     assert c.loc["A5", "note"] == "not run"
     assert c.loc["A8", "note"] == "not run"      # pooled needs every r of each policy
     assert c.loc["A1", "note"] == "" and np.isfinite(c.loc["A1", "p"])
+
+
+# --- Task 4: tables, run, CLI ------------------------------------------------------------------
+
+def test_gee_tables_write_expected_files(df, fit_acc, tmp_path):
+    fits = {"accuracy": fit_acc, "confused": gee.fit_gee(df, "confused")}
+    gee.gee_tables(fits, tmp_path)
+    names = {p.name for p in tmp_path.iterdir()}
+    assert names == {f"{t}.{e}" for t in ("T10_gee", "T10_gee_models", "T11_gee_contrasts")
+                     for e in ("csv", "tex", "md")}
+    t10 = pd.read_csv(tmp_path / "T10_gee.csv")
+    assert list(t10.columns) == gee.TABLE_COLUMNS
+    assert set(t10["outcome"]) == {"accuracy", "confused"}
+    got = t10[t10["outcome"] == "accuracy"].reset_index(drop=True)
+    np.testing.assert_allclose(got["odds_ratio"], fit_acc.table["odds_ratio"], rtol=1e-12)
+    t11 = pd.read_csv(tmp_path / "T11_gee_contrasts.csv", keep_default_na=False)
+    assert list(t11["id"]) == ["A1", "A2", "A3", "A4", "A5", "A6", "A8", "B3", "B4", "B5"]
+    models = pd.read_csv(tmp_path / "T10_gee_models.csv", keep_default_na=False)
+    assert list(models["outcome"]) == ["accuracy", "confused"]
+    assert (models["n_clusters"] == 48).all() and (models["cov_struct"] == "exchangeable").all()
+    md = (tmp_path / "T10_gee.md").read_text()
+    assert "exchangeable" in md and "task" in md
+    assert r"\label{tab:T11_gee_contrasts}" in (tmp_path / "T11_gee_contrasts.tex").read_text()
+
+
+def test_tables_are_deterministic(df, tmp_path):
+    for d in ("a", "b"):
+        gee.run(df, tmp_path / d)
+    for p in (tmp_path / "a").iterdir():
+        assert p.read_bytes() == (tmp_path / "b" / p.name).read_bytes(), p.name
+
+
+def test_run_skips_degenerate_and_missing_outcomes(df, tmp_path, capsys):
+    bad = df.drop(columns=[C.n_missing]).copy()
+    bad.loc[bad["policy"] == "L1", C.success] = 0
+    fits = gee.run(bad, tmp_path)
+    assert set(fits) == {"accuracy", "confused"}
+    msg = capsys.readouterr().out
+    assert "skip GEE missing" in msg and "skip GEE success" in msg
+    models = pd.read_csv(tmp_path / "T10_gee_models.csv", keep_default_na=False).set_index(
+        "outcome")
+    assert models.loc["success", "note"].startswith("not fitted")
+    assert models.loc["missing", "note"].startswith("not fitted")
+
+
+def test_cli_writes_gee_tables(df, tmp_path, capsys):
+    from analysis.study import figures as fg
+    from analysis.study.__main__ import main
+    k = np.round(df[C.accuracy] * df[C.n_gold]).astype(int)
+    ep = pd.DataFrame({
+        "episode_id": df["episode_id"], "domain": df["domain"], "task": df["task"],
+        "seed": df["seed"], "policy": df["policy"], "r": df["r"],
+        "n_gold_writes": df[C.n_gold], "n_correct": k, "n_missing": 0,
+        "n_wrong_argument": df[C.n_gold] - k, "success": df[C.success],
+        "agent_tokens": 1000, "confused": df[C.confused]})
+    (tmp_path / "run" / "eval").mkdir(parents=True)
+    ep.to_csv(tmp_path / "run" / "eval" / "episodes.csv", index=False)
+    assert main(["--run", str(tmp_path / "run"), "--n-boot", "50"]) == 0
+    tabs = tmp_path / "run" / "analysis" / "tables"
+    t10 = pd.read_csv(tabs / "T10_gee.csv")
+    prepared = fg.prepare(ep)
+    expect = {o for o in gee.OUTCOME_NAMES
+              if o != "missing" and all(c in prepared for c in gee.outcome_columns(o))}
+    assert {"success", "confused"} <= expect
+    assert set(t10["outcome"]) == expect
+    assert (tabs / "T11_gee_contrasts.md").exists()
+
+
+def test_model_table_shows_counts_as_integers(df, fit_acc, tmp_path):
+    gee.gee_tables({"accuracy": fit_acc}, tmp_path)
+    md = (tmp_path / "T10_gee_models.md").read_text()
+    assert f"| {len(df)} |" in md and "e+" not in md

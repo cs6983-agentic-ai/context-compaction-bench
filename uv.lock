@@ -279,6 +279,7 @@ source = { editable = "." }
 dependencies = [
     { name = "huggingface-hub" },
     { name = "matplotlib" },
+    { name = "statsmodels" },
     { name = "tau2" },
     { name = "tiktoken" },
     { name = "tokenizers" },
@@ -289,13 +290,13 @@ dependencies = [
 dev = [
     { name = "jinja2" },
     { name = "pytest" },
-    { name = "statsmodels" },
 ]
 
 [package.metadata]
 requires-dist = [
     { name = "huggingface-hub", specifier = ">=0.30" },
     { name = "matplotlib", specifier = ">=3.11.2" },
+    { name = "statsmodels", specifier = ">=0.15.0" },
     { name = "tau2", editable = "tau2bench" },
     { name = "tiktoken", specifier = ">=0.7" },
     { name = "tokenizers", specifier = ">=0.21" },
@@ -306,7 +307,6 @@ requires-dist = [
 dev = [
     { name = "jinja2", specifier = ">=3.1" },
     { name = "pytest", specifier = ">=8.0" },
-    { name = "statsmodels", specifier = ">=0.15.0" },
 ]
 
 [[package]]

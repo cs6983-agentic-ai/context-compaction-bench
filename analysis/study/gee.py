@@ -400,3 +400,108 @@ def gee_contrasts(fit: GEEFit, alpha: float = 0.05) -> pd.DataFrame:
         L = _vec(fit, _minus(_pooled(a, rs), _pooled(b, rs))) if rs else None
         add("RQ3", cid, f"{a} vs {b}", "pooled", None if L is None else _or_row(fit, L, alpha))
     return pd.DataFrame(rows, columns=CONTRAST_COLUMNS)
+
+
+# --- tables ------------------------------------------------------------------------------------
+
+MODEL_COLUMNS = ["outcome", "label", "family", "link", "cov_struct", "cov_type", "clusters",
+                 "n_clusters", "cluster_size_min", "cluster_size_max", "n_obs", "n_episodes",
+                 "n_events", "dep_param", "converged", "reference", "domain_reference",
+                 "covariates", "statsmodels", "warnings", "note"]
+SPEC = ("Binomial-logit GEE, clusters = task, exchangeable working correlation, robust "
+        "(sandwich) SEs and 95% Wald CIs; fixed effects condition (L0 reference) and domain "
+        "(airline reference). Robustness check only; p unadjusted; no verdicts (PREREG §8.6).")
+
+
+def _g(x, nd=3) -> str:
+    return "" if pd.isna(x) else f"{x:.{nd}g}"
+
+
+def _p(x) -> str:
+    return "" if pd.isna(x) else ("<0.001" if x < 0.001 else f"{x:.3f}")
+
+
+def _int(x) -> str:
+    return "" if pd.isna(x) else str(int(x))
+
+
+def _ci(lo, hi) -> str:
+    return "" if pd.isna(lo) else f"[{_g(lo)}, {_g(hi)}]"
+
+
+def model_rows(fits: dict, skipped: dict | None = None) -> pd.DataFrame:
+    """One row of model facts per fitted outcome, and a 'not fitted' row per skipped one."""
+    rows = []
+    for f in fits.values():
+        info = dict(f.info, covariates=",".join(f.info["covariates"]),
+                    warnings=" | ".join(f.info["warnings"]), note="")
+        rows.append({c: info.get(c) for c in MODEL_COLUMNS})
+    for name, why in (skipped or {}).items():
+        rows.append({"outcome": name, "note": f"not fitted: {why}"})
+    return pd.DataFrame(rows, columns=MODEL_COLUMNS)
+
+
+def gee_tables(fits: dict, out_dir, skipped: dict | None = None) -> dict[str, pd.DataFrame]:
+    """Write T10_gee (coefficients), T10_gee_models (model facts) and T11_gee_contrasts, each as
+    .csv (raw numbers) + .tex + .md (formatted), with figures.write_table."""
+    from analysis.study.figures import write_table
+
+    fits = dict(fits)
+    coef = pd.concat([f.table for f in fits.values()], ignore_index=True) if fits else \
+        pd.DataFrame(columns=TABLE_COLUMNS)
+    shown = pd.DataFrame({
+        "Outcome": coef["outcome"], "Term": coef["term"], "Odds ratio": coef["odds_ratio"].map(_g),
+        "95% CI": [_ci(a, b) for a, b in zip(coef["ci_lo"], coef["ci_hi"])],
+        "p": coef["p"].map(_p), "SE (robust)": coef["se"].map(_g),
+        "SE (naive GLM)": coef["se_naive"].map(_g)})
+    write_table(coef, out_dir, "T10_gee", display=shown,
+                caption=SPEC + " Odds ratios vs the reference; naive GLM SEs treat rows as "
+                               "independent.")
+
+    models = model_rows(fits, skipped)
+    write_table(models, out_dir, "T10_gee_models", display=pd.DataFrame({
+        "Outcome": models["outcome"], "Clusters": models["n_clusters"].map(_int),
+        "Rows": models["n_obs"].map(_int), "Episodes": models["n_episodes"].map(_int),
+        "Working corr.": models["cov_struct"].fillna(""),
+        "Corr. parameter": models["dep_param"].map(_g),
+        "Converged": models["converged"].fillna(""), "Note": models["note"]}),
+        caption="GEE models (T10): " + SPEC)
+
+    con = pd.concat([gee_contrasts(f) for f in fits.values()], ignore_index=True) if fits else \
+        pd.DataFrame(columns=CONTRAST_COLUMNS)
+    write_table(con, out_dir, "T11_gee_contrasts", display=pd.DataFrame({
+        "ID": con["id"], "Outcome": con["outcome"], "Contrast": con["contrast"], "r": con["r"],
+        "Odds ratio": con["odds_ratio"].map(_g),
+        "95% CI": [_ci(a, b) if pd.notna(a) else n for a, b, n
+                   in zip(con["ci_lo"], con["ci_hi"], con["note"])],
+        "Statistic": [f"{_g(s)} ({t})" if pd.notna(s) else "" for s, t
+                      in zip(con["stat"], con["test"])],
+        "p": con["p"].map(_p)}),
+        caption="GEE analogues of the planned contrasts (T1 IDs). " + SPEC + " A8 picks the "
+                "best single policy in-sample, so its p is optimistic.")
+    return {"T10_gee": coef, "T10_gee_models": models, "T11_gee_contrasts": con}
+
+
+def run(df: pd.DataFrame, out_dir, outcomes=OUTCOME_NAMES, cols: Columns = Columns(),
+        **kw) -> dict[str, GEEFit]:
+    """Fit every outcome whose columns the table has, write the tables, return the fits.
+
+    An outcome whose columns are absent or whose data cannot identify the model is skipped with a
+    printed reason (and a 'not fitted' row in T10_gee_models); the CLI never fails on GEE.
+    """
+    import numpy.linalg as la
+
+    fits, skipped = {}, {}
+    for name in outcomes:
+        absent = [c for c in outcome_columns(name, cols) if c not in df.columns]
+        if absent:
+            skipped[name] = f"episode table lacks {', '.join(absent)}"
+        else:
+            try:
+                fits[name] = fit_gee(df, name, cols=cols, **kw)
+            except (GEEDegenerateError, la.LinAlgError) as e:
+                skipped[name] = str(e)
+        if name in skipped:
+            print(f"skip GEE {name}: {skipped[name]}")
+    gee_tables(fits, out_dir, skipped)
+    return fits
