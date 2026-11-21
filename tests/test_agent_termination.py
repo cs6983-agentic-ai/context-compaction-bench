@@ -12,6 +12,7 @@ import pytest
 pytest.importorskip("tau2")
 
 from litellm import exceptions as llm_exc  # noqa: E402
+from tests.llm_errors import connection_refused  # noqa: E402
 from tau2.data_model.message import AssistantMessage, UserMessage  # noqa: E402
 from tau2.data_model.simulation import TerminationReason  # noqa: E402
 from tau2.data_model.tasks import InitialState  # noqa: E402
@@ -86,7 +87,7 @@ def test_context_overflow_ends_as_context_window_exceeded(monkeypatch):
 
 
 def test_infrastructure_error_is_marked_retryable(monkeypatch):
-    err = llm_exc.APIConnectionError(message="refused", model="m", llm_provider="hosted_vllm")
+    err = connection_refused()
     res, _ = _run(monkeypatch, err)
     assert res["termination"] == "infrastructure_error"
     assert res["retryable"] is True
@@ -126,7 +127,7 @@ def _user_fails(monkeypatch, err):
 
 
 def test_simulator_connection_error_is_retryable_infra(monkeypatch):
-    err = llm_exc.APIConnectionError(message="refused", model="m", llm_provider="hosted_vllm")
+    err = connection_refused()
     res, _ = _user_fails(monkeypatch, err)
     assert res["termination"] == "infrastructure_error"
     assert res["retryable"] is True

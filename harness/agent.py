@@ -12,8 +12,9 @@ Robustness (spec §6.6, defect 8). LiteLLM's `num_retries` retries exceptions on
   * an empty reply (no text, no tool calls) is retried up to EMPTY_RETRIES times with
     seed + k, then `EmptyAgentResponse` ends the episode as `agent_empty`;
   * errors from `generate` go through `errors.classify_llm_error`: context overflow,
-    infrastructure (retryable) and malformed model output end the episode as recorded
-    outcomes; anything else propagates unchanged.
+    infrastructure (retryable; judged by the cause chain), malformed model output and other
+    API errors end the episode as recorded outcomes; endpoint misconfiguration (401/403/404)
+    and non-API exceptions propagate unchanged.
 
 Trace (spec §6.7, harness/trace.py): a round that fires writes a `compaction` record (the
 event and the manager's snapshot); every call then writes a `model_call` record, also

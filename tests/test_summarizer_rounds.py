@@ -1,7 +1,7 @@
 """One summarization: length re-ask, hard cut, failures, trace records (spec §6.4).
 FakeSummarizer only: no LLM, no network."""
 import pytest
-from litellm import exceptions as llm_exc
+from tests.llm_errors import connection_refused  # noqa: E402
 
 from harness import summarizer as sm
 from harness.errors import InfraError
@@ -83,7 +83,7 @@ def test_exception_fails_and_is_logged():
 
 
 def test_infrastructure_error_ends_the_episode_as_retryable():
-    exc = llm_exc.APIConnectionError(message="refused", llm_provider="hosted_vllm", model="m")
+    exc = connection_refused()
     trace = Trace()
     with pytest.raises(InfraError):
         run(FakeSummarizer(exc), trace)

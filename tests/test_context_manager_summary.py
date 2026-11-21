@@ -1,7 +1,7 @@
 """L3 summarization and L4 mask-and-summarize (spec §6.4; FP2 §2.3), driven by
 FakeSummarizer. Tokens: 1 per character (messages via char_count, bare text via len)."""
 import pytest
-from litellm import exceptions as llm_exc
+from tests.llm_errors import connection_refused  # noqa: E402
 
 from harness import context_manager as cm
 from harness import summarizer as sm
@@ -235,7 +235,7 @@ def test_length_twice_is_hard_cut_and_used():
 
 
 def test_infrastructure_error_propagates():
-    exc = llm_exc.APIConnectionError(message="refused", llm_provider="hosted_vllm", model="m")
+    exc = connection_refused()
     msgs = conversation(6)
     mgr = make_manager("L3", char_count(msgs) - 1, 0.5, summarizer=FakeSummarizer(exc))
     with pytest.raises(InfraError):

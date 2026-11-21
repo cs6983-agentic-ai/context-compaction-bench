@@ -5,6 +5,7 @@ import pytest
 pytest.importorskip("tau2")
 
 from litellm import exceptions as llm_exc  # noqa: E402
+from tests.llm_errors import connection_refused  # noqa: E402
 from tau2.data_model.message import AssistantMessage, UserMessage  # noqa: E402
 
 from harness import agent as agent_mod  # noqa: E402
@@ -105,8 +106,7 @@ def test_context_overflow_maps_to_context_window_exceeded(monkeypatch):
 
 
 def test_connection_error_is_retryable_infra(monkeypatch):
-    fake = Script(llm_exc.APIConnectionError(message="refused", model="m",
-                                             llm_provider="hosted_vllm"))
+    fake = Script(connection_refused())
     monkeypatch.setattr(agent_mod, "generate", fake)
     with pytest.raises(InfraError) as info:
         ask(make_agent())
