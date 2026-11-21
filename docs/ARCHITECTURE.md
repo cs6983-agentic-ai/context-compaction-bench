@@ -612,9 +612,8 @@ easiest to split.
 
 Things a reviewer may ask about at the walkthrough. None of them changes a committed number.
 
-- **Matching method.** The spec says Hungarian matching; `matching.assign` is an exact DP over
-  subsets with the same objective plus fixed tie-breaks (scipy is not a dependency). This is
-  explained in the module docstring but not listed in DEVIATIONS.
+- **Evaluator and analysis choices** (exact DP matching, extra items, unanswered calls,
+  provenance port, under pressure, re-asks, re-lookups, GEE) are DEVIATIONS D27–D34.
 - **Summarizer prompt provenance.** Spec §6.4 says the prompt is the OpenHands condenser prompt,
   committed verbatim with its URL, commit and licence. The prompt files say the wording is
   ours, and those fields are still `TODO(user)`.
@@ -622,4 +621,7 @@ Things a reviewer may ask about at the walkthrough. None of them changes a commi
   under `results/<run>/prompts/`; today only their hashes are in each trace's `meta`.
 - **vLLM environment freeze.** Spec §6.9 names `env/delta-vllm.txt`; the Delta guide writes it
   to `~/ccb-results/env/` on Delta, and it is not committed in the repo yet.
+- **Empty-reply retries and agent tokens.** When the agent retries an empty reply, the retried
+  call's usage is not in the trace, so `agent_tokens` misses it (PREREG U16 counts retries).
+  Open; being fixed in `agent.py`/`trace.py` (ticket fp4-7u7.9 item 9).
 - **Module sizes.** Nine modules are over the ~300-line target (§11).

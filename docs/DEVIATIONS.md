@@ -247,3 +247,114 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Update (2026-11-20, fp4-7u7.9):** `make eval RUN=` and `make analysis RUN=` now run
   `run_eval` and `analysis.study`; `make reproduce RUN=results/<run>` adds both after the
   budgets and replay checks.
+
+## D27 (2026-11-20): Matching uses an exact DP assignment solver, not the Hungarian algorithm
+
+- **Spec §6.10:** Hungarian matching per write tool; cost = disagreeing normalized leaves, ∞
+  when the primary record differs.
+- **Done:** `matching.assign` solves the same assignment exactly with a dynamic program over
+  (agent call, set of matched gold writes). Objective, in order: most matched pairs, then
+  least total cost (this is Hungarian with ∞ replaced by a constant larger than any total
+  cost), then the lexicographically smallest assignment, so earlier gold writes take earlier
+  calls. It refuses more than 16 gold writes of one tool (the study has at most 5).
+- **Why:** scipy (`linear_sum_assignment`) is not a dependency, the problems are tiny, and the
+  explicit tie-break makes labels deterministic where Hungarian implementations break ties
+  arbitrarily.
+- **Effect on results:** none on the optimum: the same pairs count and total cost as
+  Hungarian. Among equal-cost assignments the tie-break fixes which call is matched.
+
+## D28 (2026-11-20): Extra list items and keys make a write wrong-argument but are not scored as leaves
+
+- **Spec §6.10:** cost = number of disagreeing normalized argument leaves; leaf scoring over the
+  gold leaves.
+- **Done:** an agent list item or dict key with no gold counterpart (e.g. a third item id when
+  gold returns two) adds its number of leaves to the match cost, so the write is
+  wrong-argument, and is counted in `gold_writes.n_extra_leaves`. It is not a row of `leaves.csv`: leaves are exactly the gold
+  leaves (1,173, the provenance labeler's count), each right or wrong.
+- **Why:** a leaf needs a gold value and a provenance label; an extra item has neither. Without
+  the cost term an agent that adds items to a correct call would be labelled correct.
+- **Effect on results:** write labels can only get stricter. Leaf error rates (H2) do not count
+  extra items.
+
+## D29 (2026-11-20): Unanswered write calls are treated like error calls
+
+- **Spec §6.10:** write calls that returned errors are excluded from matching but logged.
+- **Done:** a write call with no tool result in the trajectory (the episode ended first) gets
+  label `unanswered` in `agent_writes.csv`, is never matched, and counts with error calls in
+  `n_error_writes`.
+- **Why:** a call with no result in the trajectory was not executed, so, like an error call,
+  it changed nothing in the DB and cannot be the write that satisfied a gold write.
+- **Effect on results:** none expected; it only covers an episode that ended between a call
+  and its result.
+
+## D30 (2026-11-20): Provenance port: the method's names, the reference normalization, no Q4 token block
+
+- **Spec §6.10:** instruction-level labels come from the ported labeler
+  (`analysis/feasibility/scripts/provenance.py`); a regression test reproduces
+  `analysis/feasibility/out/provenance.json`.
+- **Done:** `harness/evaluation/provenance.py` reproduces every domain block of that file.
+  Three differences: (1) the tool-sourced split the reference lacks is named as in the method
+  (FP2 §2.5 `tool_src`): column `tool_source` = `preload` | `fetched`; (2) text matching keeps
+  the reference's normalization (lower-case, collapsed whitespace, `#` stripped, numbers to
+  ≤ 2 dp, word boundaries), which is containment in free text and differs from
+  `matching.norm_scalar` (leaf equality); (3) the reference's Q4 block
+  (`tool_output_tokens_cl100k`, token sizes of tool outputs) is not ported: it is not
+  provenance.
+- **Why:** labels must equal the reference the method's numbers came from.
+- **Effect on results:** none; the regression test pins the labels.
+
+## D31 (2026-11-20): Under pressure counts a compacted copy even when the value is visible elsewhere
+
+- **PREREG §3:** a gold-write decision is under pressure if, before its decision call,
+  compaction had dropped, masked or summarized a message holding at least one of the write's
+  high-information gold values.
+- **Done:** taken literally (`measures.lost_before`): any compacted message holding the value
+  makes the decision under pressure, even if another copy (a later message, a re-fetch, the
+  summary) is still in the view. Whether the value is in the view is the separate
+  `value_in_context` column.
+- **Why:** the definition says "a message holding", and the two columns together separate
+  "compaction touched the value" from "the value was gone".
+- **Effect on results:** the under-pressure share (precondition Π2) is higher than a "value
+  gone from the view" reading would give.
+
+## D32 (2026-11-20): Re-asks count only high-information gold values
+
+- **FP2 §2.5:** re-asks are user turns that restate a value the user already gave.
+- **Done:** `measures.reasks` counts user turns that restate a high-information value of the
+  episode's effective gold writes that an earlier user turn already gave.
+- **Why:** "a value the user gave" has no finite list without it; gold values are the ones the
+  writes need, and low-information values (cabin, small integers) recur by chance.
+- **Effect on results:** a lower bound on re-asks; a SHOULD measure with no verdict.
+
+## D33 (2026-11-20): Re-lookups are exact repeats: same tool and same arguments
+
+- **FP2 §2.5:** re-lookups are read calls that fetch a record already seen in the episode,
+  preload included.
+- **Done:** `measures.relookups` counts live read calls whose tool and arguments equal an
+  earlier successful read (preload calls included as earlier reads). A different tool returning
+  the same record (e.g. a reservation seen in a user profile, then fetched) is not counted.
+  `after_write` and `prev_hidden` flags as in spec §6.10.
+- **Why:** an exact repeat is unambiguous from the trace; "the same record" through another
+  tool needs a record identity per tool output that the trace does not carry.
+- **Effect on results:** a lower bound on re-lookups; a SHOULD measure with no verdict.
+
+## D34 (2026-11-20): Robustness models are GEE on per-episode outcomes; they never change a verdict
+
+- **FP2 §2.6:** mixed-effects regressions with random task intercepts: gold write correct
+  ~ policy × r + write tool; argument-level error ~ policy × provenance × r + write tool +
+  tokens since visible; action-level models for missing and wrong-argument given matched;
+  count models for re-lookups and re-asks. **PREREG §8.6:** "GEE / mixed models … They never
+  change a verdict."
+- **Done (`analysis/study/gee.py`, plan P6e):** binomial-logit GEE with the robust sandwich
+  covariance, clusters = task (domain, task), exchangeable working correlation; fixed effects
+  = condition (L0 reference, policy × r saturated) + domain. Outcomes: accuracy (correct of
+  effective gold writes, expanded to Bernoulli rows), missing (same), task success, any
+  confusion. Tables T10_gee, T10_gee_models and T11_gee_contrasts (A1–A6, A8, B1–B5 analogues,
+  unadjusted p; A8's best single policy chosen in-sample). No write-tool term, no leaf-level
+  provenance model, no count models. Degenerate cells are reported as "not fitted". GEE output
+  is never read by `hypotheses.py`: verdicts come from the bootstrap only.
+- **Why:** GEE gives population-average effects with cluster-robust SEs on the same episode
+  table as the primary analysis; per-write and per-leaf models need `gold_writes.csv` and
+  `leaves.csv` designs (`covariates=` takes a write-tool column later).
+- **Effect on results:** none on verdicts. The robustness check covers fewer outcomes than
+  FP2 §2.6 lists.
