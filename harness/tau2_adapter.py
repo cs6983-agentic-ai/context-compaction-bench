@@ -96,6 +96,82 @@ def read_tool_object(env, name: str, **arguments):
 
 
 # --------------------------------------------------------------------------- #
+# Gold replay that fails loudly (defect 4)
+# --------------------------------------------------------------------------- #
+class GoldReplayError(AssertionError):
+    """A gold write did not behave as the study assumes (spec §4 defect 4, §6.5)."""
+
+
+def replay_gold(domain: str, task, prefix: list, expect_error=frozenset(),
+                expect_noop=frozenset()) -> dict:
+    """Replay the task's gold actions, in order, on a fresh env after `prefix` (the preload).
+
+    τ²'s evaluator (evaluator_env.py:104-113) logs and swallows gold-action exceptions,
+    so a gold write that fails leaves both DBs unchanged and the episode still scores 1.0.
+    This replay raises GoldReplayError instead, listing every gold write where:
+      - a write not named in expect_error/expect_noop errors or leaves the DB hash unchanged;
+      - a write named in expect_noop errors or changes the DB hash;
+      - a write named in expect_error succeeds or changes the DB hash.
+    Gold reads are replayed into the trajectory but not checked: some fail on purpose
+    (retail 46 looks up an order that doesn't exist).
+
+    Returns {"trajectory": prefix + one call/result pair per gold action,
+             "writes": [{"index", "name", "arguments", "error", "changed", "content"}]}.
+    """
+    init = task.initial_state
+    env = fresh_environment(domain)
+    env.set_state(
+        initialization_data=init.initialization_data if init else None,
+        initialization_actions=init.initialization_actions if init else None,
+        message_history=list(prefix),
+    )
+    actions = (task.evaluation_criteria.actions if task.evaluation_criteria else None) or []
+    trajectory, writes, problems = list(prefix), [], []
+    for i, a in enumerate(actions):
+        call = ToolCall(id=f"gold_{i}", name=a.name, arguments=a.arguments, requestor=a.requestor)
+        before = env.get_db_hash()
+        result = env.get_response(call)
+        changed = env.get_db_hash() != before
+        trajectory += [AssistantMessage(role="assistant", content=None, tool_calls=[call]), result]
+        if a.name not in WRITE_TOOLS[domain]:
+            continue
+        writes.append({"index": i, "name": a.name, "arguments": a.arguments,
+                       "error": result.error, "changed": changed, "content": result.content})
+        if a.name in expect_error:
+            ok, want = result.error and not changed, "an error and no DB change"
+        elif a.name in expect_noop:
+            ok, want = not result.error and not changed, "success and no DB change"
+        else:
+            ok, want = not result.error and changed, "success and a DB change"
+        if not ok:
+            problems.append(f"{domain} task {task.id} gold action {i} {a.name}: expected {want}, "
+                            f"got error={result.error} changed={changed}: {result.content[:200]}")
+    if problems:
+        raise GoldReplayError("\n".join(problems))
+    return {"trajectory": trajectory, "writes": writes}
+
+
+def env_reward(domain: str, task, trajectory: list, prefix: list) -> float:
+    """τ²'s DB + env-assertion reward for `trajectory`, with `prefix` as the task's initial
+    message history and strict replay (the same evaluator the episodes use)."""
+    from tau2.data_model.tasks import InitialState
+    from tau2.evaluator.evaluator_env import EnvironmentEvaluator
+
+    scored = task.model_copy(deep=True)
+    if scored.initial_state is None:
+        scored.initial_state = InitialState(message_history=list(prefix))
+    else:
+        scored.initial_state.message_history = list(prefix)
+    info = EnvironmentEvaluator.calculate_reward(
+        environment_constructor=registry.get_env_constructor(domain),
+        task=scored,
+        full_trajectory=list(trajectory),
+        strict_replay=True,
+    )
+    return info.reward
+
+
+# --------------------------------------------------------------------------- #
 # Bridge: tau2 Message objects <-> OpenAI dicts (carrying a back-index)
 # --------------------------------------------------------------------------- #
 def _tool_name_by_id(messages, call_id: str) -> str:
