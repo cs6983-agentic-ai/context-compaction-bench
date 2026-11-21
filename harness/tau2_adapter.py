@@ -15,9 +15,14 @@ from tau2.data_model.message import (
     ToolMessage,
     UserMessage,
 )
-from tau2.evaluator.evaluator import EvaluationType
+from tau2.data_model.simulation import TerminationReason
+from tau2.evaluator.evaluator import EvaluationType, evaluate_simulation
 from tau2.orchestrator.orchestrator import Orchestrator
 from tau2.runner import build_user, get_tasks, run_simulation
+
+from harness.errors import AgentTermination, InfraError, classify_llm_error
+
+ORCHESTRATOR_TIMEOUT_S = 1200   # wall clock per episode (spec §6.6)
 
 # WRITE tools per domain, copied from @is_tool(ToolType.WRITE) in
 # tau2/domains/{airline,retail}/tools.py. tests/test_adapter_tools.py checks them against τ².
@@ -300,6 +305,34 @@ def message_stats(messages) -> dict:
     return s
 
 
+def close_early(orch, exc: AgentTermination):
+    """Close a τ² run that ended with an exception (spec §6.6, defect 8).
+
+    At the pinned SHA an exception escapes `Orchestrator.run()` before `_finalize()`, so
+    τ² builds no SimulationRun. We finalize it here with the mapped TerminationReason, so
+    the trajectory up to the failed call is kept and scored like any premature end (τ²'s
+    evaluator gives 0.0 to every reason other than agent_stop/user_stop). `_finalize` is
+    private τ² API; tests/test_agent_termination.py pins its behaviour.
+    """
+    orch.done = True
+    orch.termination_reason = TerminationReason[exc.reason]
+    sim = orch._finalize()
+    sim.info = {
+        **(sim.info or {}),
+        "harness_termination": exc.label,
+        "retryable": exc.retryable,
+        "error": str(exc)[:2000],
+    }
+    sim.reward_info = evaluate_simulation(
+        simulation=sim,
+        task=orch.task,
+        evaluation_type=EvaluationType.ENV,
+        solo_mode=False,
+        domain=orch.environment.get_domain_name(),
+    )
+    return sim
+
+
 def run_episode(
     domain,
     task,
@@ -311,8 +344,15 @@ def run_episode(
     agent_args=None,
     user_args=None,
     max_steps=30,
+    timeout=ORCHESTRATOR_TIMEOUT_S,
 ) -> dict:
-    """Hand-wire an Orchestrator with our CompactingAgent and run one episode."""
+    """Hand-wire an Orchestrator with our CompactingAgent and run one episode.
+
+    `termination` is τ²'s reason value (e.g. "user_stop", "max_steps"), or our label when
+    the agent ended the episode ("agent_empty", "context_window_exceeded", "agent_error")
+    or either endpoint failed ("infrastructure_error", the only `retryable` ending).
+    The user simulator's other errors are not the agent's outcome and propagate.
+    """
     from harness.agent import CompactingAgent
 
     env = fresh_environment(domain)
@@ -338,12 +378,24 @@ def run_episode(
         task=task,
         max_steps=max_steps,
         seed=seed,
+        timeout=timeout,
     )
-    sim = run_simulation(orch, evaluation_type=EvaluationType.ENV)
+    try:
+        sim = run_simulation(orch, evaluation_type=EvaluationType.ENV)
+    except Exception as exc:
+        ending = exc if isinstance(exc, AgentTermination) else classify_llm_error(exc)
+        if not isinstance(exc, AgentTermination) and not isinstance(ending, InfraError):
+            raise
+        if trace is not None:
+            trace.step(kind="early_end", label=ending.label,
+                       retryable=ending.retryable, error=str(exc)[:500])
+        sim = close_early(orch, ending)
+    info = sim.info or {}
     msgs = sim.messages or []
     return {
         "messages": msgs,
         "agent_writes": extract_agent_writes(msgs, domain),
-        "reward": sim.reward_info.reward if getattr(sim, "reward_info", None) else None,
-        "termination": str(getattr(sim, "termination_reason", None)),
+        "reward": sim.reward_info.reward if sim.reward_info else None,
+        "termination": info.get("harness_termination") or sim.termination_reason.value,
+        "retryable": bool(info.get("retryable", False)),
     }
