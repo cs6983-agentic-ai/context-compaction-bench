@@ -358,3 +358,48 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
   `leaves.csv` designs (`covariates=` takes a write-tool column later).
 - **Effect on results:** none on verdicts. The robustness check covers fewer outcomes than
   FP2 §2.6 lists.
+
+## D35 (2026-11-20): A 1200 s wall-clock timeout is a final outcome, not retried
+
+- **Spec §6.6:** orchestrator timeout 1200 s; infrastructure errors mark an episode
+  retryable, model errors are final. The spec does not say which a timeout is.
+- **Done:** a timeout is a final outcome: τ² ends the episode with termination `timeout` and
+  reward 0, and the sweep never re-runs it (`harness/sweep.py`). `attempts.csv` records it
+  with status `timeout`, counted apart in the shard summary and `run.json`, and it does not
+  count towards the consecutive-failure stop. Its rate is measured in the pilot. τ² checks
+  the clock only between steps (`Orchestrator._check_timeout`), so an episode can overrun
+  1200 s by up to one step.
+- **Why:** a slow episode (long views, many turns) is a property of the condition, not an
+  infrastructure failure; re-running it would spend scarce GPU hours on the same outcome.
+  A server that hangs fails the per-request timeout first, and that is retried as infra.
+- **Effect on results:** a timed-out episode scores 0 in its condition. If the pilot shows a
+  non-trivial rate, it is reported per condition.
+
+## D36 (2026-11-20): User simulator: max_tokens 1024, per-request timeout min(timeout, 120 s)
+
+- **Spec §6.1, §6.6:** the user simulator gets `temperature=0.7`, `user_api_base`, …; the
+  spec gives it no `max_tokens` and no timeout of its own, so it inherited the run's 300 s
+  per-request timeout and no completion cap.
+- **Done:** `harness/config.py` sends the simulator `max_tokens = 1024` and a per-request
+  timeout of `min(timeout, 120 s)` (`USER_MAX_TOKENS`, `USER_TIMEOUT_S`).
+- **Why:** a customer turn is a few sentences, so 1024 tokens never cuts a real turn but
+  stops a runaway generation from holding the server; 120 s bounds a stuck turn at
+  120 s × (num_retries + 1) instead of 300 s × (num_retries + 1).
+- **Effect on results:** none expected: no real customer turn comes near 1024 tokens.
+
+## D37 (2026-11-20): Trace schema v1 extended additively (retry usage, no-op rounds)
+
+- **Spec §6.7 and the P2 plan:** trace schema v1 is frozen before the sweep; `end.rounds`
+  counted every round that fired.
+- **Done:** fields added, none removed or renamed: `model_call.retry_usage` (prompt and
+  completion tokens of each discarded empty reply), `compaction.event.compacted` (false when
+  the round fired but nothing was compactable), and in `end`: `noop_rounds`, `cut_rounds`
+  (rounds an exception from the summarizer's endpoint cut) and `agent_usage` (agent tokens
+  summed over model calls, retries included). `end.rounds` now counts only rounds that
+  compacted something. The evaluator reads a missing `compacted` as true and a missing
+  `agent_usage` as the sum over model calls, so older traces still evaluate.
+- **Why:** PREREG U16 counts retries in agent tokens, and they were not in the trace; a
+  round that changes nothing is not a compaction and should not count as one.
+- **Effect on results:** `agent_tokens` (tokens per success) now includes empty-reply
+  retries; `rounds` and `first_round_call` in `episodes.csv` exclude no-op rounds, which are
+  in the new `noop_rounds` and `cut_rounds` columns.
