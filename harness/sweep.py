@@ -234,3 +234,117 @@ def guard(manifest: dict, specs: list[dict], *, api_base=None, user_api_base=Non
     if models is None:
         check_revision(manifest, server)
     return {"preflight": pre, "budgets": header}
+
+
+# --------------------------------------------------------------------------- #
+# Running a shard
+# --------------------------------------------------------------------------- #
+def run_config(manifest: dict, spec: dict, out_dir, *, api_base=None, user_api_base=None,
+               models=None) -> RunConfig:
+    """One episode's RunConfig. max_steps None -> the budgets file's cap. The manifest's HF
+    revisions are recorded (spec §6.1) unless `models` overrides the served models."""
+    agent, user = models or (manifest["agent"]["model"], manifest["user"]["model"])
+    return RunConfig(
+        domain=spec["domain"], task_id=spec["task_id"], policy=spec["policy"], r=spec["r"],
+        seed=spec["seed"], model=agent, user_model=user, api_base=api_base,
+        user_api_base=user_api_base, max_steps=manifest.get("max_steps"), out_dir=str(out_dir),
+        tokenizer=manifest["tokenizer"],
+        budgets_file=os.path.relpath(repo_path(manifest["budgets"])),
+        model_revision=None if models else manifest["agent"]["revision"],
+        user_model_revision=None if models else manifest["user"]["revision"],
+    )
+
+
+class Stopper:
+    """Shared stop flag: past the deadline, or `max_failures` failed episodes in a row."""
+
+    def __init__(self, deadline: float | None = None, max_failures: int = 5, clock=time.time):
+        self.deadline, self.max_failures, self.clock = deadline, max_failures, clock
+        self.reason: str | None = None
+        self._fails = 0
+        self._lock = threading.Lock()
+
+    def stopped(self) -> bool:
+        if self.reason is None and self.deadline is not None and self.clock() >= self.deadline:
+            self.reason = "stop-after"
+        return self.reason is not None
+
+    def record(self, ok: bool) -> None:
+        with self._lock:
+            self._fails = 0 if ok else self._fails + 1
+            if self._fails >= self.max_failures and self.reason is None:
+                self.reason = f"{self._fails} consecutive failures"
+
+
+def set_aside(out_dir, eid: str, attempt: int) -> None:
+    """Move a retryable attempt's files (sim, trace, result) to episodes/infra/<id>.a<attempt>.*:
+    kept as evidence, and the episode no longer looks done."""
+    dest = pathlib.Path(out_dir) / "episodes" / "infra"
+    sim, tr = map(pathlib.Path, trace.episode_paths(out_dir, eid))
+    for p in (sim, tr, tr.parent / f"{eid}.result.json"):
+        if p.exists():
+            dest.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(p), dest / p.name.replace(eid, f"{eid}.a{attempt}", 1))
+
+
+def run_episode(spec: dict, cfg: RunConfig, *, run_fn, log, stop: Stopper, prior: int,
+                retries: int, backoff: float, sleep) -> str:
+    """One episode with retries. Returns done | retryable | exception | incomplete | skipped."""
+    outcome = "skipped"
+    for k in range(retries + 1):
+        if stop.stopped():
+            return outcome
+        attempt, t0 = prior + k + 1, time.time()
+        try:
+            s = run_fn(cfg)
+            if s.get("episode_id") != spec["id"]:
+                raise ValueError(f"run_one returned episode_id {s.get('episode_id')!r}, "
+                                 f"expected {spec['id']!r}")
+        except Exception as e:  # noqa: BLE001 - logged; a resume runs it again
+            log.write(spec, attempt, t0, "exception", error=f"{type(e).__name__}: {e}")
+            stop.record(False)
+            return "exception"
+        if s.get("retryable"):
+            outcome = "retryable"
+        elif trace.is_complete(trace.episode_paths(cfg.out_dir, spec["id"])[1]):
+            outcome = "done"
+        else:
+            outcome = "incomplete"
+        log.write(spec, attempt, t0, outcome, summary=s)
+        if outcome != "retryable":
+            stop.record(outcome == "done")
+            return outcome
+        set_aside(cfg.out_dir, spec["id"], attempt)
+        if k < retries:
+            sleep(backoff * (k + 1))
+    stop.record(False)
+    return outcome
+
+
+def run_shard(specs: list[dict], make_cfg, out_dir, log, *, workers: int = 8, retries: int = 2,
+              backoff: float = 30.0, deadline: float | None = None, max_failures: int = 5,
+              run_fn=None, sleep=time.sleep, on_progress=None) -> dict:
+    """Run the specs that are not done yet, in order, on `workers` threads; returns counts."""
+    if run_fn is None:
+        from harness.episode import run_one as run_fn
+    done = {s["id"] for s in specs
+            if trace.is_complete(trace.episode_paths(out_dir, s["id"])[1])}
+    todo = [s for s in specs if s["id"] not in done]
+    prior = runlog.prior_attempts(out_dir)
+    stop = Stopper(deadline, max_failures)
+    counts = Counter(specs=len(specs), already_done=len(done), **dict.fromkeys(OUTCOMES, 0))
+    ex = ThreadPoolExecutor(max_workers=workers)
+    try:
+        futures = [ex.submit(run_episode, s, make_cfg(s), run_fn=run_fn, log=log, stop=stop,
+                             prior=prior[s["id"]], retries=retries, backoff=backoff, sleep=sleep)
+                   for s in todo]
+        for f in as_completed(futures):
+            counts[f.result()] += 1
+            if on_progress:
+                on_progress({**counts, "stop_reason": stop.reason})
+    except BaseException:
+        stop.reason = stop.reason or "interrupted"
+        ex.shutdown(wait=False, cancel_futures=True)
+        raise
+    ex.shutdown(wait=True)
+    return {**counts, "stop_reason": stop.reason}
