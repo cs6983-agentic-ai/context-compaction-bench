@@ -31,6 +31,8 @@ PINNED = {
     "qwen3-8b": "hf:Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218",
 }
 
+# The active tokenizer. Never mutated: configure() builds a new dict and rebinds the name
+# (one atomic store), so a thread counting tokens never sees it empty or half filled.
 _state: dict = {}
 
 
@@ -56,10 +58,12 @@ def _hf_tokenizer_path(spec: str) -> str:
 
 def configure(spec: str, family: str | None = None) -> None:
     """Select the tokenizer and chat family used by every count in this process."""
+    global _state
     spec = PINNED.get(spec, spec)
     if family is not None and family not in FAMILIES:
         raise ValueError(f"family must be one of {FAMILIES}, got {family!r}")
-    if _state and _state["spec"] == spec and (family is None or _state["family"] == family):
+    cur = _state
+    if cur and cur["spec"] == spec and (family is None or cur["family"] == family):
         return
     if spec == "cl100k":
         import tiktoken
@@ -87,13 +91,14 @@ def configure(spec: str, family: str | None = None) -> None:
             return len(tok.encode(text, add_special_tokens=False).ids)
 
         fam = family or _infer_family(spec)
-    _state.clear()
-    _state.update(spec=spec, family=fam, sha=sha, encode_len=functools.lru_cache(maxsize=200_000)(encode_len))
+    _state = {"spec": spec, "family": fam, "sha": sha,
+              "encode_len": functools.lru_cache(maxsize=200_000)(encode_len)}
 
 
 def reset() -> None:
     """Forget the configured tokenizer (tests); the next count uses the default."""
-    _state.clear()
+    global _state
+    _state = {}
 
 
 def slug(spec: str) -> str:
@@ -107,9 +112,11 @@ def slug(spec: str) -> str:
 
 
 def _ensure() -> dict:
-    if not _state:
+    s = _state
+    if not s:
         configure(DEFAULT_SPEC)
-    return _state
+        s = _state
+    return s
 
 
 def current() -> dict:

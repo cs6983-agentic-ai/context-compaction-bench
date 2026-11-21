@@ -143,3 +143,49 @@ def test_rendering_matches_the_chat_template(family, template):
     from tests.chat_template_util import render_history
 
     assert "".join(tokens.render(HISTORY, family=family)) == render_history(template, HISTORY)
+
+
+def test_configure_swaps_the_state_atomically():
+    # fp4-1ey.8 #6: configure used to clear the shared state and refill it, so a counting
+    # thread could see it empty (and configure the default tokenizer) or half filled.
+    # Now the new state is built in full and swapped in: a reader never sees a mixture.
+    tokens.configure("cl100k", family="qwen3.5")
+    held = tokens._ensure()
+    snapshot = dict(held)
+    tokens.configure("cl100k", family="qwen3")
+    assert held == snapshot                        # the state a reader holds is untouched
+    assert tokens.current()["family"] == "qwen3"
+    tokens.reset()
+    assert held == snapshot
+
+
+def test_concurrent_counts_never_see_a_missing_state():
+    import sys
+    import threading
+
+    errors, stop = [], threading.Event()
+
+    def read():
+        while not stop.is_set():
+            try:
+                s = tokens.current()
+                assert s["spec"] == "cl100k" and s["family"] in ("qwen3", "qwen3.5")
+            except Exception as e:  # noqa: BLE001
+                errors.append(repr(e))
+                return
+
+    tokens.configure("cl100k", family="qwen3.5")
+    old = sys.getswitchinterval()
+    sys.setswitchinterval(1e-6)
+    readers = [threading.Thread(target=read) for _ in range(4)]
+    try:
+        for t in readers:
+            t.start()
+        for i in range(10):
+            tokens.configure("cl100k", family=("qwen3", "qwen3.5")[i % 2])
+    finally:
+        stop.set()
+        for t in readers:
+            t.join()
+        sys.setswitchinterval(old)
+    assert errors == []
