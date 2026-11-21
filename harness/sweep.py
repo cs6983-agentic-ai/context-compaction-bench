@@ -348,3 +348,137 @@ def run_shard(specs: list[dict], make_cfg, out_dir, log, *, workers: int = 8, re
         raise
     ex.shutdown(wait=True)
     return {**counts, "stop_reason": stop.reason}
+
+
+# --------------------------------------------------------------------------- #
+# CLI
+# --------------------------------------------------------------------------- #
+def build_parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="python -m harness.sweep",
+                                description="Run the study sweep from a manifest (spec §6.8).")
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    def selection(sp):
+        sp.add_argument("--manifest", required=True, help="manifests/<name>.json")
+        sp.add_argument("--seeds", type=int, nargs="+", default=None, help="default: all")
+        sp.add_argument("--shard", type=parse_shard, default=(0, 1), help="i/n, e.g. 3/10")
+        sp.add_argument("--limit", type=int, default=None, help="first N episodes only")
+
+    selection(sub.add_parser("list", help="print the selected episode ids"))
+    r = sub.add_parser("run", help="run one shard against one server")
+    selection(r)
+    r.add_argument("--out", required=True, help="run directory, e.g. ~/ccb-results/sweep/<name>")
+    r.add_argument("--api-base", default=None, help="agent endpoint, e.g. http://127.0.0.1:8000/v1")
+    r.add_argument("--user-api-base", default=None, help="simulator endpoint (default: --api-base)")
+    r.add_argument("--model", default=None, help="override the manifest's agent (local runs only)")
+    r.add_argument("--user-model", default=None, help="override the simulator (default: --model)")
+    r.add_argument("--workers", type=int, default=8)
+    r.add_argument("--retries", type=int, default=2, help="re-runs of a retryable episode")
+    r.add_argument("--backoff", type=float, default=30.0, help="seconds x retry number")
+    r.add_argument("--stop-after", type=float, default=None,
+                   help="start no episode after this many seconds from --billed-since")
+    r.add_argument("--billed-since", type=float, default=None,
+                   help="epoch seconds the SLURM job started (default: now)")
+    r.add_argument("--max-consecutive-failures", type=int, default=5)
+    r.add_argument("--server-info", default=None, help="JSON from slurm's server_info")
+    r.add_argument("--label", default=None, help="budget tier for run.json, e.g. seed1")
+    c = sub.add_parser("collect", help="merge runs/* into run.json + attempts.csv")
+    c.add_argument("--out", required=True)
+    c.add_argument("--manifest", default=None, help="also report progress per seed")
+    pr = sub.add_parser("profile", help="print the slurm/models profile to serve")
+    pr.add_argument("--manifest", required=True)
+    return p
+
+
+def cmd_list(a) -> int:
+    specs = select(expand(load_manifest(a.manifest)), a.seeds, a.shard, a.limit)
+    print("\n".join(s["id"] for s in specs))
+    print(f"{len(specs)} episodes in {len({s['block'] for s in specs})} task blocks",
+          file=sys.stderr)
+    return 0
+
+
+def cmd_run(a, argv, run_fn=None, list_models=served_models) -> int:
+    m = load_manifest(a.manifest)
+    specs = select(expand(m), a.seeds, a.shard, a.limit)
+    models = (a.model, a.user_model or a.model) if a.model else None
+    server = json.loads(pathlib.Path(a.server_info).read_text()) if a.server_info else None
+    guard(m, specs, api_base=a.api_base, user_api_base=a.user_api_base, server=server,
+          models=models, list_models=list_models)
+    tokens.configure(m["tokenizer"])   # once, before the worker threads
+    since = a.billed_since or time.time()
+    key = runlog.run_key()
+    base = runlog.provenance(
+        m, argv, budgets_path=repo_path(m["budgets"]), preflight_path=repo_path(m["preflight"]),
+        server=server, overrides={"model": models[0], "user_model": models[1]} if models else None)
+    base.update(label=a.label, selection={
+        "seeds": a.seeds, "shard": f"{a.shard[0]}/{a.shard[1]}", "limit": a.limit,
+        "episodes": len(specs), "first": specs[0]["id"] if specs else None,
+        "last": specs[-1]["id"] if specs else None})
+    rec = runlog.RunRecord(a.out, key, base, billed_since=since,
+                           factor=runlog.charge_factor(os.environ.get("SLURM_JOB_PARTITION")),
+                           gpus=int(os.environ.get("SLURM_GPUS_ON_NODE") or 1))
+    log = runlog.AttemptLog(rec.dir / "attempts.csv", key)
+    make_cfg = lambda s: run_config(m, s, a.out, api_base=a.api_base,  # noqa: E731
+                                    user_api_base=a.user_api_base, models=models)
+    status, counts = "crashed", None
+    try:
+        counts = run_shard(specs, make_cfg, a.out, log, workers=a.workers, retries=a.retries,
+                           backoff=a.backoff, max_failures=a.max_consecutive_failures,
+                           deadline=since + a.stop_after if a.stop_after else None,
+                           run_fn=run_fn, on_progress=lambda c: rec.update(counts=c))
+        status = f"stopped: {counts['stop_reason']}" if counts["stop_reason"] else "finished"
+    except (KeyboardInterrupt, SystemExit):
+        status = "terminated"
+        raise
+    finally:
+        rec.update(end=True, status=status, **({"counts": counts} if counts else {}))
+    left = counts["specs"] - counts["already_done"] - counts["done"]
+    print(f"{key}: {status}; {counts['done']} run now, {counts['already_done']} already done, "
+          f"{left} left; SU used {rec.data['su_used']}; {rec.path}")
+    return 0 if left == 0 else 1
+
+
+def cmd_collect(a) -> int:
+    extra = {}
+    if a.manifest:
+        specs = expand(load_manifest(a.manifest))
+        progress: dict = {}
+        for s in specs:
+            p = progress.setdefault(str(s["seed"]), {"done": 0, "total": 0})
+            p["total"] += 1
+            p["done"] += trace.is_complete(trace.episode_paths(a.out, s["id"])[1])
+        extra["progress"] = progress
+    index = runlog.collect(a.out, extra)
+    for seed, p in extra.get("progress", {}).items():
+        print(f"seed {seed}: {p['done']}/{p['total']} episodes done")
+    done = sum(p["done"] for p in extra.get("progress", {}).values())
+    per = f", {index['su_used_total'] / done:.4f} per done episode" if done else ""
+    print(f"SU used {index['su_used_total']} over {len(index['runs'])} runs{per}; "
+          f"{index['attempts']} attempts {index['attempt_status']}")
+    return 0
+
+
+def _on_sigterm(signum, frame):
+    raise SystemExit(128 + signum)   # SLURM preemption/time limit: run.json says "terminated"
+
+
+def main(argv=None, run_fn=None, list_models=served_models) -> int:
+    argv = sys.argv[1:] if argv is None else list(argv)
+    a = build_parser().parse_args(argv)
+    if a.cmd == "list":
+        return cmd_list(a)
+    if a.cmd == "profile":
+        print(load_manifest(a.manifest)["profile"])
+        return 0
+    if a.cmd == "collect":
+        return cmd_collect(a)
+    previous = signal.signal(signal.SIGTERM, _on_sigterm)
+    try:
+        return cmd_run(a, argv, run_fn=run_fn, list_models=list_models)
+    finally:
+        signal.signal(signal.SIGTERM, previous)
+
+
+if __name__ == "__main__":
+    sys.exit(main())

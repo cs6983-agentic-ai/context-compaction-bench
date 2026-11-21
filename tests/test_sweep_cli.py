@@ -1,0 +1,138 @@
+"""Sweep CLI (spec §6.8, §8): list, run (guards, run.json, attempts.csv, exit code), collect,
+profile; `python -m harness.run sweep ...` dispatch. Fake run_one and trace rules."""
+import csv
+import json
+import pathlib
+
+import pytest
+
+pytest.importorskip("tau2")
+
+from harness import run as run_cli  # noqa: E402
+from harness import sweep  # noqa: E402
+from harness.config import TAU2_SHA  # noqa: E402
+from tests.sweep_fakes import FakeRunOne, patch_trace  # noqa: E402
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+CORE = ROOT / "manifests" / "core-qwen3-8b.json"
+SERVED = lambda base: ["qwen3-8b"]  # noqa: E731
+
+
+@pytest.fixture
+def env(tmp_path, monkeypatch):
+    """A copy of core-qwen3-8b whose preflight report passes, fake trace rules, cl100k in
+    place of the Qwen tokenizer (no HF download), and run keys k1, k2, ..."""
+    patch_trace(monkeypatch)
+    configured, real = [], sweep.tokens.configure
+    monkeypatch.setattr(sweep.tokens, "configure",
+                        lambda spec: configured.append(spec) or real("cl100k"))
+    keys = iter(f"k{i}" for i in range(1, 10))
+    monkeypatch.setattr(sweep.runlog, "run_key", lambda: next(keys))
+    for k in ("SLURM_JOB_PARTITION", "SLURM_ARRAY_JOB_ID", "SLURM_JOB_ID"):
+        monkeypatch.delenv(k, raising=False)
+    pre = tmp_path / "preflight.json"
+    pre.write_text(json.dumps({"ok": True, "tau2_sha": TAU2_SHA, "tokenizer": "qwen3-8b"}))
+    m = json.loads(CORE.read_text())
+    m["preflight"] = str(pre)
+    manifest = tmp_path / "m.json"
+    manifest.write_text(json.dumps(m))
+    server = tmp_path / "server.json"
+    server.write_text(json.dumps({"hf_repo": "Qwen/Qwen3-8B", "revision": m["agent"]["revision"],
+                                  "vllm": "0.17.1", "gpu": "NVIDIA A40"}))
+    out = tmp_path / "out"
+    base = ["run", "--manifest", str(manifest), "--out", str(out), "--api-base", "http://x/v1",
+            "--seeds", "1", "--limit", "3", "--workers", "2", "--server-info", str(server)]
+    return {"manifest": manifest, "out": out, "base": base, "configured": configured,
+            "preflight": pre}
+
+
+def test_list_prints_every_episode_id(capsys):
+    assert sweep.main(["list", "--manifest", str(CORE)]) == 0
+    ids = capsys.readouterr().out.split()
+    assert len(ids) == 3354 and ids[0] == "airline_7_L0_r1.0_s1"
+    sweep.main(["list", "--manifest", str(CORE), "--seeds", "1", "--shard", "0/10"])
+    assert len(capsys.readouterr().out.split()) == 13 * 13
+
+
+def test_profile(capsys):
+    assert sweep.main(["profile", "--manifest", str(CORE)]) == 0
+    assert capsys.readouterr().out.strip() == "qwen3-8b"
+
+
+def test_run_writes_run_json_and_attempts(env):
+    fake = FakeRunOne()
+    assert sweep.main(env["base"] + ["--label", "seed1"], run_fn=fake, list_models=SERVED) == 0
+    assert len(fake.calls) == 3 and env["configured"] == ["qwen3-8b"]
+    rec = json.loads((env["out"] / "runs" / "k1" / "run.json").read_text())
+    assert rec["status"] == "finished" and rec["end_utc"] and rec["label"] == "seed1"
+    assert rec["counts"]["done"] == 3 and rec["counts"]["specs"] == 3
+    assert rec["selection"] == {"seeds": [1], "shard": "0/1", "limit": 3, "episodes": 3,
+                                "first": "airline_7_L0_r1.0_s1", "last": "airline_7_L1_r0.5_s1"}
+    assert rec["server"]["vllm"] == "0.17.1" and rec["versions"]["vllm"] == "0.17.1"
+    assert rec["charge_factor"] == 0.0 and rec["su_used"] == 0.0
+    assert rec["manifest"]["sha256"] == sweep.sha256_file(env["manifest"])
+    rows = list(csv.DictReader(open(env["out"] / "runs" / "k1" / "attempts.csv")))
+    assert [r["status"] for r in rows] == ["done"] * 3
+
+
+def test_rerun_resumes_and_records_a_new_invocation(env):
+    sweep.main(env["base"], run_fn=FakeRunOne(), list_models=SERVED)
+    fake = FakeRunOne()
+    assert sweep.main(env["base"], run_fn=fake, list_models=SERVED) == 0
+    assert fake.calls == []
+    rec = json.loads((env["out"] / "runs" / "k2" / "run.json").read_text())
+    assert rec["counts"]["already_done"] == 3
+
+
+def test_run_exits_1_when_episodes_remain(env):
+    eid = "airline_7_L0_r1.0_s1"
+    assert sweep.main(env["base"], run_fn=FakeRunOne({eid: ["partial"]}),
+                      list_models=SERVED) == 1
+
+
+def test_run_refuses_without_preflight(env):
+    env["preflight"].unlink()
+    with pytest.raises(SystemExit, match="not found"):
+        sweep.main(env["base"], run_fn=FakeRunOne(), list_models=SERVED)
+    assert not env["out"].exists()
+
+
+def test_run_refuses_a_server_with_another_revision(env, tmp_path):
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"hf_repo": "Qwen/Qwen3-8B", "revision": "f" * 40}))
+    argv = env["base"][:-1] + [str(bad)]
+    with pytest.raises(SystemExit, match="revision"):
+        sweep.main(argv, run_fn=FakeRunOne(), list_models=SERVED)
+
+
+def test_interrupt_marks_the_run_terminated(env):
+    fake = FakeRunOne({"airline_7_L0_r1.0_s1": ["interrupt"]})
+    with pytest.raises(KeyboardInterrupt):
+        sweep.main(env["base"] + ["--workers", "1"], run_fn=fake, list_models=SERVED)
+    rec = json.loads((env["out"] / "runs" / "k1" / "run.json").read_text())
+    assert rec["status"] == "terminated" and rec["end_utc"]
+
+
+def test_local_model_override(env):
+    argv = [a for a in env["base"]] + ["--model", "hosted_vllm/qwen2.5:7b"]
+    fake = FakeRunOne()
+    assert sweep.main(argv, run_fn=fake, list_models=lambda b: ["qwen2.5:7b"]) == 0
+    rec = json.loads((env["out"] / "runs" / "k1" / "run.json").read_text())
+    assert rec["models"]["overrides"] == {"model": "hosted_vllm/qwen2.5:7b",
+                                          "user_model": "hosted_vllm/qwen2.5:7b"}
+
+
+def test_collect_merges_and_reports_progress(env, capsys):
+    sweep.main(env["base"], run_fn=FakeRunOne(), list_models=SERVED)
+    assert sweep.main(["collect", "--out", str(env["out"]),
+                       "--manifest", str(env["manifest"])]) == 0
+    index = json.loads((env["out"] / "run.json").read_text())
+    assert index["progress"]["1"] == {"done": 3, "total": 1677}
+    assert index["progress"]["2"] == {"done": 0, "total": 1677}
+    assert index["attempts"] == 3 and (env["out"] / "attempts.csv").exists()
+    assert "seed 1: 3/1677" in capsys.readouterr().out
+
+
+def test_run_cli_dispatches_subcommands(capsys):
+    assert run_cli.main(["sweep", "profile", "--manifest", str(CORE)]) == 0
+    assert capsys.readouterr().out.strip() == "qwen3-8b"

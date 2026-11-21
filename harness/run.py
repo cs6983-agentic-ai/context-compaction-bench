@@ -1,12 +1,16 @@
-"""One-command episode runner.
+"""One-command episode runner, and the front door to the other CLIs.
 
 Examples:
   uv run python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1
   uv run python -m harness.run --task 0 --model hosted_vllm/qwen3-8b \
       --api-base http://127.0.0.1:8000/v1
+  uv run python -m harness.run sweep list --manifest manifests/core-qwen3-8b.json
+  uv run python -m harness.run preflight|budgets|replay ...   (same flags as the module)
 """
 import argparse
+import importlib
 import json
+import sys
 
 from harness.config import RunConfig
 from harness.episode import run_one
@@ -43,10 +47,17 @@ def config_from_args(a: argparse.Namespace) -> RunConfig:
     )
 
 
+SUBCOMMANDS = {"sweep": "harness.sweep", "preflight": "harness.preflight",
+               "budgets": "harness.budgets", "replay": "harness.replay"}
+
+
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv and argv[0] in SUBCOMMANDS:
+        return importlib.import_module(SUBCOMMANDS[argv[0]]).main(argv[1:])
     summary = run_one(config_from_args(build_parser().parse_args(argv)))
     print(json.dumps(summary, indent=2))
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
