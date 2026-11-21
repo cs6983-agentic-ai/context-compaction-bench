@@ -19,7 +19,9 @@ Robustness (spec §6.6, defect 8). LiteLLM's `num_retries` retries exceptions on
 Trace (spec §6.7, harness/trace.py): a round that fires writes a `compaction` record (the
 event and the manager's snapshot); every call then writes a `model_call` record, also
 when the call fails. Its `view_sha256` hashes the view sent after the pinned prompt, with
-the manager's summary block prepended when there is one (`trace.model_view`).
+the manager's summary block prepended when there is one (`trace.model_view`). Its
+`retry_usage` lists the usage of each empty reply that was discarded and re-asked, so those
+tokens are counted too (the end record's `agent_usage`).
 """
 import time
 
@@ -61,6 +63,7 @@ class CompactingAgent(LLMAgent):
                                    self._mgr.snapshot(history))
         view = from_dicts(view_dicts, state.messages)
         self._retries = 0
+        self._retry_usage = []
         reply, error = None, None
         t0 = time.perf_counter()
         try:
@@ -85,6 +88,7 @@ class CompactingAgent(LLMAgent):
                     completion_tokens=usage.get("completion_tokens"),
                     latency_s=round(time.perf_counter() - t0, 3),
                     retries=self._retries,
+                    retry_usage=self._retry_usage,
                     finish_reason=(raw.get("choices") or [{}])[0].get("finish_reason"),
                     view_sha256=view_sha256(model_view(view_dicts, self._mgr.summary_block())),
                     stub=bool(view_dicts and view_dicts[0].get("_stub")),
@@ -122,4 +126,7 @@ class CompactingAgent(LLMAgent):
                 raise ending from e
             if reply.has_content() or reply.is_tool_call():
                 return reply
+            usage = reply.usage or {}
+            self._retry_usage.append({k: usage.get(k) or 0
+                                      for k in ("prompt_tokens", "completion_tokens")})
         raise EmptyAgentResponse(f"empty assistant reply on all {EMPTY_RETRIES + 1} attempts")

@@ -11,10 +11,12 @@ Records (every record has "kind"; field table: the P2 plan, "Trace schema v1 (FR
   meta             first record: schema, episode id, config, budgets, seeds, models, hashes
   compaction       {call, event, snapshot}: one per round, before that call's model_call
   summarizer_call  {call, ...}: one per summarizer request (L3/L4), before its compaction
-  model_call       {call, history_len, view_len, view_tokens, prompt_tokens, ...}
+  model_call       {call, history_len, view_len, view_tokens, prompt_tokens, ...,
+                   retry_usage: [{prompt_tokens, completion_tokens}] of discarded empty replies}
   early_end        the agent or an endpoint ended the episode with an exception
   end              last record: outcome and counts (rounds = compacting rounds only;
-                   noop_rounds, cut_rounds: see harness/context_manager.py)
+                   noop_rounds, cut_rounds: see harness/context_manager.py); agent_usage =
+                   agent-call tokens summed over model_call records, retry_usage included
 
 `call` is the 1-based number of the agent model call a record belongs to: model_call
 records number themselves; compaction and summarizer_call records carry the number of the
@@ -119,6 +121,8 @@ class TraceWriter:
         self._started = False
         self._ended = False
         self._end_fields: list = []
+        self._usage = dict.fromkeys(("prompt_tokens", "completion_tokens",
+                                     "retry_prompt_tokens", "retry_completion_tokens"), 0)
 
     def _write(self, kind: str, fields: dict) -> None:
         if self._f is None or self._ended:
@@ -135,6 +139,10 @@ class TraceWriter:
 
     def model_call(self, **fields) -> None:
         self._calls += 1
+        for k in ("prompt_tokens", "completion_tokens"):
+            retried = sum(u.get(k) or 0 for u in fields.get("retry_usage") or [])
+            self._usage[k] += (fields.get(k) or 0) + retried
+            self._usage["retry_" + k] += retried
         self._write("model_call", {"call": self._calls, **fields})
 
     def compaction(self, event: dict, snapshot: dict) -> None:
@@ -156,7 +164,8 @@ class TraceWriter:
         extra: dict = {}
         for provider in self._end_fields:
             extra.update(provider())
-        self._write("end", {"model_calls": self._calls, **extra, **fields})
+        self._write("end", {"model_calls": self._calls, "agent_usage": dict(self._usage),
+                            **extra, **fields})
         self._ended = True
 
     def close(self) -> None:

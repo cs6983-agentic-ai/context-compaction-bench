@@ -132,3 +132,33 @@ def test_end_record_carries_the_round_counts(monkeypatch, tmp_path):
     assert end["kind"] == "end" and mgr.rounds >= 1
     assert (end["rounds"], end["noop_rounds"], end["cut_rounds"]) == (
         mgr.rounds, mgr.noop_rounds, 0)
+
+
+def test_empty_reply_retries_keep_their_usage(monkeypatch, tmp_path):
+    # An empty reply is re-asked (EMPTY_RETRIES); the tokens it cost must still be counted:
+    # each retry's usage goes in the model_call record, and `end` totals include it.
+    path = tmp_path / "ep.trace.jsonl.gz"
+    empty = AssistantMessage(role="assistant", content=None,
+                             usage={"prompt_tokens": 100, "completion_tokens": 3})
+    converse(make_manager("L0", 10_000, 0.5), Script(empty, empty, reply(), reply()), 2,
+             monkeypatch, path)
+    records = read_trace(str(path))
+    calls = [r for r in records if r["kind"] == "model_call"]
+    assert calls[0]["retries"] == 2
+    assert calls[0]["retry_usage"] == [{"prompt_tokens": 100, "completion_tokens": 3}] * 2
+    assert calls[1]["retry_usage"] == []
+    assert records[-1]["agent_usage"] == {
+        "prompt_tokens": 120 + 200 + 120, "completion_tokens": 7 + 6 + 7,
+        "retry_prompt_tokens": 200, "retry_completion_tokens": 6}
+
+
+def test_all_empty_replies_keep_their_usage(monkeypatch, tmp_path):
+    path = tmp_path / "ep.trace.jsonl.gz"
+    empty = AssistantMessage(role="assistant", content=None,
+                             usage={"prompt_tokens": 100, "completion_tokens": 3})
+    with pytest.raises(EmptyAgentResponse):
+        converse(make_manager("L0", 10_000, 0.5), Script(empty, empty, empty), 1,
+                 monkeypatch, path)
+    call, end = read_trace(str(path))[-2:]
+    assert call["prompt_tokens"] is None and len(call["retry_usage"]) == 3
+    assert end["agent_usage"]["prompt_tokens"] == 300
