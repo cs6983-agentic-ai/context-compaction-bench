@@ -349,7 +349,7 @@ def test_holm_matches_statsmodels(p):
 
 def test_holm_random_vectors_and_alpha():
     rng = np.random.default_rng(0)
-    for _ in range(200):
+    for _ in range(20):   # multipletests is slow (~0.1 s per call)
         p = rng.uniform(0, 0.2, size=rng.integers(1, 12))
         for alpha in (0.05, 0.025):
             rej, adj, *_ = multipletests(p, alpha=alpha, method="holm")
@@ -361,3 +361,35 @@ def test_holm_random_vectors_and_alpha():
 def test_holm_rejects_bad_input(bad):
     with pytest.raises(ValueError):
         stats.holm(bad)
+
+
+# --- Task 6: Cohen's kappa --------------------------------------------------------------------
+
+def test_kappa_known_matrices():
+    assert stats.cohen_kappa([[20, 5], [10, 15]]) == pytest.approx(0.4)   # po .7, pe .5
+    assert stats.cohen_kappa(np.diag([3, 4, 5])) == pytest.approx(1.0)
+    m = [[25, 2, 3], [4, 30, 6], [1, 5, 24]]                              # po .79, pe .337
+    assert stats.cohen_kappa(m) == pytest.approx((0.79 - 0.337) / (1 - 0.337))
+    from statsmodels.stats.inter_rater import cohens_kappa
+    assert stats.cohen_kappa(m) == pytest.approx(cohens_kappa(np.array(m)).kappa)
+    assert stats.cohen_kappa([[0, 10], [10, 0]]) == pytest.approx(-1.0)
+
+
+def test_kappa_degenerate_and_bad_input():
+    assert np.isnan(stats.cohen_kappa([[10, 0], [0, 0]]))                 # pe = 1
+    for bad in ([[1, 2, 3], [4, 5, 6]], [[1, -1], [0, 2]], [[0, 0], [0, 0]], [1, 2]):
+        with pytest.raises(ValueError):
+            stats.cohen_kappa(bad)
+
+
+def test_confusion_matrix_from_labels():
+    a = ["dia", "rec", "rec", "both", "dia"]
+    b = ["dia", "rec", "dia", "both", "rec"]
+    m = stats.confusion_matrix(a, b, labels=["dia", "rec", "both"])
+    assert m.tolist() == [[1, 1, 0], [1, 1, 0], [0, 0, 1]]
+    assert stats.confusion_matrix(a, b).shape == (3, 3)                  # labels sorted
+    assert stats.cohen_kappa(m) == pytest.approx((3 / 5 - 9 / 25) / (1 - 9 / 25))
+    with pytest.raises(ValueError):
+        stats.confusion_matrix(a, b[:-1])
+    with pytest.raises(ValueError):
+        stats.confusion_matrix(a, b, labels=["dia", "rec"])

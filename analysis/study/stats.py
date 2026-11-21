@@ -433,3 +433,37 @@ def holm(pvals) -> np.ndarray:
 def holm_reject(pvals, alpha: float = DEFAULT_ALPHA) -> np.ndarray:
     """Holm rejections at family-wise level alpha (adjusted p ≤ alpha, as statsmodels)."""
     return holm(pvals) <= alpha
+
+
+# --- agreement ----------------------------------------------------------------------------------
+
+def cohen_kappa(matrix) -> float:
+    """Cohen's κ from a K×K contingency matrix (rows: rater 1, columns: rater 2, cells: counts).
+
+    κ = (p_o − p_e) / (1 − p_e); NaN when p_e = 1 (both raters use one and the same category).
+    Per-category κ (spec §6.12) = this on the 2×2 one-vs-rest matrix.
+    """
+    m = np.asarray(matrix, dtype=float)
+    if m.ndim != 2 or m.shape[0] != m.shape[1] or (m < 0).any() or m.sum() == 0:
+        raise ValueError("matrix must be a square, non-negative count matrix with a positive total")
+    n = m.sum()
+    po = np.trace(m) / n
+    pe = float(m.sum(axis=1) @ m.sum(axis=0)) / n**2
+    if np.isclose(pe, 1.0):
+        return float("nan")
+    return float((po - pe) / (1 - pe))
+
+
+def confusion_matrix(a, b, labels=None) -> np.ndarray:
+    """Counts of (a[i], b[i]) pairs; rows follow a, columns b, both in `labels` order (default sorted)."""
+    a, b = list(a), list(b)
+    if len(a) != len(b):
+        raise ValueError("label sequences differ in length")
+    labels = sorted(set(a) | set(b)) if labels is None else list(labels)
+    pos = {lab: i for i, lab in enumerate(labels)}
+    unknown = (set(a) | set(b)) - set(pos)
+    if unknown:
+        raise ValueError(f"labels not listed: {sorted(map(str, unknown))}")
+    m = np.zeros((len(labels), len(labels)), dtype=np.int64)
+    np.add.at(m, ([pos[x] for x in a], [pos[y] for y in b]), 1)
+    return m
