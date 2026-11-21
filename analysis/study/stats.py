@@ -34,6 +34,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 import numpy as np
+import pandas as pd
 
 DEFAULT_N_BOOT = 2000
 DEFAULT_SEED = 20261207
@@ -59,6 +60,11 @@ class BootWeights:
     def __post_init__(self):
         object.__setattr__(self, "index", {t: j for j, t in enumerate(self.tasks)})
         self.matrix.setflags(write=False)
+
+    @property
+    def key(self) -> tuple:
+        """Identity of the weights (same key ⇒ same matrix); Boots from different keys never mix."""
+        return (self.seed, self.n_boot, self.tasks)
 
 
 def tasks_by_domain(df) -> dict[str, list]:
@@ -91,3 +97,180 @@ def weights(tasks_by_domain: Mapping[str, Sequence], n_boot: int = DEFAULT_N_BOO
         blocks.append(counts)
         keys.extend((dom, t) for t in tasks)
     return BootWeights(np.hstack(blocks), tuple(keys), seed, n_boot)
+
+
+# --- conditions and per-task sums ---------------------------------------------------------------
+
+_REQUIRED = ("domain", "task", "seed", "policy", "r")
+
+
+@dataclass(frozen=True)
+class Cond:
+    """A condition: policy at one r, at several r (r-pooled), or with r = NaN (r=None, L0)."""
+
+    policy: str
+    r: float | tuple[float, ...] | None = None
+
+    def __post_init__(self):
+        if isinstance(self.r, (list, tuple)):
+            object.__setattr__(self, "r", tuple(float(x) for x in self.r))
+
+    @property
+    def rs(self) -> tuple:
+        if self.r is None:
+            return (None,)
+        return self.r if isinstance(self.r, tuple) else (float(self.r),)
+
+
+def as_cond(c) -> Cond:
+    if isinstance(c, Cond):
+        return c
+    if isinstance(c, str):
+        return Cond(c)
+    pol, r = c
+    if r is not None and not isinstance(r, (list, tuple)) and np.isnan(r):
+        r = None
+    return Cond(pol, r)
+
+
+def _r_mask(col: np.ndarray, r) -> np.ndarray:
+    if r is None:
+        return np.isnan(col)
+    return np.isclose(col, r, rtol=0.0, atol=1e-9)
+
+
+def _cond_rows(df: pd.DataFrame, cond, cols=()) -> tuple[pd.DataFrame, frozenset]:
+    """The condition's episodes and its (domain, task, seed) units, validated."""
+    cond = as_cond(cond)
+    absent = [c for c in (*_REQUIRED, *cols) if c not in df.columns]
+    if absent:
+        raise KeyError(f"missing columns {absent}")
+    pol = df["policy"].to_numpy() == cond.policy
+    rcol = df["r"].to_numpy(dtype=float)
+    parts, units = [], None
+    for r in cond.rs:
+        part = df[pol & _r_mask(rcol, r)]
+        if part.empty:
+            raise PairingError(f"{cond}: no episodes at r={r}")
+        keys = list(zip(part["domain"], part["task"], part["seed"]))
+        u = frozenset(keys)
+        if len(u) != len(keys):
+            raise PairingError(f"{cond}: duplicate (domain, task, seed) at r={r}")
+        if units is not None and u != units:
+            raise PairingError(f"{cond}: r-components cover different (domain, task, seed)")
+        units = u
+        parts.append(part)
+    rows = pd.concat(parts) if len(parts) > 1 else parts[0]
+    for c in cols:
+        if rows[c].isna().any():
+            raise PairingError(f"{cond}: NaN in column {c!r}")
+    return rows, units
+
+
+def _task_sums(rows: pd.DataFrame, num: str, den: str | None, W: BootWeights):
+    idx = []
+    for k in zip(rows["domain"], rows["task"]):
+        j = W.index.get(k)
+        if j is None:
+            raise PairingError(f"task {k} is not in the bootstrap weights")
+        idx.append(j)
+    idx = np.asarray(idx)
+    n = len(W.tasks)
+    present = np.bincount(idx, minlength=n) > 0
+    if not present.all():
+        gone = [W.tasks[j] for j in np.flatnonzero(~present)[:5]]
+        raise PairingError(f"condition misses {int((~present).sum())} task(s), e.g. {gone}")
+    num_t = np.bincount(idx, weights=rows[num].to_numpy(dtype=float), minlength=n)
+    den_w = None if den is None else rows[den].to_numpy(dtype=float)
+    den_t = np.bincount(idx, weights=den_w, minlength=n).astype(float)
+    return num_t, den_t
+
+
+def _estimate(df, num, den, cond, W) -> tuple["Boot", frozenset]:
+    cols = (num,) if den is None else (num, den)
+    rows, units = _cond_rows(df, cond, cols)
+    num_t, den_t = _task_sums(rows, num, den, W)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        point = float(np.float64(num_t.sum()) / np.float64(den_t.sum()))
+        dist = (W.matrix @ num_t) / (W.matrix @ den_t)
+    return Boot(point, dist, W.key), units
+
+
+def check_paired(df, conds) -> frozenset:
+    """Raise PairingError unless every condition covers the same (domain, task, seed) units."""
+    sets = [_cond_rows(df, c)[1] for c in conds]
+    for c, u in zip(conds[1:], sets[1:]):
+        if u != sets[0]:
+            raise PairingError(f"{as_cond(c)} and {as_cond(conds[0])} are not paired "
+                               f"({len(u ^ sets[0])} unmatched (domain, task, seed))")
+    return sets[0]
+
+
+def complete_seeds(df, conds) -> list:
+    """Seeds in which every condition has every (domain, task) that has any episode in that seed.
+
+    PREREG U15: each contrast uses every seed in which all of its conditions are complete.
+    A (task, seed) block excluded from all conditions does not make the seed incomplete.
+    """
+    out = []
+    for seed in sorted(df["seed"].unique()):
+        sub = df[df["seed"] == seed]
+        ref = set(zip(sub["domain"], sub["task"]))
+        try:
+            ok = all({(d, t) for d, t, _ in _cond_rows(sub, c)[1]} == ref for c in conds)
+        except PairingError:
+            ok = False
+        if ok:
+            out.append(seed)
+    return out
+
+
+def boot_ratio(df, num: str, den: str, cond, W: BootWeights) -> "Boot":
+    """Ratio of sums Σnum/Σden over the condition's episodes (e.g. tokens per success)."""
+    return _estimate(df, num, den, cond, W)[0]
+
+
+def boot_mean(df, outcome: str, cond, W: BootWeights) -> "Boot":
+    """Mean of a per-episode outcome over the condition's episodes (task-weighted per replicate)."""
+    return _estimate(df, outcome, None, cond, W)[0]
+
+
+def contrast(df, outcome: str, a, b, W: BootWeights, den: str | None = None) -> "Boot":
+    """Paired contrast A − B of a mean (den=None) or a ratio of sums (den=column)."""
+    check_paired(df, [a, b])
+    return _estimate(df, outcome, den, a, W)[0] - _estimate(df, outcome, den, b, W)[0]
+
+
+# --- bootstrap results --------------------------------------------------------------------------
+
+@dataclass(frozen=True, eq=False)
+class Boot:
+    """A statistic: full-sample point estimate and its replicate distribution under one W."""
+
+    point: float
+    dist: np.ndarray
+    wkey: tuple = field(repr=False)
+
+    def _other(self, o):
+        if isinstance(o, Boot):
+            if o.wkey != self.wkey:
+                raise ValueError("Boots come from different bootstrap weights")
+            return o.point, o.dist
+        return float(o), float(o)
+
+    def _op(self, o, f):
+        p, d = self._other(o)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return Boot(float(f(np.float64(self.point), p)), f(self.dist, d), self.wkey)
+
+    def __sub__(self, o): return self._op(o, np.subtract)
+    def __add__(self, o): return self._op(o, np.add)
+    def __truediv__(self, o): return self._op(o, np.true_divide)
+    def __neg__(self): return Boot(-self.point, -self.dist, self.wkey)
+
+    def __mul__(self, k):
+        if isinstance(k, Boot):
+            return self._op(k, np.multiply)
+        return Boot(self.point * float(k), self.dist * float(k), self.wkey)
+
+    __rmul__ = __mul__
