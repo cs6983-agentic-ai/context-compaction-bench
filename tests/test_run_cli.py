@@ -30,3 +30,13 @@ def test_cli_budget_flags():
                                    "--budgets", "budgets/qwen3.5-9b.json"])
     cfg = config_from_args(a)
     assert (cfg.tokenizer, cfg.budgets_file, cfg.max_steps) == ("qwen3.5-9b", "budgets/qwen3.5-9b.json", None)
+
+
+def test_single_episode_cli_quiets_logs(monkeypatch):
+    from harness import run as run_cli
+
+    calls = []
+    monkeypatch.setattr(run_cli, "quiet_logs", lambda: calls.append("quiet"))
+    monkeypatch.setattr(run_cli, "run_one", lambda cfg: calls.append("run") or {})
+    run_cli.main(["--task", "0"])
+    assert calls == ["quiet", "run"]

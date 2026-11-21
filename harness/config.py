@@ -1,3 +1,4 @@
+import sys
 from dataclasses import dataclass
 
 # τ²-bench commit every run uses (spec §3). scripts/setup_tau2.sh checks it out.
@@ -59,3 +60,20 @@ def summarizer_args(cfg: RunConfig) -> dict:
     return {"model": cfg.model, "api_base": cfg.api_base, "seed": cfg.seed,
             "temperature": AGENT_TEMPERATURE, "num_retries": cfg.num_retries,
             "timeout": cfg.timeout}
+
+
+def quiet_logs(level: str = "WARNING") -> None:
+    """Log at `level` and above only (fp4-1ey.8 #4). τ² logs every step and tool call at
+    DEBUG through loguru, whose default sink is stderr: ~0.5-1 GB per SLURM .out over a
+    shard. LiteLLM's Python loggers get the same level, and its "Give Feedback" banner,
+    printed on every exception, is switched off. preflight.py does the same at ERROR."""
+    import logging
+
+    import litellm
+    from loguru import logger
+
+    logger.remove()
+    logger.add(sys.stderr, level=level)
+    for name in ("LiteLLM", "LiteLLM Router", "LiteLLM Proxy", "httpx"):
+        logging.getLogger(name).setLevel(level)
+    litellm.suppress_debug_info = True

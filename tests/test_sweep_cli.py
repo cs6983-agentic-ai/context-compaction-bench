@@ -146,3 +146,13 @@ def test_collect_merges_and_reports_progress(env, capsys):
 def test_run_cli_dispatches_subcommands(capsys):
     assert run_cli.main(["sweep", "profile", "--manifest", str(CORE)]) == 0
     assert capsys.readouterr().out.strip() == "qwen3-8b"
+
+
+def test_run_quiets_logs_before_the_first_episode(env, monkeypatch):
+    calls = []
+    monkeypatch.setattr(sweep, "quiet_logs", lambda: calls.append("quiet"))
+    fake = FakeRunOne()
+    real = fake.__call__
+    sweep.main(env["base"], run_fn=lambda cfg: calls.append("episode") or real(cfg),
+               list_models=SERVED)
+    assert calls[0] == "quiet" and calls.count("episode") == 3

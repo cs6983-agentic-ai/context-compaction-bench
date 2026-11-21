@@ -41,7 +41,7 @@ from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from harness import runlog, tokens, trace
-from harness.config import TAU2_SHA, RunConfig
+from harness.config import TAU2_SHA, RunConfig, quiet_logs
 from harness.runlog import sha256_file
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -480,6 +480,7 @@ def main(argv=None, run_fn=None, list_models=served_models) -> int:
         return 0
     if a.cmd == "collect":
         return cmd_collect(a)
+    quiet_logs()   # τ²'s DEBUG logging would flood the SLURM .out
     previous = signal.signal(signal.SIGTERM, _on_sigterm)
     try:
         return cmd_run(a, argv, run_fn=run_fn, list_models=list_models)

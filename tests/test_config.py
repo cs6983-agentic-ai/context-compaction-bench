@@ -59,3 +59,23 @@ def test_user_simulator_output_and_request_time_are_capped():
     assert user["timeout"] == USER_TIMEOUT_S and agent["timeout"] == 300
     _, user = llm_args(RunConfig(timeout=60))
     assert user["timeout"] == 60
+
+
+def test_quiet_logs_keeps_warnings_and_drops_tau2_debug(capsys):
+    # fp4-1ey.8 #4: τ² logs every step and tool call at DEBUG through loguru (to stderr by
+    # default), ~0.5-1 GB per SLURM .out over a shard.
+    import logging
+
+    import litellm
+    from loguru import logger
+
+    from harness.config import quiet_logs
+
+    quiet_logs()
+    logger.debug("tau2 debug line")
+    logger.info("tau2 info line")
+    logger.warning("tau2 warning line")
+    err = capsys.readouterr().err
+    assert "debug line" not in err and "info line" not in err and "warning line" in err
+    assert logging.getLogger("LiteLLM").getEffectiveLevel() == logging.WARNING
+    assert litellm.suppress_debug_info is True

@@ -12,7 +12,7 @@ import importlib
 import json
 import sys
 
-from harness.config import RunConfig
+from harness.config import RunConfig, quiet_logs
 from harness.episode import run_one
 
 
@@ -55,7 +55,9 @@ def main(argv=None):
     argv = sys.argv[1:] if argv is None else list(argv)
     if argv and argv[0] in SUBCOMMANDS:
         return importlib.import_module(SUBCOMMANDS[argv[0]]).main(argv[1:])
-    summary = run_one(config_from_args(build_parser().parse_args(argv)))
+    cfg = config_from_args(build_parser().parse_args(argv))
+    quiet_logs()
+    summary = run_one(cfg)
     print(json.dumps(summary, indent=2))
 
 
