@@ -11,7 +11,7 @@ USER_TEMPERATURE = 0.7    # FP2 §2.3
 class RunConfig:
     domain: str = "retail"
     task_id: str = ""
-    policy: str = "L0"                  # L0 | L1 | L2
+    policy: str = "L0"                  # L0 | L1 | L2 | L3 | L4
     r: float = 0.5                      # kept fraction of B
     seed: int = 1
     model: str = "ollama_chat/qwen2.5:7b-instruct"        # agent

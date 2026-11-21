@@ -20,9 +20,10 @@ from tau2.data_model.message import AssistantMessage, ToolCall, ToolMessage
 from harness import budgets, tokens
 from harness import tau2_adapter as t
 from harness.agent import CompactingAgent  # noqa: F401  (ensures import graph is valid)
-from harness.config import TAU2_SHA, RunConfig, llm_args
-from harness.context_manager import make_manager
+from harness.config import TAU2_SHA, RunConfig, llm_args, summarizer_args
+from harness.context_manager import make_manager, needs_summarizer
 from harness.evaluator import label_writes
+from harness.summarizer import LiteLLMSummarizer, prompt_sha256
 from harness.trace import TraceWriter, episode_paths, write_gz_atomic
 
 GREETING = "Hi, thank you for calling our support line. How can I help you today?"
@@ -195,12 +196,19 @@ def _git_state() -> tuple[str | None, bool | None]:
         return None, None
 
 
-def episode_meta(cfg: RunConfig, eid: str, bud: dict, preload: list) -> dict:
-    """The trace's `meta` record (spec §6.7; the P2 plan's "Trace schema v1 (FROZEN)")."""
+def build_summarizer(cfg: RunConfig):
+    """L3/L4: the agent's own model and endpoint, T=0, the episode seed (spec §6.4); None
+    for L0-L2."""
+    return LiteLLMSummarizer(**summarizer_args(cfg)) if needs_summarizer(cfg.policy) else None
+
+
+def episode_meta(cfg: RunConfig, eid: str, bud: dict, preload: list, mgr=None) -> dict:
+    """The trace's `meta` record (spec §6.7; the P2 plan's "Trace schema v1 (FROZEN)").
+    With the manager: its settings, and for L3/L4 the summarizer's model and prompt hash."""
     system, tools = (d["content"] for d in t.pinned_prompt_dicts(cfg.domain))
     git_sha, git_dirty = _git_state()
     tok = tokens.current()
-    return {
+    meta = {
         "episode_id": eid,
         "config": dataclasses.asdict(cfg),
         "B": bud["B"], "target": bud["target"], "max_steps": bud["max_steps"],
@@ -213,6 +221,13 @@ def episode_meta(cfg: RunConfig, eid: str, bud: dict, preload: list) -> dict:
         "git_sha": git_sha, "git_dirty": git_dirty, "tau2_sha": TAU2_SHA,
         "started_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
     }
+    if mgr is not None:
+        meta["manager"] = mgr.describe()
+        summarizer = getattr(mgr, "summarizer", None)
+        if summarizer is not None:     # the keys part T reserved for L3/L4
+            meta["models"]["summarizer"] = getattr(summarizer, "model", type(summarizer).__name__)
+            meta["prompt_sha256"]["summarizer"] = prompt_sha256(cfg.policy)
+    return meta
 
 
 def run_one(cfg: RunConfig) -> dict:
@@ -240,8 +255,10 @@ def run_one(cfg: RunConfig) -> dict:
     result_path = os.path.join(os.path.dirname(trace_path), eid + ".result.json")
     log = TraceWriter(trace_path)
     try:
-        log.meta(episode_meta(cfg, eid, bud, preload))
-        mgr = make_manager(cfg.policy, trigger_budget_B=bud["B"], r=cfg.r)
+        # L3/L4 log each summarizer request through the trace (summarizer_call records).
+        mgr = make_manager(cfg.policy, trigger_budget_B=bud["B"], r=cfg.r,
+                           summarizer=build_summarizer(cfg), trace=log)
+        log.meta(episode_meta(cfg, eid, bud, preload, mgr))
         agent_args, user_args = llm_args(cfg)
         res = t.run_episode(
             cfg.domain, task, cfg.model, cfg.user_model, cfg.seed,
@@ -262,6 +279,8 @@ def run_one(cfg: RunConfig) -> dict:
             "labels": [l["label"] for l in labels],
             "n_agent_writes": len(res["agent_writes"]),
             "stats": t.message_stats(res["messages"]),
+            "manager": mgr.describe(),
+            "summarizer_usage": getattr(mgr, "summary_usage", None),
             "sim": sim_path,
             "trace": trace_path,
         }
@@ -273,6 +292,7 @@ def run_one(cfg: RunConfig) -> dict:
             retryable=res.get("retryable", False),
             rounds=getattr(mgr, "rounds", None), stub_inserts=getattr(mgr, "stub_inserts", None),
             sim_messages=len(res["messages"]),
+            summarizer_usage=getattr(mgr, "summary_usage", None),
             ended_utc=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         )
     finally:

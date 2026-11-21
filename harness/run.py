@@ -16,7 +16,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(description="Run one retail episode under a context policy.")
     p.add_argument("--domain", default="retail")
     p.add_argument("--task", required=True, help="task id, e.g. 0")
-    p.add_argument("--policy", default="L0", choices=["L0", "L1", "L2"])
+    p.add_argument("--policy", default="L0", choices=["L0", "L1", "L2", "L3", "L4"])
     p.add_argument("--r", type=float, default=0.5, help="kept fraction of the trigger budget B")
     p.add_argument("--seed", type=int, default=1)
     p.add_argument("--model", default="ollama_chat/qwen2.5:7b-instruct", help="agent model")

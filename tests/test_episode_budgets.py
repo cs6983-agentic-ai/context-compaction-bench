@@ -20,9 +20,11 @@ def _default_tokenizer():
 def fake_episode(monkeypatch):
     seen = {}
 
-    def fake_make_manager(policy, trigger_budget_B, r):
+    real_make_manager = episode.make_manager
+
+    def fake_make_manager(policy, trigger_budget_B, r, **kwargs):
         seen.update(policy=policy, B=trigger_budget_B, r=r)
-        return object()
+        return real_make_manager(policy, trigger_budget_B, r, **kwargs)
 
     def fake_run_episode(domain, task, model, user_model, seed, manager, trace=None,
                          agent_args=None, user_args=None, max_steps=None):

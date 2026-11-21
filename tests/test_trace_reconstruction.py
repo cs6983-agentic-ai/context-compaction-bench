@@ -107,3 +107,24 @@ def test_a_missing_snapshot_breaks_reconstruction(monkeypatch, tmp_path):
     calls = [r for r in pruned if r["kind"] == "model_call"]
     assert any(view_sha256(reconstruct_view(pruned, sim, r["call"])) != r["view_sha256"]
                for r in calls)
+
+
+@pytest.mark.parametrize("domain,tid,policy,B", [
+    ("retail", "64", "L3", 2000), ("retail", "64", "L4", 2000),
+    ("airline", "7", "L3", 1200), ("airline", "7", "L4", 1200),
+])
+def test_l3_l4_reconstruction_includes_the_summary_block(monkeypatch, tmp_path, domain, tid,
+                                                         policy, B):
+    from harness.summarizer import FakeSummarizer
+
+    monkeypatch.setattr(episode, "build_summarizer", lambda cfg: FakeSummarizer())
+    summary, records, sim = run_scripted(monkeypatch, tmp_path, domain, tid, policy, B)
+    assert summary["reward"] == 1.0 and summary["termination"] == "user_stop"
+    asks = [r for r in records if r["kind"] == "summarizer_call"]
+    assert asks and all(a["ok"] for a in asks)
+    with_summary = 0
+    for rec in (r for r in records if r["kind"] == "model_call"):
+        view = reconstruct_view(records, sim, rec["call"])
+        assert view_sha256(view) == rec["view_sha256"], f"call {rec['call']}"
+        with_summary += bool(view[0].get("_summary"))
+    assert with_summary > 0
