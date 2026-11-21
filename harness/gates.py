@@ -5,7 +5,9 @@ files the harness writes; the CLI prints a markdown decision record for docs/DEV
 and the PREREG (and, with --out STEM, writes STEM.md and STEM.json).
 
   G1  after the smoke test: model choice by the spec §10 decision tree from the
-      smoke_summary.json of each candidate (harness/smoke.py) and the `accounts` balance
+      smoke_summary.json of each candidate (harness/smoke.py) and the `accounts` balance;
+      the empty-reply rate (PREREG §9.1, per agent call) is read from the traces in
+      episodes/ next to each summary (`empty_reply_stats`)
   G2  after the pilot (L0, seed 0, 20 episodes; manifests/pilot-*.json): L0 accuracy
       floor, firing rate and request-before-first-fire from the replay of the pilot's L0
       traces (`python -m harness.replay --traces`), crashes and overflows, episodes
@@ -39,6 +41,8 @@ import sys
 from collections import Counter
 from dataclasses import dataclass, field
 
+from harness.trace import read_trace   # stdlib only: the CLI stays GPU- and tau2-free
+
 SWEEP_EPISODES = 3354     # 13 conditions x 129 tasks x 2 seeds (spec §2)
 SEED_EPISODES = 1677      # one seed of the core tier
 PILOT_EPISODES = 20       # 10 airline + 10 retail (spec §10)
@@ -54,7 +58,8 @@ PASS, FAIL, WARN, MISSING = "PASS", "FAIL", "WARN", "MISSING"
 @dataclass(frozen=True)
 class G1Params:
     max_parse_failure_rate: float = 0.02   # spec §10 step 1; PREREG §9.1
-    max_agent_error_rate: float = 0.03     # spec §10 step 1 ("<= 3% empty"); PREREG §9.1
+    max_agent_error_rate: float = 0.03     # spec §10 step 1 ("<= 3% empty"); PREREG §9.1:
+    #   gates agent_empty_rate, per agent call before retry (empty_reply_counts)
     margin: float = 1.25                   # spec §11 G1 ("plus a 25% margin")
     balance_fraction: float = 0.8          # spec §11 G1 ("<= 0.8 x the current balance")
     sim_cost_multiplier: float = 3.0       # DRAFT (this module): spec §10 32B-FP8 simulator
@@ -175,22 +180,87 @@ def _budget_check(name, projected_su, balance, margin, fraction, source, draft=F
 # --------------------------------------------------------------------------- #
 # G1: model choice (spec §10 tree; spec §11 G1)
 # --------------------------------------------------------------------------- #
-def agent_error_rate(smoke: dict):
-    """Episodes that ended agent_error or agent_empty ÷ episodes (spec §10 "≤ 3% empty":
-    an empty reply that survives the retries ends as agent_empty, spec §6.6); falls back
-    to smoke_summary's agent_error_rate when terminations are absent."""
+def empty_reply_counts(records) -> dict:
+    """Empty-reply counts of one trace's records (PREREG §9.1 empty rate).
+
+    An agent call is one `model_call` record: one agent turn, i.e. the request plus the
+    empty-reply retries the agent made for it (harness/agent.py `_generate_with_retries`).
+    The call "returned an empty AssistantMessage before retry" iff its first reply had no
+    text and no tool call. agent.py retries only after an empty reply and appends the usage
+    of every empty reply to `retry_usage`, the last one of a call that stays empty on all
+    EMPTY_RETRIES + 1 attempts (ending agent_empty) included; so the first reply was empty
+    iff `retry_usage` is non-empty. A trace without `retry_usage` (before D37) falls back
+    to `retries` > 0 (`retries` is the attempt index of the last request) or
+    error == "agent_empty".
+
+    Returns agent_calls_traced (model_call records), agent_empty_calls (calls whose first
+    reply was empty; each call counts once, however many of its replies were empty) and
+    agent_empty_replies (every empty reply, Σ len(retry_usage); None when a record lacks
+    retry_usage), the last reported only."""
+    calls = empty_calls = 0
+    replies = 0
+    for r in records:
+        if r.get("kind") != "model_call":
+            continue
+        calls += 1
+        if "retry_usage" in r:
+            n = len(r.get("retry_usage") or [])
+            empty = n > 0
+            if replies is not None:
+                replies += n
+        else:
+            empty = (r.get("retries") or 0) > 0 or r.get("error") == "agent_empty"
+            replies = None
+        empty_calls += empty
+    return {"agent_calls_traced": calls, "agent_empty_calls": empty_calls,
+            "agent_empty_replies": replies}
+
+
+def empty_reply_stats(episodes_dir):
+    """PREREG §9.1 empty rate over the complete traces `<episodes_dir>/*.trace.jsonl.gz`
+    (the smoke's `<out>/episodes/`): agent_empty_calls ÷ agent_calls_traced (see
+    `empty_reply_counts`). `.partial` traces and set-aside subfolders (episodes/infra/) are
+    skipped. None if there is no trace or no model call."""
+    d = pathlib.Path(episodes_dir)
+    paths = sorted(d.glob("*.trace.jsonl.gz")) if d.is_dir() else []
+    total = {"agent_calls_traced": 0, "agent_empty_calls": 0, "agent_empty_replies": 0}
+    for path in paths:
+        c = empty_reply_counts(read_trace(str(path)))
+        for k in total:
+            total[k] = None if total[k] is None or c[k] is None else total[k] + c[k]
+    if not total["agent_calls_traced"]:
+        return None
+    return {**total, "agent_empty_rate": total["agent_empty_calls"] / total["agent_calls_traced"],
+            "traced_episodes": len(paths)}
+
+
+def agent_error_episode_rate(smoke: dict):
+    """Episodes that ended agent_error or agent_empty ÷ episodes (reported, not gated: the
+    PREREG §9.1 empty rate is per agent call, `agent_empty_rate`); falls back to
+    smoke_summary's agent_error_rate when terminations are absent."""
     terms, n = smoke.get("terminations"), smoke.get("n_episodes")
     if terms is not None and n:
         return (terms.get("agent_error", 0) + terms.get("agent_empty", 0)) / n
     return smoke.get("agent_error_rate")
 
 
+def _empty_note(smoke: dict) -> str:
+    calls, empty = smoke.get("agent_calls_traced"), smoke.get("agent_empty_calls")
+    if not calls:
+        return ""
+    note = f"{empty}/{calls} calls"
+    if smoke.get("agent_empty_replies") is not None:
+        note += f", {smoke['agent_empty_replies']} empty replies"
+    return note
+
+
 def g1_model_checks(model: str, smoke: dict, balance: float, p: G1Params) -> list:
     return [
         _cmp(f"{model}: parse-failure rate", smoke.get("parse_failure_rate"),
              p.max_parse_failure_rate, "<=", SOURCES["max_parse_failure_rate"]),
-        _cmp(f"{model}: agent error/empty rate", agent_error_rate(smoke),
-             p.max_agent_error_rate, "<=", SOURCES["max_agent_error_rate"]),
+        _cmp(f"{model}: empty-reply rate (per agent call, before retry)",
+             smoke.get("agent_empty_rate"), p.max_agent_error_rate, "<=",
+             SOURCES["max_agent_error_rate"], note=_empty_note(smoke)),
         _budget_check(f"{model}: projected sweep SU (agent = simulator)",
                       smoke.get("projected_sweep_su"), balance, p.margin, p.balance_fraction,
                       SOURCES["margin"]),
@@ -241,10 +311,15 @@ def gate_g1(smokes: dict, balance: float, p: G1Params = G1Params(), tree=TREE) -
         outcome = FAIL
     return Decision("G1", outcome, decision, actions, checks,
                     inputs={"balance_su": balance, "candidates": order,
-                            "smoke": {m: {k: smokes[m].get(k) for k in (
+                            "smoke": {m: {**{k: smokes[m].get(k) for k in (
                                 "n_episodes", "agent_calls", "parse_failure_rate",
-                                "agent_error_rate", "terminations", "episodes_per_gpu_hour",
-                                "charge_factor", "projected_sweep_su")} for m in order}},
+                                "agent_calls_traced", "agent_empty_calls",
+                                "agent_empty_replies", "agent_empty_rate",
+                                "agent_empty_rate_source", "agent_error_rate",
+                                "terminations", "episodes_per_gpu_hour",
+                                "charge_factor", "projected_sweep_su")},
+                                "agent_error_episode_rate": agent_error_episode_rate(smokes[m])}
+                                for m in order}},
                     params=dataclasses.asdict(p))
 
 
@@ -415,9 +490,18 @@ def model_slug(smoke: dict, path) -> str:
 
 
 def load_smokes(paths) -> dict:
+    """{model slug: smoke_summary dict}. The PREREG §9.1 empty rate is computed from the
+    traces in `<summary dir>/episodes/` when they are there (agent_empty_rate_source
+    "traces"); otherwise the summary's own `agent_empty_rate` is used ("summary"; written by
+    harness/smoke.py since this field was added), else the check is MISSING."""
     out = {}
     for path in paths:
         s = json.loads(pathlib.Path(path).read_text())
+        traced = empty_reply_stats(pathlib.Path(path).parent / "episodes")
+        if traced is not None:
+            s.update(traced, agent_empty_rate_source="traces")
+        elif s.get("agent_empty_rate") is not None:
+            s["agent_empty_rate_source"] = "summary"
         out[model_slug(s, path)] = s
     return out
 

@@ -6,7 +6,8 @@ DEVIATIONS D38), then writes:
 
   <out>/episodes.csv                one row per episode
   <out>/metrics_before.txt / _after raw vLLM Prometheus metrics around the run
-  <out>/smoke_summary.json          rates, throughput, projected sweep cost (gate G1 input)
+  <out>/smoke_summary.json          rates (agent_empty_rate: PREREG §9.1, per agent call),
+                                    throughput, projected sweep cost (gate G1 input)
   <out>/episodes/                   per-episode sim, trace and result files (run_one, spec §6.7)
 
 Usage (inside slurm/smoke.sbatch):
@@ -26,6 +27,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 from harness.config import RunConfig
 from harness.episode import run_one, select_tasks
+from harness.gates import empty_reply_stats
 
 SWEEP_EPISODES = 3354   # 13 conditions x 129 tasks x 2 seeds (spec §2)
 SMOKE_METRICS = (
@@ -238,6 +240,11 @@ def main(argv=None):
             f.write(text)
     write_episodes_csv(rows, os.path.join(a.out, "episodes.csv"))
     summary = summarize(rows, wall, metric_deltas(before, after), a.charge_factor)
+    # PREREG §9.1 empty rate, per agent call before retry, from the episodes' traces
+    # (harness.gates.empty_reply_counts); `agent_error_rate` above stays per episode.
+    summary.update(empty_reply_stats(os.path.join(a.out, "episodes")) or
+                   {"agent_calls_traced": 0, "agent_empty_calls": 0,
+                    "agent_empty_replies": 0, "agent_empty_rate": None})
     summary["config"] = {
         "model": a.model, "user_model": a.user_model or a.model, "api_base": a.api_base,
         "tasks": tasks, "policies": a.policies, "r": a.r, "seed": a.seed,

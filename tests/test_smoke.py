@@ -128,3 +128,32 @@ def test_study_model_uses_its_tokenizer_and_frozen_budgets():
     assert s.study_settings("hosted_vllm/qwen3.5-9b") == ("qwen3.5-9b", "budgets/qwen3.5-9b.json")
     assert s.study_settings("hosted_vllm/qwen3-8b") == ("qwen3-8b", "budgets/qwen3-8b.json")
     assert s.study_settings("hosted_vllm/m") == ("cl100k", None)
+
+
+def test_main_reports_the_per_call_empty_rate_from_traces(monkeypatch, tmp_path):
+    # PREREG §9.1: empty rate = agent calls whose reply was empty before retry ÷ agent calls,
+    # read from the episodes' model_call records (gate G1 reads it; harness.gates).
+    import gzip
+
+    def fake_run_one(cfg):
+        n = 1 if cfg.policy == "L0" else 0
+        calls = ([{"kind": "model_call", "retries": 1, "retry_usage": [
+            {"prompt_tokens": 9, "completion_tokens": 0}]}] * n +
+            [{"kind": "model_call", "retries": 0, "retry_usage": []}] * (5 - n))
+        path = tmp_path / "episodes" / f"{cfg.task_id}-{cfg.policy}.trace.jsonl.gz"
+        path.parent.mkdir(exist_ok=True)
+        with gzip.open(path, "wt") as f:
+            for r in [{"kind": "meta"}, *calls, {"kind": "end"}]:
+                f.write(json.dumps(r) + "\n")
+        return {"reward": 1.0, "termination": "agent_stop", "stats": {"agent_calls": 5}}
+
+    monkeypatch.setattr(smoke, "select_tasks", lambda domain, n: ["1", "2"])
+    monkeypatch.setattr(smoke, "run_one", fake_run_one)
+    monkeypatch.setattr(smoke, "fetch_metrics", lambda api_base: "")
+    smoke.main(["--model", "hosted_vllm/m", "--api-base", "http://127.0.0.1:8000/v1",
+                "--n-tasks", "2", "--out", str(tmp_path)])
+    s = json.loads((tmp_path / "smoke_summary.json").read_text())
+    assert s["agent_calls_traced"] == 20
+    assert s["agent_empty_calls"] == 2
+    assert s["agent_empty_rate"] == pytest.approx(0.10)
+    assert s["agent_error_rate"] == 0.0              # episode-level field kept unchanged

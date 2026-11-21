@@ -1,5 +1,6 @@
 """Gates G1/G2/G3 (spec §10, §11; PREREG §9): table-driven tests of every branch."""
 import csv
+import gzip
 import json
 
 import pytest
@@ -9,10 +10,14 @@ from harness.gates import (FAIL, MISSING, PASS, WARN, G1Params, G2Params, G3Para
                            gate_g1, gate_g2, gate_g3)
 
 
-def smoke(parse=0.0, error=0.0, su=20.0, n=20, empty=0, model="hosted_vllm/m"):
+def smoke(parse=0.0, error=0.0, su=20.0, n=20, empty=0, model="hosted_vllm/m",
+          empty_calls=0, calls=400):
     agent_error = round(error * n)
     return {"n_episodes": n, "agent_calls": 400, "parse_failure_rate": parse,
             "agent_error_rate": agent_error / n,
+            "agent_calls_traced": calls, "agent_empty_calls": empty_calls,
+            "agent_empty_replies": empty_calls,
+            "agent_empty_rate": empty_calls / calls if calls else None,
             "terminations": {"user_stop": n - agent_error - empty, "agent_error": agent_error,
                              **({"agent_empty": empty} if empty else {})},
             "episodes_per_gpu_hour": 100.0, "charge_factor": 0.5,
@@ -26,8 +31,11 @@ G1_CASES = [
     ("both pass -> qwen3.5-9b", {"qwen3.5-9b": OK, "qwen3-8b": OK}, 84, PASS, "qwen3.5-9b (spec §10 step 1"),
     ("9b parse fails -> 8b", {"qwen3.5-9b": smoke(parse=0.021), "qwen3-8b": OK}, 84, PASS, "qwen3-8b (spec §10 step 2"),
     ("9b parse at the limit passes", {"qwen3.5-9b": smoke(parse=0.02), "qwen3-8b": OK}, 84, PASS, "qwen3.5-9b"),
-    ("9b errors fail -> 8b", {"qwen3.5-9b": smoke(error=0.05), "qwen3-8b": OK}, 84, PASS, "qwen3-8b"),
-    ("9b empty endings count as errors", {"qwen3.5-9b": smoke(empty=1), "qwen3-8b": OK}, 84, PASS, "qwen3-8b"),
+    ("9b empty calls fail -> 8b", {"qwen3.5-9b": smoke(empty_calls=13), "qwen3-8b": OK}, 84, PASS, "qwen3-8b"),
+    ("9b empty calls at the limit pass", {"qwen3.5-9b": smoke(empty_calls=12), "qwen3-8b": OK}, 84, PASS, "qwen3.5-9b"),
+    # PREREG §9.1 gates the per-call empty rate, not episode endings
+    ("9b episode errors do not gate", {"qwen3.5-9b": smoke(error=0.05, empty=1), "qwen3-8b": OK}, 84, PASS, "qwen3.5-9b"),
+    ("9b missing empty rate -> 8b", {"qwen3.5-9b": smoke(calls=0), "qwen3-8b": OK}, 84, PASS, "qwen3-8b"),
     ("9b over budget -> 8b", {"qwen3.5-9b": smoke(su=60), "qwen3-8b": smoke(su=26)}, 84, PASS, "qwen3-8b"),
     ("budget at the limit passes", {"qwen3.5-9b": smoke(su=53.76)}, 84, PASS, "qwen3.5-9b"),
     ("9b missing parse rate -> 8b", {"qwen3.5-9b": smoke(parse=None), "qwen3-8b": OK}, 84, PASS, "qwen3-8b"),
@@ -57,12 +65,119 @@ def test_g1_simulator_branch(su, balance, sim):
     assert d.checks[-1].draft                # the 3x simulator cost is our assumption
 
 
-def test_g1_error_rate_falls_back_to_the_summary_field():
-    s = smoke()
+def test_g1_episode_error_rate_is_reported_not_gated():
+    s = smoke(error=0.05, empty=1)                   # (1 + 1) / 20 episodes
+    assert gates.agent_error_episode_rate(s) == pytest.approx(0.10)
+    d = gate_g1({"qwen3-8b": s}, 84)
+    assert d.outcome == PASS
+    assert d.inputs["smoke"]["qwen3-8b"]["agent_error_episode_rate"] == pytest.approx(0.10)
     del s["terminations"]
-    s["agent_error_rate"] = 0.04
-    assert gates.agent_error_rate(s) == 0.04
-    assert gate_g1({"qwen3-8b": s}, 84).outcome == FAIL
+    s["agent_error_rate"] = 0.04                     # old smoke_summary field
+    assert gates.agent_error_episode_rate(s) == 0.04
+
+
+def test_g1_empty_rate_without_traces_or_field_is_missing():
+    s = smoke()
+    for k in ("agent_empty_rate", "agent_calls_traced", "agent_empty_calls"):
+        del s[k]
+    d = gate_g1({"qwen3-8b": s}, 84)
+    assert d.outcome == FAIL
+    assert [c.result for c in d.checks if "empty" in c.name] == [MISSING]
+
+
+# --------------------------------------------------------------------------- #
+# Empty-reply rate from traces (PREREG §9.1)
+# --------------------------------------------------------------------------- #
+def mc(retry_usage=(), **kw):
+    """A model_call record whose discarded empty replies are `retry_usage` entries."""
+    return {"kind": "model_call", "prompt_tokens": 100, "completion_tokens": 10,
+            "retries": len(retry_usage),
+            "retry_usage": [{"prompt_tokens": 100, "completion_tokens": u} for u in retry_usage],
+            "error": None, **kw}
+
+
+def write_trace(path, calls, end=True):
+    recs = [{"kind": "meta", "schema": 1}] + calls
+    if end:
+        recs.append({"kind": "end", "model_calls": len(calls)})
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        f.write("".join(json.dumps(r) + "\n" for r in recs))
+
+
+def test_empty_counts_ten_calls_one_empty_reply():
+    calls = [mc() for _ in range(9)] + [mc(retry_usage=[0])]
+    c = gates.empty_reply_counts([{"kind": "meta"}] + calls + [{"kind": "end"}])
+    assert c == {"agent_calls_traced": 10, "agent_empty_calls": 1, "agent_empty_replies": 1}
+
+
+def test_empty_rate_counts_calls_not_replies(tmp_path):
+    # 10 agent calls (model_call records) over 2 episodes:
+    #   one call: 1 empty reply, then a real one          -> 1 empty call, 1 empty reply
+    #   one call: 2 empty replies, then a real one        -> 1 empty call, 2 empty replies
+    #   one call: 3 empty replies (all attempts), ends the episode as agent_empty;
+    #             agent.py lists the last one in retry_usage too -> 1 empty call, 3 replies
+    #   seven calls with a real first reply
+    ep = tmp_path / "episodes"
+    write_trace(ep / "a.trace.jsonl.gz", [mc(), mc([0]), mc(), mc([5, 0]), mc()])
+    write_trace(ep / "b.trace.jsonl.gz",
+                [mc(), mc(), mc(), mc(),
+                 mc([0, 0, 0], retries=2, error="agent_empty", prompt_tokens=None,
+                    completion_tokens=None)])
+    s = gates.empty_reply_stats(ep)
+    assert s["agent_calls_traced"] == 10
+    assert s["agent_empty_calls"] == 3
+    assert s["agent_empty_replies"] == 6
+    assert s["agent_empty_rate"] == pytest.approx(0.30)
+    assert s["traced_episodes"] == 2
+
+
+def test_empty_rate_reads_retries_when_retry_usage_is_absent(tmp_path):
+    # traces written before D37 carry `retries` (attempt index of the last request) only
+    old = lambda **kw: {k: v for k, v in mc(**kw).items() if k != "retry_usage"}  # noqa: E731
+    ep = tmp_path / "episodes"
+    write_trace(ep / "a.trace.jsonl.gz",
+                [old(), old(retries=1), old(retries=2), old(retries=2, error="agent_empty"),
+                 old(error="InfraError")])
+    s = gates.empty_reply_stats(ep)
+    assert (s["agent_calls_traced"], s["agent_empty_calls"]) == (5, 3)
+    assert s["agent_empty_replies"] is None          # not recoverable without retry_usage
+
+
+def test_empty_rate_skips_partial_traces_and_other_files(tmp_path):
+    ep = tmp_path / "episodes"
+    write_trace(ep / "a.trace.jsonl.gz", [mc(), mc([0])])
+    write_trace(ep / "b.trace.jsonl.gz.partial", [mc([0]), mc([0])], end=False)
+    (ep / "a.sim.json.gz").write_bytes(b"")
+    write_trace(ep / "infra" / "c.trace.jsonl.gz", [mc([0])])   # set aside, re-run
+    s = gates.empty_reply_stats(ep)
+    assert (s["agent_calls_traced"], s["agent_empty_calls"], s["traced_episodes"]) == (2, 1, 1)
+
+
+def test_empty_rate_without_traces(tmp_path):
+    assert gates.empty_reply_stats(tmp_path / "nope") is None
+    (tmp_path / "episodes").mkdir()
+    assert gates.empty_reply_stats(tmp_path / "episodes") is None
+
+
+def test_load_smokes_computes_the_empty_rate_from_the_episodes_dir(tmp_path):
+    # an older smoke.py wrote no per-call empty rate: G1 reads <summary dir>/episodes/
+    d = tmp_path / "qwen3-8b"
+    old = smoke(model="hosted_vllm/qwen3-8b")
+    for k in ("agent_empty_rate", "agent_calls_traced", "agent_empty_calls",
+              "agent_empty_replies"):
+        del old[k]
+    d.mkdir()
+    (d / "smoke_summary.json").write_text(json.dumps(old))
+    write_trace(d / "episodes" / "a.trace.jsonl.gz", [mc() for _ in range(9)] + [mc([0])])
+    s = gates.load_smokes([str(d / "smoke_summary.json")])["qwen3-8b"]
+    assert s["agent_empty_rate"] == pytest.approx(0.10)
+    assert s["agent_empty_rate_source"] == "traces"
+    dec = gate_g1({"qwen3-8b": s}, 84)
+    assert dec.outcome == FAIL                       # 10% > 3%
+    chk = next(c for c in dec.checks if "empty" in c.name)
+    assert chk.value == pytest.approx(0.10) and chk.result == FAIL
+    assert "1/10 calls" in chk.note
 
 
 def test_g1_thresholds_are_parameters():
