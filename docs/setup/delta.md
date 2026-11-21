@@ -270,3 +270,73 @@ See [`delta-jobs.md`](delta-jobs.md) for `fp4jobs`. The raw Slurm commands under
 | `squeue -j 12345678 --start` | Slurm's estimated start time for job 12345678 |
 | `sacct -j 12345678 --format=JobID,State,Elapsed,ExitCode` | how a finished job ended |
 | `scancel 12345678` | cancel job 12345678 |
+
+## Pilot runbook (P3: seed 0, L0, gate G2)
+
+The pilot is spec §10's: L0 only, pilot seed 0 (never used in the sweep), 10 airline + 10
+retail tasks, 20 episodes, one GPU job (about 1 h; at most 2 SU on an A100, 1 SU on an A40).
+The examples use Qwen3-8B. If gate G1 chose Qwen3.5-9B, replace every `qwen3-8b` below
+with `qwen3.5-9b`.
+
+**Before submitting:** gate G1 is recorded in `docs/DEVIATIONS.md`; the approved
+`analysis/study/PREREG.md` is committed (its thresholds are fixed before the pilot runs,
+spec §9.3); `manifests/pilot-qwen3-8b.json` is committed; the Mac has pushed
+(`git push delta fp4`).
+
+**1. Submit (Delta login node).** One shard, so vLLM starts once:
+```bash
+cd ~/ccb && git pull
+accounts
+uv run python -m harness.sweep list --manifest manifests/pilot-qwen3-8b.json --seeds 0 > /dev/null
+sbatch --array=0 --job-name=fp4-pilot --export=ALL,MANIFEST=manifests/pilot-qwen3-8b.json,SEEDS=0,N_SHARDS=1 slurm/sweep.sbatch
+```
+The `list` line must end with `20 episodes in 20 task blocks`.
+
+**2. Watch.**
+```bash
+fp4jobs watch
+```
+The job's output (`~/ccb/slurm-fp4-pilot-*.out`) ends with `SWEEP SHARD OK` and a line
+like `... 20 run now (0 wall-clock timeouts ...), 0 left; SU used 0.9`. If episodes are
+left, submit the same `sbatch` line again: finished episodes are skipped.
+
+**3. Bring it back (Mac).**
+```bash
+cd /Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4
+mkdir -p results/pilot
+rsync -av delta:ccb-results/sweep/pilot-qwen3-8b/ results/pilot/pilot-qwen3-8b/
+make collect RUN=results/pilot/pilot-qwen3-8b MANIFEST=manifests/pilot-qwen3-8b.json
+```
+`collect` prints `seed 0: 20/20 episodes done` and the SU used.
+
+**4. Grade, replay, gate (Mac, no GPU).** Put today's `accounts` balance after `--balance`
+(80 is an example):
+```bash
+make eval RUN=results/pilot/pilot-qwen3-8b
+uv run python -m harness.replay --traces results/pilot/pilot-qwen3-8b
+uv run python -m harness.gates g2 --run results/pilot/pilot-qwen3-8b --balance 80 --out results/pilot/pilot-qwen3-8b/gates/g2
+```
+- `replay` writes `results/pilot/pilot-qwen3-8b/replay/l0.json` (firing rate, request
+  before first fire) and `l0.first_fire.csv` (one row per firing episode, to hand-check).
+- `gates g2` prints the decision record and writes `gates/g2.md` and `gates/g2.json`. It
+  exits 0 when the pilot passes and 1 when it fails. A dagger (†) marks a threshold that is
+  still a PREREG draft value.
+- The SU figure comes from `run.json`, which counts the whole job including vLLM startup,
+  so the projected sweep cost is on the high side. To use another figure, add
+  `--pilot-su 0.6` (an example value).
+
+**5. Commit and send to Claude.**
+```bash
+git add results/pilot/pilot-qwen3-8b
+git commit -m "pilot: qwen3-8b seed 0 L0 (gate G2)"
+cat results/pilot/pilot-qwen3-8b/gates/g2.md
+```
+Paste into the chat: the `cat` output, the last 20 lines of the job's `.out` file, and the
+`accounts` line. If G2 failed, its "Next" list names the remedy:
+- **L0 accuracy below 40%:** run the pilot for the next model in spec §10 (steps 1-5 with
+  `qwen3.5-9b` swapped for `qwen3-8b`, or the reverse).
+- **Firing rate or request-before-first-fire:** no GPU needed. The budget factor changes and
+  the replay is re-run on the same traces with `--budgets` pointing at the rebuilt file.
+  `harness/budgets.py` has no factor option yet, so ask Claude to add it first.
+- **Crash, overflow or missing episodes:** the sweep is blocked until the cause is found.
+  Send the `.out` file and `results/pilot/pilot-qwen3-8b/attempts.csv`.
