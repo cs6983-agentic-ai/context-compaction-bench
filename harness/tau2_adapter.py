@@ -100,6 +100,19 @@ def read_tool_object(env, name: str, **arguments):
     return env.make_tool_call(name, requestor="assistant", **arguments)
 
 
+def pinned_prompt_dicts(domain: str) -> list[dict]:
+    """The agent's never-compacted prefix as message dicts, for size estimates: τ²'s
+    system prompt (agent instruction + domain policy) and the tool schemas as JSON, which
+    the chat template renders into the system turn."""
+    from tau2.agent.llm_agent import AGENT_INSTRUCTION, SYSTEM_PROMPT
+
+    env = fresh_environment(domain)
+    system = SYSTEM_PROMPT.format(domain_policy=env.get_policy(),
+                                  agent_instruction=AGENT_INSTRUCTION)
+    tools = json.dumps([tool.openai_schema for tool in env.get_tools()])
+    return [{"role": "system", "content": system}, {"role": "system", "content": tools}]
+
+
 # --------------------------------------------------------------------------- #
 # Gold replay that fails loudly (defect 4)
 # --------------------------------------------------------------------------- #
