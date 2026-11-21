@@ -165,7 +165,8 @@ def _timeline(calls, rounds, writes_by_call) -> str:
                 if ev else "")
         writes = "<br>".join(writes_by_call.get(c["call"], []))
         rows.append(
-            f'<tr class="call{" compacted" if ev else ""}"><td>{_v(c["call"])}</td>'
+            f'<tr class="call{" compacted" if ev else ""}" id="call-{_e(c["call"])}">'
+            f'<td>{_v(c["call"])}</td>'
             f'<td>{_v(c.get("history_len"))}</td><td>{_v(c.get("view_len"))}</td>'
             f'<td>{_v(c.get("view_tokens"))}</td><td>{_v(c.get("summary_tokens"))}</td>'
             f'<td>{_v(c.get("prompt_tokens"))}</td><td>{_v(c.get("completion_tokens"))}</td>'
@@ -309,6 +310,71 @@ def _compactions(records, history=None) -> str:
             + (LEGEND if history else note) + "".join(parts) + "</section>")
 
 
+def _call_of(calls, message_index):
+    """The model call whose reply is history message `message_index` (its history_len),
+    else the last call that saw fewer messages."""
+    best = None
+    for c in calls:
+        if (c.get("history_len") or 0) <= message_index:
+            best = c["call"]
+    return best
+
+
+def _badge(label) -> str:
+    return f'<span class="badge {_e(label)}">{_e(label)}</span>'
+
+
+def _call_link(call) -> str:
+    return f'<a href="#call-{_e(call)}">{_e(call)}</a>' if call is not None else _v(None)
+
+
+def _write_labels(writes, calls) -> tuple[list, list, dict]:
+    """(gold rows, unmatched agent rows, {call: [timeline html]}): each agent write's model
+    call, and the label it earned (its gold write's label, or extra / error / unanswered)."""
+    agent = writes.get("agent_writes") or []
+    gold = writes.get("gold_writes") or []
+    gold_label = {g["gold_index"]: g["label"] for g in gold}
+    by_call = {}
+    for a in agent:
+        a["_call"] = _call_of(calls, a["message_index"])
+        label = gold_label.get(a["gold_index"], a["label"]) if a["label"] == "matched" else a["label"]
+        by_call.setdefault(a["_call"], []).append(f"{_e(a['tool'])} {_badge(label)}")
+    return gold, [a for a in agent if a["label"] != "matched"], by_call
+
+
+def _writes(writes, calls) -> str:
+    if writes is None:
+        return ('<section id="writes"><h2>Gold writes</h2><p class="muted">No gold-write '
+                'labels: pass the sim (--sim) to match the agent\'s writes.</p></section>')
+    gold, unmatched, _ = _write_labels(writes, calls)
+    agent = writes.get("agent_writes") or []
+    rows = []
+    for g in gold:
+        j = g.get("agent_call_index")
+        a = agent[j] if j is not None and j < len(agent) else None
+        rows.append(f'<tr class="gold"><td>{_v(g["gold_index"])}</td><td>{_e(g["tool"])}</td>'
+                    f'<td>{_e(g.get("primary_key"))} = {_e(g.get("primary_value"))}</td>'
+                    f'<td>{_badge(g["label"])}</td>'
+                    f'<td>{_call_link(a["_call"]) if a else _v(None)}</td>'
+                    f'<td>{_v(a["message_index"] if a else None)}</td><td>{_v(g.get("cost"))}</td>'
+                    f'<td>{_v(g.get("n_wrong_leaves"))} / {_v(g.get("n_leaves"))}</td></tr>')
+    for a in unmatched:
+        rows.append(f'<tr class="agent"><td>&#8212;</td><td>{_e(a["tool"])}</td>'
+                    f'<td>{_e(a.get("primary_key"))} = {_e(a.get("primary_value"))}</td>'
+                    f'<td>{_badge(a["label"])}</td><td>{_call_link(a["_call"])}</td>'
+                    f'<td>{_v(a["message_index"])}</td><td colspan="2">'
+                    f'<code>{_e(a.get("arguments"))}</code></td></tr>')
+    labels = [g["label"] for g in gold]
+    n = {k: labels.count(k) for k in ("correct", "wrong-argument", "missing")}
+    n["extra"] = sum(a["label"] == "extra" for a in unmatched)
+    errors = sum(a["label"] in ("error", "unanswered") for a in unmatched)
+    tally = ", ".join(f"{v} {k}" for k, v in n.items()) + (f", {errors} error" if errors else "")
+    head = ("<tr><th>gold #</th><th>tool</th><th>record</th><th>label</th><th>call</th>"
+            "<th>message</th><th>cost</th><th>wrong leaves</th></tr>")
+    return (f'<section id="writes"><h2>Gold writes ({len(gold)})</h2><p>{tally}</p>'
+            f"<table>{head}" + "".join(rows) + "</table></section>")
+
+
 def _raw(records) -> str:
     body = "\n".join(json.dumps(r, sort_keys=True, ensure_ascii=False) for r in records)
     return (f'<section id="records"><h2>Raw trace</h2><details><summary>{len(records)} '
@@ -318,16 +384,20 @@ def _raw(records) -> str:
 # --------------------------------------------------------------------------- #
 # Page
 # --------------------------------------------------------------------------- #
-def render_html(records: list[dict], history=None) -> str:
+def render_html(records: list[dict], history=None, writes=None) -> str:
     """The episode page for `records` (trace.read_trace). `history`: the episode's
     SimulationRun or its bridge dicts (measures.history_dicts); without it the rounds show
-    statistics and indices only. Per-message tokens use the configured tokenizer."""
+    statistics and indices only. Per-message tokens use the configured tokenizer.
+    `writes`: matching.episode_rows output (`episode_writes`), for the gold-write labels."""
     history = history_dicts(history) if history is not None else None
     meta = _first(records, "meta")
     calls = [r for r in records if r.get("kind") == "model_call"]
     rounds = [r for r in records if r.get("kind") == "compaction"]
-    body = [_header(records), _sparkline(meta, calls, rounds), _timeline(calls, rounds, {}),
-            _compactions(records, history), _raw(records)]
+    writes = None if writes is None else {k: [dict(x) for x in writes.get(k) or []]
+                                          for k in ("gold_writes", "agent_writes")}
+    by_call = _write_labels(writes, calls)[2] if writes is not None else {}
+    body = [_header(records), _sparkline(meta, calls, rounds), _timeline(calls, rounds, by_call),
+            _compactions(records, history), _writes(writes, calls), _raw(records)]
     return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
             "<meta name='viewport' content='width=device-width, initial-scale=1'>"
             f"<meta name='color-scheme' content='light dark'>"

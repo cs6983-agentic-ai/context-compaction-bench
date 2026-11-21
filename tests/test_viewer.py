@@ -232,3 +232,57 @@ def test_a_placeholder_from_an_earlier_round_is_marked_as_such():
     recs[5]["event"]["masked"] = []
     after = _view(_article(render_html(recs, HISTORY), 2), "after")
     assert after.count('class="msg was-masked"') == 1 and 'class="msg masked"' not in after
+
+
+# --------------------------------------------------------------------------- #
+# Gold writes (T3): matching.episode_rows-shaped input
+# --------------------------------------------------------------------------- #
+def _gold(i, tool, label, call_index, cost):
+    return {"episode_id": "e", "gold_index": i, "tool": tool, "primary_key": "order_id",
+            "primary_value": f"#W{i}", "label": label, "agent_call_index": call_index,
+            "cost": cost, "n_leaves": 3, "n_wrong_leaves": cost or 0, "n_extra_leaves": 0}
+
+
+def _agent(j, tool, mi, label, gold_index):
+    return {"episode_id": "e", "call_index": j, "message_index": mi, "tool_call_id": f"c{j}",
+            "tool": tool, "primary_key": "order_id", "primary_value": "#W1",
+            "arguments": "{}", "canonical_arguments": "{}", "created_id": None,
+            "error": label == "error", "label": label, "gold_index": gold_index}
+
+
+WRITES = {
+    "gold_writes": [_gold(0, "cancel_pending_order", "correct", 0, 0),
+                    _gold(1, "modify_user_address", "missing", None, None),
+                    _gold(2, "exchange_delivered_order_items", "wrong-argument", 1, 2)],
+    "agent_writes": [_agent(0, "cancel_pending_order", 5, "matched", 0),
+                     _agent(1, "exchange_delivered_order_items", 7, "matched", 2),
+                     _agent(2, "<img src=x onerror=alert(3)>", 7, "extra", None)],
+}
+
+
+def test_gold_writes_with_labels_and_the_call_that_made_them():
+    page = render_html(l2_records(), HISTORY, WRITES)
+    sec = page.split('id="writes"')[1].split("</section>")[0]
+    for label in ("correct", "wrong-argument", "missing", "extra"):
+        assert f'class="badge {label}"' in sec, label
+    rows = sec.split("<tr")[1:]
+    gold0 = next(r for r in rows if "cancel_pending_order" in r)
+    assert 'href="#call-3"' in gold0                      # message 5 came from call 3
+    gold2 = next(r for r in rows if "exchange_delivered_order_items" in r)
+    assert 'href="#call-4"' in gold2
+    assert "1 correct, 1 wrong-argument, 1 missing, 1 extra" in sec
+    assert "<img" not in page and "&lt;img src=x onerror=alert(3)&gt;" in sec
+
+
+def test_timeline_lists_the_writes_of_each_call():
+    page = render_html(l2_records(), HISTORY, WRITES)
+    timeline = page.split('id="timeline"')[1].split("</section>")[0]
+    call3 = timeline.split('id="call-3"')[1].split("</tr>")[0]
+    call4 = timeline.split('id="call-4"')[1].split("</tr>")[0]
+    assert "cancel_pending_order" in call3 and 'class="badge correct"' in call3
+    assert 'class="badge wrong-argument"' in call4 and 'class="badge extra"' in call4
+
+
+def test_without_writes_the_section_says_so():
+    page = render_html(l2_records())
+    assert "No gold-write labels" in page.split('id="writes"')[1].split("</section>")[0]
