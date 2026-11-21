@@ -170,3 +170,87 @@ def test_block_excluded_task_seed_still_pairs(df, W):
     assert stats.complete_seeds(d, [("L2", 0.5), ("L1", 0.3)]) == [1, 2]
     c = stats.contrast(d, "accuracy", ("L3", 0.5), ("L2", 0.5), W)
     assert np.isfinite(c.dist).all()
+
+
+# --- Task 3: contrasts, CI, p-values, TOST ----------------------------------------------------
+
+def test_bootstrap_recovers_planted_15pp_effect():
+    d = make_df(shift={("L3", 0.5): 0.15}, rng_seed=11)
+    W = stats.weights(TBD, seed=20261207)
+    c = stats.contrast(d, "accuracy", ("L3", 0.5), ("L2", 0.5), W)
+    lo, hi = c.ci()
+    assert c.point == pytest.approx(0.15, abs=0.03)
+    assert lo < 0.15 < hi and lo > 0
+    assert c.p_two_sided() == pytest.approx(1 / 2001 * 2)
+    null = stats.contrast(d, "accuracy", ("L1", 0.5), ("L2", 0.5), W)
+    assert null.ci()[0] < 0 < null.ci()[1]
+
+
+def test_planted_effect_ci_coverage():
+    W = stats.weights(TBD, n_boot=1000, seed=5)
+    hits = 0
+    for k in range(40):
+        d = make_df(shift={("L3", 0.5): 0.15}, rng_seed=100 + k, seeds=(1,),
+                    policies=("L2", "L3"), rs=(0.5,))
+        c = stats.contrast(d, "accuracy", ("L3", 0.5), ("L2", 0.5), W)
+        lo, hi = c.ci()
+        hits += lo <= 0.15 <= hi
+    assert hits >= 34  # nominal 95% of 40 = 38; allow sampling slack
+
+
+def test_percentile_ci_matches_numpy_and_handles_inf():
+    rng = np.random.default_rng(0)
+    x = rng.normal(size=2000)
+    assert np.allclose(stats.percentile_ci(x), np.quantile(x, [0.025, 0.975]))
+    assert np.allclose(stats.percentile_ci(x, alpha=0.1), np.quantile(x, [0.05, 0.95]))
+    for n_inf in (3, 4):                       # upper quantile lands on finite→inf, inf→inf
+        y = np.r_[np.arange(100.0 - n_inf), np.full(n_inf, np.inf)]
+        lo, hi = stats.percentile_ci(y)
+        assert lo == pytest.approx(np.quantile(y, 0.025)) and hi == np.inf
+    assert np.isnan(stats.percentile_ci(np.r_[x, np.nan])).all()
+
+
+def test_p_values_follow_prereg_formulas():
+    d = np.r_[np.full(10, -1.0), np.full(90, 1.0)]        # B = 100
+    assert stats.p_two_sided(d) == pytest.approx(2 * 11 / 101)
+    assert stats.p_two_sided(-d) == pytest.approx(2 * 11 / 101)
+    assert stats.p_two_sided(np.zeros(100)) == 1.0
+    assert stats.p_margin_upper(d, 1.0) == pytest.approx(91 / 101)    # H0: δ ≥ 1
+    assert stats.p_margin_upper(d, 1.5) == pytest.approx(1 / 101)
+    assert stats.p_margin_lower(d, -1.0) == pytest.approx(11 / 101)   # H0: δ ≤ −1
+    assert stats.tost_p(d, 1.5) == pytest.approx(1 / 101)
+    assert stats.tost_p(d, 1.0) == pytest.approx(91 / 101)
+    assert stats.p_two_sided(d, null=-1.0) == pytest.approx(2 * 11 / 101)
+    assert stats.p_two_sided(d, null=-2.0) == pytest.approx(2 / 101)
+    assert stats.p_two_sided(np.r_[d, -d], null=0.0) == 1.0
+    assert stats.p_two_sided(d, null=2.0) == pytest.approx(2 / 101)
+
+
+def test_tost_tight_vs_straddling():
+    rng = np.random.default_rng(1)
+    tight = rng.normal(0.0, 0.03, 2000)
+    wide = rng.normal(0.08, 0.03, 2000)
+    assert stats.tost_p(tight, 0.10) < 0.01
+    assert stats.tost_p(wide, 0.10) > 0.2
+    with pytest.raises(ValueError):
+        stats.tost_p(tight, -0.1)
+
+
+def test_boot_algebra_refuses_mixed_weights(df):
+    a = stats.boot_mean(df, "accuracy", ("L2", 0.5), stats.weights(TBD, n_boot=50, seed=1))
+    b = stats.boot_mean(df, "accuracy", ("L3", 0.5), stats.weights(TBD, n_boot=50, seed=2))
+    with pytest.raises(ValueError):
+        a - b
+    half = (a + a) * 0.5
+    assert half.point == pytest.approx(a.point) and np.allclose(half.dist, a.dist)
+    s = a.summary()
+    assert set(s) == {"point", "ci_lo", "ci_hi", "p", "n_boot"}
+
+
+def test_ratio_contrast_uses_ratio_of_sums(df, W):
+    c = stats.contrast(df, "tokens", ("L3", 0.5), ("L2", 0.5), W, den="success")
+    a = stats.boot_ratio(df, "tokens", "success", ("L3", 0.5), W)
+    b = stats.boot_ratio(df, "tokens", "success", ("L2", 0.5), W)
+    assert c.point == pytest.approx(a.point - b.point)
+    rho = b / a
+    assert rho.point == pytest.approx(b.point / a.point)

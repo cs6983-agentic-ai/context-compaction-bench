@@ -274,3 +274,70 @@ class Boot:
         return Boot(self.point * float(k), self.dist * float(k), self.wkey)
 
     __rmul__ = __mul__
+
+    def ci(self, alpha: float = DEFAULT_ALPHA) -> tuple[float, float]:
+        return percentile_ci(self.dist, alpha)
+
+    def p_two_sided(self, null: float = 0.0) -> float:
+        return p_two_sided(self.dist, null)
+
+    def summary(self, alpha: float = DEFAULT_ALPHA, null: float = 0.0) -> dict:
+        lo, hi = self.ci(alpha)
+        return {"point": self.point, "ci_lo": lo, "ci_hi": hi,
+                "p": self.p_two_sided(null), "n_boot": int(self.dist.size)}
+
+
+# --- intervals and p-values ---------------------------------------------------------------------
+
+def percentile_ci(dist, alpha: float = DEFAULT_ALPHA) -> tuple[float, float]:
+    """Percentile CI (alpha/2, 1 − alpha/2), numpy "linear" quantiles, safe for ±inf.
+
+    Equals numpy.quantile on finite data; where numpy would give inf − inf = NaN, returns the
+    infinite neighbour. Any NaN in dist gives (NaN, NaN).
+    """
+    x = np.sort(np.asarray(dist, dtype=float))
+    if x.size == 0 or np.isnan(x).any():
+        return (float("nan"), float("nan"))
+    out = []
+    for q in (alpha / 2, 1 - alpha / 2):
+        h = (x.size - 1) * q
+        lo, hi = int(np.floor(h)), int(np.ceil(h))
+        frac = h - lo
+        if frac == 0 or x[lo] == x[hi]:
+            out.append(float(x[lo]))
+        else:
+            out.append(float(x[lo] + frac * (x[hi] - x[lo])))
+    return out[0], out[1]
+
+
+def _nan_guard(dist) -> np.ndarray | None:
+    d = np.asarray(dist, dtype=float)
+    return None if np.isnan(d).any() else d
+
+
+def p_two_sided(dist, null: float = 0.0) -> float:
+    """min(1, 2·min((1+#{δ* ≤ null})/(B+1), (1+#{δ* ≥ null})/(B+1))) (PREREG §4.2)."""
+    d = _nan_guard(dist)
+    if d is None:
+        return float("nan")
+    b1 = d.size + 1
+    return float(min(1.0, 2 * min((1 + (d <= null).sum()) / b1, (1 + (d >= null).sum()) / b1)))
+
+
+def p_margin_upper(dist, m: float) -> float:
+    """One-sided p for H0: δ ≥ m (claim δ < m): (1+#{δ* ≥ m})/(B+1)."""
+    d = _nan_guard(dist)
+    return float("nan") if d is None else float((1 + (d >= m).sum()) / (d.size + 1))
+
+
+def p_margin_lower(dist, m: float) -> float:
+    """One-sided p for H0: δ ≤ m (claim δ > m): (1+#{δ* ≤ m})/(B+1)."""
+    d = _nan_guard(dist)
+    return float("nan") if d is None else float((1 + (d <= m).sum()) / (d.size + 1))
+
+
+def tost_p(dist, margin: float) -> float:
+    """Bootstrap TOST p for equivalence within ±margin: max(p(H0: δ ≥ +m), p(H0: δ ≤ −m))."""
+    if not margin > 0:
+        raise ValueError("margin must be > 0")
+    return max(p_margin_upper(dist, margin), p_margin_lower(dist, -margin))
