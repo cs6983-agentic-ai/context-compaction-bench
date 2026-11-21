@@ -220,9 +220,15 @@ def to_dicts(messages) -> list[dict]:
 
 
 def from_dicts(compacted: list[dict], original) -> list:
-    """Map compacted dicts back to tau2 Messages by _idx; deep-copy masked tools."""
+    """Map compacted dicts back to tau2 Messages by _idx; deep-copy masked tools.
+
+    The user-query stub (spec §6.3) has no _idx: it becomes a fresh UserMessage that is
+    sent to the model only and never enters the trajectory."""
     out = []
     for d in compacted:
+        if d.get("_stub"):
+            out.append(UserMessage(role="user", content=d["content"]))
+            continue
         orig = original[d["_idx"]]
         is_masked = (
             d.get("role") == "tool"

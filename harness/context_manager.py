@@ -1,6 +1,6 @@
 """Stateful per-episode context manager: L0 full history, L1 truncation, L2 masking.
 
-Spec §6.3 (defects 1, 2, 6); FP2 method §2.3 "Context policies".
+Spec §6.3 (defects 1, 2, 6, 7); FP2 method §2.3 "Context policies".
 
 Input:  `compact(history)` is called before every model call with the FULL history so far,
         as OpenAI-style dicts (`tau2_adapter.to_dicts`), never the pinned system prompt.
@@ -25,20 +25,29 @@ Rules shared by every level:
   * Never compacted: the newest unit, and the newest tool unit (FP2: "the newest tool call
     and its result"), which differ when the agent is called after a customer turn. If the
     protected units alone exceed r·B, the target is overshot and `overshoot` is logged.
-  * Token counts are taken on the view as sent.
+  * No system message is ever in the view (defect 7): the pinned prompt is sent separately.
+  * User-query guard (defect 7): if a view would hold no user turn, one stub user message
+    (STUB_USER_TEXT, identical under every policy, never a real customer turn) is put
+    first. `stub_inserts` counts the calls whose view needed it.
+  * Token counts are taken on the view as sent, stub included.
 
 Extension point for P2: an L3/L4 subclass sets `policy`, overrides `_compact_round` to fold
 units into `self.summarized`, and overrides `summary_block()`.
 """
 from harness.tokens import count_tokens
 
+STUB_USER_TEXT = "[Earlier messages in this conversation are not shown.]"
+
 
 def units(history: list[dict]) -> list[list[int]]:
-    """Message indices grouped into atomic units, oldest first."""
+    """Message indices grouped into atomic units, oldest first. System messages are never
+    visible, so they belong to no unit."""
     out: list[list[int]] = []
     open_ids: set = set()
     for i, m in enumerate(history):
         role = m.get("role")
+        if role == "system":
+            continue
         if role == "tool" and m.get("tool_call_id") in open_ids:
             out[-1].append(i)
             continue
@@ -110,17 +119,22 @@ class ContextManager:
         return view, event
 
     def view(self, history: list[dict]) -> list[dict]:
-        """The visible history under the current state."""
+        """The visible history under the current state, with the user-query guard."""
         out = []
         for i in self.visible_indices(history):
             m = history[i]
             if i in self.masked:
                 m = {**m, "content": self.masked[i]}
             out.append(m)
+        if not any(m.get("role") == "user" for m in out):
+            out.insert(0, {"role": "user", "content": STUB_USER_TEXT, "_stub": True})
         return out
 
     def visible_indices(self, history: list[dict]) -> list[int]:
-        return [i for i in range(len(history)) if not self._gone(i)]
+        return [
+            i for i, m in enumerate(history)
+            if m.get("role") != "system" and not self._gone(i)
+        ]
 
     def summary_block(self) -> str | None:
         """Text P2's L3/L4 append to the pinned system message; None for L0-L2."""
