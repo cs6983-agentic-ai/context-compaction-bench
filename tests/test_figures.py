@@ -255,3 +255,44 @@ def test_figures_use_complete_seeds_only(run, tmp_path):
     est = fg.fig_accuracy(g3, W, tmp_path)
     b = stats.boot_mean(g3[g3["seed"] == 1], "accuracy", ("L2", 0.5), W)
     assert est.query("scope == 'all' and policy == 'L2' and r == 0.5")["point"].item() == b.point
+
+
+# --- Task 4: F3 and F5 -------------------------------------------------------------------------
+
+def test_f3_provenance_crossover(run, tmp_path):
+    df, W, *_ = run
+    est = fg.fig_provenance(df, W, tmp_path)
+    assert _files(tmp_path, "F3_provenance_crossover") == [
+        f"F3_provenance_crossover.{e}" for e in ("csv", "pdf", "png")]
+    assert len(est) == 4 * 3 * 2
+    assert set(est["panel"]) == {"r-pooled", "r = 0.3", "r = 0.5", "r = 0.7"}
+    b = stats.boot_ratio(df, "n_wrong_rec", "n_leaves_rec", stats.Cond("L2", RS), W)
+    row = est.query("panel == 'r-pooled' and policy == 'L2' and stratum == 'record-only'")
+    assert row["point"].item() == b.point and row["ci_hi"].item() == b.ci()[1]
+    b = stats.boot_ratio(df, "n_wrong_dia", "n_leaves_dia", ("L3", 0.5), W)
+    row = est.query("panel == 'r = 0.5' and policy == 'L3' and stratum == 'dialogue'")
+    assert row["point"].item() == b.point
+    # planted crossover: L2 worse on record-only, L3 worse on dialogue
+    pooled = est[est["panel"] == "r-pooled"].set_index(["policy", "stratum"])["point"]
+    assert pooled["L2", "record-only"] > pooled["L3", "record-only"]
+    assert pooled["L3", "dialogue"] > pooled["L2", "dialogue"]
+
+
+def test_f3_needs_leaf_columns(run, tmp_path):
+    _, W, episodes, _ = run
+    with pytest.raises(KeyError):
+        fg.fig_provenance(fg.prepare(episodes), W, tmp_path)
+
+
+def test_f5_failure_types(run, tmp_path):
+    df, W, *_ = run
+    est = fg.fig_failures(df, W, tmp_path)
+    assert _files(tmp_path, "F5_failure_types") == [
+        f"F5_failure_types.{e}" for e in ("csv", "pdf", "png")]
+    assert len(est) == 3 * 13
+    assert set(est["metric"]) == {"wrong_argument_share", "missing_share", "confusion_rate"}
+    b = stats.boot_ratio(df, "n_missing", "n_gold_writes", ("L1", 0.3), W)
+    row = est.query("metric == 'missing_share' and policy == 'L1' and r == 0.3")
+    assert row["point"].item() == b.point and row["ci_lo"].item() == b.ci()[0]
+    b = stats.boot_mean(df, "confused", "L0", W)
+    assert est.query("metric == 'confusion_rate' and policy == 'L0'")["point"].item() == b.point

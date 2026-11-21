@@ -246,9 +246,11 @@ def condition_estimates(df: pd.DataFrame, W: stats.BootWeights, metric: str, con
             except stats.PairingError:
                 continue
             lo, hi = b.ci(alpha)
-            r = np.nan if c.r is None else c.r
-            n = int(((sub["policy"] == c.policy)
-                     & (sub["r"].isna() if c.r is None else np.isclose(sub["r"], r))).sum())
+            r = c.r if isinstance(c.r, float) else np.nan   # NaN for L0 and r-pooled
+            in_r = np.zeros(len(sub), dtype=bool)
+            for x in c.rs:
+                in_r |= sub["r"].isna().to_numpy() if x is None else np.isclose(sub["r"], x)
+            n = int(((sub["policy"] == c.policy).to_numpy() & in_r).sum())
             rows.append({"scope": scope, "policy": c.policy, "r": r, "metric": metric,
                          "point": b.point, "ci_lo": lo, "ci_hi": hi, "n_episodes": n})
     return pd.DataFrame(rows, columns=["scope", "policy", "r", "metric", "point", "ci_lo",
@@ -350,3 +352,75 @@ def fig_tokens_per_success(df, W, out_dir) -> pd.DataFrame:
     """F7: agent tokens per successful episode (ratio of sums) vs r per policy, L0 band."""
     return _by_scope_figure(df, W, out_dir, "tps", "F7_tokens_per_success", 1e-3,
                             "Agent tokens per success (thousands)", sharey=False)
+
+
+def fig_failures(df, W, out_dir) -> pd.DataFrame:
+    """F5: failure types vs r per policy (all tasks): wrong-argument and missing shares of gold
+    writes (ratios of sums) and the same-customer confusion rate (share of episodes)."""
+    df = figure_frame(df)
+    panels = {"wrong_argument_share": "Wrong-argument writes\n(% of gold writes)",
+              "missing_share": "Missing writes\n(% of gold writes)",
+              "confusion_rate": "Same-customer confusion\n(% of episodes)"}
+    est = pd.concat([condition_estimates(df, W, m, scopes=("all",)) for m in panels],
+                    ignore_index=True)
+    top = min(100.0, _top(pd.concat([est["point"], est["ci_hi"]]) * 100) * 1.08)
+    fig, axes = new_figure(len(panels), sharey=True, height=2.8)
+    for ax, (m, title) in zip(axes, panels.items()):
+        _policy_r_panel(ax, est[est["metric"] == m], 100, (0, top))
+        ax.set_title(title)
+    axes[0].set_ylabel("Percent (%)")
+    fig.supxlabel(R_LABEL, fontsize=RC["axes.labelsize"])
+    _legend(fig, axes[0])
+    save_figure(fig, out_dir, "F5_failure_types")
+    est.to_csv(Path(out_dir) / "F5_failure_types.csv", index=False)
+    return est
+
+
+STRATUM_ORDER = (("dia", "dialogue", "Dialogue"), ("rec", "record-only", "Record-only"))
+_F3_POLICIES = ("L0", "L2", "L3")
+
+
+def fig_provenance(df, W, out_dir) -> pd.DataFrame:
+    """F3: provenance crossover. Leaf error rate (ratio of sums, high-information leaves, missing
+    writes' leaves wrong) by L0-run stratum for L2 and L3, with L0 for reference; panels r-pooled
+    and each r. Lines that cross between strata are the H2 crossover."""
+    df = figure_frame(df)
+    rs = r_values(df)
+    panels = [("r-pooled", rs)] + [(f"r = {r:g}", r) for r in rs]
+    rows = []
+    for panel, r in panels:
+        conds = [stats.Cond("L0")] + [stats.Cond(p, r) for p in _F3_POLICIES[1:]]
+        for suf, label, _ in STRATUM_ORDER:
+            e = condition_estimates(df, W, f"error_{suf}", conds=conds, scopes=("all",))
+            rows.append(e.assign(panel=panel, stratum=label))
+    est = pd.concat(rows, ignore_index=True)[["panel", "policy", "stratum", "metric", "point",
+                                              "ci_lo", "ci_hi", "n_episodes"]]
+    top = min(100.0, _top(pd.concat([est["point"], est["ci_hi"]]) * 100) * 1.08)
+    fig, axes = new_figure(len(panels), sharey=True, height=2.7)
+    dodge = {"L0": -0.14, "L2": 0.0, "L3": 0.14}
+    for ax, (panel, _) in zip(axes, panels):
+        part = est[est["panel"] == panel]
+        for pol in _F3_POLICIES:
+            p = part[part["policy"] == pol].set_index("stratum").reindex(
+                [lab for _, lab, _ in STRATUM_ORDER])
+            x = np.arange(len(STRATUM_ORDER)) + dodge[pol]
+            y, lo, hi = (p[k].to_numpy() * 100 for k in ("point", "ci_lo", "ci_hi"))
+            if pol == "L0":
+                st = {"color": L0_COLOR, "marker": "o", "linestyle": "none", "mfc": "white",
+                      "label": NAMES["L0"]}
+            else:
+                st = policy_style(pol)
+            ax.errorbar(x, y, yerr=[y - lo, np.minimum(hi, top) - y], fmt="none",
+                        ecolor=st["color"], elinewidth=1.0, capsize=2, zorder=2)
+            ax.plot(x, y, zorder=3, **st)
+        ax.set_xticks(range(len(STRATUM_ORDER)), [t for *_, t in STRATUM_ORDER])
+        ax.set_xlim(-0.5, len(STRATUM_ORDER) - 0.5)
+        ax.set_ylim(0, top)
+        ax.set_title(panel)
+    axes[0].set_ylabel("Leaf error rate (%)")
+    fig.supxlabel("Where the value was available (label from the L0 run of the same task and seed)",
+                  fontsize=RC["axes.labelsize"])
+    _legend(fig, axes[0])
+    save_figure(fig, out_dir, "F3_provenance_crossover")
+    est.to_csv(Path(out_dir) / "F3_provenance_crossover.csv", index=False)
+    return est
