@@ -168,6 +168,30 @@ def test_prepare_derives_accuracy_and_types():
     assert df.loc[df["policy"] == "L0", "r"].isna().all()
 
 
+def test_prepare_l0_r_is_nan_whatever_the_csv_holds(tmp_path):
+    """run_eval writes r = "" for L0; a table naming L0 with r = 1.0 (D21's episode ids) is
+    normalized too, so Cond("L0") always finds it. L1-L4 without r is an error."""
+    episodes, _ = make_run()
+    episodes.to_csv(tmp_path / "e.csv", index=False)
+    text = (tmp_path / "e.csv").read_text()
+    back = pd.read_csv(tmp_path / "e.csv", dtype={"task": str})
+    assert back.loc[back["policy"] == "L0", "r"].isna().all() and ",L0,," in text
+    as_one = episodes.copy()
+    as_one.loc[as_one["policy"] == "L0", "r"] = 1.0
+    for table in (back, as_one):
+        df = fg.prepare(table)
+        assert df.loc[df["policy"] == "L0", "r"].isna().all()
+        W = stats.weights(stats.tasks_by_domain(df), n_boot=20, seed=1)
+        assert np.isfinite(stats.boot_mean(df, "accuracy", "L0", W).point)
+        assert fg.conditions(df)[0] == stats.Cond("L0")
+    from analysis.study import gee
+    assert gee.cond_label("L0", float("nan")) == "L0" and gee.cond_label("L0", 1.0) == "L0"
+    bad = episodes.copy()
+    bad.loc[bad["policy"] == "L2", "r"] = np.nan
+    with pytest.raises(ValueError, match="r"):
+        fg.prepare(bad)
+
+
 def test_prepare_stratum_counts_from_leaves():
     episodes, leaves = make_run()
     as_text = leaves.astype({"right_primary": str, "low_info": str})  # "True"/"False" from CSV

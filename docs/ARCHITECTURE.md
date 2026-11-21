@@ -610,8 +610,6 @@ Things a reviewer may ask about at the walkthrough. None of them changes a commi
 
 - **`make eval` and `make analysis`** still print "not built yet", although
   `python -m analysis.study` exists. They need `run_eval.py` and a `RUN=` argument (spec §8).
-- **L0's r.** The sweep runs and names L0 with r = 1.0 (D21), but `stats.py` and `figures.py`
-  expect `r` to be empty (NaN) for L0 in `episodes.csv`. `run_eval.py` has to write NaN for L0.
 - **T9's input.** `analysis.study` reads `hypotheses.json` for T9, but no code writes that file
   yet; `hypotheses.evaluate` returns the verdicts in memory.
 - **Matching method.** The spec says Hungarian matching; `matching.assign` is an exact DP over

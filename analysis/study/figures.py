@@ -18,7 +18,7 @@ leaves.csv (F3 and contrast A9 only): matching.py LEAF_COLUMNS `episode_id`, `ri
     provenance_l0                                "dialogue" | "record-only" | "derived": the
                                                  per-episode label of the L0 run of the same task
                                                  and seed (PREREG §3, H2 primary stratifier)
-prepare() adds accuracy = n_correct / n_gold_writes and, from leaves, per-episode counts
+prepare() sets r = NaN on every L0 row (whatever the CSV holds) and adds accuracy = n_correct / n_gold_writes and, from leaves, per-episode counts
 n_leaves_rec, n_wrong_rec, n_leaves_dia, n_wrong_dia over high-information leaves (wrong = not
 right_primary, so leaves of missing writes are wrong: primary scoring).
 
@@ -181,6 +181,10 @@ def prepare(episodes: pd.DataFrame, leaves: pd.DataFrame | None = None) -> pd.Da
     df["task"] = df["task"].astype(str)
     df["seed"] = df["seed"].astype(int)
     df["r"] = pd.to_numeric(df["r"], errors="coerce").astype(float)
+    # L0 has no r: run_eval writes "" (NaN); D21's ids name it r = 1.0, which must not leak in.
+    df.loc[df["policy"] == "L0", "r"] = np.nan
+    if df.loc[df["policy"] != "L0", "r"].isna().any():
+        raise ValueError("every L1-L4 episode needs a numeric r")
     if (df["n_gold_writes"] <= 0).any():
         raise ValueError("every episode needs n_gold_writes > 0")
     df["accuracy"] = df["n_correct"] / df["n_gold_writes"]
