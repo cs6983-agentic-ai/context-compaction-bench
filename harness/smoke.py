@@ -6,7 +6,7 @@ model as agent and user simulator (FP3 harness with defects 3 and 9 fixed), then
   <out>/episodes.csv                one row per episode
   <out>/metrics_before.txt / _after raw vLLM Prometheus metrics around the run
   <out>/smoke_summary.json          rates, throughput, projected sweep cost (gate G1 input)
-  <out>/episodes/                   per-episode traces and result JSON
+  <out>/episodes/                   per-episode sim, trace and result files (run_one, spec §6.7)
 
 Usage (inside slurm/smoke.sbatch):
   python -m harness.smoke --model hosted_vllm/qwen3-8b --api-base http://127.0.0.1:8000/v1 \
@@ -205,7 +205,7 @@ def main(argv=None):
     cfgs = [
         RunConfig(domain="retail", task_id=tid, policy=pol, r=a.r, seed=a.seed,
                   model=a.model, user_model=a.user_model or a.model, api_base=a.api_base,
-                  max_steps=a.max_steps, out_dir=os.path.join(a.out, "episodes"))
+                  max_steps=a.max_steps, out_dir=a.out)   # run_one writes <out>/episodes/
         for tid in tasks for pol in a.policies
     ]
     os.makedirs(a.out, exist_ok=True)

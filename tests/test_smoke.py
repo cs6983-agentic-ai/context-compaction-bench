@@ -108,3 +108,15 @@ def test_ping_reports_parsed_tool_call(monkeypatch):
     out = smoke.ping("hosted_vllm/m", "http://127.0.0.1:8000/v1")
     assert out["ok"] is True
     assert out["tool_calls"] == [["get_order_details", '{"order_id": "#W1234567"}']]
+
+
+def test_main_puts_episode_files_under_out_episodes(monkeypatch, tmp_path):
+    # run_one itself writes into <out_dir>/episodes/, so smoke passes --out unchanged.
+    seen = []
+    monkeypatch.setattr(smoke, "select_tasks", lambda domain, n: ["1"])
+    monkeypatch.setattr(smoke, "run_one", lambda cfg: seen.append(cfg.out_dir) or {
+        "reward": 1.0, "termination": "agent_stop", "stats": {}})
+    monkeypatch.setattr(smoke, "fetch_metrics", lambda api_base: "")
+    smoke.main(["--model", "hosted_vllm/m", "--api-base", "http://127.0.0.1:8000/v1",
+                "--n-tasks", "1", "--out", str(tmp_path)])
+    assert seen == [str(tmp_path), str(tmp_path)]
