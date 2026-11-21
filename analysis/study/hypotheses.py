@@ -13,8 +13,8 @@ Readings chosen where the draft is ambiguous (the most conservative one each tim
  1. "Holm-adjusted p < 0.05" is strict (PREREG §4.2), although stats.holm_reject uses ≤.
  2. A NaN anywhere in an arm (e.g. a cost ratio with inf/inf replicates, PREREG §3 TPS) makes
     that arm false: NaN never supports and never disconfirms.
- 3. A contrast that is not run (its cells are missing; PREREG §9.4) counts as p = 1 in its Holm
-    family, so the family size never shrinks. A hypothesis missing ANY of its inputs is
+ 3. A contrast that is not run (its cells are missing; PREREG §9.4), or whose p is undefined (NaN
+    replicates), counts as p = 1 in its Holm family, so the family size never shrinks. A hypothesis missing ANY of its inputs is
     inconclusive ("not run"), even if the inputs it has would already disconfirm it.
  4. A precondition input that is not run means the precondition is not met.
  5. Precedence (§7.0): untestable → precondition failed → not run → disconfirmed → supported →
@@ -182,12 +182,18 @@ def ci_below(e: Est) -> bool:
 
 
 def holm_family(pvals: Mapping[str, float | None]) -> dict[str, float | None]:
-    """Holm-adjust one family. A contrast not run (None) counts as p = 1 and stays None."""
+    """Holm-adjust one family. A contrast not run (None) counts as p = 1 and stays None; one
+    whose p is undefined (NaN: its bootstrap distribution has NaN replicates, e.g. a stratum
+    with no leaves in some resamples) also counts as p = 1 and stays NaN (reading 3)."""
     names = list(pvals)
-    if not names or all(pvals[n] is None for n in names):
-        return {n: None for n in names}
-    adj = stats.holm([1.0 if pvals[n] is None else pvals[n] for n in names])
-    return {n: None if pvals[n] is None else float(a) for n, a in zip(names, adj)}
+
+    def undefined(p):
+        return p is None or p != p
+
+    if not names or all(undefined(pvals[n]) for n in names):
+        return {n: pvals[n] for n in names}
+    adj = stats.holm([1.0 if undefined(pvals[n]) else pvals[n] for n in names])
+    return {n: pvals[n] if undefined(pvals[n]) else float(a) for n, a in zip(names, adj)}
 
 
 def _missing(**inputs) -> list[str]:

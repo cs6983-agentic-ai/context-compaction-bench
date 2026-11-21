@@ -89,6 +89,17 @@ def test_holm_family_fills_missing_with_one():
     assert hy.holm_family({"a": None}) == {"a": None}
 
 
+def test_holm_family_undefined_p_counts_as_one_and_stays_nan():
+    """A contrast whose bootstrap p is NaN (e.g. a stratum empty in some replicates) is in
+    the family as p = 1, like a contrast not run, and its adjusted p stays NaN."""
+    out = hy.holm_family({"a": 0.01, "b": float("nan"), "c": 0.04})
+    ref = stats.holm([0.01, 1.0, 0.04])
+    assert out["a"] == pytest.approx(ref[0]) and out["c"] == pytest.approx(ref[2])
+    assert np.isnan(out["b"])
+    assert not hy.sig_above(Est(0.2, 0.1, 0.3, p=out["b"]))
+    assert all(np.isnan(v) for v in hy.holm_family({"a": float("nan")}).values())
+
+
 @pytest.mark.parametrize("kw, want, reason", [
     (dict(untestable=True, pre_met=False, missing=["x"], dis=True, sup=True, par=True),
      I, "untestable"),
