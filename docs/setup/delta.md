@@ -26,12 +26,15 @@ grep -n "Host delta" ~/.ssh/config
 If that prints nothing, add one:
 ```bash
 cat >> ~/.ssh/config <<'EOF'
+
 Host delta
   HostName login.delta.ncsa.illinois.edu
   User ssura1
   ControlMaster auto
-  ControlPath ~/.ssh/cm-%r@%h:%p
-  ControlPersist 8h
+  ControlPath ~/.ssh/cm-%C
+  ControlPersist 12h
+  ServerAliveInterval 60
+  ServerAliveCountMax 10
 EOF
 ```
 Then log in once:
@@ -39,7 +42,25 @@ Then log in once:
 ssh delta
 ```
 After this first login (password + Duo), `ssh delta`, `git push delta` and `rsync delta:...`
-reuse the connection for 8 hours with no new prompts.
+reuse the same connection with no new prompts. What the lines do:
+
+- `ControlPath ~/.ssh/cm-%C` names the shared connection's socket with a short hash, which
+  stays under macOS's socket path length limit.
+- `ControlPersist 12h` keeps the connection open for 12 hours after the last session closes.
+- `ServerAliveInterval 60` with `ServerAliveCountMax 10` sends a keep-alive every minute, so an
+  idle connection isn't dropped. It only gives up after about 10 minutes without an answer.
+
+To check or close the connection:
+```bash
+ssh -O check delta    # "Master running" means no Duo needed
+ssh -O exit delta     # close it
+```
+Duo can't be turned off. Every *new* connection needs it, and SSH keys don't skip it. You get
+one new prompt after 12 idle hours, after the Mac sleeps or changes network, or after Delta
+restarts its login node.
+
+While the connection is open, Claude Code on the Mac can run the Delta steps below for you
+with `ssh delta '...'`.
 
 ## 1. Storage (Delta, one time)
 
@@ -61,6 +82,12 @@ If `quota` shows a different `bjff` path (for example under `/projects`), use th
 the first line instead. `UV_LINK_MODE=copy` stops uv warning that it can't hard-link between
 the cache on `/work` and the code in your home directory.
 
+On 2026-11-20, `quota` listed home `/u/ssura1` (100 GB), `/projects/bjff` (500 GB),
+`/work/nvme/bjff` (500 GB) and `/work/hdd/bjff` (1 TB). Delta had already created
+`/work/hdd/bjff/ssura1`, so `mkdir -p` only confirms it exists. That folder belongs to the
+`delta_bjff` group with full access, so project teammates can read the model weights there,
+and could also change or delete them.
+
 ## 2. Code (one time, then one command per update)
 
 On Delta:
@@ -80,6 +107,9 @@ mkdir -p ~/bin
 ln -sf ~/ccb/slurm/fp4jobs.sh ~/bin/fp4jobs
 ```
 The last line makes `fp4jobs` point at the copy in the repo, so it updates with every pull.
+If you installed `fp4jobs` earlier by following [`delta-jobs.md`](delta-jobs.md), this replaces
+that copy with the link. `git init` may print a hint about the default branch being named
+`master`; ignore it, because only `fp4` is used.
 
 To update later: on the Mac `git push delta fp4`, then on Delta `cd ~/ccb && git pull`.
 This copies code to your Delta account only. Nothing goes to GitHub.
@@ -95,18 +125,32 @@ scripts/setup_tau2.sh
 uv sync
 uv run pytest -q
 ```
-Expected: a uv version, then `tau2bench OK at 96a3ef9...`, then all tests pass.
+Expected: a uv version, then `tau2bench OK at 96a3ef9...`, then all tests pass with **none
+skipped** (47 passed on 2026-11-20). `uv sync` takes about 3 minutes.
+
+**Python must be 3.12.** τ²-bench imports `audioop`, which Python 3.13 removed. The repo's
+`.python-version` file pins 3.12, so `uv sync` picks it automatically. If an older checkout
+built `.venv` with 3.13, tests that need τ²-bench are *skipped* rather than failed, with
+`could not import 'tau2': No module named 'audioop'`. Check and fix it with:
+```bash
+.venv/bin/python --version
+uv sync --python 3.12
+uv run pytest -q
+```
 
 ## 4. vLLM environment (Delta login node, one time)
 
 **Wait until the GPU check's driver version has been read** (it decides whether these wheels
-can run on Delta's GPUs). Then:
+can run on Delta's GPUs). The GPU check is a 5-minute job: submit it with `fp4jobs gpucheck`
+(see [`delta-jobs.md`](delta-jobs.md)), and its output lands in `~/fp4-checks/`. With our
+low queue priority it can wait hours to a day, so submit it early and only once. Step 5 does
+not depend on this step, so you can do it while you wait. Then:
 
 vLLM gets its own environment, separate from the harness, because the two need different
 library versions.
 ```bash
 uv venv "$FP4_STORE/vllm-venv" --python 3.12
-uv pip install --python "$FP4_STORE/vllm-venv/bin/python" "vllm==0.34.0" "huggingface_hub[cli]"
+uv pip install --python "$FP4_STORE/vllm-venv/bin/python" "vllm==0.34.0"
 "$FP4_STORE/vllm-venv/bin/vllm" --version
 mkdir -p ~/ccb-results/env
 uv pip freeze --python "$FP4_STORE/vllm-venv/bin/python" > ~/ccb-results/env/delta-vllm.txt
@@ -116,12 +160,27 @@ whether it works on a GPU. If step 6 fails with a CUDA or driver error, stop and
 
 ## 5. Model weights (Delta login node, one time)
 
+This step doesn't need the vLLM environment from step 4, so it can run first. `uvx` fetches a
+temporary copy of the Hugging Face downloader:
 ```bash
-"$FP4_STORE/vllm-venv/bin/hf" download Qwen/Qwen3.5-9B
-"$FP4_STORE/vllm-venv/bin/hf" download Qwen/Qwen3-8B
-du -sh "$HF_HOME"
+uvx --from huggingface_hub hf download Qwen/Qwen3.5-9B
+uvx --from huggingface_hub hf download Qwen/Qwen3-8B
+du -shL "$HF_HOME"/hub/models--Qwen--*/snapshots/*
 ```
-Expected: about 35 GB in total. Jobs then run with `HF_HUB_OFFLINE=1` and never download.
+Expected: about 19 GB for Qwen3.5-9B (4 weight files) and 16 GB for Qwen3-8B (5 weight
+files). Delta's link to Hugging Face is fast, so both finished in about a minute on 2026-11-20.
+
+Use `du -shL`, not `du -sh`. The snapshot folders hold links to the weight files rather than
+the files themselves, so a plain `du` on a model folder shows only a few MB. Revisions
+downloaded on 2026-11-20:
+
+| Model | Revision |
+|---|---|
+| Qwen/Qwen3.5-9B | `c202236235762e1c871ad0ccb60c8ee5ba337b9a` |
+| Qwen/Qwen3-8B | `b968826d9c46dd6066d109eabc6255188de91218` |
+
+Jobs then run with `HF_HUB_OFFLINE=1`, so they never download and always load these
+revisions. The serve check prints the revision into its log.
 
 ## 6. Serve check (at most 20 min each, about 0.2 SU each on an A40)
 
