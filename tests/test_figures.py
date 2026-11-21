@@ -397,3 +397,34 @@ def test_t1_display_in_percentage_points(t1):
     a2 = table.loc["A2"]
     assert f"{a2['point'] * 100:.1f}" in md
     assert "pp" in md
+
+
+# --- Task 6: T9 verdict table ------------------------------------------------------------------
+
+VERDICTS = [
+    {"hypothesis": "H1a", "verdict": "inconclusive", "reason": "cost arm failed",
+     "numbers": {"Δ (pp)": -1.234, "Δ CI (pp)": [-6.1, 3.7], "ρ": 0.812}},
+    {"hypothesis": "H2", "verdict": "partial", "reason": "I ≥ 5 pp, e_dia < 10 pp",
+     "numbers": {"I (pp)": 7.25}},
+    {"hypothesis": "H3b", "verdict": "supported", "reason": "", "numbers": {}},
+]
+
+
+def test_t9_from_list(tmp_path):
+    t = fg.table_verdicts(VERDICTS, tmp_path)
+    assert _files(tmp_path, "T9_verdicts") == [f"T9_verdicts.{e}" for e in ("csv", "md", "tex")]
+    assert t["hypothesis"].tolist() == ["H1a", "H2", "H3b"]
+    md = (tmp_path / "T9_verdicts.md").read_text()
+    assert "Δ (pp) = -1.23; Δ CI (pp) = [-6.1, 3.7]; ρ = 0.812" in md
+    assert "Partial" in md
+    tex = (tmp_path / "T9_verdicts.tex").read_text()
+    assert r"$\Delta$ (pp) = -1.23" in tex and r"$\rho$ = 0.812" in tex
+
+
+def test_t9_from_mapping_and_validation(tmp_path):
+    mapping = {v["hypothesis"]: {k: v[k] for k in ("verdict", "reason", "numbers")}
+               for v in VERDICTS}
+    t = fg.table_verdicts(mapping, tmp_path)
+    assert t["verdict"].tolist() == ["inconclusive", "partial", "supported"]
+    with pytest.raises(ValueError, match="verdict"):
+        fg.table_verdicts([{"hypothesis": "H1b", "verdict": "maybe"}], tmp_path)

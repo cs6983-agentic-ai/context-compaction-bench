@@ -30,6 +30,7 @@ grayscale. Rendering is deterministic (Agg, fixed rcParams, no dates in file met
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import matplotlib
@@ -95,7 +96,8 @@ _TEX_ESC = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": 
             "_": r"\_", "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}",
             "^": r"\textasciicircum{}", "−": "-", "–": "--", "Δ": r"$\Delta$", "ρ": r"$\rho$",
             "κ": r"$\kappa$", "Π": r"$\Pi$", "≤": r"$\leq$", "≥": r"$\geq$", "×": r"$\times$",
-            "÷": r"$\div$", "±": r"$\pm$", "₄": r"$_4$", "·": r"$\cdot$", "δ": r"$\delta$", "§": r"\S{}"}
+            "÷": r"$\div$", "±": r"$\pm$", "₄": r"$_4$", "·": r"$\cdot$", "δ": r"$\delta$",
+            "§": r"\S{}"}
 
 
 def tex_escape(s) -> str:
@@ -570,4 +572,46 @@ def table_contrasts(df, W, out_dir) -> pd.DataFrame:
                 caption="Planned contrasts (PREREG §5): family A and RQ3 with Holm within family; "
                         "margin tests E1-E2 with Holm across both. Paired task-clustered "
                         "bootstrap, percentile 95% CIs.")
+    return t
+
+
+# --- T9: verdicts ------------------------------------------------------------------------------
+
+VERDICTS = ("supported", "disconfirmed", "partial", "inconclusive")
+
+
+def _num(v) -> str:
+    if isinstance(v, (list, tuple)):
+        return "[" + ", ".join(_num(x) for x in v) + "]"
+    if isinstance(v, (float, np.floating)):
+        return f"{v:.3g}"
+    return str(v)
+
+
+def verdict_rows(verdicts) -> pd.DataFrame:
+    """Normalize hypotheses.py output: a list of {hypothesis, verdict, reason?, numbers?} or a
+    mapping {hypothesis: {verdict, reason?, numbers?}}. numbers is {name: value} (value a number,
+    string or [lo, hi])."""
+    if isinstance(verdicts, dict):
+        verdicts = [{"hypothesis": h, **v} for h, v in verdicts.items()]
+    rows = []
+    for v in verdicts:
+        if v.get("verdict") not in VERDICTS:
+            raise ValueError(f"{v.get('hypothesis')}: verdict {v.get('verdict')!r} not in {VERDICTS}")
+        nums = v.get("numbers") or {}
+        rows.append({"hypothesis": v["hypothesis"], "verdict": v["verdict"],
+                     "reason": v.get("reason") or "",
+                     "key_numbers": "; ".join(f"{k} = {_num(x)}" for k, x in nums.items()),
+                     "numbers_json": json.dumps(nums, ensure_ascii=False)})
+    return pd.DataFrame(rows, columns=["hypothesis", "verdict", "reason", "key_numbers",
+                                       "numbers_json"])
+
+
+def table_verdicts(verdicts, out_dir) -> pd.DataFrame:
+    """T9: one row per hypothesis (verdict, key numbers, reason) → T9_verdicts.{csv,tex,md}."""
+    t = verdict_rows(verdicts)
+    shown = pd.DataFrame({"Hypothesis": t["hypothesis"], "Verdict": t["verdict"].str.capitalize(),
+                          "Key numbers": t["key_numbers"], "Reason": t["reason"]})
+    write_table(t, out_dir, "T9_verdicts", display=shown,
+                caption="Hypothesis verdicts under the pre-registered decision rules (PREREG §7).")
     return t
