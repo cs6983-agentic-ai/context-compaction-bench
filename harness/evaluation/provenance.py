@@ -322,6 +322,30 @@ def domain_report(rows: list) -> dict:
 
 
 # --------------------------------------------------------------------------- #
+# Per-episode labels (signature only; needs the trace work in P2)
+# --------------------------------------------------------------------------- #
+EPISODE_LABELS = ("dialogue", "record-only", "derived")
+
+
+def episode_labels(sim, gold: list, cutoffs: list) -> list[dict]:
+    """Per-episode provenance (FP2 "Per-episode label"; spec §6.10: the primary H2 label is
+    this function on the L0 run of the same task and seed; each policy's own run is a
+    sensitivity check).
+
+    sim:     τ² SimulationRun of the episode (sim.messages, preload included)
+    gold:    the effective gold writes, as passed to matching (gold_index = position)
+    cutoffs: per gold write, the message index of its matched agent call (agent_writes.csv
+             message_index); None for a missing write, meaning the episode end
+    Returns one row per leaf, in matching.compare_args order: gold_index, leaf_index, leaf,
+    arg, value, episode_label ∈ EPISODE_LABELS, user_fuzzy. "dialogue" if the value or a
+    paraphrase (in_text, fuzzy) occurs in a user turn before the cutoff; "record-only" if it
+    occurs only in read-tool outputs before the cutoff, preloaded or fetched (in_values over
+    leaf_values); "derived" otherwise.
+    """
+    raise NotImplementedError("per-episode provenance labels are not implemented yet")
+
+
+# --------------------------------------------------------------------------- #
 # Same-customer records (spec §6.10 Same-customer confusion)
 # --------------------------------------------------------------------------- #
 def _scalars(obj):
