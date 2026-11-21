@@ -171,3 +171,70 @@ class FakeSummarizer:
 
     def describe(self) -> dict:
         return {"kind": "fake"}
+
+
+# --------------------------------------------------------------------------- #
+# One summarization (with the length re-ask and the failure rules)
+# --------------------------------------------------------------------------- #
+@dataclass
+class Outcome:
+    text: str | None                 # None: failed; keep the old summary and truncate
+    attempts: int = 0
+    cut: bool = False                # hard-cut to the cap
+    error: str | None = None
+    usage: dict = field(default_factory=lambda: {"prompt_tokens": 0, "completion_tokens": 0})
+
+
+def _clean(text: str | None, footer: str) -> str:
+    """Strip, and remove the block's own end marker so a summary cannot close its block."""
+    return (text or "").replace(footer, "").strip()
+
+
+def summarize(summarizer, policy: str, prior: str | None, fold: list[dict],
+              context: list[dict], cap: int, trace=None, round_no: int | None = None,
+              footer: str = "[end summary]") -> Outcome:
+    user = build_input(prior, fold, context)
+    out = Outcome(text=None)
+    for attempt, limit in ((1, cap), (2, max(1, cap // 2))):
+        out.attempts = attempt
+        system = system_prompt(policy, limit)
+        try:
+            reply = summarizer.complete(system, user, cap)
+        except Exception as exc:
+            from harness.errors import InfraError, classify_llm_error
+
+            ending = classify_llm_error(exc)
+            out.error = f"{type(exc).__name__}: {exc}"[:500]
+            _log(trace, user, None, None, 0.0, None, round_no, False, attempt, limit, policy,
+                 out.error)
+            if isinstance(ending, InfraError):
+                raise ending from exc
+            return out
+        for k in out.usage:
+            out.usage[k] += (reply.usage or {}).get(k) or 0
+        text = _clean(reply.text, footer)
+        ok = bool(text)
+        _log(trace, user, reply.text, reply.usage, reply.latency_s, reply.finish_reason,
+             round_no, ok, attempt, limit, policy, None if ok else "empty reply")
+        if not ok:
+            out.error = "empty reply"
+            return out
+        if reply.finish_reason == "length" and attempt == 1:
+            continue                              # re-ask once at half the limit
+        cut = cut_to(text, cap)
+        out.text, out.cut = cut.strip() or None, cut != text
+        if out.text is None:
+            out.error = "empty after cut"
+        return out
+    return out   # unreachable: attempt 2 always returns
+
+
+def _log(trace, user, output, usage, latency_s, finish_reason, round_no, ok, attempt, limit,
+         policy, error):
+    if trace is None:
+        return
+    trace.summarizer_call(
+        input=user, output=output, usage=usage, latency_s=latency_s,
+        finish_reason=finish_reason, round=round_no, ok=ok,
+        attempt=attempt, limit=limit, policy=policy, error=error,
+    )
