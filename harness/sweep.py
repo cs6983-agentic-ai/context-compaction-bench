@@ -1,0 +1,156 @@
+"""Sweep runner: manifest -> episode specs -> one shard against one vLLM server (spec §6.8).
+
+Manifest (manifests/*.json, committed): models and HF revisions, tokenizer, the budgets file
+and its sha256, the preflight report, conditions, domains/tasks and seeds. It expands to
+episode specs with id {domain}_{task}_{policy}_r{r}_s{seed}, ordered seed by seed and then
+in task blocks (all conditions of one task and seed together), so a budget stop leaves
+complete paired blocks. L0 has no r: it runs with r = 1.0 (L0_R), e.g. retail_5_L0_r1.0_s1.
+
+A shard (i/n) is a contiguous run of whole task blocks. A thread pool of N workers runs the
+shard's episodes in order against one local vLLM server:
+  resume   an episode is done when harness.trace.is_complete(<its trace>) is True
+  retry    a `retryable` ending (infrastructure) is re-run up to --retries times; its files
+           move to episodes/infra/ first, so it never looks done and a resume re-runs it
+  stop     no new episode starts after --stop-after seconds (counted from --billed-since),
+           or after --max-consecutive-failures failures in a row (the server is likely down)
+Every attempt is a row of attempts.csv; run.json records provenance (harness/runlog.py).
+The sweep refuses to start without a passing preflight report for the manifest's tokenizer,
+the exact budgets file the manifest pins, and (with --api-base) a server that serves the
+manifest's models at the pinned revision.
+
+CLI (also `python -m harness.run sweep ...`):
+  python -m harness.sweep list    --manifest M [--seeds 1] [--shard 0/10] [--limit N]
+  python -m harness.sweep run     --manifest M --out DIR --api-base URL [--shard i/n] ...
+  python -m harness.sweep collect --out DIR [--manifest M]   merge runs/* -> run.json, attempts.csv
+  python -m harness.sweep profile --manifest M               slurm/models profile to serve
+"""
+import argparse
+import json
+import os
+import pathlib
+import shutil
+import signal
+import sys
+import threading
+import time
+import urllib.request
+from collections import Counter
+from concurrent.futures import ThreadPoolExecutor, as_completed
+
+from harness import runlog, tokens, trace
+from harness.config import TAU2_SHA, RunConfig
+from harness.runlog import sha256_file
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+POLICIES = ("L0", "L1", "L2", "L3", "L4")
+DOMAINS = ("airline", "retail")
+L0_R = 1.0   # L0 never compacts; r = 1.0 ("keep everything") names it in ids and configs
+OUTCOMES = ("done", "retryable", "exception", "incomplete", "skipped")
+REQUIRED = ("name", "profile", "agent", "user", "tokenizer", "budgets", "budgets_sha256",
+            "preflight", "conditions", "domains", "seeds")
+
+
+# --------------------------------------------------------------------------- #
+# Manifest -> episode specs
+# --------------------------------------------------------------------------- #
+def repo_path(path) -> pathlib.Path:
+    """Manifest paths are relative to the repo root."""
+    p = pathlib.Path(path)
+    return p if p.is_absolute() else ROOT / p
+
+
+def episode_id(domain: str, task_id, policy: str, r: float, seed: int) -> str:
+    return f"{domain}_{task_id}_{policy}_r{float(r)}_s{seed}"
+
+
+def conditions(manifest: dict) -> list[tuple[str, float]]:
+    """[(policy, r)] in manifest order; L0 -> (L0, 1.0)."""
+    out = []
+    for c in manifest["conditions"]:
+        pol = c.get("policy")
+        if pol not in POLICIES:
+            raise ValueError(f"unknown policy {pol!r} (expected one of {POLICIES})")
+        if pol == "L0":
+            if "r" in c:
+                raise ValueError("L0 takes no r (it runs as r = 1.0)")
+            out.append(("L0", L0_R))
+            continue
+        if not c.get("r"):
+            raise ValueError(f"{pol} needs r: a list such as [0.3, 0.5, 0.7]")
+        for r in c["r"]:
+            if not 0 < r < 1:
+                raise ValueError(f"{pol}: need 0 < r < 1, got {r}")
+            out.append((pol, float(r)))
+    if len(set(out)) != len(out):
+        raise ValueError(f"duplicate condition in {out}")
+    return out
+
+
+def load_manifest(path) -> dict:
+    """The manifest, validated, plus _path and _sha256 (recorded in run.json)."""
+    m = json.loads(pathlib.Path(path).read_text())
+    missing = [k for k in REQUIRED if k not in m]
+    if missing:
+        raise ValueError(f"{path}: missing {missing}")
+    seeds = m["seeds"]
+    if not seeds or len(set(seeds)) != len(seeds) or not all(isinstance(s, int) for s in seeds):
+        raise ValueError(f"{path}: seeds must be distinct integers, got {seeds}")
+    bad = set(m["domains"]) - set(DOMAINS)
+    if bad:
+        raise ValueError(f"{path}: unknown domains {sorted(bad)}")
+    conditions(m)
+    m["_path"], m["_sha256"] = str(path), sha256_file(path)
+    return m
+
+
+def study_tasks(manifest: dict) -> list[tuple[str, str]]:
+    """[(domain, task id)]: "all" = episode.task_ids(domain), else the listed ids in order."""
+    from harness.episode import task_ids
+
+    pairs = []
+    for domain, sel in manifest["domains"].items():
+        ids = task_ids(domain)
+        chosen = ids if sel == "all" else [str(x) for x in sel]
+        unknown = [x for x in chosen if x not in ids]
+        if unknown:
+            raise ValueError(f"{domain}: {unknown} are not study tasks")
+        pairs += [(domain, tid) for tid in chosen]
+    return pairs
+
+
+def expand(manifest: dict) -> list[dict]:
+    """Episode specs: seed by seed, then task blocks, then the manifest's condition order."""
+    conds = conditions(manifest)
+    tasks = study_tasks(manifest)
+    return [
+        {"id": episode_id(domain, tid, pol, r, seed), "block": f"{domain}_{tid}_s{seed}",
+         "domain": domain, "task_id": tid, "policy": pol, "r": r, "seed": seed}
+        for seed in manifest["seeds"] for domain, tid in tasks for pol, r in conds
+    ]
+
+
+def parse_shard(text: str) -> tuple[int, int]:
+    i, sep, n = text.partition("/")
+    if not sep:
+        raise ValueError(f"shard must look like i/n, got {text!r}")
+    i, n = int(i), int(n)
+    if not 0 <= i < n:
+        raise ValueError(f"shard index must satisfy 0 <= i < n, got {text!r}")
+    return i, n
+
+
+def select(specs: list[dict], seeds=None, shard=(0, 1), limit: int | None = None) -> list[dict]:
+    """Specs of the given seeds, then shard i of n (contiguous whole blocks), then the first
+    `limit` (the quick local run that replaced harness/dryrun.py)."""
+    if seeds:
+        unknown = set(seeds) - {s["seed"] for s in specs}
+        if unknown:
+            raise ValueError(f"seeds {sorted(unknown)} are not in the manifest")
+        specs = [s for s in specs if s["seed"] in set(seeds)]
+    blocks = list(dict.fromkeys(s["block"] for s in specs))
+    i, n = shard
+    q, rem = divmod(len(blocks), n)
+    start = i * q + min(i, rem)
+    mine = set(blocks[start:start + q + (1 if i < rem else 0)])
+    specs = [s for s in specs if s["block"] in mine]
+    return specs[:limit] if limit else specs
