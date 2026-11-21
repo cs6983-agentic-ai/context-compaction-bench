@@ -1,10 +1,20 @@
 # summarize_L4.txt: system prompt of the L4 record summarizer (spec §6.4; FP2 §2.3 "L4 - Mask-and-summarize hybrid").
 #
 # Provenance (FP2 §2.3: "adapted from the LLM-summarizing condenser of OpenHands ... released verbatim").
-#   Source:  OpenHands LLMSummarizingCondenser. URL: TODO(user): permalink to the prompt at the pinned commit.
-#   Commit:  TODO(user): full 40-character SHA.
-#   Licence: TODO(user): licence of that file (check the repository LICENSE), and keep its notice here.
-#   Edits:   TODO(user): list our edits against the upstream text once it is pinned.
+#   Source:  OpenHands LLMSummarizingCondenser (V0), prompt built inline in get_condensation(). URL:
+#            https://github.com/OpenHands/OpenHands/blob/0ff73294241484b6552d350f877f7d58659caa0a/openhands/memory/condenser/impl/llm_summarizing_condenser.py#L72-L138
+#   Commit:  0ff73294241484b6552d350f877f7d58659caa0a (2025-10-26, #11332), the last commit to change
+#            the file before 7498353ed58c7a35614df32fea79520a2c695e74 (2026-04-24) deleted the V0 memory package.
+#   Licence: MIT (repository LICENSE at that commit; only enterprise/ is licensed differently).
+#            Notice: "The MIT License (MIT) / Copyright © 2025" (no holder named). Full text:
+#            https://github.com/OpenHands/OpenHands/blob/0ff73294241484b6552d350f877f7d58659caa0a/LICENSE
+#   Edits:   (checked against upstream on 2026-11-20) Derived in design, not in wording: no upstream
+#            sentence is kept. Against upstream lines 72-138, all L3 edits (see summarize_L3.txt), and:
+#            - Only tool calls, their results and agent text sent with a tool call are summarized;
+#              customer and agent messages stay visible verbatim (upstream summarizes all forgotten events).
+#            - Sections -> LOOKUPS, RECORDS, CHANGES ("CHANGES" kept from upstream's code section,
+#              repurposed to state-changing tool calls). No request, identity or pending sections.
+#            - Added: do not restate the still-visible conversation.
 # Status: drafted offline on 2026-11-20 without access to the upstream file. Same design as
 #   summarize_L3.txt, restricted to tool calls and their results: under L4 the customer's and
 #   the agent's messages stay visible verbatim, and only the oldest tool units are folded into
