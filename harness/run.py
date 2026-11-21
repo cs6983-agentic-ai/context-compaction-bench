@@ -6,6 +6,9 @@ Examples:
       --api-base http://127.0.0.1:8000/v1
   uv run python -m harness.run sweep list --manifest manifests/core-qwen3-8b.json
   uv run python -m harness.run preflight|budgets|replay ...   (same flags as the module)
+
+Set LITELLM_LOCAL_MODEL_COST_MAP=True (slurm/common.sh does on Delta): otherwise LiteLLM
+fetches its cost map from GitHub at import, and waits for it to time out when offline.
 """
 import argparse
 import importlib

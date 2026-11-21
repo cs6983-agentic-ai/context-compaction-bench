@@ -92,3 +92,13 @@ def test_start_vllm_runs_the_pinned_flags_and_server_info_records_them(tmp_path)
     assert info["serve_cmd"][1:3] == ["serve", "Qwen/Qwen3-8B"]
     assert info["chat_template_sha256"] is None and len(info["tokenizer_config_sha256"]) == 64
     assert set(info) >= {"vllm", "torch", "cuda", "cuda_driver", "gpu"}
+
+
+def test_common_uses_the_local_litellm_cost_map():
+    # Compute nodes have no internet: LiteLLM would try to fetch its cost map from GitHub
+    # at import and wait for the request to time out.
+    out = subprocess.run(["bash", "-c", f"source {SLURM / 'common.sh'}; "
+                          "echo $LITELLM_LOCAL_MODEL_COST_MAP"],
+                         env={"FP4_STORE": "/tmp/x", "HOME": "/tmp", "PATH": "/usr/bin:/bin"},
+                         capture_output=True, text=True, check=True)
+    assert out.stdout.strip() == "True"

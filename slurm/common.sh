@@ -13,3 +13,7 @@ export HARNESS_PY="$REPO_ROOT/.venv/bin/python"
 export RESULTS_DIR="${RESULTS_DIR:-$HOME/ccb-results}"
 export VLLM_PORT="${VLLM_PORT:-8000}"
 export API_BASE="http://127.0.0.1:$VLLM_PORT/v1"
+# LiteLLM fetches its model cost map from GitHub at import unless told not to; compute
+# nodes have no internet, so every python start would wait for that request to time out.
+# Local runs: export LITELLM_LOCAL_MODEL_COST_MAP=True too (harness/run.py docstring).
+export LITELLM_LOCAL_MODEL_COST_MAP=True
