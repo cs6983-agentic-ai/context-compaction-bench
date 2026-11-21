@@ -285,3 +285,46 @@ def test_design_rejects_inconsistent_counts(tmp_path):
     (tmp_path / "preflight" / f"{MODELS[0]}.json").write_text(json.dumps(pf))
     with pytest.raises(ValueError, match="differ"):
         nb.design_numbers(tmp_path)
+
+
+# --- Task 4: CLIs ---------------------------------------------------------------------------------
+
+def test_design_only_cli(tmp_path, capsys):
+    out = tmp_path / "sub" / "numbers-design.tex"
+    assert nb.main(["--design-only", "--out", str(out)]) == 0
+    tex = out.read_text()
+    m = parse(tex)
+    assert m["QwenThreeEightBMaxSteps"] == "44" and m["AOnePoint"] == NA
+    assert tex == nb.render(nb.merge(nb.design_numbers(ROOT), nb.evaluation_numbers(None)))
+    assert str(out) in capsys.readouterr().out
+
+
+def test_cli_needs_design_only():
+    with pytest.raises(SystemExit):
+        nb.main(["--out", "x.tex"])
+
+
+def test_from_table_runs_evaluate_when_every_column_is_present():
+    from tests.test_hypotheses import FOR, TBD, make_df
+    from analysis.study import stats
+    W = stats.weights(TBD, n_boot=400, seed=11)
+    df = make_df(FOR)
+    ev = nb.from_table(df, W)
+    assert ev is not None
+    want = hy.evaluate(df, W)
+    assert ev.contrasts["A2"] == want.contrasts["A2"]
+    assert nb.from_table(df.drop(columns=[hy.Columns().n_pressure]), W) is None
+
+
+def test_study_cli_writes_numbers_tex(tmp_path, capsys):
+    from analysis.study.__main__ import main
+    from tests.test_figures import _write_run
+    run_dir = _write_run(tmp_path)
+    out = tmp_path / "out"
+    assert main(["--run", str(run_dir), "--out", str(out), "--n-boot", "100"]) == 0
+    m = parse((out / "numbers.tex").read_text())
+    assert m["BootReplicates"] == "100" and m["BootSeed"] == "20261207"
+    assert m["QwenThreeEightBMaxSteps"] == "44"
+    # the figures fixture lacks some hypotheses.Columns, so the results are \NA
+    assert m["HOneAVerdict"] == NA
+    assert "numbers.tex" in capsys.readouterr().out

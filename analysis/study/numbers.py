@@ -421,3 +421,47 @@ def write(numbers: dict, path) -> Path:
     p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text(render(numbers))
     return p
+
+
+# --- entry points --------------------------------------------------------------------------------
+
+def from_table(df, W, rules=None):
+    """hypotheses.evaluate(df, W) if df has every hypotheses.Columns column, else None (printed)."""
+    import dataclasses
+
+    from analysis.study import hypotheses as hy
+    cols = hy.Columns()
+    missing = [c for c in dataclasses.astuple(cols) if c not in df.columns]
+    if missing:
+        print(f"numbers.tex: results left as \\NA, episode table lacks {', '.join(missing)}")
+        return None
+    return hy.evaluate(df, W, rules or hy.DEFAULT_RULES, cols)
+
+
+def write_run_numbers(df, W, path, root=ROOT) -> Path:
+    """numbers.tex for a run: design macros + results of hypotheses.evaluate (or \\NA)."""
+    ev = from_table(df, W)
+    return write(merge(design_numbers(root), evaluation_numbers(ev, boot=(W.n_boot, W.seed))),
+                 path)
+
+
+def main(argv=None) -> int:
+    import argparse
+    ap = argparse.ArgumentParser(prog="python -m analysis.study.numbers",
+                                 description="Write numbers.tex (LaTeX macros for the paper).")
+    ap.add_argument("--design-only", action="store_true",
+                    help="design numbers from the committed artefacts; results as \\NA")
+    ap.add_argument("--out", type=Path, default=Path("numbers-design.tex"))
+    ap.add_argument("--root", type=Path, default=ROOT, help="repo root (budgets/, preflight/, ...)")
+    a = ap.parse_args(argv)
+    if not a.design_only:
+        ap.error("only --design-only is supported here; "
+                 "python -m analysis.study --run results/<run> writes the full numbers.tex")
+    numbers = merge(design_numbers(a.root), evaluation_numbers(None))
+    p = write(numbers, a.out)
+    print(f"{p}: {len(numbers)} macros")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

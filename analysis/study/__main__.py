@@ -6,7 +6,8 @@ Reads   <run>/eval/episodes.csv (required) and <run>/eval/leaves.csv (optional; 
         plus a verdict file for T9 (default <out>/hypotheses.json, written by hypotheses.py).
 Writes  <out>/figures/F1_accuracy_vs_r, F3_provenance_crossover, F5_failure_types,
         F7_tokens_per_success (.png, .pdf, .csv) and <out>/tables/T1_contrasts, T9_verdicts
-        (.csv, .tex, .md); <out> defaults to <run>/analysis. Everything is regenerated on each run.
+        (.csv, .tex, .md) and <out>/numbers.tex (analysis/study/numbers.py); <out> defaults to
+        <run>/analysis. Everything is regenerated on each run.
 One bootstrap weight matrix (stats.weights, default 2000 replicates, seed 20261207) serves every
 figure and table, so all numbers are paired.
 """
@@ -21,6 +22,7 @@ from pathlib import Path
 import pandas as pd
 
 from analysis.study import figures as fg
+from analysis.study import numbers as nb
 from analysis.study import stats
 
 
@@ -64,6 +66,7 @@ def main(argv=None) -> int:
         fg.table_verdicts(json.loads(vpath.read_text()), tabs)
     else:
         print(f"skip T9: no verdict file {vpath}")
+    print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex')}")
     for d in (figs, tabs):
         print(f"{d}: {', '.join(sorted(p.name for p in d.iterdir()))}")
     return 0
