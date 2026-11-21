@@ -29,7 +29,10 @@ values, does.
 
 τ² is imported lazily: the text-matching functions and CustomerIndex.build are pure.
 """
+import itertools
+import json
 import re
+from collections import Counter, defaultdict
 from datetime import date
 
 MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august",
@@ -164,3 +167,154 @@ def label_leaf(arg: str, value, text: tuple, *, preload: set, gold_reads: set,
             "in_tool_gold_reads": in_gold, "in_tool": in_tool,
             "low_info": is_low_info(arg, value),
             "tool_source": "preload" if in_pre else "fetched" if in_tool else None}
+
+
+# --------------------------------------------------------------------------- #
+# Instruction-level labeler (τ²)
+# --------------------------------------------------------------------------- #
+# Row fields of analysis/feasibility/out/provenance.json, in its order.
+REFERENCE_FIELDS = ("task", "tool", "arg", "value", "label", "user_exact", "user_fuzzy",
+                    "in_tool_gold_reads", "in_tool", "low_info")
+NOT_READS = ("calculate", "transfer_to_human_agents")   # gold actions that read no record
+FLIGHT_WRITES = ("book_reservation", "update_reservation_flights")
+
+
+def instructions_text(task) -> str:
+    """The user-scenario text: reason_for_call, known_info, unknown_info, task_instructions,
+    persona (a plain-string instruction is used as is)."""
+    us = json.loads(task.model_dump_json()).get("user_scenario") or {}
+    ins = us.get("instructions")
+    if isinstance(ins, str):
+        return ins
+    if not ins:
+        return ""
+    parts = [str(ins[k]) for k in ("reason_for_call", "known_info", "unknown_info",
+                                    "task_instructions") if ins.get(k)]
+    if us.get("persona"):
+        parts.append(str(us["persona"]))
+    return "\n".join(parts)
+
+
+def _read(env, name: str, arguments: dict, out: set):
+    """Run a read tool; add its output's leaf_values to `out`. Errors add nothing."""
+    from harness import tau2_adapter as t
+    try:
+        content = t.read_tool_output(env, name, arguments)
+    except ValueError:
+        return None
+    try:
+        obj = json.loads(content)
+    except json.JSONDecodeError:
+        obj = content
+    leaf_values(obj, out)
+    return obj
+
+
+def _search_calls(task, db) -> list:
+    """Airline searches the agent may need for the gold flight writes: direct flights between
+    every ordered pair of the legs' airports (plus the trip's origin and destination) and
+    one-stop flights origin↔destination, on every gold leg date. db: the initial FlightDB."""
+    calls = []
+    for a in task.evaluation_criteria.actions or []:
+        if a.name not in FLIGHT_WRITES:
+            continue
+        airports, dates = set(), set()
+        for leg in a.arguments.get("flights", []):
+            flight = db.flights.get(leg["flight_number"])
+            if flight:
+                airports |= {flight.origin, flight.destination}
+            dates.add(leg["date"])
+        if a.name == "book_reservation":
+            od = (a.arguments["origin"], a.arguments["destination"])
+        else:
+            r = db.reservations[a.arguments["reservation_id"]]
+            od = (r.origin, r.destination)
+        airports |= set(od)
+        for dt in sorted(dates):
+            calls += [("search_direct_flight", {"origin": o, "destination": d, "date": dt})
+                      for o, d in itertools.permutations(sorted(airports), 2)]
+            calls += [("search_onestop_flight", {"origin": o, "destination": d, "date": dt})
+                      for o, d in (od, od[::-1])]
+    return calls
+
+
+def tool_outputs(domain: str, task, user_id: str = None) -> dict:
+    """leaf_values of the read-tool outputs reachable in the task's episode:
+    gold_reads  the gold trajectory's reads, run in order with the writes interleaved;
+    preload     the harness preload (episode.preload_calls) on the initial DB;
+    other       airline flight searches on the initial DB (_search_calls)."""
+    from tau2.data_model.message import ToolCall
+
+    from harness import tau2_adapter as t
+    from harness.episode import _resolve_user_id, preload_calls
+
+    writes = t.WRITE_TOOLS[domain]
+    env = t.fresh_environment(domain)
+    gold_reads = set()
+    for a in task.evaluation_criteria.actions or []:
+        if a.name in writes:
+            env.get_response(ToolCall(id="w", name=a.name, arguments=a.arguments,
+                                      requestor="assistant"))
+        elif a.name not in NOT_READS:
+            _read(env, a.name, a.arguments, gold_reads)
+    env = t.fresh_environment(domain)
+    user_id = user_id or _resolve_user_id(task, env)
+    preload, other = set(), set()
+    for name, args in preload_calls(domain, user_id, env):
+        _read(env, name, args, preload)
+    if domain == "airline":
+        for name, args in _search_calls(task, env.tools.db):
+            _read(env, name, args, other)
+    return {"preload": preload, "gold_reads": gold_reads, "other": other}
+
+
+def instruction_labels(domain: str, task, gold: list = None) -> list[dict]:
+    """One row per leaf of `gold` (default: every gold write; the evaluator passes
+    episode.effective_gold_writes): task, gold_index, tool, leaf_index, leaf, arg, value,
+    then label_leaf's fields. The tool outputs always replay the task's full gold
+    trajectory, so a write's labels do not depend on which writes are passed."""
+    from harness import tau2_adapter as t
+    from harness.evaluation.matching import compare_args
+
+    gold = t.gold_writes(task, domain) if gold is None else gold
+    if not gold:
+        return []
+    text = text_index(instructions_text(task))
+    outputs = tool_outputs(domain, task)
+    rows = []
+    for g, w in enumerate(gold):
+        for k, leaf in enumerate(compare_args(w["arguments"], None)[0]):
+            rows.append({"task": str(task.id), "gold_index": g, "tool": w["name"],
+                         "leaf_index": k, "leaf": leaf.path, "arg": leaf.arg,
+                         "value": leaf.gold, **label_leaf(leaf.arg, leaf.gold, text, **outputs)})
+    return rows
+
+
+def _counts(rows: list) -> dict:
+    c = Counter(r["label"] for r in rows)
+    n = len(rows)
+    return {"n": n, **{k: c.get(k, 0) for k in INSTRUCTION_LABELS},
+            "pct_any_user": round(100 * sum(r["label"] in ("user", "both") for r in rows)
+                                  / max(n, 1), 1),
+            "pct_user_exact": round(100 * sum(r["user_exact"] for r in rows) / max(n, 1), 1),
+            "user_fuzzy_only": sum(r["user_fuzzy"] for r in rows)}
+
+
+def domain_report(rows: list) -> dict:
+    """A domain's block of provenance.json: label counts (all, high-info only, per arg),
+    up to 12 examples per label, 15 paraphrase examples, rows (REFERENCE_FIELDS only)."""
+    by_arg = defaultdict(list)
+    for r in rows:
+        by_arg[r["arg"]].append(r)
+    pick = lambda r, keys: {k: r[k] for k in keys}  # noqa: E731
+    return {
+        "all": _counts(rows),
+        "high_info_only": _counts([r for r in rows if not r["low_info"]]),
+        "by_arg": {k: _counts(v) for k, v in sorted(by_arg.items())},
+        "examples": {lab: [pick(r, ("task", "tool", "arg", "value", "user_fuzzy"))
+                           for r in rows if r["label"] == lab][:12]
+                     for lab in INSTRUCTION_LABELS},
+        "fuzzy_examples": [pick(r, ("task", "tool", "arg", "value", "label"))
+                           for r in rows if r["user_fuzzy"]][:15],
+        "rows": [pick(r, REFERENCE_FIELDS) for r in rows],
+    }
