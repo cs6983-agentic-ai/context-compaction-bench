@@ -345,9 +345,11 @@ The heart of the study. One **stateful** manager per episode.
 - **Not built:** value-in-context, under-pressure, tokens-since-visible, re-lookups, success
   and token columns (spec §6.10).
 
-### `run_eval.py` — **in progress**
-The CLI that walks `results/<run>/episodes/`, calls the functions above and writes
-`results/<run>/eval/*.csv`. It is being written on a separate branch at the time of writing.
+### `run_eval.py` — the evaluator CLI
+`python -m harness.evaluation.run_eval --run results/<run>` walks `results/<run>/episodes/`, calls the functions above and
+writes `results/<run>/eval/*.csv` (dictionary: `docs/evaluation-csv.md`). It applies the
+pre-registered exclusions in `analysis/study/exclusions.json` (`analysis/study/exclusions.py`,
+PREREG §11, U14/U17) to every condition and records them in `eval/exclusions.json`.
 
 ---
 

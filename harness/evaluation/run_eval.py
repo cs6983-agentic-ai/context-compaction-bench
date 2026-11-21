@@ -1,6 +1,7 @@
 """Evaluate a run: every complete episode -> results/<run>/eval/*.csv (spec §5, §6.10).
 
     python -m harness.evaluation.run_eval --run results/<run> [--tokenizer SPEC]
+                                          [--exclusions analysis/study/exclusions.json]
 
 Input: results/<run>/episodes/<id>.trace.jsonl.gz with an `end` record (trace.is_complete)
 and its <id>.sim.json.gz (spec §6.7); episodes/infra/ (retried infrastructure failures)
@@ -8,8 +9,13 @@ is not read. Needs the τ² clone (tasks, initial DB), no network and no LLM. Me
 from the logged trace and trajectory (measures.EpisodeMeasures), never from re-simulation.
 Tokens-since-visible uses the L0 trace's tokenizer (meta "tokenizer"), or --tokenizer.
 
+Exclusions (PREREG §11, U14/U17; analysis/study/exclusions.py): episodes of an excluded task
+or (task, seed) block are not evaluated, in every condition; a gold_write exclusion removes that
+tool's writes from the task's effective gold. The counts are printed and, with the entries,
+written to results/<run>/eval/exclusions.json.
+
 Output: results/<run>/eval/{episodes,gold_writes,leaves,agent_writes}.csv, rows sorted by
-episode_id. Cells: "" = None/empty; booleans True/False; 0/1 where marked; JSON where marked.
+episode_id, and eval/exclusions.json. Cells: "" = None/empty; booleans True/False; 0/1 where marked; JSON where marked.
 Every file starts with the identity columns
   episode_id, domain, task (str), seed (int), policy (L0-L4), r (float; "" for L0)
 The L0 join: every row of every policy carries the L0 run of the same (domain, task, seed)
@@ -91,6 +97,7 @@ import os
 import sys
 from dataclasses import dataclass
 
+from analysis.study import exclusions as excl_mod
 from harness import tokens
 from harness.evaluation import matching, provenance
 from harness.evaluation.measures import (EpisodeMeasures, auth_compliant, reasks, relookups,
@@ -135,24 +142,28 @@ class TaskContext:
     noop: set
     instruction: dict       # (gold_index, leaf_index) -> instruction_labels row
     index: provenance.CustomerIndex
+    n_excluded: int = 0     # gold writes removed by gold_write exclusions
 
 
 _TASKS: dict = {}
 
 
-def task_context(domain: str, task_id: str) -> TaskContext:
-    key = (domain, str(task_id))
+def task_context(domain: str, task_id: str, drop_tools: frozenset = frozenset()) -> TaskContext:
+    """The task's context; drop_tools: write tools whose gold writes are excluded (U17)."""
+    key = (domain, str(task_id), drop_tools)
     if key not in _TASKS:
         from harness import tau2_adapter as t
         from harness.episode import effective_gold_writes, noop_tools
 
         task = t.load_task(domain, task_id)
-        gold = effective_gold_writes(domain, task)
+        effective = effective_gold_writes(domain, task)
+        gold = [w for w in effective if w["name"] not in drop_tools]
         instr = {(r["gold_index"], r["leaf_index"]): r
                  for r in provenance.instruction_labels(domain, task, gold)}
         _TASKS[key] = TaskContext(task, gold, t.WRITE_TOOLS[domain],
                                   noop_tools(domain, task.id), instr,
-                                  provenance.customer_index(domain, task))
+                                  provenance.customer_index(domain, task),
+                                  len(effective) - len(gold))
     return _TASKS[key]
 
 
@@ -170,12 +181,13 @@ def _loads(cell):
     return None if cell == "" else json.loads(cell)
 
 
-def evaluate_episode(records: list, sim) -> dict:
+def evaluate_episode(records: list, sim, drop_tools: frozenset = frozenset()) -> dict:
     """Rows of one episode before the L0 join: {"episode", "gold_writes", "leaves",
-    "agent_writes"}; leaves carry their own run's provenance and, for L0, the _l0 fields."""
+    "agent_writes"}; leaves carry their own run's provenance and, for L0, the _l0 fields.
+    drop_tools: excluded gold-write tools of this task (exclusions.Exclusions.gold_tools)."""
     meta, end = records[0], records[-1]
     ident = _identity(meta)
-    ctx = task_context(ident["domain"], ident["task"])
+    ctx = task_context(ident["domain"], ident["task"], drop_tools)
     m = matching.episode_rows(ident["episode_id"], ctx.gold, sim.messages, ctx.write_tools)
     em = EpisodeMeasures(records, sim)
     calls = {c["call_index"]: c for c in m["agent_writes"]}
@@ -246,7 +258,7 @@ def evaluate_episode(records: list, sim) -> dict:
                                                ctx.write_tools)
     episode["extra_write"] = int(s["n_extra_writes"] > 0)
     return {"episode": episode, "gold_writes": golds, "leaves": leaves,
-            "agent_writes": agent_writes}
+            "agent_writes": agent_writes, "n_excluded_gold": ctx.n_excluded}
 
 
 # --------------------------------------------------------------------------- #
@@ -308,22 +320,38 @@ def _configure_tokenizer(meta: dict, override) -> None:
               file=sys.stderr)
 
 
-def evaluate_run(run: str, tokenizer: str = None) -> dict:
-    """{file name: rows} for the run (L0 episodes first, so their tokenizer is set)."""
+def evaluate_run(run: str, tokenizer: str = None, exclusions=None) -> dict:
+    """{file name: rows} for the run (L0 episodes first, so their tokenizer is set), plus
+    "exclusions": the eval/exclusions.json record. exclusions: an exclusions.Exclusions
+    (default: analysis/study/exclusions.json)."""
     from harness.tau2_adapter import load_simulation
 
-    loaded = [(read_trace(tp), sp) for sp, tp in complete_episodes(run)]
+    ex = exclusions if exclusions is not None else excl_mod.load()
+    loaded, dropped = [], []
+    for sp, tp in complete_episodes(run):
+        records = read_trace(tp)
+        ident = _identity(records[0])
+        if ex.drops_episode(ident["domain"], ident["task"], ident["seed"]):
+            dropped.append(ident["episode_id"])
+        else:
+            loaded.append((records, sp))
     loaded.sort(key=lambda x: (x[0][0]["config"]["policy"] != "L0", x[0][0]["episode_id"]))
     results = []
     for records, sim_path in loaded:
         if records[0]["config"]["policy"] == "L0":
             _configure_tokenizer(records[0], tokenizer)
-        results.append(evaluate_episode(records, load_simulation(sim_path)))
+        ident = _identity(records[0])
+        results.append(evaluate_episode(records, load_simulation(sim_path),
+                                        ex.gold_tools(ident["domain"], ident["task"])))
     join_l0(results)
     results.sort(key=lambda res: res["episode"]["episode_id"])
+    record = {**ex.record(), "n_excluded_episodes": len(dropped),
+              "excluded_episodes": sorted(dropped),
+              "n_excluded_gold_writes": sum(res["n_excluded_gold"] for res in results)}
     return {"episodes": [res["episode"] for res in results],
             **{name: [row for res in results for row in res[name]]
-               for name in ("gold_writes", "leaves", "agent_writes")}}
+               for name in ("gold_writes", "leaves", "agent_writes")},
+            "exclusions": record}
 
 
 def _cell(v):
@@ -353,13 +381,27 @@ def main(argv=None) -> int:
     ap.add_argument("--out", help="output directory (default <run>/eval)")
     ap.add_argument("--tokenizer", help="tokenizer spec for tokens-since-visible "
                                         "(default: the L0 trace's meta)")
+    ap.add_argument("--exclusions", help="exclusions file (default "
+                                         "analysis/study/exclusions.json; PREREG §11)")
     a = ap.parse_args(argv)
-    tables = evaluate_run(a.run, a.tokenizer)
+    ex = excl_mod.load(a.exclusions)
+    tables = evaluate_run(a.run, a.tokenizer, ex)
+    rec = tables["exclusions"]
+    print(f"exclusions ({len(ex.entries)} entries in {ex.path}): "
+          f"{rec['n_excluded_episodes']} episodes excluded, "
+          f"{rec['n_excluded_gold_writes']} gold writes removed from evaluated episodes")
     if not tables["episodes"]:
         print(f"no complete episodes under {a.run}/episodes", file=sys.stderr)
         return 1
-    for p in write_csvs(tables, a.out or os.path.join(a.run, "eval")):
+    out = a.out or os.path.join(a.run, "eval")
+    for p in write_csvs(tables, out):
         print(p)
+    path = os.path.join(out, "exclusions.json")
+    with open(path + ".partial", "w", encoding="utf-8") as f:
+        json.dump(rec, f, indent=2)
+        f.write("\n")
+    os.replace(path + ".partial", path)
+    print(path)
     return 0
 
 

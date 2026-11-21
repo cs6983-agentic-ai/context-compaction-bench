@@ -8,6 +8,17 @@ from the logged trace and trajectory, never by re-simulation. Code: `harness/eva
 (`matching.py`, `provenance.py`, `measures.py`, `run_eval.py`; the module docstring of
 `run_eval.py` repeats this dictionary and a test keeps both in sync with the code).
 
+**Exclusions** (PREREG §11 rules 1, 3, 4; U14, U17). `analysis/study/exclusions.json` (empty
+today; schema in `analysis/study/exclusions.py`) lists excluded tasks (`scope: task`: preflight
+failures, gold defects confirmed by the two-person review), (task, seed) blocks (`scope: block`,
+U14) and single gold-write tools (`scope: gold_write`, U17). Every entry applies to every
+condition. `run_eval` skips the excluded episodes, removes excluded gold writes from the
+effective gold, prints both counts and writes `eval/exclusions.json` (the entries, their source
+and sha256, `n_excluded_episodes`, `excluded_episodes`, `n_excluded_gold_writes`).
+`--exclusions PATH` uses another file. `python -m analysis.study` re-applies the episode-level
+entries to the CSVs, stops if the gold-write entries differ from `eval/exclusions.json`, and
+reports the counts (printed and as `\ExcludedEpisodes` etc. in `numbers.tex`).
+
 Conventions:
 - Rows are sorted by `episode_id`. Empty cell = None. Booleans are `True`/`False`; columns
   marked 0/1 are integers. Columns marked JSON hold JSON text.

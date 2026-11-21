@@ -8,6 +8,8 @@ Sources
            None → every result macro is \\NA, so the paper always compiles.
   design   committed artefacts, no run needed: budgets/<model>.json, results/replay/<model>.json,
            preflight/<model>.json, and the PREREG thresholds in hypotheses.DEFAULT_RULES.
+  exclusions  ExclusionEntries, ExcludedTasks, ExcludedEpisodes, ExcludedGoldWrites from
+           analysis/study/exclusions.json and <run>/eval/exclusions.json (exclusion_numbers).
 
 Macro names (macro_name): the parts are CamelCased; letters are kept with the first upper-cased,
 each digit is spelled (1 → One), "." between digits becomes Point, anything else is dropped.
@@ -441,12 +443,29 @@ def from_table(df, W, rules=None):
 _UNSET = object()
 
 
-def write_run_numbers(df, W, path, root=ROOT, ev=_UNSET) -> Path:
+def exclusion_numbers(entries: int, tasks: int, episodes: int, gold_writes: int) -> dict:
+    """Exclusion macros (PREREG §11, U14/U17): entries in exclusions.json, whole tasks excluded,
+    episodes excluded (all conditions) and gold writes removed from evaluated episodes."""
+    sec = "Exclusions (PREREG 11; analysis/study/exclusions.json)"
+    out: dict = {}
+    for name, v, doc in [("ExclusionEntries", entries, "entries in exclusions.json"),
+                         ("ExcludedTasks", tasks, "tasks excluded from every condition and seed"),
+                         ("ExcludedEpisodes", episodes, "episodes excluded, all conditions"),
+                         ("ExcludedGoldWrites", gold_writes,
+                          "gold writes removed from evaluated episodes (U17)")]:
+        _add(out, name, count(v), doc, sec)
+    return out
+
+
+def write_run_numbers(df, W, path, root=ROOT, ev=_UNSET, exclusions: dict | None = None) -> Path:
     """numbers.tex for a run: design macros + results of hypotheses.evaluate (or \\NA).
-    ev: an Evaluation already computed from (df, W), or None (results \\NA)."""
+    ev: an Evaluation already computed from (df, W), or None (results \\NA).
+    exclusions: exclusion_numbers(...) keyword values (macros \\NA if None)."""
     ev = from_table(df, W) if ev is _UNSET else ev
-    return write(merge(design_numbers(root), evaluation_numbers(ev, boot=(W.n_boot, W.seed))),
-                 path)
+    ex = (exclusion_numbers(**exclusions) if exclusions is not None else
+          {k: Macro(NA, m.doc, m.section) for k, m in exclusion_numbers(0, 0, 0, 0).items()})
+    return write(merge(design_numbers(root), evaluation_numbers(ev, boot=(W.n_boot, W.seed)),
+                       ex), path)
 
 
 def main(argv=None) -> int:

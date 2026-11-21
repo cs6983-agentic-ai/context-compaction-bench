@@ -233,3 +233,43 @@ def test_should_columns(run):
     assert got[R20("L0")] == ("8", "1", "0", "0", "True", "0")
     assert got[R20("L2")] == ("8", "1", "8", "0", "True", "0")
     assert got[R88("L1")] == ("0", "0", "0", "0", "False", "1")
+
+
+def test_exclusions_apply_to_every_condition(run, tmp_path, capsys):
+    """PREREG §11 (U14, U17): excluded tasks and (task, seed) blocks leave every condition,
+    an excluded gold write leaves the effective gold; counts printed and recorded."""
+    copy = tmp_path / "run"
+    shutil.copytree(run / "episodes", copy / "episodes")
+    entries = [
+        {"domain": "retail", "task": "88", "rule": "preflight", "scope": "task",
+         "reason": "test", "date": "2026-11-20"},
+        {"domain": "retail", "task": "20", "rule": "U14", "scope": "block", "seed": 1,
+         "reason": "test", "date": "2026-11-20"},
+        {"domain": "airline", "task": "7", "rule": "U17", "scope": "gold_write",
+         "tool": "cancel_reservation", "reason": "test", "date": "2026-11-20"}]
+    xfile = tmp_path / "exclusions.json"
+    xfile.write_text(json.dumps({"exclusions": entries}))
+    run_eval._TASKS.clear()
+    try:
+        assert run_eval.main(["--run", str(copy), "--exclusions", str(xfile)]) == 0
+    finally:
+        run_eval._TASKS.clear()
+        tokens.reset()
+    printed = capsys.readouterr().out
+    assert "6 episodes excluded" in printed and "6 gold writes removed" in printed
+    rows = by_id(read(copy, "episodes"))
+    assert set(rows) == {A7(p) for p in ("L0", "L1", "L2")} | {A19(p) for p in ("L0", "L1", "L2")}
+    assert {rows[A7(p)]["n_gold_writes"] for p in ("L0", "L1", "L2")} == {"1"}
+    gold = read(copy, "gold_writes")
+    assert {g["tool"] for g in gold if g["task"] == "7"} == {"update_reservation_flights"}
+    rec = json.loads((copy / "eval" / "exclusions.json").read_text())
+    assert rec["exclusions"] == entries and rec["n_excluded_episodes"] == 6
+    assert rec["excluded_episodes"] == sorted(R20(p) for p in ("L0", "L1", "L2")) + sorted(
+        R88(p) for p in ("L0", "L1", "L2"))
+    assert rec["n_excluded_gold_writes"] == 6        # 2 cancels x 3 airline-7 episodes
+
+
+def test_default_exclusions_are_recorded(run):
+    rec = json.loads((run / "eval" / "exclusions.json").read_text())
+    assert rec["exclusions"] == [] and rec["n_excluded_episodes"] == 0
+    assert rec["source"].endswith("analysis/study/exclusions.json")
