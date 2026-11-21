@@ -6,11 +6,13 @@ requires-python = ">=3.12,<3.14"
 dependencies = [
     "tau2",
     "tiktoken>=0.7",
+    "tokenizers>=0.21",
+    "huggingface_hub>=0.30",
     "websockets>=13.0",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.0"]
+dev = ["pytest>=8.0", "jinja2>=3.1"]
 
 [tool.uv.sources]
 tau2 = { path = "tau2bench", editable = true }
@@ -24,3 +26,7 @@ include = ["harness*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "-m 'not integration'"
+markers = [
+    "integration: needs cached HF tokenizers or runs over all 129 tasks; no GPU or LLM (uv run pytest -m integration)",
+]

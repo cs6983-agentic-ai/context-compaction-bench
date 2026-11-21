@@ -274,25 +274,33 @@ name = "context-compaction-bench"
 version = "0.4.0"
 source = { editable = "." }
 dependencies = [
+    { name = "huggingface-hub" },
     { name = "tau2" },
     { name = "tiktoken" },
+    { name = "tokenizers" },
     { name = "websockets" },
 ]
 
 [package.dev-dependencies]
 dev = [
+    { name = "jinja2" },
     { name = "pytest" },
 ]
 
 [package.metadata]
 requires-dist = [
+    { name = "huggingface-hub", specifier = ">=0.30" },
     { name = "tau2", editable = "tau2bench" },
     { name = "tiktoken", specifier = ">=0.7" },
+    { name = "tokenizers", specifier = ">=0.21" },
     { name = "websockets", specifier = ">=13.0" },
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest", specifier = ">=8.0" }]
+dev = [
+    { name = "jinja2", specifier = ">=3.1" },
+    { name = "pytest", specifier = ">=8.0" },
+]
 
 [[package]]
 name = "deepdiff"
