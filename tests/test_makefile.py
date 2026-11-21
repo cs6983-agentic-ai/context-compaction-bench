@@ -1,0 +1,47 @@
+"""Makefile (spec §8): every documented target exists; unbuilt phases fail loudly."""
+import pathlib
+import shutil
+import subprocess
+
+import pytest
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+MAKE = shutil.which("make")
+pytestmark = pytest.mark.skipif(MAKE is None, reason="make not installed")
+
+
+def make(*args):
+    return subprocess.run([MAKE, "-C", str(ROOT), *args], capture_output=True, text=True)
+
+
+@pytest.mark.parametrize("target", ["help", "setup", "test", "test-integration", "preflight",
+                                    "budgets", "replay", "reproduce", "sweep-local", "sweep",
+                                    "smoke", "collect", "eval", "analysis"])
+def test_target_exists(target):
+    r = make("-n", target, "RUN=results/sweep/x")
+    assert r.returncode == 0, r.stderr
+    assert "up to date" not in r.stdout and "Nothing to be done" not in r.stdout  # .PHONY
+
+
+def test_reproduce_covers_both_models():
+    out = make("-n", "reproduce").stdout
+    for model in ("qwen3-8b", "qwen3.5-9b"):
+        assert f"harness.budgets --tokenizer {model}" in out
+        assert f"harness.reproduce replay out/reproduce/replay-{model} results/replay/{model}" in out
+
+
+def test_sweep_local_is_a_tiny_run():
+    out = make("-n", "sweep-local", "LOCAL_MODEL=hosted_vllm/m").stdout
+    assert "harness.sweep run --manifest manifests/core-qwen3-8b.json" in out
+    assert "--limit 2" in out and "--model hosted_vllm/m" in out and "--out out/sweep-local" in out
+
+
+@pytest.mark.parametrize("target,phase", [("eval", "P5"), ("analysis", "P6")])
+def test_unbuilt_phases_fail_with_a_clear_message(target, phase):
+    r = make(target)
+    assert r.returncode != 0 and f"{phase}" in r.stderr and "not built yet" in r.stderr
+
+
+def test_collect_needs_run():
+    r = make("collect")
+    assert r.returncode != 0 and "RUN=" in r.stderr
