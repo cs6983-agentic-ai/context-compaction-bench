@@ -393,3 +393,17 @@ def test_confusion_matrix_from_labels():
         stats.confusion_matrix(a, b[:-1])
     with pytest.raises(ValueError):
         stats.confusion_matrix(a, b, labels=["dia", "rec"])
+
+
+def test_weights_subset_for_per_domain_reporting(df):
+    W = stats.weights(TBD, n_boot=100, seed=2)
+    Wa = W.subset(["airline"])
+    assert Wa.matrix.shape == (100, 26) and all(d == "airline" for d, _ in Wa.tasks)
+    assert np.array_equal(Wa.matrix, W.matrix[:, :26])
+    da = df[df.domain == "airline"]
+    b = stats.boot_mean(da, "accuracy", ("L2", 0.5), Wa)
+    assert b.point == pytest.approx(da[(da.policy == "L2") & (da.r == 0.5)].accuracy.mean())
+    with pytest.raises(stats.PairingError):
+        stats.boot_mean(da, "accuracy", ("L2", 0.5), W)
+    with pytest.raises(ValueError):
+        W.subset(["nope"])

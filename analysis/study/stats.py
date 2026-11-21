@@ -66,6 +66,18 @@ class BootWeights:
         """Identity of the weights (same key ⇒ same matrix); Boots from different keys never mix."""
         return (self.seed, self.n_boot, self.tasks)
 
+    def subset(self, domains) -> "BootWeights":
+        """The columns of some domains only (per-domain reporting, PREREG §4.5).
+
+        Because W is stratified, these columns are exactly that domain's own bootstrap.
+        """
+        domains = set(domains)
+        cols = [j for j, (d, _) in enumerate(self.tasks) if d in domains]
+        if not cols or domains - {d for d, _ in self.tasks}:
+            raise ValueError(f"unknown domain(s) in {sorted(domains)}")
+        return BootWeights(self.matrix[:, cols].copy(), tuple(self.tasks[j] for j in cols),
+                           self.seed, self.n_boot)
+
 
 def tasks_by_domain(df) -> dict[str, list]:
     """{domain: sorted unique task ids} from an episode table."""
