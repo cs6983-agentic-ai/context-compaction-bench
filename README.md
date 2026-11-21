@@ -74,8 +74,9 @@ The study, step by step (`MODEL` is `qwen3-8b` or `qwen3.5-9b`):
 | Smoke test | `make smoke` | Delta login node |
 | Sweep, one seed per submission | `make sweep MODEL=qwen3-8b SEEDS=1` | Delta login node |
 | Merge a sweep's logs | `make collect RUN=results/sweep/core-qwen3-8b` | anywhere |
-| Evaluate a run → `eval/*.csv` | `harness/evaluation/run_eval.py` (in progress; `make eval` is not wired yet) | laptop |
-| Figures and tables from `eval/*.csv` | `uv run python -m analysis.study --run results/<run>` | laptop |
+| Evaluate a run → `eval/*.csv` (applies `analysis/study/exclusions.json`) | `make eval RUN=results/sweep/core-qwen3-8b` | laptop |
+| Figures, tables, `hypotheses.json`, `numbers.tex` from `eval/*.csv` → `<run>/analysis/` | `make analysis RUN=results/sweep/core-qwen3-8b` | laptop |
+| Rebuild eval and analysis of a committed run as well | `make reproduce RUN=results/sweep/core-qwen3-8b` | laptop |
 
 Episode specs and shards can be listed without running anything:
 `uv run python -m harness.sweep list --manifest manifests/core-qwen3-8b.json --shard 0/10`.

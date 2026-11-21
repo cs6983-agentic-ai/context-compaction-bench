@@ -421,11 +421,12 @@ Makefile targets (`make help` lists them):
 | `test` / `test-integration` | laptop | unit tests / tokenizer calibration and all-129-task checks |
 | `preflight MODEL=...` | laptop | writes `preflight/<model>.json` |
 | `budgets`, `replay` | laptop | rebuild into `out/reproduce/` and compare with the frozen files |
-| `reproduce` | laptop | `replay` for both models (budgets → firing replay) |
+| `reproduce [RUN=...]` | laptop | `replay` for both models (budgets → firing replay); with `RUN=`, also `eval` and `analysis` of that run |
 | `sweep-local` | laptop + server | first `LIMIT` episodes against `API_BASE` |
 | `smoke`, `sweep SEEDS=1` | Delta login node | `sbatch` the smoke job / the sweep array |
 | `collect RUN=...` | anywhere | merge a sweep's per-invocation logs |
-| `eval`, `analysis` | — | still stop with "not built yet" (see §12) |
+| `eval RUN=...` | laptop | `run_eval` → `<run>/eval/*.csv` + `eval/exclusions.json` (`TOKENIZER=`, `EXCLUSIONS=`) |
+| `analysis RUN=...` | laptop | `analysis.study` → `<run>/analysis/` figures, tables, `hypotheses.json`, `numbers.tex` (`N_BOOT=`) |
 
 ---
 
@@ -611,8 +612,6 @@ easiest to split.
 
 Things a reviewer may ask about at the walkthrough. None of them changes a committed number.
 
-- **`make eval` and `make analysis`** still print "not built yet", although
-  `python -m analysis.study` exists. They need `run_eval.py` and a `RUN=` argument (spec §8).
 - **Matching method.** The spec says Hungarian matching; `matching.assign` is an exact DP over
   subsets with the same objective plus fixed tie-breaks (scipy is not a dependency). This is
   explained in the module docstring but not listed in DEVIATIONS.

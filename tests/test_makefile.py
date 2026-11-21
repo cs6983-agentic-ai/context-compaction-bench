@@ -1,4 +1,4 @@
-"""Makefile (spec §8): every documented target exists; unbuilt phases fail loudly."""
+"""Makefile (spec §8): every documented target exists and builds the right command."""
 import pathlib
 import shutil
 import subprocess
@@ -36,10 +36,28 @@ def test_sweep_local_is_a_tiny_run():
     assert "--limit 2" in out and "--model hosted_vllm/m" in out and "--out out/sweep-local" in out
 
 
-@pytest.mark.parametrize("target,phase", [("eval", "P5"), ("analysis", "P6")])
-def test_unbuilt_phases_fail_with_a_clear_message(target, phase):
+@pytest.mark.parametrize("target", ["eval", "analysis"])
+def test_eval_and_analysis_need_run(target):
     r = make(target)
-    assert r.returncode != 0 and f"{phase}" in r.stderr and "not built yet" in r.stderr
+    assert r.returncode != 0 and f"make {target} RUN=" in r.stderr
+
+
+def test_eval_and_analysis_commands():
+    out = make("-n", "eval", "RUN=results/sweep/x").stdout
+    assert "harness.evaluation.run_eval --run results/sweep/x" in out
+    out = make("-n", "eval", "RUN=r", "TOKENIZER=qwen3-8b", "EXCLUSIONS=x.json").stdout
+    assert "--tokenizer qwen3-8b" in out and "--exclusions x.json" in out
+    out = make("-n", "analysis", "RUN=results/sweep/x").stdout
+    assert "analysis.study --run results/sweep/x" in out
+    out = make("-n", "analysis", "RUN=r", "N_BOOT=50", "EXCLUSIONS=x.json").stdout
+    assert "--n-boot 50" in out and "--exclusions x.json" in out
+
+
+def test_reproduce_with_run_adds_eval_and_analysis():
+    out = make("-n", "reproduce", "RUN=results/sweep/x").stdout
+    assert "harness.evaluation.run_eval --run results/sweep/x" in out
+    assert "analysis.study --run results/sweep/x" in out
+    assert "run_eval" not in make("-n", "reproduce").stdout
 
 
 def test_collect_needs_run():

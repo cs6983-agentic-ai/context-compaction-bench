@@ -244,3 +244,6 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
   `python -m harness.budgets --tokenizer <model> --out budgets/<new>.json`, plus a new pin
   in the manifest.
 - **Effect on results:** none. P7 adds `RUN=` (eval + analysis from committed traces).
+- **Update (2026-11-20, fp4-7u7.9):** `make eval RUN=` and `make analysis RUN=` now run
+  `run_eval` and `analysis.study`; `make reproduce RUN=results/<run>` adds both after the
+  budgets and replay checks.

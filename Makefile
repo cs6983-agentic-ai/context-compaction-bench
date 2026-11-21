@@ -1,6 +1,7 @@
 # One command per step (spec §8). Laptop targets need no GPU and no LLM; `sweep` and `smoke`
 # run on a Delta login node. MODEL picks budgets/, preflight/ and manifests/core-<MODEL>.json.
 #   make test | make reproduce | make preflight MODEL=qwen3.5-9b | make sweep SEEDS=1
+#   make eval RUN=results/sweep/<name> | make analysis RUN=results/sweep/<name>
 MODEL ?= qwen3-8b
 MANIFEST ?= manifests/core-$(MODEL).json
 SEEDS ?= 1
@@ -9,6 +10,9 @@ LIMIT ?= 2
 API_BASE ?= http://127.0.0.1:8000/v1
 LOCAL_MODEL ?=
 RUN ?=
+TOKENIZER ?=
+EXCLUSIONS ?=
+N_BOOT ?=
 PY := uv run python
 R := $(OUT)/reproduce
 
@@ -42,11 +46,17 @@ replay: budgets ## firing replay on the rebuilt budgets; compare with results/re
 	$(PY) -m harness.replay --budgets $(R)/budgets-$(MODEL).json --out $(R)/replay-$(MODEL) > $(R)/replay-$(MODEL).log 2>&1
 	$(PY) -m harness.reproduce replay $(R)/replay-$(MODEL) results/replay/$(MODEL)
 
-reproduce: ## every committed number that exists now, end to end: budgets -> firing replay
+reproduce: ## budgets -> firing replay; with RUN=results/<run> also eval -> analysis on its traces
 	$(MAKE) replay MODEL=qwen3-8b
 	$(MAKE) replay MODEL=qwen3.5-9b
 	@echo "reproduce: budgets and firing-replay numbers match the committed files."
-	@echo "reproduce: eval and analysis numbers join in P5/P6 (make eval, make analysis)."
+ifneq ($(RUN),)
+	$(MAKE) eval RUN=$(RUN)
+	$(MAKE) analysis RUN=$(RUN)
+	@echo "reproduce: $(RUN)/eval and $(RUN)/analysis rebuilt from the committed traces."
+else
+	@echo "reproduce: add RUN=results/<run> to rebuild its eval CSVs and analysis too."
+endif
 
 sweep-local: ## first $(LIMIT) episodes against $(API_BASE); LOCAL_MODEL=hosted_vllm/<name> to override
 	$(PY) -m harness.sweep run --manifest $(MANIFEST) --out $(OUT)/sweep-local --api-base $(API_BASE) --seeds $(SEEDS) --limit $(LIMIT) --workers 1 --retries 0 $(if $(LOCAL_MODEL),--model $(LOCAL_MODEL))
@@ -63,8 +73,10 @@ collect: ## merge a sweep run (RUN=results/sweep/<name>) into run.json + attempt
 	@test -n "$(RUN)" || { echo "usage: make collect RUN=results/sweep/<name> [MODEL=...]" >&2; exit 2; }
 	$(PY) -m harness.sweep collect --out $(RUN) --manifest $(MANIFEST)
 
-eval: ## P5: grade a run (not built yet)
-	@echo "make eval: the evaluator (harness/evaluation, phase P5) is not built yet" >&2; exit 2
+eval: ## grade a run (RUN=results/<run>) -> <run>/eval/*.csv; no GPU, no LLM [TOKENIZER= EXCLUSIONS=]
+	@test -n "$(RUN)" || { echo "usage: make eval RUN=results/<run> [TOKENIZER=...] [EXCLUSIONS=...]" >&2; exit 2; }
+	$(PY) -m harness.evaluation.run_eval --run $(RUN) $(if $(TOKENIZER),--tokenizer $(TOKENIZER)) $(if $(EXCLUSIONS),--exclusions $(EXCLUSIONS))
 
-analysis: ## P6: figures, tables, hypotheses (not built yet)
-	@echo "make analysis: analysis.study (phase P6) is not built yet" >&2; exit 2
+analysis: ## figures, tables, hypotheses.json, numbers.tex from <run>/eval -> <run>/analysis [N_BOOT=]
+	@test -n "$(RUN)" || { echo "usage: make analysis RUN=results/<run> [N_BOOT=...] [EXCLUSIONS=...]" >&2; exit 2; }
+	$(PY) -m analysis.study --run $(RUN) $(if $(N_BOOT),--n-boot $(N_BOOT)) $(if $(EXCLUSIONS),--exclusions $(EXCLUSIONS))
