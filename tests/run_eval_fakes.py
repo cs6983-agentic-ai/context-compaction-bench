@@ -97,3 +97,37 @@ def build_run(out_dir) -> None:
         for spec in EPISODES:
             run_episode(mp, out_dir, *spec)
     tokens.reset()
+
+
+# The full 13-condition grid (L0 + L1-L4 at r = 0.3, 0.5, 0.7) on the same four tasks, for
+# the end-to-end test: every planned contrast and verdict has its cells. L3/L4 use
+# FakeSummarizer. Airline 19 succeeds in every cell, so tokens per success is finite.
+# (domain, task, B when compacting, {policy: mutation}, user's first turn, agent's last text)
+GRID_TASKS = [
+    ("airline", "7", 1200, {"L1": drop_first_write},
+     "Hi, I need help with reservation XEHM4B.", "Done. Your refund is 1628 dollars."),
+    ("airline", "19", 1000, {}, "Hi, I need help.", "All done."),
+    ("retail", "20", 2000, {"L2": swap_payment, "L3": swap_payment}, "Hi, I need help.",
+     "All done."),
+    ("retail", "88", 1500, {"L1": wrong_order, "L4": wrong_order}, "Hi, I need help.",
+     "All done."),
+]
+GRID_RS = (0.3, 0.5, 0.7)
+GRID = [(d, tid, "L0", 1.0, 10**9, keep, first, last)
+        for d, tid, _, _, first, last in GRID_TASKS]
+GRID += [(d, tid, pol, r, B, muts.get(pol, keep), first, last)
+         for d, tid, B, muts, first, last in GRID_TASKS
+         for pol in ("L1", "L2", "L3", "L4") for r in GRID_RS]
+
+
+def build_grid_run(out_dir) -> None:
+    from harness.context_manager import needs_summarizer
+    from harness.summarizer import FakeSummarizer
+
+    tokens.reset()
+    with pytest.MonkeyPatch.context() as mp:
+        mp.setattr(episode, "build_summarizer",
+                   lambda cfg: FakeSummarizer() if needs_summarizer(cfg.policy) else None)
+        for spec in GRID:
+            run_episode(mp, out_dir, *spec)
+    tokens.reset()
