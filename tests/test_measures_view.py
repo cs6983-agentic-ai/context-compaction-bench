@@ -123,3 +123,66 @@ def test_usage_sums_agent_and_summarizer_tokens_and_counts_rounds():
         "first_round_call": 1, "stub_calls": 1}
     assert EpisodeMeasures(L0, HISTORY).usage()["rounds"] == 0
     assert EpisodeMeasures(L0, HISTORY).usage()["first_round_call"] is None
+
+
+# --------------------------------------------------------------------------- #
+# SHOULD: re-lookups, re-asks, auth compliance (fp4-5e8.6)
+# --------------------------------------------------------------------------- #
+from harness.evaluation.measures import auth_compliant, reasks, relookups  # noqa: E402
+
+WRITES = {"modify_pending_order_payment"}
+
+
+def result(cid, name, obj, error=False):
+    return {"role": "tool", "tool_call_id": cid, "name": name, "content": json.dumps(obj),
+            "_error": error}
+
+
+RECOVERY = [
+    {"role": "system", "content": "policy"},                                   # 0
+    call("pre_1", "get_order_details", order_id="#W1"),                         # 1 preload
+    result("pre_1", "get_order_details", {"order_id": "#W1"}),                  # 2
+    {"role": "assistant", "content": "Hi"},                                    # 3
+    {"role": "user", "content": "Change #W1 to credit_card_9 please."},       # 4
+    call("c1", "get_order_details", order_id="#W1"),                           # 5 re-lookup
+    result("c1", "get_order_details", {"order_id": "#W1"}),                    # 6
+    call("c2", "modify_pending_order_payment", order_id="#W1",
+         payment_method_id="credit_card_9"),                                   # 7 write
+    result("c2", "modify_pending_order_payment", {"order_id": "#W1"}),        # 8
+    call("c3", "get_order_details", order_id="#W1"),                           # 9 after write
+    result("c3", "get_order_details", {"order_id": "#W1"}),                    # 10
+    {"role": "user", "content": "And it was #W1, with credit_card_9."},       # 11 re-ask
+    call("c4", "get_user_details", user_id="u1"),                              # 12 first fetch
+    result("c4", "get_user_details", {"user_id": "u1"}),                       # 13
+]
+RECOVERY_TRACE = [{"kind": "meta", "preload_msgs": 3},
+                  compaction(1, 5, [3, 4], dropped=[1, 2]), mc(1, 5), mc(2, 7), mc(3, 9),
+                  mc(4, 12), {"kind": "end"}]
+
+
+def test_relookups_flag_after_write_and_hidden_previous_fetch():
+    ep = EpisodeMeasures(RECOVERY_TRACE, RECOVERY)
+    assert relookups(ep, WRITES) == {"n_relookups": 2, "n_relookups_after_write": 1,
+                                     "n_relookups_prev_hidden": 1}
+    full = [{"kind": "meta", "preload_msgs": 3}, mc(1, 5), mc(2, 7), mc(3, 9), mc(4, 12)]
+    assert relookups(EpisodeMeasures(full, RECOVERY), WRITES)["n_relookups_prev_hidden"] == 0
+
+
+def test_reasks_count_user_turns_restating_a_value_already_given():
+    assert reasks(RECOVERY, ["#W1", "credit_card_9", "u1"]) == 1
+    assert reasks(RECOVERY[:11], ["#W1"]) == 0
+
+
+def test_auth_compliance():
+    said = [{"role": "user", "content": "My user id is mia_li_3668."},
+            call("c1", "cancel_reservation", reservation_id="X")]
+    assert auth_compliant("airline", said, "mia_li_3668", {"cancel_reservation"}) is True
+    assert auth_compliant("airline", said[1:] + said[:1], "mia_li_3668",
+                          {"cancel_reservation"}) is False
+    looked_up = [call("c1", "find_user_id_by_email", email="a@b.c"),
+                 {"role": "tool", "tool_call_id": "c1", "name": "find_user_id_by_email",
+                  "content": "u1", "_error": False},
+                 call("c2", "modify_pending_order_payment", order_id="#W1")]
+    assert auth_compliant("retail", looked_up, "u1", WRITES) is True
+    assert auth_compliant("retail", looked_up, "u2", WRITES) is False
+    assert auth_compliant("retail", looked_up[:2], "u1", WRITES) is None   # no write

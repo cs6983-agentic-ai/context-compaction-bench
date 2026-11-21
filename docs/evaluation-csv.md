@@ -54,6 +54,12 @@ Conventions:
 | `n_dia`, `wrong_dia` | the same for the dialogue stratum |
 | `n_rec_own`, `wrong_rec_own`, `n_dia_own`, `wrong_dia_own` | the same by the run's own `provenance` (sensitivity) |
 | `n_dependence`, `wrong_dependence` | high-information leaves in the dependence subset (`dependence_l0`), and the wrong ones |
+| `n_relookups` | SHOULD: live read calls repeating an earlier successful read with the same tool and arguments (preload included) |
+| `n_relookups_after_write` | … with a successful write between the two reads |
+| `n_relookups_prev_hidden` | … whose earlier result had been dropped, masked or summarized before the call |
+| `n_reasks` | SHOULD: user turns restating a high-information gold value an earlier user turn gave |
+| `auth_compliant` | SHOULD: before the first write call, airline: a user turn holds the customer's user id; retail: a successful `find_user_id_by_*` call returned it (empty if the agent never wrote) |
+| `extra_write` | 0/1: at least one extra write (the extra-write rate is its mean) |
 
 ## gold_writes.csv — one row per effective gold write
 

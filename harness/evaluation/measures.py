@@ -24,6 +24,17 @@ tool-call arguments leaf-wise). Token counts use the configured tokenizer (harne
 
 task_success(domain, task, sim): τ²'s DB reward and COMMUNICATE check (spec §6.10).
 
+SHOULD (FP2 §2.5 recovery and diagnostics; spec §6.10):
+  relookups(em, write_tools)    live read calls repeating an earlier successful read with
+                                the same tool and arguments (preload included); after_write:
+                                a successful write came between; prev_hidden: the earlier
+                                result had been dropped/masked/summarized before the call
+  reasks(history, values)       user turns restating a value an earlier user turn gave
+  auth_compliant(domain, history, user_id, write_tools)
+                                before the first write call: airline, a user turn holds the
+                                user id; retail, a successful find_user_id_by_* call returned
+                                it. None if the agent never called a write tool
+
 Compaction is stateful, so the view at model call k is the last compaction snapshot
 written before call k plus every message appended since, rendered by the manager's own
 `render_view` (masked placeholders, user-query stub) and with the snapshot's summary
@@ -114,13 +125,18 @@ class EpisodeMeasures:
         mvs = self._views[call]
         return [any(mv.holds(v) for mv in mvs) for v in values]
 
-    def lost_before(self, call: int, values: list) -> list[bool]:
+    def lost_indices(self, call: int) -> set:
+        """History indices dropped, masked or summarized by rounds at calls <= `call`."""
         lost = set()
         for r in self.rounds:
             if r["call"] <= call:
                 ev = r["event"]
                 for key in ("dropped", "masked", "summarized"):
                     lost.update(ev.get(key) or [])
+        return lost
+
+    def lost_before(self, call: int, values: list) -> list[bool]:
+        lost = self.lost_indices(call)
         mvs = [self.mvs[i] for i in sorted(lost) if i < len(self.mvs)]
         return [any(mv.holds(v) for mv in mvs) for v in values]
 
@@ -177,3 +193,86 @@ def task_success(domain: str, task, sim) -> dict:
                                                        full_trajectory=sim.messages).reward)
     success = db * comm if domain == "airline" else db
     return {"db_reward": db, "communicate_reward": comm, "success": int(success == 1.0)}
+
+
+# --------------------------------------------------------------------------- #
+# SHOULD: recovery and authentication (fp4-5e8.6)
+# --------------------------------------------------------------------------- #
+def _tool_calls(history: list[dict]):
+    """(message index, call id, name, canonical arguments) of every assistant tool call."""
+    import json
+
+    for i, m in enumerate(history):
+        if m.get("role") != "assistant":
+            continue
+        for tc in m.get("tool_calls") or []:
+            fn = tc.get("function") or {}
+            args = fn.get("arguments", "{}")
+            try:
+                args = json.loads(args) if isinstance(args, str) else args
+            except ValueError:
+                pass
+            yield i, tc.get("id"), fn.get("name"), json.dumps(args, sort_keys=True)
+
+
+def _results(history: list[dict]) -> dict:
+    """call id -> (index, ok) of its tool result."""
+    return {m.get("tool_call_id"): (i, not m.get("_error", False))
+            for i, m in enumerate(history) if m.get("role") == "tool"}
+
+
+def relookups(em: "EpisodeMeasures", write_tools) -> dict:
+    """Re-lookups among the agent's live read calls (preload calls have ids "pre_<n>")."""
+    history, results = em.history, _results(em.history)
+    seen: dict = {}            # (name, args) -> result index of the newest successful fetch
+    writes: list = []          # result indices of successful writes
+    n = after = hidden = 0
+    for i, cid, name, args in _tool_calls(history):
+        res = results.get(cid)
+        if name in write_tools:
+            if res and res[1]:
+                writes.append(res[0])
+            continue
+        key = (name, args)
+        if key in seen and not str(cid).startswith("pre_"):
+            prev = seen[key]
+            n += 1
+            after += any(prev < w < i for w in writes)
+            call = em.decision_call(i)
+            hidden += bool(call) and prev in em.lost_indices(call)
+        if res and res[1]:
+            seen[key] = res[0]
+    return {"n_relookups": n, "n_relookups_after_write": after,
+            "n_relookups_prev_hidden": hidden}
+
+
+def reasks(history: list[dict], values: list) -> int:
+    """User turns that restate at least one of `values` an earlier user turn already gave."""
+    from harness.evaluation.provenance import MessageValues
+
+    given, n = set(), 0
+    for m in history:
+        if m.get("role") != "user":
+            continue
+        mv = MessageValues(m)
+        held = {k for k, v in enumerate(values) if mv.holds(v)}
+        n += bool(held & given)
+        given |= held
+    return n
+
+
+IDENTITY_TOOLS = ("find_user_id_by_email", "find_user_id_by_name_zip")
+
+
+def auth_compliant(domain: str, history: list[dict], user_id: str, write_tools):
+    from harness.evaluation.provenance import MessageValues
+
+    first = next((i for i, _, name, _ in _tool_calls(history) if name in write_tools), None)
+    if first is None:
+        return None
+    before = history[:first]
+    if domain == "airline":
+        return any(m.get("role") == "user" and MessageValues(m).holds(user_id) for m in before)
+    return any(m.get("role") == "tool" and m.get("name") in IDENTITY_TOOLS
+               and not m.get("_error", False) and str(m.get("content", "")).strip() == user_id
+               for m in before)

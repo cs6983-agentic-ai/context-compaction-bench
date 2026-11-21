@@ -38,6 +38,15 @@ episodes.csv (one row per episode)
                               write's leaves are wrong) by provenance_l0: record-only, dialogue
   n_rec_own, wrong_rec_own, n_dia_own, wrong_dia_own   the same by the run's own label
   n_dependence, wrong_dependence   high-info leaves with dependence_l0 (and wrong ones)
+  SHOULD (FP2 §2.5; measures.relookups / reasks / auth_compliant):
+  n_relookups                 live read calls repeating an earlier successful read (same tool
+                              and arguments; preload included)
+  n_relookups_after_write     ... with a successful write between the two reads
+  n_relookups_prev_hidden     ... whose earlier result was compacted before the call
+  n_reasks                    user turns restating a high-info gold value already given
+  auth_compliant              before the first write call: airline, a user turn holds the user
+                              id; retail, a find_user_id_by_* call returned it ("" if no write)
+  extra_write                 0/1: at least one extra write (rate = mean over episodes)
 
 gold_writes.csv (one row per effective gold write)
   identity, gold_index, tool, primary_key, primary_value, label (correct | wrong-argument |
@@ -84,7 +93,8 @@ from dataclasses import dataclass
 
 from harness import tokens
 from harness.evaluation import matching, provenance
-from harness.evaluation.measures import EpisodeMeasures, task_success
+from harness.evaluation.measures import (EpisodeMeasures, auth_compliant, reasks, relookups,
+                                        task_success)
 from harness.trace import is_complete, read_trace
 
 DEPENDENCE_TOKENS = 4000
@@ -98,7 +108,9 @@ EPISODE_COLUMNS = IDENTITY + [
     "n_leaf_confusions", "n_record_confusions", "confused",
     "n_rec", "wrong_rec", "n_dia", "wrong_dia",
     "n_rec_own", "wrong_rec_own", "n_dia_own", "wrong_dia_own",
-    "n_dependence", "wrong_dependence"]
+    "n_dependence", "wrong_dependence",
+    "n_relookups", "n_relookups_after_write", "n_relookups_prev_hidden", "n_reasks",
+    "auth_compliant", "extra_write"]
 GOLD_COLUMNS = IDENTITY + matching.GOLD_WRITE_COLUMNS[1:] + [
     "noop_gold", "decision_call", "n_high_info_leaves", "n_in_context", "value_in_context",
     "under_pressure", "record_confusion", "record_confusion_call_index", "dependence_l0"]
@@ -226,6 +238,13 @@ def evaluate_episode(records: list, sim) -> dict:
                "n_leaf_confusions": sum(x["leaf_confusion"] for x in leaves),
                "n_record_confusions": len(rec_conf)}
     episode["confused"] = int(episode["n_leaf_confusions"] + len(rec_conf) > 0)
+    episode.update(relookups(em, ctx.write_tools))
+    episode["n_reasks"] = reasks(em.history, [lab["value"] for lab in own
+                                              if not provenance.is_low_info(lab["arg"],
+                                                                            lab["value"])])
+    episode["auth_compliant"] = auth_compliant(ident["domain"], em.history, ctx.index.user_id,
+                                               ctx.write_tools)
+    episode["extra_write"] = int(s["n_extra_writes"] > 0)
     return {"episode": episode, "gold_writes": golds, "leaves": leaves,
             "agent_writes": agent_writes}
 

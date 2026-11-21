@@ -218,3 +218,18 @@ def test_layer_3_runs_on_the_csvs(run, tmp_path):
         warnings.simplefilter("ignore")
         ev = hypotheses.evaluate(df, W)
     assert set(ev.results) == {"H1a", "H1b", "H2", "H3a", "H3b", "H4"}
+
+
+def test_should_columns(run):
+    cols = ("n_relookups", "n_relookups_after_write", "n_relookups_prev_hidden", "n_reasks",
+            "auth_compliant", "extra_write")
+    rows = by_id(read(run, "episodes"))
+    got = {e: tuple(rows[e][c] for c in cols) for e in rows}
+    # airline 7 re-reads both preloaded reservations; the scripted customer never gives a
+    # user id. Retail 20's gold reads repeat 8 preloaded records (one after the write) and
+    # start with find_user_id_by_name_zip.
+    assert got[A7("L0")] == ("2", "0", "0", "0", "False", "0")
+    assert got[A7("L1")] == ("2", "0", "2", "0", "False", "0")
+    assert got[R20("L0")] == ("8", "1", "0", "0", "True", "0")
+    assert got[R20("L2")] == ("8", "1", "8", "0", "True", "0")
+    assert got[R88("L1")] == ("0", "0", "0", "0", "False", "1")
