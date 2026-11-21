@@ -294,3 +294,109 @@ def _term_kind(term: str):
     if term.startswith("domain["):
         return "domain", "", np.nan
     return "covariate", "", np.nan
+
+
+# --- contrasts ---------------------------------------------------------------------------------
+
+CONTRAST_COLUMNS = ["outcome", "family", "id", "contrast", "r", "test", "log_or", "se",
+                    "odds_ratio", "ci_lo", "ci_hi", "stat", "df", "p", "note"]
+_IN_SAMPLE = ("best chosen in-sample by the pooled point estimate (no re-selection as in the "
+              "bootstrap), so p is optimistic")
+
+
+def _rs(fit: GEEFit) -> list[float]:
+    return sorted({float(c.split("@")[1]) for c in fit.info["conditions"] if "@" in c})
+
+
+def _vec(fit: GEEFit, weights: dict) -> np.ndarray | None:
+    """Coefficient vector of Σ w·(log-odds of condition vs L0); None if a cell is absent."""
+    L = pd.Series(0.0, index=fit.params.index)
+    for (p, r), w in weights.items():
+        lab = cond_label(p, r)
+        if lab == fit.info["reference"]:
+            continue
+        term = f"condition[{lab}]"
+        if term not in L.index:
+            return None
+        L[term] += w
+    return L.to_numpy()
+
+
+def _pooled(policy: str, rs) -> dict:
+    return {(policy, r): 1 / len(rs) for r in rs}
+
+
+def _minus(a: dict, b: dict) -> dict:
+    out = dict(a)
+    for k, w in b.items():
+        out[k] = out.get(k, 0.0) - w
+    return out
+
+
+def _or_row(fit, L, alpha):
+    b, V = fit.params.to_numpy(), fit.cov.to_numpy()
+    est, se = float(L @ b), float(np.sqrt(L @ V @ L))
+    z = est / se
+    q = sps.norm.ppf(1 - alpha / 2)
+    return {"test": "Wald z, robust", "log_or": est, "se": se, "odds_ratio": float(np.exp(est)),
+            "ci_lo": float(np.exp(est - q * se)), "ci_hi": float(np.exp(est + q * se)),
+            "stat": z, "df": 1, "p": float(2 * sps.norm.sf(abs(z)))}
+
+
+def _wald_row(fit, Ls):
+    """Robust Wald χ² of L·β = 0 for the rows of Ls."""
+    L = np.vstack(Ls)
+    b, V = fit.params.to_numpy(), fit.cov.to_numpy()
+    d = L @ b
+    stat = float(d @ np.linalg.solve(L @ V @ L.T, d))
+    df = int(np.linalg.matrix_rank(L))
+    return {"test": f"Wald chi2 ({df} df), robust", "stat": stat, "df": df,
+            "p": float(sps.chi2.sf(stat, df))}
+
+
+def gee_contrasts(fit: GEEFit, alpha: float = 0.05) -> pd.DataFrame:
+    """The T1 contrasts (PREREG §5) with a GEE analogue, on the log-odds scale of `fit`.
+
+    accuracy: A1–A3 OR(L3 vs L2) at the low / middle / high r; A4–A6 robust Wald χ² of "L1–L4
+    equal at r" (the null of the bootstrap range test); A8 L4 vs the best single policy, r-pooled.
+    missing: B1 L1 vs L2, B2 L3 vs L2. confused: B3 L3 vs L1, B4 L3 vs L2, B5 L3 vs L4.
+    r-pooled = equal-weight mean of the per-r log-odds (PREREG §4.4). A7, A9 and E1–E2 have no
+    analogue here. p-values are unadjusted (robustness only; no verdicts). A contrast whose cells
+    are absent is "not run".
+    """
+    rs = _rs(fit)
+    rows = []
+
+    def add(family, cid, label, r, row=None, note=""):
+        base = dict.fromkeys(CONTRAST_COLUMNS, np.nan)
+        base.update(outcome=fit.outcome, family=family, id=cid, contrast=label, r=r, test="",
+                    note=note)
+        if row is None:
+            base["note"] = "not run"
+        else:
+            base.update(row)
+        rows.append(base)
+
+    if fit.outcome == "accuracy" and rs:
+        lo, mid, hi = rs[0], rs[len(rs) // 2], rs[-1]
+        for cid, r in (("A1", lo), ("A2", mid), ("A3", hi)):
+            L = _vec(fit, {("L3", r): 1.0, ("L2", r): -1.0})
+            add("A", cid, "L3 vs L2", f"{r:g}", None if L is None else _or_row(fit, L, alpha))
+        for cid, r in (("A4", lo), ("A5", mid), ("A6", hi)):
+            Ls = [_vec(fit, {(p, r): 1.0, (COMPACTING[0], r): -1.0}) for p in COMPACTING[1:]]
+            add("A", cid, "L1-L4 equal", f"{r:g}",
+                None if any(x is None for x in Ls) else _wald_row(fit, Ls))
+        pooled = {p: _vec(fit, _pooled(p, rs)) for p in COMPACTING}
+        if any(v is None for v in pooled.values()):
+            add("A", "A8", "L4 vs best single", "pooled")
+        else:
+            b = fit.params.to_numpy()
+            best = max(SINGLE, key=lambda p: float(pooled[p] @ b))
+            add("A", "A8", f"L4 vs best single ({best})", "pooled",
+                _or_row(fit, pooled[HYBRID] - pooled[best], alpha), note=_IN_SAMPLE)
+    specs = {"missing": (("B1", "L1", "L2"), ("B2", "L3", "L2")),
+             "confused": (("B3", "L3", "L1"), ("B4", "L3", "L2"), ("B5", "L3", "L4"))}
+    for cid, a, b in specs.get(fit.outcome, ()):
+        L = _vec(fit, _minus(_pooled(a, rs), _pooled(b, rs))) if rs else None
+        add("RQ3", cid, f"{a} vs {b}", "pooled", None if L is None else _or_row(fit, L, alpha))
+    return pd.DataFrame(rows, columns=CONTRAST_COLUMNS)

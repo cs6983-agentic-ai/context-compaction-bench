@@ -192,3 +192,75 @@ def test_extra_covariate(df):
     f = gee.fit_gee(d, "accuracy", covariates=["z"])
     assert "z" in set(f.table["term"])
     assert f.info["covariates"] == ["z"]
+
+
+# --- Task 3: contrasts -------------------------------------------------------------------------
+
+def _term(p, r):
+    return f"condition[{gee.cond_label(p, r)}]"
+
+
+def test_accuracy_contrasts_ids_and_values(fit_acc):
+    c = gee.gee_contrasts(fit_acc).set_index("id")
+    assert list(c.index) == ["A1", "A2", "A3", "A4", "A5", "A6", "A8"]
+    assert list(gee.gee_contrasts(fit_acc).columns) == gee.CONTRAST_COLUMNS
+    b, V = fit_acc.params, fit_acc.cov
+    for cid, r in (("A1", 0.3), ("A2", 0.5), ("A3", 0.7)):
+        a3, a2 = _term("L3", r), _term("L2", r)
+        row = c.loc[cid]
+        assert row["contrast"] == "L3 vs L2" and row["r"] == f"{r:g}"
+        assert row["log_or"] == pytest.approx(b[a3] - b[a2])
+        assert row["se"] == pytest.approx(np.sqrt(V.loc[a3, a3] + V.loc[a2, a2]
+                                                  - 2 * V.loc[a3, a2]))
+        assert row["odds_ratio"] == pytest.approx(np.exp(row["log_or"]))
+        assert row["ci_lo"] < row["odds_ratio"] < row["ci_hi"]
+    # planted L3 − L2 = +0.4 on the conditional scale at every r
+    assert c.loc["A1", "log_or"] > 0 and c.loc["A1", "p"] < 0.05
+
+
+def test_range_wald_detects_planted_spread(fit_acc):
+    c = gee.gee_contrasts(fit_acc).set_index("id")
+    for cid in ("A4", "A5", "A6"):
+        assert c.loc[cid, "test"].startswith("Wald")
+        assert c.loc[cid, "df"] == 3 and c.loc[cid, "p"] < 0.001
+        assert np.isnan(c.loc[cid, "odds_ratio"])
+
+
+def test_range_wald_null_not_rejected():
+    flat = {p: -0.5 for p in BASE}
+    f = gee.fit_gee(synthetic(base=flat, seed=11), "accuracy")
+    c = gee.gee_contrasts(f).set_index("id")
+    # R_SLOPE moves every policy alike, so the four policies are equal at each r
+    assert (c.loc[["A4", "A5", "A6"], "p"] > 0.05).all()
+
+
+def test_hybrid_vs_best_single_pooled(fit_acc):
+    c = gee.gee_contrasts(fit_acc).set_index("id")
+    b = fit_acc.params
+    pooled = {p: np.mean([b[_term(p, r)] for r in RS]) for p in BASE}
+    best = max(("L1", "L2", "L3"), key=pooled.get)
+    assert best == "L3"
+    row = c.loc["A8"]
+    assert row["contrast"] == "L4 vs best single (L3)" and row["r"] == "pooled"
+    assert row["log_or"] == pytest.approx(pooled["L4"] - pooled["L3"])
+    assert "in-sample" in row["note"]
+
+
+def test_rq3_contrasts(df):
+    m = gee.gee_contrasts(gee.fit_gee(df, "missing")).set_index("id")
+    assert list(m.index) == ["B1", "B2"]
+    assert m.loc["B1", "contrast"] == "L1 vs L2" and m.loc["B1", "family"] == "RQ3"
+    cf = gee.gee_contrasts(gee.fit_gee(df, "confused")).set_index("id")
+    assert list(cf.index) == ["B3", "B4", "B5"]
+    # planted: confusion falls as accuracy rises, so L3 (best) confuses less than L1
+    assert cf.loc["B3", "log_or"] < 0
+    assert gee.gee_contrasts(gee.fit_gee(df, "success")).empty
+
+
+def test_contrast_with_absent_cell_is_not_run(df):
+    sub = df[~((df["policy"] == "L2") & np.isclose(df["r"], 0.5))]
+    c = gee.gee_contrasts(gee.fit_gee(sub, "accuracy")).set_index("id")
+    assert c.loc["A2", "note"] == "not run" and np.isnan(c.loc["A2", "p"])
+    assert c.loc["A5", "note"] == "not run"
+    assert c.loc["A8", "note"] == "not run"      # pooled needs every r of each policy
+    assert c.loc["A1", "note"] == "" and np.isfinite(c.loc["A1", "p"])
