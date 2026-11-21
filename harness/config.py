@@ -18,11 +18,13 @@ class RunConfig:
     user_model: str = "ollama_chat/qwen2.5:7b-instruct"   # user simulator
     api_base: str | None = None         # agent endpoint, e.g. http://127.0.0.1:8000/v1
     user_api_base: str | None = None    # simulator endpoint; None -> same as api_base
-    max_steps: int = 30
+    max_steps: int | None = None        # None -> the budgets file's cap (p99 of reference steps)
     num_retries: int = 3                # LiteLLM retries on exceptions
     timeout: int = 300                  # seconds per LLM request
     agent_max_tokens: int = 2048        # agent completion cap (spec §6.6)
     out_dir: str = "out"
+    tokenizer: str = "cl100k"           # tokens.configure spec, e.g. "qwen3.5-9b" or hf:<repo>@<sha>
+    budgets_file: str | None = None     # budgets/<model-slug>.json; None -> computed for this task
 
 
 def llm_args(cfg: RunConfig) -> tuple[dict, dict]:

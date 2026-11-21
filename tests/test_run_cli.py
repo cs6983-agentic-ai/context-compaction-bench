@@ -23,3 +23,10 @@ def test_cli_user_model_defaults_to_agent_model():
     cfg = config_from_args(build_parser().parse_args(["--task", "0", "--model", "hosted_vllm/m"]))
     assert cfg.user_model == "hosted_vllm/m"
     assert cfg.api_base is None
+
+
+def test_cli_budget_flags():
+    a = build_parser().parse_args(["--task", "0", "--tokenizer", "qwen3.5-9b",
+                                   "--budgets", "budgets/qwen3.5-9b.json"])
+    cfg = config_from_args(a)
+    assert (cfg.tokenizer, cfg.budgets_file, cfg.max_steps) == ("qwen3.5-9b", "budgets/qwen3.5-9b.json", None)

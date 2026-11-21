@@ -23,7 +23,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--user-model", default=None, help="user-simulator model (default: --model)")
     p.add_argument("--api-base", default=None, help="agent endpoint, e.g. http://127.0.0.1:8000/v1")
     p.add_argument("--user-api-base", default=None, help="simulator endpoint (default: --api-base)")
-    p.add_argument("--max-steps", type=int, default=30)
+    p.add_argument("--max-steps", type=int, default=None,
+                   help="default: the budgets file's cap (p99 of reference step counts)")
+    p.add_argument("--tokenizer", default="cl100k", help="qwen3.5-9b | qwen3-8b | hf:<repo>@<sha> | cl100k")
+    p.add_argument("--budgets", default=None, help="budgets/<model-slug>.json (default: compute for this task)")
     p.add_argument("--num-retries", type=int, default=3)
     p.add_argument("--timeout", type=int, default=300, help="seconds per LLM request")
     p.add_argument("--out", default="out")
@@ -36,7 +39,7 @@ def config_from_args(a: argparse.Namespace) -> RunConfig:
         model=a.model, user_model=a.user_model or a.model,
         api_base=a.api_base, user_api_base=a.user_api_base,
         max_steps=a.max_steps, num_retries=a.num_retries, timeout=a.timeout,
-        out_dir=a.out,
+        out_dir=a.out, tokenizer=a.tokenizer, budgets_file=a.budgets,
     )
 
 

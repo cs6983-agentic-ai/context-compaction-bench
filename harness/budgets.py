@@ -217,6 +217,33 @@ def task_budget(budgets: dict, domain: str, task_id: str) -> dict:
     return {k: row[k] for k in ("P", "D_ref", "B", "targets")}
 
 
+def episode_budget(cfg, preload: list) -> dict:
+    """B, target and step cap for one episode: from cfg.budgets_file, else computed now.
+
+    With a file, the tokenizer and the preload must be the ones it was built with.
+    """
+    if cfg.budgets_file:
+        b = load_budgets(cfg.budgets_file)
+        h = b["header"]
+        if h["tokenizer_sha256"] != tokens.tokenizer_sha256():
+            raise BudgetMismatch(f"{cfg.budgets_file} was built with {h['tokenizer']}, "
+                                 f"but the configured tokenizer is {tokens.current()['spec']}")
+        row = b["tasks"][cfg.domain][str(cfg.task_id)]
+        if row["preload_sha256"] != preload_sha256(preload):
+            raise BudgetMismatch(f"{cfg.domain} task {cfg.task_id}: preload differs from {cfg.budgets_file}")
+        cap, source = h["max_steps"], f"file:{cfg.budgets_file}"
+    else:
+        row = task_record(cfg.domain, cfg.task_id, preload)
+        cap, source = None, "computed"
+    max_steps = cfg.max_steps or cap or step_cap(study_task_ids())["max_steps"]
+    return {
+        "B": row["B"], "target": row["targets"].get(str(cfg.r), int(cfg.r * row["B"])),
+        "P": row["P"], "D_ref": row["D_ref"], "max_steps": max_steps,
+        "budget_source": source, "preload_sha256": row["preload_sha256"],
+        "tokenizer_sha256": tokens.tokenizer_sha256(),
+    }
+
+
 # --------------------------------------------------------------------------- #
 # CLI
 # --------------------------------------------------------------------------- #

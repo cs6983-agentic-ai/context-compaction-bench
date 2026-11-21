@@ -13,12 +13,12 @@ import os
 
 from tau2.data_model.message import AssistantMessage, ToolCall, ToolMessage
 
+from harness import budgets, tokens
 from harness import tau2_adapter as t
 from harness.agent import CompactingAgent  # noqa: F401  (ensures import graph is valid)
 from harness.config import RunConfig, llm_args
 from harness.context_manager import make_manager
 from harness.evaluator import label_writes
-from harness.tokens import count_tokens
 from harness.trace import TraceLogger
 
 GREETING = "Hi, thank you for calling our support line. How can I help you today?"
@@ -170,12 +170,8 @@ def assert_preload_matches(preload: list, env) -> None:
             assert m.content == live, f"preload mismatch at {i}: {call.name}"
 
 
-def budget_B(preload: list, d_ref_tokens: int) -> int:
-    """B = P + 0.25 * D_ref (tokens), per the FP2 method."""
-    return count_tokens(t.to_dicts(preload)) + int(0.25 * d_ref_tokens)
-
-
-def run_one(cfg: RunConfig, d_ref_tokens: int = 1900) -> dict:
+def run_one(cfg: RunConfig) -> dict:
+    tokens.configure(cfg.tokenizer)
     task = t.load_task(cfg.domain, cfg.task_id)
     env = t.fresh_environment(cfg.domain)
     preload = build_preload(cfg.domain, task, env)
@@ -189,25 +185,25 @@ def run_one(cfg: RunConfig, d_ref_tokens: int = 1900) -> dict:
     else:
         task.initial_state.message_history = preload
 
-    B = budget_B(preload, d_ref_tokens)
+    bud = budgets.episode_budget(cfg, preload)   # B, target, max_steps (defect 5)
     os.makedirs(cfg.out_dir, exist_ok=True)
     stem = f"{cfg.domain}_{cfg.task_id}_{cfg.policy}_r{cfg.r}_s{cfg.seed}"
     trace_path = os.path.join(cfg.out_dir, stem + ".jsonl")
-    log = TraceLogger(trace_path, meta={**cfg.__dict__, "B": B, "preload_msgs": len(preload)})
+    log = TraceLogger(trace_path, meta={**cfg.__dict__, **bud, "preload_msgs": len(preload)})
 
-    mgr = make_manager(cfg.policy, trigger_budget_B=B, r=cfg.r)
+    mgr = make_manager(cfg.policy, trigger_budget_B=bud["B"], r=cfg.r)
     agent_args, user_args = llm_args(cfg)
     res = t.run_episode(
         cfg.domain, task, cfg.model, cfg.user_model, cfg.seed,
         manager=mgr, trace=log,
-        agent_args=agent_args, user_args=user_args, max_steps=cfg.max_steps,
+        agent_args=agent_args, user_args=user_args, max_steps=bud["max_steps"],
     )
     log.close(reward=res["reward"])
 
     labels = label_writes(t.gold_writes(task, cfg.domain), res["agent_writes"])
     summary = {
         **cfg.__dict__,
-        "B": B,
+        **bud,
         "reward": res["reward"],
         "termination": res["termination"],
         "labels": [l["label"] for l in labels],

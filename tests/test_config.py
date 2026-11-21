@@ -36,7 +36,8 @@ def test_llm_args_are_fresh_dicts():
 
 def test_new_fields_have_defaults():
     cfg = RunConfig()
-    assert (cfg.max_steps, cfg.num_retries, cfg.timeout, cfg.user_api_base) == (30, 3, 300, None)
+    assert (cfg.max_steps, cfg.num_retries, cfg.timeout, cfg.user_api_base) == (None, 3, 300, None)
+    assert (cfg.tokenizer, cfg.budgets_file) == ("cl100k", None)
 
 
 def test_agent_output_is_capped_at_2048_tokens():
