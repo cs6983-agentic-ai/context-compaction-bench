@@ -1,0 +1,23 @@
+{
+ "schema": 1,
+ "name": "pilot-qwen3.5-9b",
+ "description": "FP4 pilot (spec §10, §13; PREREG.draft §9.1, §9.3 gate G2): L0 only, pilot seed 0 (never used in the sweep), 10 airline + 10 retail tasks = select_tasks(domain, 10, distinct_users=True) = 20 episodes. Same model, budgets and preflight pins as core-qwen3.5-9b.json. Qwen3.5-9B is agent and user simulator on one 1-GPU vLLM server.",
+ "profile": "qwen3.5-9b",
+ "agent": {"model": "hosted_vllm/qwen3.5-9b", "hf_repo": "Qwen/Qwen3.5-9B",
+           "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"},
+ "user": {"model": "hosted_vllm/qwen3.5-9b", "hf_repo": "Qwen/Qwen3.5-9B",
+           "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"},
+ "tokenizer": "qwen3.5-9b",
+ "budgets": "budgets/qwen3.5-9b.json",
+ "budgets_sha256": "21f45adfce3626f9b99d921faa0a91de90c9894558a4494f26f262b845271f22",
+ "preflight": "preflight/qwen3.5-9b.json",
+ "max_steps": null,
+ "conditions": [
+  {"policy": "L0"}
+ ],
+ "domains": {
+  "airline": ["7", "8", "11", "12", "14", "15", "17", "18", "19", "20"],
+  "retail": ["0", "5", "11", "15", "18", "20", "23", "26", "30", "33"]
+ },
+ "seeds": [0]
+}
