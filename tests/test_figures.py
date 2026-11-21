@@ -272,6 +272,26 @@ def test_f7_tokens_per_success_with_infinite_ci(run, tmp_path):
     assert est.query("scope == 'all' and policy == 'L4' and r == 0.5")["point"].item() == bt.point
 
 
+def test_f7_cell_with_zero_successes_is_an_off_scale_marker(run, tmp_path):
+    """A cell with no success has tokens per success = inf: F7 still renders, the CSV keeps
+    inf, and the plot shows an open marker at the axis top with a note."""
+    df, W, *_ = run
+    cut = df.copy()
+    sel = (cut["policy"] == "L3") & np.isclose(cut["r"], 0.3) & (cut["domain"] == "retail")
+    cut.loc[sel, "success"] = 0
+    est = fg.fig_tokens_per_success(cut, W, tmp_path)
+    row = est.query("scope == 'retail' and policy == 'L3' and r == 0.3")
+    assert np.isinf(row["point"].item())
+    back = pd.read_csv(tmp_path / "F7_tokens_per_success.csv")
+    assert np.isinf(back.query("scope == 'retail' and policy == 'L3' and r == 0.3")["point"]
+                    .item())
+    assert (tmp_path / "F7_tokens_per_success.png").exists()
+    fig, axes = fg.new_figure(1)
+    fg._policy_r_panel(axes[0], row.assign(scope="retail"), 1e-3)
+    texts = [t.get_text() for t in axes[0].texts]
+    assert any("no success" in t for t in texts)
+
+
 def test_figures_use_complete_seeds_only(run, tmp_path):
     df, W, *_ = run
     g3 = df[(df["seed"] == 1) | ((df["policy"] == "L0")

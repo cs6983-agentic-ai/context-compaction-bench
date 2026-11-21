@@ -290,6 +290,7 @@ def _policy_r_panel(ax, est: pd.DataFrame, scale: float, ylim=None):
         lo, hi, pt = (min(l0[k].item() * scale, top) for k in ("ci_lo", "ci_hi", "point"))
         ax.axhspan(lo, hi, color=L0_FILL, alpha=0.7, lw=0, zorder=0, label=L0_LABEL)
         ax.axhline(pt, color=L0_COLOR, lw=1.2, ls=(0, (6, 2)), zorder=1)
+    off_scale = False
     for pol in POLICIES:
         part = est[est["policy"] == pol].sort_values("r")
         if part.empty:
@@ -299,13 +300,22 @@ def _policy_r_panel(ax, est: pd.DataFrame, scale: float, ylim=None):
         lo = part["ci_lo"].to_numpy() * scale
         hi = np.minimum(part["ci_hi"].to_numpy() * scale, top)
         st = policy_style(pol)
-        ax.errorbar(x, y, yerr=[y - lo, hi - y], fmt="none", ecolor=st["color"], elinewidth=1.0,
-                    capsize=2, zorder=2)
-        ax.plot(x, y, zorder=3, **st)
-        clipped = part["ci_hi"].to_numpy() * scale > top
+        fin = np.isfinite(y)        # inf: no success in the cell (tokens per success, F7)
+        ax.errorbar(x[fin], y[fin], yerr=[y[fin] - lo[fin], hi[fin] - y[fin]], fmt="none",
+                    ecolor=st["color"], elinewidth=1.0, capsize=2, zorder=2)
+        ax.plot(x, np.where(fin, y, np.nan), zorder=3, **st)
+        clipped = fin & (part["ci_hi"].to_numpy() * scale > top)
         if clipped.any():  # CI runs past the axis (up to +inf with no success): open arrowhead
             ax.plot(x[clipped], np.full(clipped.sum(), top), marker="^", ls="none",
                     mfc="white", mec=st["color"], ms=5, zorder=4)
+        off = np.isinf(y)
+        if off.any():      # off-scale point: the policy's marker, open, at the axis top
+            ax.plot(x[off], np.full(off.sum(), top), marker=st["marker"], ls="none",
+                    mfc="white", mec=st["color"], mew=1.2, ms=6, zorder=4, clip_on=False)
+            off_scale = True
+    if off_scale:
+        ax.text(0.02, 0.02, "open marker at top: no success in that cell (= ∞)",
+                transform=ax.transAxes, fontsize=6.5, color=MUTED, ha="left", va="bottom")
     ax.set_xticks(rs, [f"{r:g}" for r in rs])
     if rs:
         ax.set_xlim(min(rs) - 0.06, max(rs) + 0.06)
