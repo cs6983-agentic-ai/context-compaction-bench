@@ -187,3 +187,136 @@ def compare_args(gold_args: dict, agent_args) -> tuple:
     leaves = []
     extra = _compare(gold_args, agent_args, "", leaves)
     return leaves, extra
+
+
+# --------------------------------------------------------------------------- #
+# Write matching and labels
+# --------------------------------------------------------------------------- #
+# The record a write acts on; a pair on different records costs ∞ (spec §6.10).
+USER_KEYED = {"modify_user_address", "book_reservation", "send_certificate"}
+RECORD_KEYS = ("order_id", "reservation_id")
+# Write tools that create an ID later calls can name, matched first, in this order.
+# τ²'s airline generator (tools.py _get_new_reservation_id / _get_new_payment_id) hands out
+# these IDs in sequence: reservations per episode, certificates per user.
+CREATORS = ("send_certificate", "book_reservation")
+NEW_RESERVATION_IDS = ("HATHAT", "HATHAU", "HATHAV")
+FIRST_CERTIFICATE = 3221322
+
+
+def primary_key(tool: str, args: dict):
+    if tool in USER_KEYED:
+        return "user_id"
+    return next((k for k in RECORD_KEYS if k in args), None)
+
+
+def gold_created_ids(gold: list) -> dict:
+    """{created ID: gold index} for gold writes that create an ID, following τ²'s
+    deterministic generator in gold order (gold writes are known to succeed)."""
+    out, n_res, n_cert = {}, 0, {}
+    for i, w in enumerate(gold):
+        if w["name"] == "book_reservation" and n_res < len(NEW_RESERVATION_IDS):
+            out[NEW_RESERVATION_IDS[n_res]] = i
+            n_res += 1
+        elif w["name"] == "send_certificate":
+            uid = w["arguments"].get("user_id")
+            k = n_cert[uid] = n_cert.get(uid, -1) + 1
+            out[f"certificate_{FIRST_CERTIFICATE + k}"] = i
+    return out
+
+
+def _substitute(v, ids: dict):
+    if isinstance(v, dict):
+        return {k: _substitute(x, ids) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_substitute(x, ids) for x in v]
+    return ids.get(v, v) if isinstance(v, str) else v
+
+
+@dataclass
+class GoldResult:
+    """One gold write's outcome. call_index indexes the `calls` given to match_writes."""
+    gold_index: int
+    tool: str
+    primary_key: object
+    primary_value: object
+    label: str                  # correct | wrong-argument | missing
+    call_index: object          # int or None
+    cost: object                # disagreeing leaves + extra agent leaves; None if missing
+    leaves: list
+    n_extra_leaves: int
+
+
+@dataclass
+class CallResult:
+    """One agent write call's outcome (`calls` order)."""
+    call_index: int
+    tool: str
+    primary_key: object
+    primary_value: object
+    label: str                  # matched | extra | error | unanswered
+    gold_index: object          # int or None
+    canonical_arguments: dict
+
+
+def match_writes(gold: list, calls: list) -> tuple:
+    """Match an episode's agent write calls to its gold writes, per tool (FP2 §2.5).
+
+    gold:  [{"name", "arguments"}] in gold order (the effective gold writes).
+    calls: [{"name", "arguments", "error", "created_id"}] in call order; error is True
+           (the tool returned an error), False, or None (no result: never executed).
+    Returns ([GoldResult] in gold order, [CallResult] in call order).
+    """
+    gold_ids = {gid: f"new:{gold[i]['name']}:{i}" for gid, i in gold_created_ids(gold).items()}
+    g_args = [_substitute(w["arguments"], gold_ids) for w in gold]
+    agent_ids, c_args = {}, [dict(c["arguments"]) for c in calls]
+    g_out, c_out = [None] * len(gold), [None] * len(calls)
+    for j, c in enumerate(calls):
+        if c.get("error") is not False:
+            label = "error" if c.get("error") else "unanswered"
+            c_out[j] = CallResult(j, c["name"], primary_key(c["name"], c["arguments"]),
+                                  None, label, None, c_args[j])
+    tools = sorted({w["name"] for w in gold} | {c["name"] for c in calls},
+                   key=lambda n: (CREATORS.index(n) if n in CREATORS else len(CREATORS), n))
+    for tool in tools:
+        gi = [i for i, w in enumerate(gold) if w["name"] == tool]
+        cj = [j for j, c in enumerate(calls) if c["name"] == tool and c_out[j] is None]
+        for j in cj:
+            c_args[j] = _substitute(calls[j]["arguments"], agent_ids)
+
+        def pair(i, j):
+            key = primary_key(tool, g_args[i])
+            if key is not None and not _eq(g_args[i].get(key), c_args[j].get(key, MISSING)):
+                return None
+            leaves, extra = compare_args(g_args[i], c_args[j])
+            return leaves, extra, sum(not l.right for l in leaves) + extra
+
+        pairs = {(a, b): pair(i, j) for a, i in enumerate(gi) for b, j in enumerate(cj)}
+        m = assign(len(gi), len(cj),
+                   lambda a, b: None if pairs[a, b] is None else pairs[a, b][2])
+        matched = {}
+        for a, b in enumerate(m):
+            i = gi[a]
+            key = primary_key(tool, g_args[i])
+            pv = g_args[i].get(key) if key else None
+            if b is None:
+                leaves, _ = compare_args(g_args[i], None)
+                g_out[i] = GoldResult(i, tool, key, pv, "missing", None, None, leaves, 0)
+                continue
+            j = cj[b]
+            leaves, extra, cost = pairs[a, b]
+            matched[j] = i
+            g_out[i] = GoldResult(i, tool, key, pv, "correct" if cost == 0 else "wrong-argument",
+                                  j, cost, leaves, extra)
+        for j in cj:
+            key = primary_key(tool, c_args[j])
+            c_out[j] = CallResult(j, tool, key, c_args[j].get(key) if key else None,
+                                  "matched" if j in matched else "extra", matched.get(j),
+                                  c_args[j])
+            created = calls[j].get("created_id")
+            if created:
+                agent_ids[created] = (f"new:{tool}:{matched[j]}" if j in matched
+                                      else f"new:{tool}:agent{j}")
+    for r in c_out:                     # error calls: canonical form for the log only
+        if r.label in ("error", "unanswered"):
+            r.canonical_arguments = _substitute(calls[r.call_index]["arguments"], agent_ids)
+    return g_out, c_out

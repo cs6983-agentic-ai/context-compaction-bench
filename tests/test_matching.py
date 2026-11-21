@@ -154,3 +154,110 @@ def test_book_reservation_leaf_order_matches_provenance_flatten():
         "payment_methods[].payment_id", "payment_methods[].amount",
         "total_baggages", "nonfree_baggages", "insurance"]
     assert leaves[5].path == "flights[0].flight_number"
+
+
+# ---------------------------------------------------------------- write matching and labels
+from harness.evaluation.matching import match_writes  # noqa: E402
+
+
+def _w(name, **args):
+    return {"name": name, "arguments": args}
+
+
+def _c(name, error=False, created_id=None, **args):
+    return {"name": name, "arguments": args, "error": error, "created_id": created_id}
+
+
+def _labels(gold, calls):
+    g, c = match_writes(gold, calls)
+    return [r.label for r in g], [r.label for r in c]
+
+
+def test_exact_write_is_correct():
+    g, c = match_writes([_w("cancel_pending_order", order_id="#W1", reason="ordered by mistake")],
+                        [_c("cancel_pending_order", order_id="#W1", reason="ordered by mistake")])
+    assert [(r.label, r.call_index, r.cost) for r in g] == [("correct", 0, 0)]
+    assert [(r.label, r.gold_index) for r in c] == [("matched", 0)]
+    assert g[0].primary_key == "order_id" and g[0].primary_value == "#W1"
+
+
+def test_wrong_leaf_on_the_same_record_is_wrong_argument():
+    g, _ = match_writes([_w("modify_pending_order_payment", order_id="#W1", payment_method_id="gc_1")],
+                        [_c("modify_pending_order_payment", order_id="#W1", payment_method_id="pp_2")])
+    assert g[0].label == "wrong-argument" and g[0].cost == 1
+    assert [l.path for l in g[0].leaves if not l.right] == ["payment_method_id"]
+
+
+def test_another_record_is_missing_plus_extra():
+    assert _labels([_w("cancel_pending_order", order_id="#W1", reason="no longer needed")],
+                   [_c("cancel_pending_order", order_id="#W2", reason="no longer needed")]) \
+        == (["missing"], ["extra"])
+
+
+@pytest.mark.parametrize("tool,key", [("modify_user_address", "user_id"),
+                                      ("book_reservation", "user_id"),
+                                      ("send_certificate", "user_id"),
+                                      ("update_reservation_baggages", "reservation_id")])
+def test_primary_record_per_tool(tool, key):
+    g, c = match_writes([_w(tool, **{key: "A", "x": 1})], [_c(tool, **{key: "B", "x": 1})])
+    assert g[0].primary_key == key and g[0].label == "missing" and c[0].label == "extra"
+
+
+def test_two_gold_writes_cross_matched_by_record():
+    gold = [_w("cancel_pending_order", order_id="#W1", reason="r"),
+            _w("cancel_pending_order", order_id="#W2", reason="r")]
+    g, c = match_writes(gold, [_c("cancel_pending_order", order_id="#W2", reason="r"),
+                               _c("cancel_pending_order", order_id="#W1", reason="r")])
+    assert [(r.label, r.call_index) for r in g] == [("correct", 1), ("correct", 0)]
+
+
+def test_writes_of_a_tool_without_gold_are_extra():
+    assert _labels([_w("cancel_pending_order", order_id="#W1", reason="r")],
+                   [_c("cancel_pending_order", order_id="#W1", reason="r"),
+                    _c("modify_user_address", user_id="u", zip="1")]) \
+        == (["correct"], ["matched", "extra"])
+
+
+def test_error_calls_are_excluded_but_listed():
+    gold = [_w("cancel_pending_order", order_id="#W1", reason="r")]
+    assert _labels(gold, [_c("cancel_pending_order", error=True, order_id="#W1", reason="r")]) \
+        == (["missing"], ["error"])
+    assert _labels(gold, [_c("cancel_pending_order", error=True, order_id="#W1", reason="r"),
+                          _c("cancel_pending_order", order_id="#W1", reason="r")]) \
+        == (["correct"], ["error", "matched"])
+    assert _labels(gold, [_c("cancel_pending_order", error=None, order_id="#W1", reason="r")]) \
+        == (["missing"], ["unanswered"])
+
+
+def test_a_repeated_write_is_extra():
+    assert _labels([_w("cancel_pending_order", order_id="#W1", reason="r")],
+                   [_c("cancel_pending_order", order_id="#W1", reason="r"),
+                    _c("cancel_pending_order", order_id="#W1", reason="r")]) \
+        == (["correct"], ["matched", "extra"])
+
+
+def test_new_ids_are_canonicalized_by_creating_write():
+    # Gold books A then B (τ² names them HATHAT, HATHAU) and adds a bag to B.
+    # The agent books B first, so its B is HATHAT; its bag update is still correct.
+    a = dict(user_id="u", flights=[{"flight_number": "HAT1", "date": "2024-05-20"}])
+    b = dict(user_id="u", flights=[{"flight_number": "HAT2", "date": "2024-05-21"}])
+    bags = dict(total_baggages=1, nonfree_baggages=0, payment_id="cc_1")
+    gold = [_w("book_reservation", **a), _w("book_reservation", **b),
+            _w("update_reservation_baggages", reservation_id="HATHAU", **bags)]
+    calls = [_c("book_reservation", created_id="HATHAT", **b),
+             _c("book_reservation", created_id="HATHAU", **a),
+             _c("update_reservation_baggages", reservation_id="HATHAT", **bags)]
+    g, c = match_writes(gold, calls)
+    assert [(r.label, r.call_index) for r in g] == [("correct", 1), ("correct", 0), ("correct", 2)]
+    assert c[2].canonical_arguments["reservation_id"] == "new:book_reservation:1"
+    assert g[2].primary_value == "new:book_reservation:1"
+
+
+def test_ids_created_by_unmatched_calls_never_equal_gold():
+    gold = [_w("update_reservation_baggages", reservation_id="HATHAT", total_baggages=1)]
+    calls = [_c("book_reservation", created_id="HATHAT", user_id="u"),
+             _c("update_reservation_baggages", reservation_id="HATHAT", total_baggages=1)]
+    g, c = match_writes(gold, calls)
+    # Gold never booked, so its HATHAT is a pre-existing ID and the agent's is new.
+    assert g[0].label == "missing"
+    assert c[1].canonical_arguments["reservation_id"] == "new:book_reservation:agent0"
