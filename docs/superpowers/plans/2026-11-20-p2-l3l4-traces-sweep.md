@@ -24,7 +24,7 @@
 
 **Out of scope:** the full trace viewer; the §6.10 measures beyond reconstruction (P5); the pilot manifest and gate G2 (P3); `make eval`, `make analysis`, `make reproduce RUN=` (P5–P7; placeholders that fail with a clear message); anything that needs Delta or a GPU.
 
-**How this plan was checked:** each part's agent built every task in its own scratch copy of `a79654a` (τ² symlinked, offline, endpoints at `http://127.0.0.1:9/v1`) and confirmed that each test fails before its change and passes after it. Part T: 178 → 217; part S: 178 → 237; part W: 178 → 267; each with the 6 integration tests passing. **The parts were checked separately.** The merge fixes below were then applied, and the merged plan was executed task by task on branch `p2` (from `8cda67f`); the test counts in each task are the merged counts observed there.
+**How this plan was checked:** each part's agent built every task in its own scratch copy of `a79654a` (τ² symlinked, offline, endpoints at `http://127.0.0.1:9/v1`) and confirmed that each test fails before its change and passes after it. Part T: 178 → 217; part S: 178 → 237; part W: 178 → 267; each with the 6 integration tests passing. **The parts were checked separately.** The merge fixes below were then applied, and the merged plan was executed task by task on branch `p2` (from `8cda67f`); the test counts in each task are the merged counts observed there. Execution record: every full-suite count matched (178 → 372 passed, 6 deselected; integration 6 passed); `make reproduce` printed REPRODUCED for both models; both preflight reports passed (overflow headroom 7,184 / 6,772 tokens); `make sweep-local` refused first for the missing preflight report, then at the unreachable `http://127.0.0.1:9/v1`.
 
 All commands run from the worktree root `/Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/p2`. No test needs a GPU, an LLM or the network. Tests that drive episodes point endpoints at `http://127.0.0.1:9/v1` (nothing listens there), so a broken fake fails locally. Integration tests use the cached pinned tokenizers: `HF_HUB_OFFLINE=1 uv run pytest -q -m integration`.
 
@@ -109,6 +109,7 @@ Run the tasks in this order. Each task is self-contained TDD: failing test → i
 7. **Layout docs (W10).** `results/README.md` lists `<id>.result.json`.
 8. **DEVIATIONS.** The parts' D13–D17 / D-W1…D-W6 placeholders are renumbered D13–D26 in commit order and dated 2026-11-20.
 9. **Test counts.** Every full-suite count is the merged count.
+10. **Found during execution** (plan synced afterwards): `slurm/sweep.sbatch` is made executable like the other `.sbatch` files (W6); D23 says an infra attempt sets aside its sim, trace and result (W10, following fix 6).
 
 ---
 
@@ -5595,7 +5596,7 @@ PY
 }
 ```
 
-`slurm/sweep.sbatch`:
+`slurm/sweep.sbatch` (then `chmod +x slurm/sweep.sbatch`, like the other `.sbatch` files):
 ```bash
 #!/bin/bash
 #SBATCH --job-name=fp4-sweep
@@ -6167,7 +6168,7 @@ Append to `docs/DEVIATIONS.md` (after S7's D20):
   done when its trace has an `end` record.
 - **Done:**
   - a retryable ending is re-run up to 2 more times in the same invocation (wait 30 s × n);
-  - before each re-run, that attempt's two files move to `episodes/infra/<id>.a<n>.*`, so a
+  - before each re-run, that attempt's files (sim, trace, result) move to `episodes/infra/<id>.a<n>.*`, so a
     complete trace in `episodes/` never belongs to an infrastructure failure, and a later
     resume re-runs the episode;
   - a harness exception is logged and not retried in the same invocation (a resume re-runs it);
