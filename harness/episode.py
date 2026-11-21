@@ -200,7 +200,7 @@ def run_one(cfg: RunConfig) -> dict:
     )
     log.close(reward=res["reward"])
 
-    labels = label_writes(t.gold_writes(task, cfg.domain), res["agent_writes"])
+    labels = label_writes(effective_gold_writes(cfg.domain, task), res["agent_writes"])
     summary = {
         **cfg.__dict__,
         **bud,
