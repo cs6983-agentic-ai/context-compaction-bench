@@ -21,3 +21,9 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Spec §6.5:** every effective gold write, replayed after the preload, returns error=False and changes the DB hash.
 - **Done instead:** retail 110's `modify_user_address` sets the address the user already has, so it succeeds without changing the DB. It is listed in `NOOP_GOLD`, and preflight asserts exactly that behaviour (success, no change). The write stays an effective gold write, so the counts stay 49 + 174.
 - **Effect:** an agent that notices the address is already current and skips the call still scores task success, but that gold write is labelled *missing*. That is one write out of 174.
+
+## D3 (2026-11-20): Retail preload deduplicates products within each order
+
+- **FP2 §2.2 / spec §6.5:** each order is followed by the product details of that order's products.
+- **Done:** as specified. A product that appears in two orders is fetched after each of them. The FP3 harness and FP2's feasibility numbers deduplicated across orders, so FP2's preload table understates retail P.
+- **Effect:** retail P (cl100k) median 8.6k → 9.4k and max 15.4k → 16.9k. Retail B rises with it, and so does the realism of the "other orders" distractors. The worst case P + pinned + 2·D_ref is 27.6k cl100k (≈33.6k Qwen estimate), under the 40,960 window. Preflight enforces this.

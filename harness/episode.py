@@ -1,9 +1,12 @@
-"""Account-preload episode builder and single-episode runner (retail).
+"""Study tasks, account preloads and the single-episode runner (FP2 §2.2, spec §6.5).
 
 The preload is a scripted prefix of READ-only lookups injected via
-`task.initial_state.message_history`: the user's profile, then each order followed
-by its products' details, ending with an agent greeting. Every preloaded tool
-output equals the live read-tool output on the initial DB (asserted).
+`task.initial_state.message_history`, ending with an agent greeting:
+  airline: the user's profile, then every reservation;
+  retail:  the profile, then each order followed by that order's product details.
+Every preloaded output equals the live read-tool output on the initial DB (asserted).
+The study uses every task with an effective gold write (task_ids); EXCLUDED_GOLD lists
+the gold writes that fail even under gold replay.
 """
 import json
 import os
@@ -68,61 +71,99 @@ def task_ids(domain: str) -> list[str]:
     return [str(task.id) for task in study_tasks(domain)]
 
 
+# Per domain: the gold-action argument naming the customer's record, and the READ tool
+# whose result carries that record's user_id (spec §6.5 "finding the customer").
+RECORD_OWNER = {
+    "airline": ("reservation_id", "get_reservation_details"),
+    "retail": ("order_id", "get_order_details"),
+}
+# Identity lookups stay live (FP2 §2.2): never in a preload.
+IDENTITY_LOOKUPS = {"find_user_id_by_name_zip", "find_user_id_by_email"}
+
+
 def _resolve_user_id(task, env) -> str:
+    """The task's customer, from its gold actions. All sources must agree:
+
+    1. any `user_id` argument;
+    2. the owner of every reservation (airline) or order (retail) named in an argument.
+       Lookups that fail are skipped: retail 46 and 47 deliberately name orders that
+       don't exist;
+    3. only if 1-2 found nothing: a gold find_user_id_by_* lookup (retail).
+    """
+    key, owner_tool = RECORD_OWNER[env.get_domain_name()]
     actions = (task.evaluation_criteria.actions if task.evaluation_criteria else None) or []
+    found = set()
     for a in actions:
-        if a.arguments and "user_id" in a.arguments:
-            return a.arguments["user_id"]
-    for a in actions:
-        if a.arguments and "order_id" in a.arguments:
-            return t.read_tool_object(env, "get_order_details", order_id=a.arguments["order_id"]).user_id
-    for a in actions:
-        if a.name == "find_user_id_by_name_zip":
-            return t.read_tool_object(env, "find_user_id_by_name_zip", **a.arguments)
-        if a.name == "find_user_id_by_email":
-            return t.read_tool_object(env, "find_user_id_by_email", **a.arguments)
-    raise ValueError(f"cannot resolve user_id for task {task.id}")
+        args = a.arguments or {}
+        if "user_id" in args:
+            found.add(args["user_id"])
+        if key in args:
+            try:
+                found.add(t.read_tool_object(env, owner_tool, **{key: args[key]}).user_id)
+            except ValueError:
+                pass
+    if not found:
+        for a in actions:
+            if a.name in IDENTITY_LOOKUPS:
+                try:
+                    found.add(t.read_tool_object(env, a.name, **a.arguments))
+                except ValueError:
+                    pass
+    if len(found) != 1:
+        raise ValueError(f"task {task.id}: expected one user_id, found {sorted(found)}")
+    return found.pop()
+
+
+def preload_calls(domain: str, user_id: str, env) -> list[tuple[str, dict]]:
+    """The preload's READ calls, in order (FP2 §2.2, spec §6.5).
+
+    airline: the profile, then every reservation, in profile order.
+    retail:  the profile, then each order followed by the details of that order's
+             products, each product once per order (a product in two orders is
+             fetched after each of them).
+    """
+    user = t.read_tool_object(env, "get_user_details", user_id=user_id)
+    calls = [("get_user_details", {"user_id": user_id})]
+    if domain == "airline":
+        calls += [("get_reservation_details", {"reservation_id": r}) for r in user.reservations]
+    elif domain == "retail":
+        for order_id in user.orders:
+            calls.append(("get_order_details", {"order_id": order_id}))
+            order = t.read_tool_object(env, "get_order_details", order_id=order_id)
+            for product_id in dict.fromkeys(item.product_id for item in order.items):
+                calls.append(("get_product_details", {"product_id": product_id}))
+    else:
+        raise ValueError(f"no preload recipe for domain {domain!r}")
+    return calls
 
 
 def build_preload(domain: str, task, env) -> list:
-    """Retail: profile -> each order -> each order's (deduped) product details."""
-    assert domain == "retail", "preload builder is retail-only for FP3"
+    """Scripted prefix: one READ call + its output per assistant turn, then the greeting."""
     user_id = _resolve_user_id(task, env)
     msgs: list = []
-    counter = {"n": 0}
-
-    def pair(name: str, args: dict) -> list:
-        counter["n"] += 1
-        call_id = f"pre_{counter['n']}"
-        content = t.read_tool_output(env, name, args)
-        return [
+    for n, (name, args) in enumerate(preload_calls(domain, user_id, env), start=1):
+        call_id = f"pre_{n}"
+        msgs += [
             AssistantMessage(
                 role="assistant",
                 content=None,
                 tool_calls=[ToolCall(id=call_id, name=name, arguments=args, requestor="assistant")],
             ),
-            ToolMessage(id=call_id, role="tool", content=content, requestor="assistant"),
+            ToolMessage(id=call_id, role="tool", content=t.read_tool_output(env, name, args),
+                        requestor="assistant"),
         ]
-
-    msgs += pair("get_user_details", {"user_id": user_id})
-    user = t.read_tool_object(env, "get_user_details", user_id=user_id)
-    seen_products = set()
-    for order_id in user.orders:
-        msgs += pair("get_order_details", {"order_id": order_id})
-        order = t.read_tool_object(env, "get_order_details", order_id=order_id)
-        for item in order.items:
-            pid = item.product_id
-            if pid in seen_products:
-                continue
-            seen_products.add(pid)
-            msgs += pair("get_product_details", {"product_id": pid})
-
     msgs.append(AssistantMessage(role="assistant", content=GREETING))
     return msgs
 
 
 def assert_preload_matches(preload: list, env) -> None:
+    """Every preloaded call is a READ tool other than an identity lookup, and its output
+    equals the live output on `env`, which must hold the initial DB. Raises AssertionError."""
     for i, m in enumerate(preload):
+        if isinstance(m, AssistantMessage) and m.tool_calls:
+            for call in m.tool_calls:
+                assert t.tool_type(env, call.name) == "read", f"preload {i}: {call.name} is not READ"
+                assert call.name not in IDENTITY_LOOKUPS, f"preload {i}: identity lookup {call.name}"
         if isinstance(m, ToolMessage):
             call = preload[i - 1].tool_calls[0]
             live = t.read_tool_output(env, call.name, call.arguments)
@@ -180,19 +221,15 @@ def run_one(cfg: RunConfig, d_ref_tokens: int = 1900) -> dict:
 
 
 def select_tasks(domain: str, n: int, distinct_users: bool = True) -> list[str]:
-    """First n tasks with a gold write and a resolvable preload, in τ² order.
+    """First n study tasks (task_ids order).
 
     With distinct_users=True, at most one task per customer, so a small sample spans
     different account sizes (and therefore different budgets B).
     """
+    env = t.fresh_environment(domain)
     chosen, seen_users = [], set()
-    for task in t.all_tasks(domain):
-        if not t.gold_writes(task, domain):
-            continue
-        try:
-            uid = _resolve_user_id(task, t.fresh_environment(domain))
-        except Exception:
-            continue
+    for task in study_tasks(domain):
+        uid = _resolve_user_id(task, env)
         if distinct_users and uid in seen_users:
             continue
         seen_users.add(uid)
