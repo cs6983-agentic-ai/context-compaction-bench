@@ -5,6 +5,12 @@ TAU2_SHA = "96a3ef92329baf908ffe9dfe188cea34e8701d2a"
 
 AGENT_TEMPERATURE = 0.0   # FP2 §2.3
 USER_TEMPERATURE = 0.7    # FP2 §2.3
+# User-simulator caps (fp4-1ey.8 #2). A customer turn is a few sentences (τ²'s simulator
+# prompt asks for short, natural replies; thinking is off on the server), so 1024 tokens
+# never cuts a real turn but stops a runaway generation from holding the request open.
+# The per-request timeout is capped too: at most USER_TIMEOUT_S x (num_retries + 1) per turn.
+USER_MAX_TOKENS = 1024
+USER_TIMEOUT_S = 120
 
 
 @dataclass(frozen=True)
@@ -37,7 +43,8 @@ def llm_args(cfg: RunConfig) -> tuple[dict, dict]:
     """
     common = {"num_retries": cfg.num_retries, "timeout": cfg.timeout}
     agent = {"temperature": AGENT_TEMPERATURE, "max_tokens": cfg.agent_max_tokens, **common}
-    user = {"temperature": USER_TEMPERATURE, **common}
+    user = {"temperature": USER_TEMPERATURE, "max_tokens": USER_MAX_TOKENS, **common,
+            "timeout": min(cfg.timeout, USER_TIMEOUT_S)}
     if cfg.api_base:
         agent["api_base"] = cfg.api_base
     user_base = cfg.user_api_base or cfg.api_base

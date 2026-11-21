@@ -11,7 +11,8 @@ def test_llm_args_wires_endpoints_and_temperatures():
         "api_base": "http://a:8000/v1",
     }
     assert user == {
-        "temperature": 0.7, "num_retries": 5, "timeout": 60, "api_base": "http://u:8001/v1"
+        "temperature": 0.7, "max_tokens": 1024, "num_retries": 5, "timeout": 60,
+        "api_base": "http://u:8001/v1",
     }
 
 
@@ -41,8 +42,20 @@ def test_new_fields_have_defaults():
 
 
 def test_agent_output_is_capped_at_2048_tokens():
-    # spec §6.6; the simulator keeps the provider default.
-    agent, user = llm_args(RunConfig())
+    # spec §6.6
+    agent, _ = llm_args(RunConfig())
     assert agent["max_tokens"] == 2048
-    assert "max_tokens" not in user
     assert llm_args(RunConfig(agent_max_tokens=512))[0]["max_tokens"] == 512
+
+
+def test_user_simulator_output_and_request_time_are_capped():
+    # fp4-1ey.8 #2: without a cap a runaway simulator reply could hold a request for the
+    # full timeout, num_retries + 1 times.
+    from harness.config import USER_MAX_TOKENS, USER_TIMEOUT_S
+
+    assert USER_MAX_TOKENS == 1024 and USER_TIMEOUT_S == 120
+    agent, user = llm_args(RunConfig())
+    assert user["max_tokens"] == USER_MAX_TOKENS
+    assert user["timeout"] == USER_TIMEOUT_S and agent["timeout"] == 300
+    _, user = llm_args(RunConfig(timeout=60))
+    assert user["timeout"] == 60
