@@ -33,3 +33,50 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Spec §4/§6.5:** gold replay must fail loudly; the τ² clone must be at the pinned SHA with a clean tree.
 - **Done:** τ²'s evaluator still scores the episodes. It still swallows gold-action errors, and the pinned clone is not edited. `tau2_adapter.replay_gold` and preflight prove, once per DB and before any sweep, that every effective gold write succeeds and changes the DB, and that the excluded writes fail. The DB and gold are fixed, so this covers every episode. The clean-tree check uses `git status --untracked-files=no`, like `scripts/setup_tau2.sh`. The clone has an untracked `out/` directory.
 - **Effect:** none on results.
+
+## D5 (2026-11-20): Step cap is p99 + 1, not p99
+
+- **Spec §6.6 planned:** `max_steps` = p99 of reference step counts, rounded up (43).
+- **Done instead:** `max_steps` = ceil(p99) + 1 = 44 (p99 = 42.7 over the 516 reference
+  trials of the 129 study tasks; max 51).
+- **Why:** τ² sets the termination reason to `max_steps` as soon as `step_count >= max_steps`,
+  even when that step was the user's stop message (`orchestrator.py:744`), and scores every
+  non-stop termination 0. With a cap of 43, a 43-step conversation that ended normally
+  would be scored as a failure.
+- **Effect on results:** one more step is allowed; 3 of the 516 reference trials
+  (0.6%) would hit the cap, against 6 (1.2%) at 43. Hitting the cap is a recorded outcome (spec §6.6).
+
+## D6 (2026-11-20): Budgets recomputed with the agent tokenizer in chat format
+
+- **FP2 §2.2/§2.4 planned:** budgets recomputed with the agent's own tokenizer before the sweep
+  (the FP2 table used cl100k × 1.12–1.25 estimates).
+- **Done:** every history count renders each message as the model's chat template does
+  (ChatML; Qwen3 JSON / Qwen3.5 XML tool calls; tool `name` not counted) and tokenizes it
+  with the pinned `tokenizer.json`. Calibrated against the real templates: exact on whole
+  reference histories, at most 0.06% low on mid-tool-loop views (Qwen3.5's empty `<think>`
+  block after the last user turn is not counted).
+- **Effect on results:** with the per-order retail preload, median B is 12,523 (retail;
+  min 1,648, max 22,920) and 2,566 (airline; min 1,433, max 4,719) Qwen3.5-9B tokens, against
+  FP2's 11.4k and 2.4k estimates (Qwen3-8B: 12,423 and 2,487). The worst case P + 2·D_ref is
+  29,329 Qwen3.5 tokens, so with the ~4.8k pinned prompt it stays under the 40,960 window.
+  Frozen in `budgets/qwen3.5-9b.json` and `budgets/qwen3-8b.json` before the pilot.
+
+## D7 (2026-11-20): Re-fetch removal matches the exact preloaded call
+
+- **FP2 §2.4 / feasibility analysis:** a reference tool call counted as a re-fetch when its
+  first argument, without `#`, named any preloaded record.
+- **Done instead:** a re-fetch is a call whose tool name and full arguments equal a preloaded
+  call. A call with a malformed id (e.g. no `#`) returned an error, not the record, so it is
+  now kept as dialogue.
+- **Effect on results:** D_ref changes by a few tokens on a handful of tasks.
+
+## D8 (2026-11-20): Request-before-first-fire defined by a request lexicon
+
+- **Spec §9/§11 (new gate, §16 item 5):** share of episodes whose customer request is stated
+  before the first firing.
+- **Done:** a first firing is "after the request" when a customer turn before it matches the
+  write-request lexicon of the domain (`harness/replay.py: REQUEST_TERMS`, primary) or of the
+  task's gold writes (stricter, reported). Offline replay (both tokenizers, firing 100%):
+  request-any 98.6% / gold 91.1% with re-fetches removed, 92.6% / 81.0% raw. The hand-check
+  of 30 sampled first firings (`results/replay/qwen3.5-9b.handcheck.md`) is pending (user).
+- **Effect on results:** none on outcomes; it defines a gate.

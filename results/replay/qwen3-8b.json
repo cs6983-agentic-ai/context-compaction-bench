@@ -1,0 +1,208 @@
+{
+ "header": {
+  "model_slug": "qwen3-8b",
+  "tokenizer": "hf:Qwen/Qwen3-8B@b968826d9c46dd6066d109eabc6255188de91218",
+  "tokenizer_sha256": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
+  "factor": 0.25,
+  "git_sha": "c46f9cbab1f7a0c99d65a1940318a0cf97ddd9ab"
+ },
+ "firing_threshold": 0.7,
+ "results": {
+  "no_refetch": {
+   "0.3": {
+    "airline": {
+     "episodes": 104,
+     "fired": 104,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 1.0,
+     "request_gold_before_first_fire": 0.8558,
+     "user_turns_before_first_fire_median": 4.0,
+     "rounds_mean": 1.673
+    },
+    "retail": {
+     "episodes": 412,
+     "fired": 412,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.983,
+     "request_gold_before_first_fire": 0.9248,
+     "user_turns_before_first_fire_median": 4.0,
+     "rounds_mean": 1
+    },
+    "pooled": {
+     "episodes": 516,
+     "fired": 516,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.9864,
+     "request_gold_before_first_fire": 0.9109,
+     "user_turns_before_first_fire_median": 4.0,
+     "rounds_mean": 1.136
+    }
+   },
+   "0.5": {
+    "airline": {
+     "episodes": 104,
+     "fired": 104,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 1.0,
+     "request_gold_before_first_fire": 0.8558,
+     "user_turns_before_first_fire_median": 4.0,
+     "rounds_mean": 1.798
+    },
+    "retail": {
+     "episodes": 412,
+     "fired": 412,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.983,
+     "request_gold_before_first_fire": 0.9248,
+     "user_turns_before_first_fire_median": 4.0,
+     "rounds_mean": 1
+    },
+    "pooled": {
+     "episodes": 516,
+     "fired": 516,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.9864,
+     "request_gold_before_first_fire": 0.9109,
+     "user_turns_before_first_fire_median": 4.0,
+     "rounds_mean": 1.161
+    }
+   },
+   "0.7": {
+    "airline": {
+     "episodes": 104,
+     "fired": 104,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 1.0,
+     "request_gold_before_first_fire": 0.8558,
+     "user_turns_before_first_fire_median": 4.0,
+     "rounds_mean": 2.125
+    },
+    "retail": {
+     "episodes": 412,
+     "fired": 412,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.983,
+     "request_gold_before_first_fire": 0.9248,
+     "user_turns_before_first_fire_median": 4.0,
+     "rounds_mean": 1.015
+    },
+    "pooled": {
+     "episodes": 516,
+     "fired": 516,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.9864,
+     "request_gold_before_first_fire": 0.9109,
+     "user_turns_before_first_fire_median": 4.0,
+     "rounds_mean": 1.238
+    }
+   }
+  },
+  "raw": {
+   "0.3": {
+    "airline": {
+     "episodes": 104,
+     "fired": 104,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 1.0,
+     "request_gold_before_first_fire": 0.8173,
+     "user_turns_before_first_fire_median": 3.0,
+     "rounds_mean": 2.442
+    },
+    "retail": {
+     "episodes": 412,
+     "fired": 412,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.9078,
+     "request_gold_before_first_fire": 0.8083,
+     "user_turns_before_first_fire_median": 3.0,
+     "rounds_mean": 1.044
+    },
+    "pooled": {
+     "episodes": 516,
+     "fired": 516,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.9264,
+     "request_gold_before_first_fire": 0.8101,
+     "user_turns_before_first_fire_median": 3.0,
+     "rounds_mean": 1.326
+    }
+   },
+   "0.5": {
+    "airline": {
+     "episodes": 104,
+     "fired": 104,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 1.0,
+     "request_gold_before_first_fire": 0.8173,
+     "user_turns_before_first_fire_median": 3.0,
+     "rounds_mean": 2.654
+    },
+    "retail": {
+     "episodes": 412,
+     "fired": 412,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.9078,
+     "request_gold_before_first_fire": 0.8083,
+     "user_turns_before_first_fire_median": 3.0,
+     "rounds_mean": 1.087
+    },
+    "pooled": {
+     "episodes": 516,
+     "fired": 516,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.9264,
+     "request_gold_before_first_fire": 0.8101,
+     "user_turns_before_first_fire_median": 3.0,
+     "rounds_mean": 1.403
+    }
+   },
+   "0.7": {
+    "airline": {
+     "episodes": 104,
+     "fired": 104,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 1.0,
+     "request_gold_before_first_fire": 0.8173,
+     "user_turns_before_first_fire_median": 3.0,
+     "rounds_mean": 2.971
+    },
+    "retail": {
+     "episodes": 412,
+     "fired": 412,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.9078,
+     "request_gold_before_first_fire": 0.8083,
+     "user_turns_before_first_fire_median": 3.0,
+     "rounds_mean": 1.381
+    },
+    "pooled": {
+     "episodes": 516,
+     "fired": 516,
+     "firing_rate": 1.0,
+     "firing_gate_pass": true,
+     "request_any_before_first_fire": 0.9264,
+     "request_gold_before_first_fire": 0.8101,
+     "user_turns_before_first_fire_median": 3.0,
+     "rounds_mean": 1.702
+    }
+   }
+  }
+ }
+}
