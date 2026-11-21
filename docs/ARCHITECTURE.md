@@ -308,7 +308,6 @@ The heart of the study. One **stateful** manager per episode.
 | `smoke.py` | 234 | the Nov 21 smoke test (spec §10): n retail tasks × {L0, L2} at seed 0, vLLM metrics before/after, projected sweep cost (`summarize`, `metric_deltas`). |
 | `reproduce.py` | 84 | `compare_budgets`, `compare_replay`: rebuilt files must equal the committed ones (`make reproduce`, spec §8, D26). |
 | `viewer.py` | 38 | trace → one HTML table, one row per record (FP3 viewer; the before/after viewer is in progress). |
-| `evaluator.py` | 28 | the FP3 labeler `label_writes` (simple argument equality). Still used by `run_one` for the quick labels in `<id>.result.json`; the study's labels come from `evaluation/matching.py`. |
 
 ---
 
@@ -478,7 +477,7 @@ Step by step, with file:line at commit `6879b64`:
    If the agent raises an `AgentTermination`, `close_early` (`tau2_adapter.py:415`) closes the
    run with the right termination reason and keeps the trajectory.
 8. **Files.** `write_gz_atomic(sim_path, ...)` (`episode.py:269`) writes the τ² trajectory;
-   `<id>.result.json` holds a quick summary with FP3 labels (`:271`); `log.end(...)` (`:290`)
+   `<id>.result.json` holds a quick summary with labels from `evaluation/matching.py` (`:271`); `log.end(...)` (`:290`)
    writes the `end` record and renames the trace. Only now is the episode "done".
 9. **Evaluation (layer 2, offline).** `matching.evaluate_task_episode` labels the gold writes
    from the sim's messages; `measures.reconstruct_view` can rebuild the view at any call from
@@ -591,7 +590,7 @@ Line counts (`wc -l`). The spec aims for about 300 lines per module; the ones ov
 | `harness/context_manager.py` | 405 | **> 300** | `harness/tau2_adapter.py` | 425 | **> 300** |
 | `harness/episode.py` | 319 | **> 300** | `harness/tokens.py` | 229 | |
 | `harness/errors.py` | 85 | | `harness/trace.py` | 153 | |
-| `harness/evaluator.py` | 28 | | `harness/viewer.py` | 38 | |
+| | | | `harness/viewer.py` | 38 | |
 | `harness/preflight.py` | 200 | | `harness/evaluation/matching.py` | 491 | **> 300** |
 | `harness/replay.py` | 164 | | `harness/evaluation/provenance.py` | 419 | **> 300** |
 | `harness/reproduce.py` | 84 | | `harness/evaluation/measures.py` | 51 | |
@@ -611,9 +610,6 @@ Things a reviewer may ask about at the walkthrough. None of them changes a commi
 
 - **`make eval` and `make analysis`** still print "not built yet", although
   `python -m analysis.study` exists. They need `run_eval.py` and a `RUN=` argument (spec §8).
-- **Two labelers.** `run_one` puts labels from the FP3 `harness/evaluator.py` (exact argument
-  equality) into `<id>.result.json`. The study's labels come from `evaluation/matching.py`.
-  Only the latter goes into the CSVs.
 - **L0's r.** The sweep runs and names L0 with r = 1.0 (D21), but `stats.py` and `figures.py`
   expect `r` to be empty (NaN) for L0 in `episodes.csv`. `run_eval.py` has to write NaN for L0.
 - **T9's input.** `analysis.study` reads `hypotheses.json` for T9, but no code writes that file

@@ -13,7 +13,7 @@ import harness.agent  # noqa: E402
 from harness import tau2_adapter as t  # noqa: E402
 from harness.context_manager import make_manager  # noqa: E402
 from harness.episode import build_preload, effective_gold_writes  # noqa: E402
-from harness.evaluator import label_writes  # noqa: E402
+from harness.evaluation import matching  # noqa: E402
 
 # Unroutable local endpoint: if a fake were ever bypassed, the call fails fast, offline.
 NOWHERE = "http://127.0.0.1:9/v1"
@@ -49,8 +49,9 @@ def _run(monkeypatch, domain, tid, mutate=lambda calls: calls):
                         user_args={"temperature": 0.7, "api_base": NOWHERE, "num_retries": 0},
                         max_steps=200)
     assert res["termination"] == "user_stop"
-    labels = label_writes(effective_gold_writes(domain, task), res["agent_writes"])
-    return res["reward"], [l["label"] for l in labels]
+    rows = matching.episode_rows("e", effective_gold_writes(domain, task), res["messages"],
+                                 t.WRITE_TOOLS[domain])
+    return res["reward"], [g["label"] for g in rows["gold_writes"]]
 
 
 @pytest.mark.parametrize("domain,tid", [("airline", "7"), ("retail", "64")])

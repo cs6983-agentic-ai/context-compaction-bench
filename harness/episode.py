@@ -22,7 +22,7 @@ from harness import tau2_adapter as t
 from harness.agent import CompactingAgent  # noqa: F401  (ensures import graph is valid)
 from harness.config import TAU2_SHA, RunConfig, llm_args, summarizer_args
 from harness.context_manager import make_manager, needs_summarizer
-from harness.evaluator import label_writes
+from harness.evaluation import matching
 from harness.summarizer import LiteLLMSummarizer, prompt_sha256
 from harness.trace import TraceWriter, episode_paths, write_gz_atomic
 
@@ -268,7 +268,9 @@ def run_one(cfg: RunConfig) -> dict:
         sim = res.get("sim")             # None only from test fakes of run_episode
         write_gz_atomic(sim_path, sim.model_dump_json() if sim is not None else "null")
 
-        labels = label_writes(effective_gold_writes(cfg.domain, task), res["agent_writes"])
+        # Quick labels for result.json, from the study's matcher (the CSVs re-derive them).
+        writes = matching.episode_rows(eid, effective_gold_writes(cfg.domain, task),
+                                       res["messages"], t.WRITE_TOOLS[cfg.domain])
         summary = {
             **cfg.__dict__,
             **bud,
@@ -276,7 +278,8 @@ def run_one(cfg: RunConfig) -> dict:
             "reward": res["reward"],
             "termination": res["termination"],
             "retryable": res.get("retryable", False),
-            "labels": [l["label"] for l in labels],
+            "labels": [g["label"] for g in writes["gold_writes"]],
+            "writes": writes["summary"],
             "n_agent_writes": len(res["agent_writes"]),
             "stats": t.message_stats(res["messages"]),
             "manager": mgr.describe(),
