@@ -324,8 +324,9 @@ def match_writes(gold: list, calls: list) -> tuple:
     for j, c in enumerate(calls):
         if c.get("error") is not False:
             label = "error" if c.get("error") else "unanswered"
-            c_out[j] = CallResult(j, c["name"], primary_key(c["name"], c["arguments"]),
-                                  None, label, None, c_args[j])
+            key = primary_key(c["name"], c["arguments"])
+            c_out[j] = CallResult(j, c["name"], key, c["arguments"].get(key) if key else None,
+                                  label, None, c_args[j])
     tools = sorted({w["name"] for w in gold} | {c["name"] for c in calls},
                    key=lambda n: (CREATORS.index(n) if n in CREATORS else len(CREATORS), n))
     for tool in tools:

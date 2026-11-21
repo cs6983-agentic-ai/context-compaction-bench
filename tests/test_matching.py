@@ -227,6 +227,8 @@ def test_error_calls_are_excluded_but_listed():
         == (["correct"], ["error", "matched"])
     assert _labels(gold, [_c("cancel_pending_order", error=None, order_id="#W1", reason="r")]) \
         == (["missing"], ["unanswered"])
+    _, c = match_writes(gold, [_c("cancel_pending_order", error=True, order_id="#W1", reason="r")])
+    assert (c[0].primary_key, c[0].primary_value, c[0].gold_index) == ("order_id", "#W1", None)
 
 
 def test_a_repeated_write_is_extra():
