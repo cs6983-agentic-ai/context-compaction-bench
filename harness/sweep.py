@@ -154,3 +154,83 @@ def select(specs: list[dict], seeds=None, shard=(0, 1), limit: int | None = None
     mine = set(blocks[start:start + q + (1 if i < rem else 0)])
     specs = [s for s in specs if s["block"] in mine]
     return specs[:limit] if limit else specs
+
+
+# --------------------------------------------------------------------------- #
+# Refuse to start
+# --------------------------------------------------------------------------- #
+def check_budgets(manifest: dict, specs: list[dict]) -> dict:
+    """The budgets file is the one the manifest pins and covers every spec; returns its header."""
+    path = repo_path(manifest["budgets"])
+    if not path.exists():
+        raise SystemExit(f"{path} not found")
+    got = sha256_file(path)
+    if got != manifest["budgets_sha256"]:
+        raise SystemExit(f"{path} has sha256 {got[:12]}, the manifest pins "
+                         f"{manifest['budgets_sha256'][:12]}: budgets are frozen (spec §6.2)")
+    b = json.loads(path.read_text())
+    h = b["header"]
+    want = tokens.PINNED.get(manifest["tokenizer"], manifest["tokenizer"])
+    if h["tokenizer"] != want:
+        raise SystemExit(f"{path} was built with tokenizer {h['tokenizer']}, "
+                         f"the manifest uses {want}")
+    if h["tau2_sha"] != TAU2_SHA:
+        raise SystemExit(f"{path} was built with τ² {h['tau2_sha']}, expected {TAU2_SHA}")
+    missing = sorted({f"{s['domain']} {s['task_id']}" for s in specs
+                      if s["task_id"] not in b["tasks"].get(s["domain"], {})})
+    if missing:
+        raise SystemExit(f"{path}: tasks not in the budgets file: {missing[:5]}")
+    rs = {float(r) for r in h["rs"]}
+    odd = sorted({s["r"] for s in specs if s["policy"] != "L0" and s["r"] not in rs})
+    if odd:
+        raise SystemExit(f"r values {odd} have no frozen target in {path} (rs {sorted(rs)})")
+    return h
+
+
+def served_models(api_base: str, timeout: float = 10) -> list[str]:
+    """Model ids the OpenAI-compatible server at api_base serves (GET /models)."""
+    with urllib.request.urlopen(api_base.rstrip("/") + "/models", timeout=timeout) as r:
+        return [m["id"] for m in json.load(r)["data"]]
+
+
+def check_server(api_base: str, model: str, list_models=served_models) -> list[str]:
+    """The server answers and serves `model` (LiteLLM name, e.g. hosted_vllm/qwen3-8b)."""
+    name = model.split("/", 1)[1] if "/" in model else model
+    try:
+        ids = list_models(api_base)
+    except OSError as e:
+        raise SystemExit(f"{api_base}: server not reachable ({e})") from e
+    if name not in ids:
+        raise SystemExit(f"{api_base} serves {ids}, not {name!r} ({model})")
+    return ids
+
+
+def check_revision(manifest: dict, server: dict | None) -> None:
+    """slurm's server_info names the repo and revision vLLM loaded: they must be the agent's."""
+    if not server:
+        return
+    want = manifest["agent"]
+    if server.get("hf_repo") != want["hf_repo"]:
+        raise SystemExit(f"server loaded {server.get('hf_repo')}, the manifest's agent is "
+                         f"{want['hf_repo']}")
+    if server.get("revision") != want["revision"]:
+        raise SystemExit(f"server loaded {want['hf_repo']} revision {server.get('revision')}, "
+                         f"the manifest pins revision {want['revision']}")
+
+
+def guard(manifest: dict, specs: list[dict], *, api_base=None, user_api_base=None,
+          server=None, models=None, list_models=served_models) -> dict:
+    """Every check that must pass before the first episode. `models` = (agent, user)
+    overrides for local runs; they skip the revision check."""
+    from harness.preflight import require_preflight
+
+    pre = require_preflight(repo_path(manifest["preflight"]), tokenizer=manifest["tokenizer"])
+    header = check_budgets(manifest, specs)
+    agent, user = models or (manifest["agent"]["model"], manifest["user"]["model"])
+    if api_base:
+        check_server(api_base, agent, list_models)
+    if user_api_base or api_base:
+        check_server(user_api_base or api_base, user, list_models)
+    if models is None:
+        check_revision(manifest, server)
+    return {"preflight": pre, "budgets": header}
