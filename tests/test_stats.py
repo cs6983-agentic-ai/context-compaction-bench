@@ -327,3 +327,37 @@ def test_range_test_p_is_calibrated_under_null():
         d = make_df(rng_seed=500 + k, seeds=(1,), rs=(0.5,))
         rejections += stats.range_test_p(stats.boot_means(d, "accuracy", conds, W)) < 0.05
     assert rejections <= 5
+
+
+# --- Task 5: Holm -----------------------------------------------------------------------------
+
+from statsmodels.stats.multitest import multipletests  # noqa: E402
+
+
+@pytest.mark.parametrize("p", [
+    [0.01, 0.04, 0.03, 0.005, 0.2, 0.04, 0.5, 1.0, 0.0005],    # 9, family-A sized, with a tie
+    [0.02],
+    [0.3, 0.3, 0.3],
+    [1.0, 1.0],
+    [0.001, 0.012, 0.03, 0.04, 0.049],
+])
+def test_holm_matches_statsmodels(p):
+    rej, adj, *_ = multipletests(p, alpha=0.05, method="holm")
+    assert np.allclose(stats.holm(p), adj)
+    assert np.array_equal(stats.holm_reject(p, 0.05), rej)
+
+
+def test_holm_random_vectors_and_alpha():
+    rng = np.random.default_rng(0)
+    for _ in range(200):
+        p = rng.uniform(0, 0.2, size=rng.integers(1, 12))
+        for alpha in (0.05, 0.025):
+            rej, adj, *_ = multipletests(p, alpha=alpha, method="holm")
+            assert np.allclose(stats.holm(p), adj)
+            assert np.array_equal(stats.holm_reject(p, alpha), rej)
+
+
+@pytest.mark.parametrize("bad", [[], [0.1, np.nan], [0.1, 1.2], [-0.1]])
+def test_holm_rejects_bad_input(bad):
+    with pytest.raises(ValueError):
+        stats.holm(bad)

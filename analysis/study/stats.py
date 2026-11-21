@@ -409,3 +409,27 @@ def range_test_p(boots: Sequence[Boot]) -> float:
     g0 = centred.max(axis=0) - centred.min(axis=0)
     observed = pts.max() - pts.min()
     return float((1 + (g0 >= observed).sum()) / (g0.size + 1))
+
+
+# --- multiplicity -------------------------------------------------------------------------------
+
+def holm(pvals) -> np.ndarray:
+    """Holm step-down adjusted p-values, in input order (as statsmodels multipletests "holm").
+
+    adj_(i) = max_{j ≤ i} min(1, (m − j + 1) · p_(j)) over the ascending order p_(1) ≤ … ≤ p_(m).
+    Apply once per family: the family-A contrasts, the RQ3 family and the margin tests separately.
+    """
+    p = np.asarray(pvals, dtype=float)
+    if p.ndim != 1 or p.size == 0 or np.isnan(p).any() or (p < 0).any() or (p > 1).any():
+        raise ValueError("pvals must be a non-empty 1-D sequence of values in [0, 1]")
+    m = p.size
+    order = np.argsort(p, kind="stable")
+    adj_sorted = np.maximum.accumulate(np.minimum(1.0, (m - np.arange(m)) * p[order]))
+    adj = np.empty(m)
+    adj[order] = adj_sorted
+    return adj
+
+
+def holm_reject(pvals, alpha: float = DEFAULT_ALPHA) -> np.ndarray:
+    """Holm rejections at family-wise level alpha (adjusted p ≤ alpha, as statsmodels)."""
+    return holm(pvals) <= alpha
