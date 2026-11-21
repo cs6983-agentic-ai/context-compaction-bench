@@ -110,3 +110,60 @@ def test_guard_with_model_override_skips_the_revision_check(manifest):
                       server={"hf_repo": "other", "revision": "x"},
                       list_models=lambda base: ["qwen2.5:7b"])
     assert out["budgets"]["model_slug"] == "qwen3-8b"
+
+
+# --------------------------------------------------------------------------- #
+# server_responds: the hung-server health check (fp4-1ey.8 risk)
+# --------------------------------------------------------------------------- #
+import socket  # noqa: E402
+import threading  # noqa: E402
+from http.server import BaseHTTPRequestHandler, HTTPServer  # noqa: E402
+
+
+@pytest.fixture
+def chat_server():
+    state = {"code": 200, "sleep": 0.0, "bodies": []}
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_POST(self):
+            state["bodies"].append(json.loads(self.rfile.read(int(self.headers["content-length"]))))
+            threading.Event().wait(state["sleep"])
+            body = b'{"choices": [{"message": {"content": "p"}}]}'
+            try:
+                self.send_response(state["code"])
+                self.send_header("content-length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+            except OSError:
+                pass
+
+        def log_message(self, *a):
+            pass
+
+    srv = HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    state["base"] = f"http://127.0.0.1:{srv.server_port}/v1"
+    yield state
+    srv.shutdown()
+    srv.server_close()
+
+
+def test_server_responds(chat_server):
+    assert sweep.server_responds(chat_server["base"], "hosted_vllm/qwen3-8b", timeout=2)
+    sent = chat_server["bodies"][0]
+    assert sent["model"] == "qwen3-8b" and sent["max_tokens"] == 1
+
+
+def test_server_that_errors_or_hangs_does_not_respond(chat_server):
+    chat_server["code"] = 500
+    assert not sweep.server_responds(chat_server["base"], "hosted_vllm/m", timeout=2)
+    chat_server["code"], chat_server["sleep"] = 200, 1.5
+    assert not sweep.server_responds(chat_server["base"], "hosted_vllm/m", timeout=0.3)
+
+
+def test_refused_connection_does_not_respond():
+    s = socket.socket()
+    s.bind(("127.0.0.1", 0))
+    port = s.getsockname()[1]
+    s.close()
+    assert not sweep.server_responds(f"http://127.0.0.1:{port}/v1", "hosted_vllm/m", timeout=2)

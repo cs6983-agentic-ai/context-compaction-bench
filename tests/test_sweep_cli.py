@@ -198,3 +198,14 @@ def test_workers_are_clamped_to_tau2s_connection_pool(env, monkeypatch, capsys):
     assert seen["workers"] == sweep.TAU2_POOL_CAP == 10
     assert json.loads((env["out"] / "runs" / "k1" / "run.json").read_text())["workers"] == 10
     assert "--workers 16" in capsys.readouterr().err
+
+
+def test_run_health_checks_the_served_endpoint(env, monkeypatch):
+    seen, probes = {}, []
+    real = sweep.run_shard
+    monkeypatch.setattr(sweep, "run_shard", lambda *a, **kw: seen.update(kw) or real(*a, **kw))
+    monkeypatch.setattr(sweep, "server_responds",
+                        lambda base, model, timeout: probes.append((base, model)) or True)
+    sweep.main(env["base"], run_fn=FakeRunOne(), list_models=SERVED)
+    assert seen["health"]() is True
+    assert probes == [("http://x/v1", "hosted_vllm/qwen3-8b")]   # agent = user: one probe

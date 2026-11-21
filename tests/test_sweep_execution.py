@@ -154,3 +154,29 @@ def test_timeouts_do_not_count_as_consecutive_failures(setup):
     fake = FakeRunOne({s["id"]: ["timeout"] for s in specs})
     counts, _ = run(fake, workers=1, max_failures=2)
     assert counts["timeout"] == 6 and counts["stop_reason"] is None
+
+
+# --------------------------------------------------------------------------- #
+# Hung server (fp4-1ey.8 risk): after a failed attempt, a short health check decides
+# whether to keep going. A server that does not answer stops the shard at once instead of
+# after max_failures failures, each of which can take timeout x (num_retries + 1).
+# --------------------------------------------------------------------------- #
+def test_failed_health_check_after_a_failure_stops_the_shard(setup):
+    _, specs, run, _ = setup
+    probes = []
+    fake = FakeRunOne({s["id"]: ["infra"] for s in specs})
+    counts, rows = run(fake, workers=1, retries=2, health=lambda: probes.append(1) or False)
+    assert fake.calls == [specs[0]["id"]]                  # not retried, nothing else started
+    assert counts["stop_reason"].startswith("server not responding")
+    assert counts["retryable"] == 1 and counts["skipped"] == 5 and probes == [1]
+
+
+def test_healthy_server_keeps_the_normal_failure_rules(setup):
+    _, specs, run, _ = setup
+    probes = []
+    fake = FakeRunOne({specs[0]["id"]: ["raise"], specs[1]["id"]: ["infra", "ok"]})
+    counts, _ = run(fake, workers=1, retries=2, health=lambda: probes.append(1) or True)
+    assert counts["stop_reason"] is None and counts["done"] == 5 and counts["exception"] == 1
+    assert len(probes) == 2                                 # one per failed attempt
+    counts, _ = run(FakeRunOne(), key="k2", workers=1, health=lambda: 1 / 0)   # no failures,
+    assert counts["stop_reason"] is None                                       # no probe

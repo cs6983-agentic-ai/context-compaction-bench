@@ -15,7 +15,10 @@ shard's episodes in order against one local vLLM server:
            outcome (reward 0, never re-run, done for resume) with its own attempts.csv
            status and shard count, so the pilot can measure its rate (fp4-1ey.8 #3)
   stop     no new episode starts after --stop-after seconds (counted from --billed-since),
-           or after --max-consecutive-failures failures in a row (the server is likely down)
+           or after --max-consecutive-failures failures in a row (the server is likely down),
+           or at once when, after a failed attempt, the server fails a short health check
+           (a 1-token chat request, `server_responds`): a hung server would otherwise
+           burn timeout x (num_retries + 1) per failure before the count is reached
 Every attempt is a row of attempts.csv; run.json records provenance (harness/runlog.py).
 `run` exits 0 when every episode is done or it stopped cleanly at --stop-after (it prints
 what is left; resubmit to continue), and 1 when an episode failed (`exit_code`).
@@ -202,6 +205,25 @@ def served_models(api_base: str, timeout: float = 10) -> list[str]:
         return [m["id"] for m in json.load(r)["data"]]
 
 
+HEALTH_TIMEOUT_S = 30   # a 1-token request; vLLM schedules it at once even under load
+
+
+def server_responds(api_base: str, model: str, timeout: float = HEALTH_TIMEOUT_S) -> bool:
+    """True iff the server answers a 1-token chat request for `model` (LiteLLM name) with
+    HTTP 200 within `timeout` seconds. GET /models is not enough: vLLM's API server can
+    answer it while the engine is hung."""
+    name = model.split("/", 1)[1] if "/" in model else model
+    body = json.dumps({"model": name, "max_tokens": 1, "temperature": 0,
+                       "messages": [{"role": "user", "content": "ping"}]}).encode()
+    req = urllib.request.Request(api_base.rstrip("/") + "/chat/completions", data=body,
+                                 headers={"content-type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return r.status == 200
+    except (OSError, ValueError):     # URLError/HTTPError/timeouts are OSErrors
+        return False
+
+
 def check_server(api_base: str, model: str, list_models=served_models) -> list[str]:
     """The server answers and serves `model` (LiteLLM name, e.g. hosted_vllm/qwen3-8b)."""
     name = model.split("/", 1)[1] if "/" in model else model
@@ -265,10 +287,13 @@ def run_config(manifest: dict, spec: dict, out_dir, *, api_base=None, user_api_b
 
 
 class Stopper:
-    """Shared stop flag: past the deadline, or `max_failures` failed episodes in a row."""
+    """Shared stop flag: past the deadline, `max_failures` failed episodes in a row, or a
+    failed health check after a failed attempt (`health() -> bool`, None: no check)."""
 
-    def __init__(self, deadline: float | None = None, max_failures: int = 5, clock=time.time):
+    def __init__(self, deadline: float | None = None, max_failures: int = 5, clock=time.time,
+                 health=None):
         self.deadline, self.max_failures, self.clock = deadline, max_failures, clock
+        self.health = health
         self.reason: str | None = None
         self._fails = 0
         self._lock = threading.Lock()
@@ -283,6 +308,14 @@ class Stopper:
             self._fails = 0 if ok else self._fails + 1
             if self._fails >= self.max_failures and self.reason is None:
                 self.reason = f"{self._fails} consecutive failures"
+
+    def check_health(self) -> None:
+        """After a failed attempt: stop at once if the server does not answer."""
+        if self.health is None or self.reason is not None:
+            return
+        if not self.health():
+            with self._lock:
+                self.reason = self.reason or "server not responding (health check failed)"
 
 
 def set_aside(out_dir, eid: str, attempt: int) -> None:
@@ -313,6 +346,7 @@ def run_episode(spec: dict, cfg: RunConfig, *, run_fn, log, stop: Stopper, prior
         except Exception as e:  # noqa: BLE001 - logged; a resume runs it again
             log.write(spec, attempt, t0, "exception", error=f"{type(e).__name__}: {e}")
             stop.record(False)
+            stop.check_health()
             return "exception"
         if s.get("retryable"):
             outcome = "retryable"
@@ -325,6 +359,7 @@ def run_episode(spec: dict, cfg: RunConfig, *, run_fn, log, stop: Stopper, prior
             stop.record(outcome in ("done", TIMEOUT))
             return outcome
         set_aside(cfg.out_dir, spec["id"], attempt)
+        stop.check_health()
         if k < retries:
             sleep(backoff * (k + 1))
     stop.record(False)
@@ -333,7 +368,7 @@ def run_episode(spec: dict, cfg: RunConfig, *, run_fn, log, stop: Stopper, prior
 
 def run_shard(specs: list[dict], make_cfg, out_dir, log, *, workers: int = 8, retries: int = 2,
               backoff: float = 30.0, deadline: float | None = None, max_failures: int = 5,
-              run_fn=None, sleep=time.sleep, on_progress=None) -> dict:
+              run_fn=None, sleep=time.sleep, on_progress=None, health=None) -> dict:
     """Run the specs that are not done yet, in order, on `workers` threads; returns counts."""
     if run_fn is None:
         from harness.episode import run_one as run_fn
@@ -341,7 +376,7 @@ def run_shard(specs: list[dict], make_cfg, out_dir, log, *, workers: int = 8, re
             if trace.is_complete(trace.episode_paths(out_dir, s["id"])[1])}
     todo = [s for s in specs if s["id"] not in done]
     prior = runlog.prior_attempts(out_dir)
-    stop = Stopper(deadline, max_failures)
+    stop = Stopper(deadline, max_failures, health=health)
     counts = Counter(specs=len(specs), already_done=len(done), **dict.fromkeys(OUTCOMES, 0))
     ex = ThreadPoolExecutor(max_workers=workers)
     try:
@@ -451,12 +486,17 @@ def cmd_run(a, argv, run_fn=None, list_models=served_models) -> int:
     log = runlog.AttemptLog(rec.dir / "attempts.csv", key)
     make_cfg = lambda s: run_config(m, s, a.out, api_base=a.api_base,  # noqa: E731
                                     user_api_base=a.user_api_base, models=models)
+    agent, user = models or (m["agent"]["model"], m["user"]["model"])
+    endpoints = list(dict.fromkeys([(a.api_base, agent), (a.user_api_base or a.api_base, user)]))
+    health = (lambda: all(server_responds(b, mod, timeout=HEALTH_TIMEOUT_S)  # noqa: E731
+                          for b, mod in endpoints)) if a.api_base else None
     status, counts = "crashed", None
     try:
         counts = run_shard(specs, make_cfg, a.out, log, workers=workers, retries=a.retries,
                            backoff=a.backoff, max_failures=a.max_consecutive_failures,
                            deadline=since + a.stop_after if a.stop_after else None,
-                           run_fn=run_fn, on_progress=lambda c: rec.update(counts=c))
+                           run_fn=run_fn, on_progress=lambda c: rec.update(counts=c),
+                           health=health)
         status = f"stopped: {counts['stop_reason']}" if counts["stop_reason"] else "finished"
     except (KeyboardInterrupt, SystemExit):
         status = "terminated"
