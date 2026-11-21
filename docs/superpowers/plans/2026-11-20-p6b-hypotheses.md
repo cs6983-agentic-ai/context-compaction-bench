@@ -43,29 +43,44 @@ All commands run from `/Users/kushalkrishnappa/Playground/context-compaction-ben
 Each task: write the failing test, run it and see it fail, implement, run `uv run pytest -q` (whole suite green), commit.
 
 ### Task 1: skeleton
-- [ ] Tests: `DEFAULT_RULES` values equal the draft's (one assertion per field); `Rules` is frozen; `sig_above` needs lo > 0 and p < α (strict), raises on `p=None`; NaN never passes; `holm_family` matches `stats.holm` and fills `None` with 1; `_decide` precedence table incl. `disconfirmed_wins=False`.
-- [ ] Commit `hypotheses: Rules, Est and the common verdict machinery`.
+- [x] Tests: `DEFAULT_RULES` values equal the draft's (one assertion per field); `Rules` is frozen; `sig_above` needs lo > 0 and p < α (strict), raises on `p=None`; NaN never passes; `holm_family` matches `stats.holm` and fills `None` with 1; `_decide` precedence table incl. `disconfirmed_wins=False`.
+- [x] Commit `hypotheses: Rules, Est and the common verdict machinery`.
 
 ### Task 2: precondition
-- [ ] Table: Π1 point ≥ 10 pp & lo > 0, Π2 point ≥ 25% → met; each arm failing alone (incl. boundary values 0.10 / 0.25 met, lo = 0 not met, NaN); missing input → not met ("not run").
-- [ ] Commit.
+- [x] Table: Π1 point ≥ 10 pp & lo > 0, Π2 point ≥ 25% → met; each arm failing alone (incl. boundary values 0.10 / 0.25 met, lo = 0 not met, NaN); missing input → not met ("not run").
+- [x] Commit.
 
 ### Task 3: H1a and H4
-- [ ] Tables: untestable; precondition failed (even when disconfirm arm holds); not run; disconfirmed; supported; margin fails (CI hi, Holm p); cost fails (point, CI hi); both disconfirm and support hold → disconfirmed (U1), and supported with `disconfirmed_wins=False`. H4 adds disconfirm (b) κ lo > 1, and the U7 strict variant.
-- [ ] Commit.
+- [x] Tables: untestable; precondition failed (even when disconfirm arm holds); not run; disconfirmed; supported; margin fails (CI hi, Holm p); cost fails (point, CI hi); both disconfirm and support hold → disconfirmed (U1), and supported with `disconfirmed_wins=False`. H4 adds disconfirm (b) κ lo > 1, and the U7 strict variant.
+- [x] Commit.
 
 ### Task 4: H1b, H3a, H3b
-- [ ] Tables: every row of PREREG §7.2, §7.4, §7.5, including "CI above 0 but Holm p ≥ α" → not significant; H3a one above one below → disconfirmed; H3b rival set must equal `rules.h3b_rivals`.
-- [ ] Commit.
+- [x] Tables: every row of PREREG §7.2, §7.4, §7.5, including "CI above 0 but Holm p ≥ α" → not significant; H3a one above one below → disconfirmed; H3b rival set must equal `rules.h3b_rivals`.
+- [x] Commit.
 
 ### Task 5: H2
-- [ ] Table: disconfirm (a) I hi < 5 pp; disconfirm (b) simple effects significant on opposite sides; supported; partial (5–10 pp band; I ≥ 10 pp with one simple effect < 10 pp; CI touching 0); inconclusive.
-- [ ] Commit.
+- [x] Table: disconfirm (a) I hi < 5 pp; disconfirm (b) simple effects significant on opposite sides; supported; partial (5–10 pp band; I ≥ 10 pp with one simple effect < 10 pp; CI touching 0); inconclusive.
+- [x] Commit.
 
 ### Task 6: `evaluate`
-- [ ] Synthetic 2-domain dataset, 2 seeds, n_boot 300: scenario "for" (planted: L1@0.3 −30 pp, L3 ≈ L2, cheaper masking and hybrid, stratum crossover, more missing for L1/L3, more confusion for L3, Π2 = 50%) → precondition met, every hypothesis supported. Scenario "against" → H1a/H4 inconclusive (precondition), H1b/H2/H3a/H3b disconfirmed. Contrast values agree with direct `stats` calls; Holm p ≥ raw p. G3 (seed 2 only L0, L2@0.5, L3@0.5) → A2 uses seeds (1, 2), A7 seed (1,). Dropping L1@0.7 → H1b and H4 inconclusive "not run", H1a still decided. `untestable=True` → H1a/H4 inconclusive "untestable".
-- [ ] Commit.
+- [x] Synthetic 2-domain dataset, 2 seeds, n_boot 300: scenario "for" (planted: L1@0.3 −30 pp, L3 ≈ L2, cheaper masking and hybrid, stratum crossover, more missing for L1/L3, more confusion for L3, Π2 = 50%) → precondition met, every hypothesis supported. Scenario "against" → H1a/H4 inconclusive (precondition), H1b/H2/H3a/H3b disconfirmed. Contrast values agree with direct `stats` calls; Holm p ≥ raw p. G3 (seed 2 only L0, L2@0.5, L3@0.5) → A2 uses seeds (1, 2), A7 seed (1,). Dropping L1@0.7 → H1b and H4 inconclusive "not run", H1a still decided. `untestable=True` → H1a/H4 inconclusive "untestable".
+- [x] Commit.
 
 ## Readings chosen where the draft is ambiguous (most conservative)
 
 Listed in the module docstring and in the final report; PREREG must confirm or change them.
+
+1. Holm "adjusted p < α" is strict (§4.2); `stats.holm_reject` uses ≤.
+2. NaN in any arm (e.g. a cost ratio with inf/inf replicates) makes the arm false.
+3. A contrast not run counts as p = 1 in its Holm family (family size fixed); a hypothesis missing any input is inconclusive ("not run").
+4. A precondition input not run means the precondition is not met. Π2 pools all L1–L4 cells, so any §9.4 cut of an L1/L4 r = 0.7 cell makes H1a and H4 inconclusive.
+5. Precedence: untestable → precondition → not run → disconfirmed → supported → partial (§7.0), so a failed precondition beats a disconfirmation of H1a/H4.
+6. "CI below 0" needs Holm-significance too, also in disconfirmation arms (§4.2). H2 simple effects, cost ratios, Π1 are CI-only.
+7. H4 disconfirmation (b) (κ > 1) can coexist with "supported" when best ≠ L2 → disconfirmed (U1). H3a with one difference above 0 and one below → disconfirmed.
+8. Each contrast uses the seeds in which all of its own conditions are complete (U15); H4's set is every L1–L4 r-pooled condition.
+
+## What PREREG still has to pin (found during implementation)
+
+1. Items 3–5 and 7 above: confirm, or say otherwise (e.g. pool Π2 over the cells that ran; shrink Holm families).
+2. **Bootstrap floor.** The smallest two-sided p is 2/(B+1); Holm over 9 can only reject if B ≥ 360. B = 2000 is fine; PREREG should forbid smaller B for verdicts.
+3. **`n_pressure` per episode.** Π2 needs a per-episode count of gold-write decisions under pressure (PREREG §3 definition); nothing produces it yet (P5 evaluation).
