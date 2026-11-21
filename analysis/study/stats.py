@@ -341,3 +341,71 @@ def tost_p(dist, margin: float) -> float:
     if not margin > 0:
         raise ValueError("margin must be > 0")
     return max(p_margin_upper(dist, margin), p_margin_lower(dist, -margin))
+
+
+# --- selection inside replicates ----------------------------------------------------------------
+
+def boot_means(df, outcome: str, conds, W: BootWeights, den: str | None = None) -> list[Boot]:
+    """One Boot per condition (mean, or ratio of sums with den), after checking they are paired."""
+    check_paired(df, list(conds))
+    return [_estimate(df, outcome, den, c, W)[0] for c in conds]
+
+
+@dataclass(frozen=True, eq=False)
+class Selection:
+    """Which candidate was selected: on the full sample, and separately in each replicate."""
+
+    how: str
+    point_index: int
+    index: np.ndarray
+
+
+def _stack(boots: Sequence[Boot]) -> tuple[np.ndarray, np.ndarray]:
+    if not boots:
+        raise ValueError("no candidates")
+    for b in boots[1:]:
+        if b.wkey != boots[0].wkey:
+            raise ValueError("Boots come from different bootstrap weights")
+    return np.array([b.point for b in boots]), np.vstack([b.dist for b in boots])
+
+
+def select(boots: Sequence[Boot], how: str = "max") -> tuple[Boot, Selection]:
+    """Best (how="max") or worst ("min") candidate, re-selected inside every replicate.
+
+    The point estimate uses the full-sample argmax/argmin; replicate b uses the argmax/argmin of
+    the replicate-b values. Ties go to the earliest candidate. The Selection lets take() read a
+    second statistic from the same selected candidate (e.g. TPS of the best-accuracy policy).
+    """
+    if how not in ("max", "min"):
+        raise ValueError("how must be 'max' or 'min'")
+    pts, dists = _stack(boots)
+    arg = np.argmax if how == "max" else np.argmin
+    sel = Selection(how, int(arg(pts)), arg(dists, axis=0))
+    return take(boots, sel), sel
+
+
+def take(boots: Sequence[Boot], sel: Selection) -> Boot:
+    """The statistic of the candidate chosen by sel, replicate by replicate."""
+    pts, dists = _stack(boots)
+    dist = dists[sel.index, np.arange(dists.shape[1])]
+    return Boot(float(pts[sel.point_index]), dist, boots[0].wkey)
+
+
+def gap(boots: Sequence[Boot]) -> Boot:
+    """max − min across candidates, re-selected per replicate (always ≥ 0)."""
+    return select(boots, "max")[0] - select(boots, "min")[0]
+
+
+def range_test_p(boots: Sequence[Boot]) -> float:
+    """p for H0 "all candidates equal" against the observed max − min (PREREG §5.1).
+
+    Each candidate's replicates are centred on its full-sample value, the centred max − min is
+    taken per replicate, and p = (1 + #{centred gap ≥ observed gap}) / (B + 1).
+    """
+    pts, dists = _stack(boots)
+    if np.isnan(dists).any():
+        return float("nan")
+    centred = dists - pts[:, None]
+    g0 = centred.max(axis=0) - centred.min(axis=0)
+    observed = pts.max() - pts.min()
+    return float((1 + (g0 >= observed).sum()) / (g0.size + 1))

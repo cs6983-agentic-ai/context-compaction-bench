@@ -254,3 +254,76 @@ def test_ratio_contrast_uses_ratio_of_sums(df, W):
     assert c.point == pytest.approx(a.point - b.point)
     rho = b / a
     assert rho.point == pytest.approx(b.point / a.point)
+
+
+# --- Task 4: selection inside replicates -----------------------------------------------------
+
+POOL = (0.3, 0.5, 0.7)
+
+
+def test_select_max_is_reselected_per_replicate(W):
+    d = make_df(shift={"L1": 0.0, "L2": 0.004, "L3": -0.05}, rng_seed=3)
+    bs = stats.boot_means(d, "accuracy", [stats.Cond(p, POOL) for p in ("L1", "L2", "L3")], W)
+    best, sel = stats.select(bs, "max")
+    stack = np.vstack([b.dist for b in bs])
+    assert np.array_equal(best.dist, stack.max(axis=0))
+    assert (best.dist >= bs[0].dist).all() and (best.dist >= bs[1].dist).all()
+    assert set(np.unique(sel.index)) == {0, 1}          # L1 and L2 both win some replicates
+    assert sel.point_index == int(np.argmax([b.point for b in bs]))
+    assert best.point == max(b.point for b in bs)
+    worst, wsel = stats.select(bs, "min")
+    assert np.array_equal(worst.dist, stack.min(axis=0)) and wsel.point_index == 2
+    with pytest.raises(ValueError):
+        stats.select(bs, "median")
+
+
+def test_take_uses_the_same_selected_policy(W):
+    d = make_df(shift={"L1": 0.0, "L2": 0.004}, rng_seed=4)
+    conds = [stats.Cond(p, POOL) for p in ("L1", "L2", "L3")]
+    acc = stats.boot_means(d, "accuracy", conds, W)
+    tps = stats.boot_means(d, "tokens", conds, W, den="success")
+    _, sel = stats.select(acc, "max")
+    t = stats.take(tps, sel)
+    for b in (0, 5, 77):
+        assert t.dist[b] == tps[sel.index[b]].dist[b]
+    assert t.point == tps[sel.point_index].point
+    l4 = stats.boot_mean(d, "accuracy", stats.Cond("L4", POOL), W)
+    a8 = l4 - stats.select(acc, "max")[0]                # Acc(L4) − Acc(best single)
+    assert a8.point == pytest.approx(l4.point - max(b.point for b in acc))
+
+
+def test_boot_means_checks_pairing(df, W):
+    d = _drop(df, policy="L3", r=0.5, domain="airline", task="a1", seed=1)
+    with pytest.raises(stats.PairingError):
+        stats.boot_means(d, "accuracy", [("L2", 0.5), ("L3", 0.5)], W)
+
+
+def test_gap_is_max_minus_min_per_replicate(df, W):
+    bs = stats.boot_means(df, "accuracy", [(p, 0.3) for p in ("L1", "L2", "L3", "L4")], W)
+    g = stats.gap(bs)
+    stack = np.vstack([b.dist for b in bs])
+    assert np.allclose(g.dist, stack.max(0) - stack.min(0)) and (g.dist >= 0).all()
+    pts = [b.point for b in bs]
+    assert g.point == pytest.approx(max(pts) - min(pts))
+
+
+def test_range_test_p():
+    W = stats.weights(TBD, n_boot=1000, seed=6)
+    conds = [(p, 0.5) for p in ("L1", "L2", "L3", "L4")]
+    sep = make_df(shift={"L2": 0.08, "L3": 0.16}, rng_seed=8, seeds=(1,), rs=(0.5,))
+    assert stats.range_test_p(stats.boot_means(sep, "accuracy", conds, W)) < 0.01
+    same = make_df(rng_seed=8, seeds=(1,), rs=(0.5,))
+    base = same[same.policy == "L1"]
+    same = pd.concat([same[same.policy == "L0"]] + [base.assign(policy=p) for p in
+                                                     ("L1", "L2", "L3", "L4")])
+    assert stats.range_test_p(stats.boot_means(same, "accuracy", conds, W)) == 1.0
+
+
+def test_range_test_p_is_calibrated_under_null():
+    W = stats.weights(TBD, n_boot=500, seed=12)
+    conds = [(p, 0.5) for p in ("L1", "L2", "L3", "L4")]
+    rejections = 0
+    for k in range(30):
+        d = make_df(rng_seed=500 + k, seeds=(1,), rs=(0.5,))
+        rejections += stats.range_test_p(stats.boot_means(d, "accuracy", conds, W)) < 0.05
+    assert rejections <= 5
