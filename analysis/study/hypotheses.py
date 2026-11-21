@@ -1,0 +1,202 @@
+"""Hypothesis verdicts and the assay-sensitivity precondition (spec §6.11; PREREG §6–§7).
+
+    !!! The defaults in DEFAULT_RULES mirror the UNAPPROVED draft analysis/study/PREREG.draft.md
+    !!! at commit 13e2c73 (its recommended values for U1–U17). Before any verdict is reported,
+    !!! re-check every Rules field against the approved analysis/study/PREREG.md.
+
+One pure function per hypothesis (h1a, h1b, h2, h3a, h3b, h4) and one for the precondition. They
+take Est values (point, 95% CI, and the p-value the rule reads), never data, and return a Result:
+a Verdict, a reason string, and the truth value of every arm. evaluate() computes those Est values
+from the per-episode table with stats.py, applies Holm per family and calls the functions.
+
+Readings chosen where the draft is ambiguous (the most conservative one each time):
+ 1. "Holm-adjusted p < 0.05" is strict (PREREG §4.2), although stats.holm_reject uses ≤.
+ 2. A NaN anywhere in an arm (e.g. a cost ratio with inf/inf replicates, PREREG §3 TPS) makes
+    that arm false: NaN never supports and never disconfirms.
+ 3. A contrast that is not run (its cells are missing; PREREG §9.4) counts as p = 1 in its Holm
+    family, so the family size never shrinks. A hypothesis missing ANY of its inputs is
+    inconclusive ("not run"), even if the inputs it has would already disconfirm it.
+ 4. A precondition input that is not run means the precondition is not met.
+ 5. Precedence (§7.0): untestable → precondition failed → not run → disconfirmed → supported →
+    partial → inconclusive. So H1a/H4 are inconclusive when the precondition fails even if their
+    disconfirmation arm holds (as §7.0 states).
+ 6. Each contrast uses the seeds in which ALL conditions of that contrast are complete (U15);
+    for H4 and H1b that means every condition the rule reads (accuracy and TPS, all r).
+ 7. Π2 pools L1–L4 and all r into one ratio of sums (Σ under pressure ÷ Σ effective gold writes).
+"""
+
+from __future__ import annotations
+
+import math
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from enum import Enum
+
+from analysis.study import stats
+
+
+# --- rules ---------------------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Rules:
+    """Every threshold, α, comparison set and tie-break the verdicts use (PREREG draft values)."""
+
+    # §1, §4.2: family-wise α for Holm families A and RQ3; "adjusted p < alpha" is strict.
+    alpha: float = 0.05
+    # §1, §4.2: CIs are 95% percentile intervals.
+    ci_alpha: float = 0.05
+    # §1, §5.2 (FP2 §2.1): equivalence margin, 10 pp.
+    margin: float = 0.10
+    # §5.2 [U9]: one-sided α of the margin tests E1 (H1a) and E2 (H4).
+    margin_alpha: float = 0.025
+    # §5.2 [U9]: Holm across E1 and E2 (False: unadjusted one-sided p).
+    margin_holm: bool = True
+    # §7.0 [U1]: when disconfirmed and supported conditions both hold, disconfirmed wins.
+    disconfirmed_wins: bool = True
+    # §4.1, §1: the r grid; r-pooled contrasts pool all of these (§4.4).
+    rs: tuple[float, ...] = (0.3, 0.5, 0.7)
+    # §7.1: H1a is decided at r = 0.5.
+    h1a_r: float = 0.5
+    # §7.1 [U2]: cost arm, point ρ = TPS(L2)/TPS(L3) ≤ 0.75 ("≥25% fewer").
+    h1a_cost_max: float = 0.75
+    # §7.1, §7.6 [U2]: cost arms also need the 95% CI upper bound of the cost ratio < 1.00.
+    cost_ci_hi_max: float = 1.00
+    # §7.2: H1b compares the best − worst gap at r = 0.3 with r = 0.7.
+    h1b_r_lo: float = 0.3
+    h1b_r_hi: float = 0.7
+    # §7.3 [U4]: supported needs both simple effects ≥ 10 pp (point).
+    h2_simple_min: float = 0.10
+    # §7.3 [U4]: partial needs the interaction I ≥ 5 pp (point).
+    h2_partial_min: float = 0.05
+    # §7.3: disconfirmed (a) when I's 95% CI upper bound < 5 pp.
+    h2_disconfirm_ci_hi: float = 0.05
+    # §7.5 [U6]: "every other policy" for H3b (L3 − L0 is descriptive only).
+    h3b_rivals: tuple[str, ...] = ("L1", "L2", "L4")
+    # §7.6 [U2]: cost arm, point ρ₄ = TPS(L4)/TPS(best) ≤ 0.90 ("≥10% fewer").
+    h4_cost_max: float = 0.90
+    # §7.6 [U7]: disconfirmed (a) when the shortfall S trails by more than 10 pp …
+    h4_shortfall_max: float = 0.10
+    # … judged on the point (False, FP2 literal) or on S's CI lower bound (True, the alternative).
+    h4_strict_disconfirm: bool = False
+    # §7.6: disconfirmed (b) when κ = TPS(L4)/TPS(L2) has 95% CI lower bound > 1.00.
+    h4_masking_cost_max: float = 1.00
+    # §7.6, §4.1: single policies for "best single"; order is the tie-break (first wins,
+    # stats.select), so a tie goes to L1, then L2.
+    single_policies: tuple[str, ...] = ("L1", "L2", "L3")
+    # §5.1 A4–A6, §6 Π2: the compacting policies.
+    compacting_policies: tuple[str, ...] = ("L1", "L2", "L3", "L4")
+    # §6 Π1: Acc(L0) − Acc(L1 at r = 0.3): point ≥ 10 pp and 95% CI lower bound > 0.
+    pi1_r: float = 0.3
+    pi1_min: float = 0.10
+    # §6 Π2 [U10]: under-pressure share, L1–L4, r-pooled, point ≥ 25%.
+    pi2_min: float = 0.25
+
+
+DEFAULT_RULES = Rules()
+
+FULL, TRUNC, MASK, SUMM, HYBRID = "L0", "L1", "L2", "L3", "L4"
+
+
+# --- values and results --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Est:
+    """A quantity as a rule sees it: point, 95% CI, and the p-value the rule reads.
+
+    p is the Holm-adjusted p for a contrast in a family (A, RQ3), None for CI-only quantities.
+    p_raw (unadjusted) is carried for reporting only.
+    """
+
+    point: float
+    lo: float
+    hi: float
+    p: float | None = None
+    p_raw: float | None = None
+
+    @classmethod
+    def from_boot(cls, boot: stats.Boot, p: float | None = None, p_raw: float | None = None,
+                  ci_alpha: float = stats.DEFAULT_ALPHA) -> "Est":
+        lo, hi = boot.ci(ci_alpha)
+        return cls(float(boot.point), lo, hi, p, p_raw)
+
+
+class Verdict(str, Enum):
+    SUPPORTED = "supported"
+    DISCONFIRMED = "disconfirmed"
+    PARTIAL = "partial"
+    INCONCLUSIVE = "inconclusive"
+
+
+@dataclass(frozen=True)
+class Result:
+    name: str
+    verdict: Verdict
+    reason: str
+    arms: dict = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Precondition:
+    met: bool
+    reason: str
+    arms: dict = field(default_factory=dict)
+
+
+# --- common checks -------------------------------------------------------------------------------
+
+def _p_ok(e: Est, rules: Rules) -> bool:
+    if e.p is None:
+        raise ValueError("a contrast in a Holm family needs its adjusted p (Est.p)")
+    return e.p < rules.alpha
+
+
+def sig_above(e: Est, rules: Rules = DEFAULT_RULES) -> bool:
+    """PREREG §4.2 "CI above 0" in a Holm family: lower bound > 0 and adjusted p < α."""
+    return _p_ok(e, rules) and e.lo > 0
+
+
+def sig_below(e: Est, rules: Rules = DEFAULT_RULES) -> bool:
+    """PREREG §4.2 "CI below 0" in a Holm family: upper bound < 0 and adjusted p < α."""
+    return _p_ok(e, rules) and e.hi < 0
+
+
+def ci_above(e: Est) -> bool:
+    """CI-only check (no family): lower bound > 0."""
+    return e.lo > 0
+
+
+def ci_below(e: Est) -> bool:
+    """CI-only check (no family): upper bound < 0."""
+    return e.hi < 0
+
+
+def holm_family(pvals: Mapping[str, float | None]) -> dict[str, float | None]:
+    """Holm-adjust one family. A contrast not run (None) counts as p = 1 and stays None."""
+    names = list(pvals)
+    if not names or all(pvals[n] is None for n in names):
+        return {n: None for n in names}
+    adj = stats.holm([1.0 if pvals[n] is None else pvals[n] for n in names])
+    return {n: None if pvals[n] is None else float(a) for n, a in zip(names, adj)}
+
+
+def _missing(**inputs) -> list[str]:
+    return [k for k, v in inputs.items() if v is None]
+
+
+def _decide(name: str, dis: bool, sup: bool, par: bool, arms: dict, rules: Rules, *,
+            untestable: bool = False, pre_met: bool = True, missing: Sequence[str] = ()) -> Result:
+    """PREREG §7.0 precedence. arms are reported as given."""
+    if untestable:
+        return Result(name, Verdict.INCONCLUSIVE, "untestable: model floor not met", arms)
+    if not pre_met:
+        return Result(name, Verdict.INCONCLUSIVE, "assay sensitivity not shown", arms)
+    if missing:
+        return Result(name, Verdict.INCONCLUSIVE, f"not run: {', '.join(missing)}", arms)
+    order = ([(dis, Verdict.DISCONFIRMED), (sup, Verdict.SUPPORTED)] if rules.disconfirmed_wins
+             else [(sup, Verdict.SUPPORTED), (dis, Verdict.DISCONFIRMED)])
+    order.append((par, Verdict.PARTIAL))
+    held = ", ".join(k for k, v in arms.items() if v) or "none"
+    for cond, verdict in order:
+        if cond:
+            return Result(name, verdict, f"arms holding: {held}", arms)
+    return Result(name, Verdict.INCONCLUSIVE, f"arms holding: {held}", arms)
