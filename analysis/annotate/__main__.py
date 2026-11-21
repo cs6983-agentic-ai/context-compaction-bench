@@ -2,6 +2,10 @@
 context packets and agreement (spec §6.12; analysis/annotate/annotate.py, GUIDELINES.md).
 
   leaves     --out DIR [--seed N]            150-leaf provenance sample (needs the τ² clone)
+  failures   --run results/<run> --out DIR [--n 40] [--seed N] [--no-viewer]
+                                             failed episodes for the error taxonomy
+  spotcheck  --run results/<run> --out DIR [--n 20] [--seed N] [--no-viewer]
+                                             simulator-error spot-check sheet
   kappa      --labels A.csv B.csv [--key key.csv] --out DIR
                                              Cohen's κ per category, flags, adjudication sheet
 """
@@ -26,6 +30,14 @@ def main(argv=None) -> int:
     lv = sub.add_parser("leaves", help="stratified blind leaf sample + packets")
     lv.add_argument("--out", required=True, help="output directory")
     lv.add_argument("--seed", type=int, default=an.SEED)
+    for name, n, text in (("failures", an.N_FAILURES, "failed episodes for the error taxonomy"),
+                          ("spotcheck", an.N_SPOTCHECK, "simulator-error spot-check sheet")):
+        sp = sub.add_parser(name, help=text)
+        sp.add_argument("--run", required=True, help="results/<run> (holds eval/*.csv, episodes/)")
+        sp.add_argument("--out", required=True, help="output directory")
+        sp.add_argument("--n", type=int, default=n)
+        sp.add_argument("--seed", type=int, default=an.SEED)
+        sp.add_argument("--no-viewer", action="store_true", help="skip the viewer pages")
     kp = sub.add_parser("kappa", help="Cohen's κ, hand-label flags, adjudication sheet")
     kp.add_argument("--labels", nargs="+", required=True, help="filled sheets (two annotators)")
     kp.add_argument("--key", help="leaves only: the sample's key.csv (adds the labeler)")
@@ -38,6 +50,12 @@ def main(argv=None) -> int:
         print(f"{m['n_items']} leaves from {m['n_high_info']} high-information leaves of "
               f"{m['n_tasks']} tasks; drawn {m['drawn']}")
         print(f"send {a.out}/annotators/; keep {a.out}/key.csv")
+    elif a.cmd in ("failures", "spotcheck"):
+        build = an.build_failure_sample if a.cmd == "failures" else an.build_spotcheck
+        m = build(a.run, a.out, n=a.n, seed=a.seed, viewer=not a.no_viewer)
+        print(f"{m['n_items']} {a.cmd} items by {m['stratified_by']}: drawn {m['drawn']} "
+              f"of {m['available']}")
+        print(f"send {a.out}/annotators/")
     elif a.cmd == "kappa":
         s = an.run_agreement(a.labels, a.out, key=a.key, names=a.names)
         print(f"{s['kind']}: {s['n_items']} items, raters {', '.join(s['raters'])}; "

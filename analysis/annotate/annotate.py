@@ -712,3 +712,255 @@ def run_agreement(paths: list, out, key=None, names: list = None) -> dict:
                "n_adjudication": len(adj)}
     _write_json(out / "summary.json", summary)
     return summary
+
+
+# --------------------------------------------------------------------------- #
+# Episode samples from a run: failures (FP2 §2.6) and the simulator spot-check (FP2 §2.7)
+# --------------------------------------------------------------------------- #
+POLICIES = ("L0", "L1", "L2", "L3", "L4")
+DOMAINS = ("airline", "retail")
+N_FAILURES = 40
+N_SPOTCHECK = 20
+FAILURE_SHEET_COLUMNS = ["item_id", "episode_id", "domain", "task", "policy", "r", "seed",
+                         "packet", "viewer", "code", "secondary_code", "context_loss",
+                         "gold_defect", "notes"]
+SPOTCHECK_SHEET_COLUMNS = ["item_id", "episode_id", "domain", "task", "policy", "r", "seed",
+                           "packet", "viewer", "sim_error", "sim_error_type", "affects_outcome",
+                           "notes"]
+EPISODE_FACTS = ("termination", "success", "db_reward", "communicate_reward", "n_model_calls",
+                 "rounds", "n_gold_writes", "n_correct", "n_wrong_argument", "n_missing",
+                 "n_extra_writes", "n_error_writes", "n_relookups", "n_reasks")
+
+
+def even_quotas(keys, n: int) -> dict:
+    """n split evenly over keys; the first n % len(keys) keys get one more."""
+    keys = list(keys)
+    return {k: n // len(keys) + (i < n % len(keys)) for i, k in enumerate(keys)}
+
+
+def sample_episodes(rows: list, key: str, keys, n: int, seed: int, prefix: str) -> list:
+    """Seeded stratified sample of episode rows (even quotas over `keys` of column `key`,
+    shortfall moved by allocate); item ids <prefix>01... in shuffled order."""
+    pool = sorted((dict(r) for r in rows if r[key] in keys), key=lambda r: r["episode_id"])
+    out = stratified_sample(pool, lambda r: r[key], even_quotas(keys, n), random.Random(seed))
+    width = max(2, len(str(len(out))))
+    for i, r in enumerate(out, start=1):
+        r["item_id"] = f"{prefix}{i:0{width}d}"
+    return out
+
+
+def sample_failures(episodes: list, n: int = N_FAILURES, seed: int = SEED) -> list:
+    """n failed episodes (success == 0), evenly over policies L0-L4."""
+    failed = [r for r in episodes if str(r["success"]) == "0"]
+    return sample_episodes(failed, "policy", POLICIES, n, seed, "E")
+
+
+def sample_spotcheck(episodes: list, n: int = N_SPOTCHECK, seed: int = SEED) -> list:
+    """n episodes, half per domain, whatever their outcome."""
+    return sample_episodes(episodes, "domain", DOMAINS, n, seed, "P")
+
+
+def read_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def _tool_calls_html(m: dict) -> str:
+    calls = []
+    for tc in m.get("tool_calls") or []:
+        fn = tc.get("function") or tc
+        args = fn.get("arguments")
+        calls.append(f"<div>→ <code>{esc(fn.get('name'))}({esc(args if isinstance(args, str) else _json(args))})</code></div>")
+    return "".join(calls)
+
+
+def transcript_html(history: list) -> str:
+    """The episode's messages as a table (#, role, text); tool outputs folded in <details>."""
+    rows = []
+    for i, m in enumerate(history):
+        role = m.get("role") or "?"
+        content = m.get("content")
+        text = "" if content is None else content if isinstance(content, str) else _json(content)
+        if role == "tool":
+            body = (f"<details><summary><code>{esc(m.get('name'))}</code> output "
+                    f"({len(text)} chars)</summary><pre>{esc(pretty(text))}</pre></details>")
+        else:
+            body = (f"<pre>{esc(text)}</pre>" if text else "") + _tool_calls_html(m)
+        rows.append(f'<tr class="{esc(role)}"><td>{i}</td><td>{esc(role)}</td><td>{body}</td></tr>')
+    return ("<table><tr><th>#</th><th>role</th><th>message</th></tr>" + "".join(rows)
+            + "</table>")
+
+
+def _kv_table(pairs) -> str:
+    return "<table>" + "".join(f"<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>"
+                               for k, v in pairs) + "</table>"
+
+
+def _episode_files(run, episode_id: str) -> tuple[Path, Path]:
+    d = Path(run) / "episodes"
+    return d / f"{episode_id}.trace.jsonl.gz", d / f"{episode_id}.sim.json.gz"
+
+
+def _history(run, episode_id: str) -> list:
+    from harness import tau2_adapter as t
+    from harness.evaluation.measures import history_dicts
+
+    return history_dicts(t.load_simulation(str(_episode_files(run, episode_id)[1])))
+
+
+def _viewer_page(run, episode_id: str, out_html: Path) -> None:
+    import contextlib
+    import io
+
+    from harness import tokens, viewer
+
+    trace, sim = _episode_files(run, episode_id)
+    out_html.parent.mkdir(parents=True, exist_ok=True)
+    with contextlib.redirect_stdout(io.StringIO()):
+        viewer.main([str(trace), "--sim", str(sim), "-o", str(out_html)])
+    tokens.reset()
+
+
+def _instructions_for(domain: str, task_id: str) -> list:
+    from harness import tau2_adapter as t
+
+    return instruction_parts(t.load_task(domain, task_id))
+
+
+def _viewer_link(item: dict) -> str:
+    if not item.get("viewer"):
+        return ('<p class="muted">No viewer page was generated; run <code>python -m '
+                f"harness.viewer results/&lt;run&gt;/episodes/{esc(item['episode_id'])}"
+                ".trace.jsonl.gz</code>.</p>")
+    return (f'<p><a href="../{esc(item["viewer"])}">Open the trace viewer</a> (context before and '
+            "after every compaction round, token sawtooth, gold-write labels).</p>")
+
+
+def _identity(item: dict, facts) -> str:
+    keys = ("episode_id", "domain", "task", "policy", "r", "seed")
+    return _kv_table([(k, item.get(k, "")) for k in keys] + [(k, item.get(k, "")) for k in facts])
+
+
+def _right(cell: str) -> str:
+    return {"True": "right", "False": "WRONG"}.get(cell, cell)
+
+
+def failure_packet(item: dict, instructions: list, gold: list, leaves: list,
+                   calls: list, history: list) -> str:
+    """HTML packet for one failed episode: facts, instructions, gold writes with each leaf's
+    gold and agent value, the agent's write calls, the transcript, a viewer link."""
+    writes = []
+    for g in gold:
+        rows = "".join(
+            f"<tr><td><code>{esc(lf['leaf'])}</code></td><td><code>{esc(lf['gold_value'])}"
+            f"</code></td><td><code>{esc(lf['agent_value'] or '(not passed)')}</code></td>"
+            f"<td>{esc(_right(lf['right_primary']))}</td></tr>"
+            for lf in leaves if lf["gold_index"] == g["gold_index"])
+        writes.append(
+            f"<h3>gold write {esc(g['gold_index'])}: <code>{esc(g['tool'])}</code> "
+            f"({esc(g['primary_key'])} = {esc(g['primary_value'])}) "
+            f"<span class=\"{esc(g['label'])}\">{esc(g['label'])}</span></h3>"
+            f"<table><tr><th>leaf</th><th>gold</th><th>agent</th><th></th></tr>{rows}</table>")
+    call_rows = "".join(
+        f"<tr><td>{esc(c['call_index'])}</td><td>{esc(c['message_index'])}</td>"
+        f"<td><code>{esc(c['tool'])}</code></td><td><code>{esc(c['arguments'])}</code></td>"
+        f"<td class=\"{esc(c['label'])}\">{esc(c['label'])}</td><td>{esc(c['gold_index'])}</td>"
+        "</tr>" for c in calls)
+    body = f"""<h1>Failure {esc(item['item_id'])}</h1>
+<p class="muted">Give this episode one primary <b>code</b> (F01-F11), optionally a
+<b>secondary_code</b>, and <b>context_loss</b> = yes / no / unclear in <code>sheet.csv</code>
+(row {esc(item['item_id'])}). See GUIDELINES.md.</p>
+{_viewer_link(item)}
+<section id="episode"><h2>Episode</h2>{_identity(item, EPISODE_FACTS)}</section>
+<section id="instructions"><h2>Customer instructions</h2>{_instructions_html(instructions)}</section>
+<section id="writes"><h2>Gold writes</h2>{''.join(writes) or '<p class="muted">none</p>'}</section>
+<section id="agent-writes"><h2>The agent's write calls</h2>
+<table><tr><th>call</th><th>message #</th><th>tool</th><th>arguments</th><th>label</th>
+<th>gold write</th></tr>{call_rows}</table></section>
+<section id="transcript"><h2>Transcript</h2>{transcript_html(history)}</section>"""
+    return page(f"Failure {item['item_id']}", body)
+
+
+def spotcheck_packet(item: dict, instructions: list, history: list) -> str:
+    """HTML packet for one spot-check episode: the simulator's instructions, the transcript
+    (customer turns are what to check) and a viewer link. No outcome is shown."""
+    body = f"""<h1>Simulator spot-check {esc(item['item_id'])}</h1>
+<p class="muted">Did the simulated customer depart from its instructions? Fill
+<b>sim_error</b> = yes / no, and if yes <b>sim_error_type</b> (S1-S7) and
+<b>affects_outcome</b> = yes / no / unclear, in <code>sheet.csv</code> (row
+{esc(item['item_id'])}). See GUIDELINES.md.</p>
+{_viewer_link(item)}
+<section id="episode"><h2>Episode</h2>{_identity(item, ("termination",))}</section>
+<section id="instructions"><h2>The customer's instructions</h2>
+{_instructions_html(instructions)}</section>
+<section id="transcript"><h2>Transcript</h2>{transcript_html(history)}</section>"""
+    return page(f"Spot-check {item['item_id']}", body)
+
+
+def _by_episode(rows: list) -> dict:
+    out = {}
+    for r in rows:
+        out.setdefault(r["episode_id"], []).append(r)
+    return out
+
+
+def _common(out: Path, sample: list, run, viewer: bool) -> None:
+    for item in sample:
+        item["packet"] = f"packets/{item['item_id']}.html"
+        item["viewer"] = f"viewer/{item['episode_id']}.html" if viewer else ""
+        if viewer:
+            _viewer_page(run, item["episode_id"], out / "annotators" / item["viewer"])
+    if GUIDELINES.exists():
+        _write_text(out / "annotators" / "GUIDELINES.md", GUIDELINES.read_text(encoding="utf-8"))
+
+
+def _manifest(kind, run, seed, quotas, key, pool, sample, n_episodes) -> dict:
+    avail = Counter(r[key] for r in pool)
+    drawn = Counter(r[key] for r in sample)
+    return {"kind": kind, "run": Path(run).name, "seed": seed, "stratified_by": key,
+            "quotas": quotas, "available": {k: avail.get(k, 0) for k in quotas},
+            "drawn": {k: drawn.get(k, 0) for k in quotas}, "n_episodes": n_episodes,
+            "n_items": len(sample)}
+
+
+def build_failure_sample(run, out, n: int = N_FAILURES, seed: int = SEED,
+                         viewer: bool = True) -> dict:
+    """From results/<run>/eval/*.csv (+ episodes/ for transcripts and viewer pages):
+    out/annotators/{sheet.csv, packets/E*.html, viewer/*.html, GUIDELINES.md}, out/manifest.json."""
+    run, out = Path(run), Path(out)
+    ev = run / "eval"
+    episodes = read_csv(ev / "episodes.csv")
+    gold = _by_episode(read_csv(ev / "gold_writes.csv"))
+    leaves = _by_episode(read_csv(ev / "leaves.csv"))
+    calls = _by_episode(read_csv(ev / "agent_writes.csv"))
+    sample = sample_failures(episodes, n, seed)
+    _common(out, sample, run, viewer)
+    for item in sample:
+        e = item["episode_id"]
+        _write_text(out / "annotators" / item["packet"], failure_packet(
+            item, _instructions_for(item["domain"], item["task"]), gold.get(e, []),
+            leaves.get(e, []), calls.get(e, []), _history(run, e)))
+    write_csv(out / "annotators" / "sheet.csv", FAILURE_SHEET_COLUMNS, sample)
+    failed = [r for r in episodes if str(r["success"]) == "0"]
+    m = _manifest("failures", run, seed, even_quotas(POLICIES, n), "policy", failed, sample,
+                  len(episodes))
+    _write_json(out / "manifest.json", m)
+    return m
+
+
+def build_spotcheck(run, out, n: int = N_SPOTCHECK, seed: int = SEED,
+                    viewer: bool = True) -> dict:
+    """The simulator spot-check sheet: out/annotators/{sheet.csv, packets/P*.html, viewer/},
+    out/manifest.json."""
+    run, out = Path(run), Path(out)
+    episodes = read_csv(run / "eval" / "episodes.csv")
+    sample = sample_spotcheck(episodes, n, seed)
+    _common(out, sample, run, viewer)
+    for item in sample:
+        _write_text(out / "annotators" / item["packet"], spotcheck_packet(
+            item, _instructions_for(item["domain"], item["task"]),
+            _history(run, item["episode_id"])))
+    write_csv(out / "annotators" / "sheet.csv", SPOTCHECK_SHEET_COLUMNS, sample)
+    m = _manifest("spotcheck", run, seed, even_quotas(DOMAINS, n), "domain", episodes, sample,
+                  len(episodes))
+    _write_json(out / "manifest.json", m)
+    return m
