@@ -4,8 +4,8 @@ Files, per episode, under `<out_dir>/episodes/` (`episode_paths`):
   <id>.sim.json.gz      τ²'s SimulationRun dump: the canonical trajectory (written by run_one)
   <id>.trace.jsonl.gz   this module's records, one JSON object per line
 Both are written as `<path>.partial` and renamed when the episode ends. An episode is
-complete iff its trace has an `end` record (`is_complete`); run_one renames the sim first,
-so a complete trace implies a complete sim.
+complete iff its trace has an `end` record that is not `retryable` (`is_complete`);
+run_one renames the sim first, so a complete trace implies a complete sim.
 
 Records (every record has "kind"; field table: the P2 plan, "Trace schema v1 (FROZEN)"):
   meta             first record: schema, episode id, config, budgets, seeds, models, hashes
@@ -82,12 +82,16 @@ def read_trace(path: str) -> list[dict]:
 
 
 def is_complete(trace_path: str) -> bool:
-    """True iff the (final, renamed) trace exists, reads cleanly and ends with `end`."""
+    """True iff the (final, renamed) trace exists, reads cleanly and ends with an `end`
+    record that is not `retryable`. An infrastructure ending is written as a full trace
+    before the sweep sets its files aside (episodes/infra/); if the process dies in between,
+    the episode must still be re-run, never counted as done (fp4-1ey.8 #5)."""
     try:
         records = read_trace(trace_path)
     except (OSError, EOFError, ValueError, zlib.error):
         return False
-    return bool(records) and records[-1].get("kind") == "end"
+    return (bool(records) and records[-1].get("kind") == "end"
+            and not records[-1].get("retryable"))
 
 
 def write_gz_atomic(path: str, text: str) -> None:

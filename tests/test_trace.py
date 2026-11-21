@@ -61,6 +61,24 @@ def test_without_end_the_trace_stays_partial(tmp_path):
     assert [r["kind"] for r in read_trace(path + ".partial")][-1] == "model_call"
 
 
+def test_a_retryable_end_is_not_complete(tmp_path):
+    # fp4-1ey.8 #5: run_one writes `end` (retryable: true) before the sweep moves the files
+    # to episodes/infra/. A crash in between must not leave an infra failure looking done.
+    _, path = episode_paths(str(tmp_path), "ep")
+    w = TraceWriter(path)
+    w.meta({"episode_id": "ep"})
+    w.early_end(label="infrastructure_error", retryable=True, error="refused")
+    w.end(reward=0.0, termination="infrastructure_error", retryable=True)
+    w.close()
+    assert os.path.exists(path) and not is_complete(path)
+    _, ok = episode_paths(str(tmp_path), "ok")
+    w = TraceWriter(ok)
+    w.meta({"episode_id": "ok"})
+    w.end(reward=0.0, termination="agent_error", retryable=False)
+    w.close()
+    assert is_complete(ok)
+
+
 def test_is_complete_is_false_for_missing_or_corrupt_files(tmp_path):
     assert not is_complete(str(tmp_path / "nope.trace.jsonl.gz"))
     bad = tmp_path / "bad.trace.jsonl.gz"
