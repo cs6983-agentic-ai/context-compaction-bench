@@ -95,7 +95,7 @@ _TEX_ESC = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": 
             "_": r"\_", "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}",
             "^": r"\textasciicircum{}", "−": "-", "–": "--", "Δ": r"$\Delta$", "ρ": r"$\rho$",
             "κ": r"$\kappa$", "Π": r"$\Pi$", "≤": r"$\leq$", "≥": r"$\geq$", "×": r"$\times$",
-            "÷": r"$\div$", "±": r"$\pm$", "₄": r"$_4$", "·": r"$\cdot$"}
+            "÷": r"$\div$", "±": r"$\pm$", "₄": r"$_4$", "·": r"$\cdot$", "δ": r"$\delta$", "§": r"\S{}"}
 
 
 def tex_escape(s) -> str:
@@ -424,3 +424,150 @@ def fig_provenance(df, W, out_dir) -> pd.DataFrame:
     save_figure(fig, out_dir, "F3_provenance_crossover")
     est.to_csv(Path(out_dir) / "F3_provenance_crossover.csv", index=False)
     return est
+
+
+# --- T1: planned contrasts (PREREG §5) ---------------------------------------------------------
+
+MARGIN = 0.10   # equivalence margin, 10 pp (PREREG §1, §5.2)
+T1_COLUMNS = ["family", "id", "contrast", "metric", "r", "test", "point", "ci_lo", "ci_hi", "p",
+              "p_holm", "p_tost", "seeds", "note"]
+
+
+def _two_sided(b):
+    return b, b.p_two_sided(), np.nan
+
+
+def _contrast_specs(rs):
+    """(family, id, label, metric, r label, conditions, needed columns, fn(df, W) -> (Boot, p, p_tost))."""
+    P = stats.Cond
+    pooled = {p: P(p, rs) for p in POLICIES}
+    acc = ("accuracy",)
+
+    def l3_l2(r):
+        return lambda d, W: _two_sided(stats.contrast(d, "accuracy", P("L3", r), P("L2", r), W))
+
+    def gap_at(r):
+        def f(d, W):
+            b = stats.boot_means(d, "accuracy", [P(p, r) for p in POLICIES], W)
+            return stats.gap(b), stats.range_test_p(b), np.nan
+        return f
+
+    def a7(d, W):
+        g = [stats.gap(stats.boot_means(d, "accuracy", [P(p, r) for p in POLICIES], W))
+             for r in (rs[0], rs[-1])]
+        return _two_sided(g[0] - g[1])
+
+    def hybrid_vs_best(d, W):  # A8 = Acc(L4) − Acc(best single), best re-selected per replicate
+        b = stats.boot_means(d, "accuracy", [pooled[p] for p in POLICIES], W)
+        return b[3] - stats.select(b[:3], "max")[0]
+
+    def a9(d, W):
+        e_rec = stats.contrast(d, "n_wrong_rec", pooled["L2"], pooled["L3"], W, den="n_leaves_rec")
+        e_dia = stats.contrast(d, "n_wrong_dia", pooled["L3"], pooled["L2"], W, den="n_leaves_dia")
+        return _two_sided((e_rec + e_dia) * 0.5)
+
+    def margin(fn):
+        def f(d, W):
+            b = fn(d, W)
+            return b, stats.p_margin_upper(b.dist, MARGIN), stats.tost_p(b.dist, MARGIN)
+        return f
+
+    def diff(metric, a, b, den=None):
+        return lambda d, W: _two_sided(stats.contrast(d, metric, pooled[a], pooled[b], W, den=den))
+
+    lo, mid, hi = rs[0], rs[len(rs) // 2], rs[-1]
+    four = lambda r: [P(p, r) for p in POLICIES]  # noqa: E731
+    strata = ("n_wrong_rec", "n_leaves_rec", "n_wrong_dia", "n_leaves_dia")
+    m_test = f"one-sided margin, H0: δ ≥ +{MARGIN * 100:g} pp"
+    return [
+        ("A", "A1", "L3 - L2", "accuracy", f"{lo:g}", "two-sided", [P("L3", lo), P("L2", lo)], acc,
+         l3_l2(lo)),
+        ("A", "A2", "L3 - L2", "accuracy", f"{mid:g}", "two-sided", [P("L3", mid), P("L2", mid)],
+         acc, l3_l2(mid)),
+        ("A", "A3", "L3 - L2", "accuracy", f"{hi:g}", "two-sided", [P("L3", hi), P("L2", hi)], acc,
+         l3_l2(hi)),
+        ("A", "A4", "gap: max - min of L1-L4", "accuracy", f"{lo:g}", "range test", four(lo), acc,
+         gap_at(lo)),
+        ("A", "A5", "gap: max - min of L1-L4", "accuracy", f"{mid:g}", "range test", four(mid),
+         acc, gap_at(mid)),
+        ("A", "A6", "gap: max - min of L1-L4", "accuracy", f"{hi:g}", "range test", four(hi), acc,
+         gap_at(hi)),
+        ("A", "A7", f"gap({lo:g}) - gap({hi:g})", "accuracy", f"{lo:g} vs {hi:g}", "two-sided",
+         four(lo) + four(hi), acc, a7),
+        ("A", "A8", "L4 - best single of L1-L3", "accuracy", "pooled", "two-sided",
+         list(pooled.values()), acc, lambda d, W: _two_sided(hybrid_vs_best(d, W))),
+        ("A", "A9", "H2 interaction I = (e_rec + e_dia)/2, L2 vs L3", "leaf error rate", "pooled",
+         "two-sided", [pooled["L2"], pooled["L3"]], strata, a9),
+        ("E", "E1", "L3 - L2 (H1a margin)", "accuracy", f"{mid:g}", m_test,
+         [P("L3", mid), P("L2", mid)], acc,
+         margin(lambda d, W: stats.contrast(d, "accuracy", P("L3", mid), P("L2", mid), W))),
+        ("E", "E2", "best single - L4 (H4 shortfall)", "accuracy", "pooled", m_test,
+         list(pooled.values()), acc, margin(lambda d, W: -hybrid_vs_best(d, W))),
+        ("RQ3", "B1", "L1 - L2", "share missing", "pooled", "two-sided",
+         [pooled["L1"], pooled["L2"]], ("n_missing",), diff("n_missing", "L1", "L2", "n_gold_writes")),
+        ("RQ3", "B2", "L3 - L2", "share missing", "pooled", "two-sided",
+         [pooled["L3"], pooled["L2"]], ("n_missing",), diff("n_missing", "L3", "L2", "n_gold_writes")),
+        ("RQ3", "B3", "L3 - L1", "confusion rate", "pooled", "two-sided",
+         [pooled["L3"], pooled["L1"]], ("confused",), diff("confused", "L3", "L1")),
+        ("RQ3", "B4", "L3 - L2", "confusion rate", "pooled", "two-sided",
+         [pooled["L3"], pooled["L2"]], ("confused",), diff("confused", "L3", "L2")),
+        ("RQ3", "B5", "L3 - L4", "confusion rate", "pooled", "two-sided",
+         [pooled["L3"], pooled["L4"]], ("confused",), diff("confused", "L3", "L4")),
+    ]
+
+
+def contrast_table(df: pd.DataFrame, W: stats.BootWeights,
+                   alpha: float = stats.DEFAULT_ALPHA) -> pd.DataFrame:
+    """T1 numbers: family A (A1–A9), margin tests (E1, E2), RQ3 (B1–B5); Holm within each family.
+
+    Each contrast uses the seeds in which all of its conditions are complete (PREREG U15); one
+    whose cells are absent is "not run" (PREREG §9.4) and is left out of its family's Holm.
+    """
+    rows = []
+    for fam, cid, label, metric, r, test, conds, cols, fn in _contrast_specs(r_values(df)):
+        row = dict(zip(T1_COLUMNS, (fam, cid, label, metric, r, test) + (np.nan,) * 6 + ("", "")))
+        if any(c not in df.columns for c in cols):
+            row["note"] = "needs leaves.csv (low_info, provenance_l0)"
+            rows.append(row)
+            continue
+        seeds = stats.complete_seeds(df, conds)
+        if not seeds:
+            row["note"] = "not run"
+            rows.append(row)
+            continue
+        b, p, p_tost = fn(df[df["seed"].isin(seeds)], W)
+        lo, hi = b.ci(alpha)
+        row.update(point=b.point, ci_lo=lo, ci_hi=hi, p=p, p_tost=p_tost,
+                   seeds=",".join(str(s) for s in seeds))
+        rows.append(row)
+    out = pd.DataFrame(rows, columns=T1_COLUMNS)
+    for fam in out["family"].unique():
+        ran = (out["family"] == fam) & out["p"].notna()
+        if ran.any():
+            out.loc[ran, "p_holm"] = stats.holm(out.loc[ran, "p"].to_numpy())
+    return out
+
+
+def _pp(x) -> str:
+    return "" if pd.isna(x) else f"{x * 100:.1f}"
+
+
+def _p(x) -> str:
+    return "" if pd.isna(x) else ("<0.001" if x < 0.001 else f"{x:.3f}")
+
+
+def table_contrasts(df, W, out_dir) -> pd.DataFrame:
+    """T1: write T1_contrasts.{csv,tex,md}; estimates and CIs shown in percentage points."""
+    t = contrast_table(df, W)
+    shown = pd.DataFrame({
+        "ID": t["id"], "Contrast": t["contrast"], "Metric": t["metric"], "r": t["r"],
+        "Estimate (pp)": t["point"].map(_pp),
+        "95% CI (pp)": [f"[{_pp(a)}, {_pp(b)}]" if pd.notna(a) else n or ""
+                        for a, b, n in zip(t["ci_lo"], t["ci_hi"], t["note"])],
+        "p": t["p"].map(_p), "Holm p": t["p_holm"].map(_p), "Test": t["test"],
+        "Seeds": t["seeds"]})
+    write_table(t, out_dir, "T1_contrasts", display=shown,
+                caption="Planned contrasts (PREREG §5): family A and RQ3 with Holm within family; "
+                        "margin tests E1-E2 with Holm across both. Paired task-clustered "
+                        "bootstrap, percentile 95% CIs.")
+    return t

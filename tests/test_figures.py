@@ -296,3 +296,104 @@ def test_f5_failure_types(run, tmp_path):
     assert row["point"].item() == b.point and row["ci_lo"].item() == b.ci()[0]
     b = stats.boot_mean(df, "confused", "L0", W)
     assert est.query("metric == 'confusion_rate' and policy == 'L0'")["point"].item() == b.point
+
+
+# --- Task 5: T1 contrast table -----------------------------------------------------------------
+
+POOLED = stats.Cond  # alias for readability below
+
+
+@pytest.fixture(scope="module")
+def t1(run, tmp_path_factory):
+    df, W, *_ = run
+    out = tmp_path_factory.mktemp("t1")
+    return fg.table_contrasts(df, W, out).set_index("id"), out
+
+
+def _row_is(row, boot, p):
+    assert row["point"] == boot.point
+    assert (row["ci_lo"], row["ci_hi"]) == boot.ci()
+    assert row["p"] == p
+
+
+def test_t1_rows_and_files(t1):
+    table, out = t1
+    assert list(table.index) == [f"A{i}" for i in range(1, 10)] + ["E1", "E2"] + \
+        [f"B{i}" for i in range(1, 6)]
+    assert _files(out, "T1_contrasts") == [f"T1_contrasts.{e}" for e in ("csv", "md", "tex")]
+    assert (table["note"] == "").all()
+    assert (table["seeds"] == "1,2").all()
+
+
+def test_t1_family_a_equals_stats(run, t1):
+    df, W, *_ = run
+    table, _ = t1
+    a2 = stats.contrast(df, "accuracy", ("L3", 0.5), ("L2", 0.5), W)
+    _row_is(table.loc["A2"], a2, a2.p_two_sided())
+    b03 = stats.boot_means(df, "accuracy", [(p, 0.3) for p in fg.POLICIES], W)
+    _row_is(table.loc["A4"], stats.gap(b03), stats.range_test_p(b03))
+    b07 = stats.boot_means(df, "accuracy", [(p, 0.7) for p in fg.POLICIES], W)
+    a7 = stats.gap(b03) - stats.gap(b07)
+    _row_is(table.loc["A7"], a7, a7.p_two_sided())
+    pooled = stats.boot_means(df, "accuracy", [POOLED(p, RS) for p in fg.POLICIES], W)
+    best, _ = stats.select(pooled[:3], "max")
+    a8 = pooled[3] - best
+    _row_is(table.loc["A8"], a8, a8.p_two_sided())
+    l2, l3 = POOLED("L2", RS), POOLED("L3", RS)
+    e_rec = stats.contrast(df, "n_wrong_rec", l2, l3, W, den="n_leaves_rec")
+    e_dia = stats.contrast(df, "n_wrong_dia", l3, l2, W, den="n_leaves_dia")
+    a9 = (e_rec + e_dia) * 0.5
+    _row_is(table.loc["A9"], a9, a9.p_two_sided())
+    fam = table[table["family"] == "A"]
+    assert np.allclose(fam["p_holm"], stats.holm(fam["p"]))
+
+
+def test_t1_margin_and_rq3_equal_stats(run, t1):
+    df, W, *_ = run
+    table, _ = t1
+    a2 = stats.contrast(df, "accuracy", ("L3", 0.5), ("L2", 0.5), W)
+    assert table.loc["E1", "p"] == stats.p_margin_upper(a2.dist, 0.10)
+    assert table.loc["E1", "p_tost"] == stats.tost_p(a2.dist, 0.10)
+    pooled = stats.boot_means(df, "accuracy", [POOLED(p, RS) for p in fg.POLICIES], W)
+    s = stats.select(pooled[:3], "max")[0] - pooled[3]
+    _row_is(table.loc["E2"], s, stats.p_margin_upper(s.dist, 0.10))
+    e = table[table["family"] == "E"]
+    assert np.allclose(e["p_holm"], stats.holm(e["p"]))
+    b2 = stats.contrast(df, "n_missing", POOLED("L3", RS), POOLED("L2", RS), W, den="n_gold_writes")
+    _row_is(table.loc["B2"], b2, b2.p_two_sided())
+    b5 = stats.contrast(df, "confused", POOLED("L3", RS), POOLED("L4", RS), W)
+    _row_is(table.loc["B5"], b5, b5.p_two_sided())
+    rq3 = table[table["family"] == "RQ3"]
+    assert np.allclose(rq3["p_holm"], stats.holm(rq3["p"]))
+
+
+def test_t1_not_run_and_seed_rules(run, tmp_path):
+    df, W, *_ = run
+    cut = df[~((df["policy"] == "L4") & np.isclose(df["r"], 0.7))]
+    table = fg.table_contrasts(cut, W, tmp_path).set_index("id")
+    gone = ["A6", "A7", "A8", "E2", "B5"]
+    assert (table.loc[gone, "note"] == "not run").all()
+    assert table.loc[gone, "p"].isna().all()
+    ran = table[(table["family"] == "A") & (table["note"] == "")]
+    assert len(ran) == 6 and np.allclose(ran["p_holm"], stats.holm(ran["p"]))
+    g3 = df[(df["seed"] == 1) | (df["policy"] == "L0")
+            | (df["policy"].isin(["L2", "L3"]) & np.isclose(df["r"], 0.5))]
+    t = fg.table_contrasts(g3, W, tmp_path).set_index("id")
+    assert t.loc["A2", "seeds"] == "1,2" and t.loc["A1", "seeds"] == "1"
+    a2 = stats.contrast(g3, "accuracy", ("L3", 0.5), ("L2", 0.5), W)
+    assert t.loc["A2", "point"] == a2.point
+
+
+def test_t1_without_leaves_skips_a9(run, tmp_path):
+    _, W, episodes, _ = run
+    table = fg.table_contrasts(fg.prepare(episodes), W, tmp_path).set_index("id")
+    assert table.loc["A9", "note"].startswith("needs leaves.csv")
+    assert table.loc["A1", "note"] == ""
+
+
+def test_t1_display_in_percentage_points(t1):
+    table, out = t1
+    md = (out / "T1_contrasts.md").read_text()
+    a2 = table.loc["A2"]
+    assert f"{a2['point'] * 100:.1f}" in md
+    assert "pp" in md
