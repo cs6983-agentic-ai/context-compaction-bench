@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=64g
 #SBATCH --gpus-per-node=1
-#SBATCH --time=01:30:00
+#SBATCH --time=01:45:00
 #SBATCH --output=slurm-%x-%j.out
 # Spec §10 smoke test: each model in turn on 1 GPU, 10 retail tasks x {L0, L2@0.5}, seed 0,
 # the same model as agent and simulator. Writes $RESULTS_DIR/smoke/<job id>/<profile>/
@@ -36,7 +36,7 @@ for PROFILE in ${PROFILES:-qwen3.5-9b qwen3-8b}; do
   POUT="$OUT/$PROFILE"
   mkdir -p "$POUT"
   start_vllm "$PROFILE" "$POUT/vllm.log"
-  if secs=$(wait_vllm 900); then
+  if secs=$(wait_vllm 1500); then
     echo "startup_s=$secs repo=$HF_REPO revision=$(model_revision)" > "$POUT/server.txt"
     timeout 25m "$HARNESS_PY" -m harness.smoke \
       --model "hosted_vllm/$SERVED_NAME" --api-base "$API_BASE" \

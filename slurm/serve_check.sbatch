@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=8
 #SBATCH --mem=48g
 #SBATCH --gpus-per-node=1
-#SBATCH --time=00:20:00
+#SBATCH --time=00:35:00
 #SBATCH --output=slurm-%x-%j.out
 # Prove one model serves and parses a tool call before spending SU on the smoke test.
 # Submit from the repo root:
@@ -22,7 +22,7 @@ trap stop_vllm EXIT
 
 nvidia-smi --query-gpu=name,driver_version,memory.total --format=csv
 start_vllm "$PROFILE" "vllm-$PROFILE-$SLURM_JOB_ID.log"
-secs=$(wait_vllm 900)
+secs=$(wait_vllm 1500)   # first start compiles kernels + captures CUDA graphs
 echo "healthy after ${secs}s; $HF_REPO revision $(model_revision)"
 curl -s "$API_BASE/models"
 echo
