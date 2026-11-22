@@ -5,7 +5,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16
-#SBATCH --mem=64g
+#SBATCH --mem=60g
 #SBATCH --gpus-per-node=1
 #SBATCH --time=01:45:00
 #SBATCH --output=slurm-%x-%j.out

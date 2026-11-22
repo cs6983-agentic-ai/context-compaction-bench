@@ -159,3 +159,93 @@ def test_expect_sha_guard_passes_on_the_submitted_commit(name, tmp_path):
         r = _run_sbatch(name, repo, EXPECT_SHA=sha)
         assert r.returncode not in (0, 3) and "EXPECT_SHA guard" not in r.stderr
         assert "common.sh" in r.stderr
+
+
+def test_sweep_sbatch_audit_fixes():
+    # fp4-1ey.9 #2 canary, #3 STOP_AFTER, #8 guard before vLLM, #9 shard count, #10, #11
+    text = (SLURM / "sweep.sbatch").read_text()
+    for line in ["#SBATCH --mem=60g", "export PYTHONUNBUFFERED=1",
+                 'SLURM_ARRAY_TASK_COUNT" != "$N_SHARDS"',
+                 'squeue -h -j "$SLURM_JOB_ID" -o %L', "-m harness.sweep stop-after",
+                 '--stop-after "$STOP_AFTER"', 'CANARY_OUT="$OUT/canary"',
+                 '--seeds 1 --limit 13', "--label canary"]:
+        assert line in text, line
+    start = text.index('start_vllm "$PROFILE"')
+    assert text.index("-m harness.sweep check") < start          # CPU guard first
+    assert text.index("-m harness.sweep stop-after") < start
+    assert text.index('--out "$CANARY_OUT"') > text.index('--out "$OUT"')   # pilot first
+    assert "sweep/core" not in text.split('CANARY_OUT="$OUT/canary"')[0].split("\n")[-1]
+
+
+def test_smoke_sbatch_memory_and_timeout():
+    text = (SLURM / "smoke.sbatch").read_text()
+    assert "#SBATCH --mem=60g" in text and "timeout 35m" in text
+
+
+def _fake_sweep_env(tmp_path, run_rc=0):
+    """sweep.sbatch in a scratch repo whose common.sh / serve_vllm.sh are stubs, with a fake
+    harness python and squeue that log their calls (no GPU, no Slurm)."""
+    import os
+    import shutil
+
+    repo = tmp_path / "ccb"
+    (repo / "slurm").mkdir(parents=True)
+    shutil.copy(SLURM / "sweep.sbatch", repo / "slurm" / "sweep.sbatch")
+    calls = tmp_path / "calls.txt"
+    bin_ = tmp_path / "bin"
+    bin_.mkdir()
+    (bin_ / "py").write_text(f"""#!/bin/bash
+echo "py $*" >> {calls}
+case "$3" in
+  profile) echo qwen3-8b ;;
+  stop-after) echo 4800 ;;
+  run) case "$*" in *"--label canary"*) exit 0 ;; *) exit {run_rc} ;; esac ;;
+esac
+""")
+    (bin_ / "squeue").write_text(f'#!/bin/bash\necho "squeue $*" >> {calls}\necho 1:59:58\n')
+    for f in ("py", "squeue"):
+        (bin_ / f).chmod(0o755)
+    (repo / "slurm" / "common.sh").write_text(
+        f'HARNESS_PY={bin_ / "py"}\nRESULTS_DIR={tmp_path / "results"}\n'
+        'API_BASE=http://127.0.0.1:1/v1\n')
+    (repo / "slurm" / "serve_vllm.sh").write_text(
+        f'start_vllm() {{ echo "start_vllm $*" >> {calls}; }}\n'
+        'wait_vllm() { echo 5; }\nserver_info() { echo "{}" > "$1"; }\nstop_vllm() { :; }\n')
+    env = {**{k: v for k, v in os.environ.items() if k not in ("EXPECT_SHA", "STOP_AFTER")},
+           "PATH": f"{bin_}:{os.environ['PATH']}", "SLURM_SUBMIT_DIR": str(repo),
+           "SLURM_JOB_ID": "42", "SLURM_ARRAY_JOB_ID": "41", "SLURM_ARRAY_TASK_ID": "0",
+           "SLURM_ARRAY_TASK_COUNT": "1", "MANIFEST": "manifests/pilot-qwen3-8b.json",
+           "SEEDS": "0", "N_SHARDS": "1", "CANARY": "1"}
+    genv = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+            "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+    for args in (["init", "-q"], ["add", "-A"], ["commit", "-qm", "init"]):
+        subprocess.run(["git", "-C", str(repo), *args], check=True, env=genv)
+    return repo, env, calls
+
+
+def test_sweep_sbatch_pilot_with_canary_flow(tmp_path):
+    repo, env, calls = _fake_sweep_env(tmp_path)
+    r = subprocess.run(["bash", str(repo / "slurm" / "sweep.sbatch")], cwd=repo, env=env,
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr
+    log = calls.read_text().splitlines()
+    order = [x.split()[3] if x.startswith("py") else x.split()[0] for x in log]
+    assert order == ["profile", "check", "check", "squeue", "stop-after", "start_vllm",
+                     "run", "run"]
+    pilot, canary = [x for x in log if " run " in x]
+    assert "--stop-after 4800" in pilot and "--shard 0/1" in pilot
+    assert "manifests/core-qwen3-8b.json" in canary and "/canary" in canary
+    assert "--seeds 1 --limit 13" in canary and "sweep/pilot-qwen3-8b/canary" in canary
+    assert "warning" not in r.stderr and "SWEEP SHARD OK" in r.stdout
+
+
+def test_sweep_sbatch_warns_on_shard_count_and_keeps_the_pilot_exit_code(tmp_path):
+    repo, env, calls = _fake_sweep_env(tmp_path, run_rc=1)
+    env.update(SLURM_ARRAY_TASK_COUNT="2", STOP_AFTER="100")
+    r = subprocess.run(["bash", str(repo / "slurm" / "sweep.sbatch")], cwd=repo, env=env,
+                       capture_output=True, text=True)
+    assert r.returncode == 1
+    assert "this array has 2 tasks but N_SHARDS=1" in r.stderr
+    log = calls.read_text()
+    assert "squeue" not in log and "--stop-after 100" in log
+    assert log.count(" run ") == 2                 # the canary still ran after the failure
