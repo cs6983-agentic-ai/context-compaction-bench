@@ -207,7 +207,7 @@ downloaded on 2026-11-20:
 Jobs then run with `HF_HUB_OFFLINE=1`, so they never download and always load these
 revisions. The serve check prints the revision into its log.
 
-## 6. Serve check (at most 20 min each, about 0.2 SU each on an A40)
+## 6. Serve check (at most 35 min each; measured 3–4 min, about 0.1 SU each)
 
 ```bash
 cd ~/ccb
@@ -225,6 +225,14 @@ Pass: each file ends with `SERVE CHECK PASSED: qwen3.5-9b` (or `qwen3-8b`), righ
 ping that shows `"ok": true` and a `get_order_details` tool call. If one fails, its server
 log is `~/ccb/vllm-<model>-<job number>.log`, for example
 `~/ccb/vllm-qwen3-8b-24300001.log`.
+
+Measured on 2026-11-22 (A100-40GB, jobs 24358870 and 24359276; logs and numbers in
+`results/2026-11-22-serve-check/`): Qwen3-8B was ready after 165 s and Qwen3.5-9B after 225 s.
+The KV cache held 133,632 tokens for Qwen3-8B (3.3 full 40,960-token conversations at once)
+and 432,180 for Qwen3.5-9B (10.6). Qwen3-8B therefore runs out of KV cache first when many
+episodes run at once; the KV-cache check in the pilot runbook below (step 2b) shows whether that slows it.
+Delta allows one interactive job per user at a time, and interactive use lowers the
+account's fair-share priority for the jobs still queued.
 
 ## 7. Smoke test (at most 1 h 45 min; at most 0.9 SU on an A40, 1.75 SU on an A100)
 
