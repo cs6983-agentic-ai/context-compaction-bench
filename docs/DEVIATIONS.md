@@ -443,3 +443,10 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
   little more than before (room for the summary cap stays reserved), and under L4 it drops
   tool units rather than the oldest units of any role. Traces written before D39 still
   evaluate (`infra` missing = false).
+
+## D40 (2026-11-21): vLLM ignores the models' bundled sampling defaults
+
+- **Spec says:** nothing about each model's `generation_config.json`. vLLM's default (`--generation-config auto`) applies those values to every request that doesn't set them.
+- **Done:** the server runs with `--generation-config vllm` (slurm/serve_vllm.sh). Only the harness's own settings apply (agent T = 0, user simulator T = 0.7), on top of vLLM's neutral defaults (top_p 1, top_k off).
+- **Why:** Qwen3-8B ships top_k 20 / top_p 0.95 / T 0.6 and Qwen3.5-9B ships none. So without this flag the user simulator would sample differently depending on which model serves it. The user chose identical settings for both models (2026-11-21).
+- **Effect on results:** the agent is unaffected (greedy at T = 0). With Qwen3-8B, the simulator's replies are slightly more varied than Qwen's recommended setting would give. The setting is the same for every condition, so comparisons stay paired.

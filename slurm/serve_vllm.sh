@@ -23,6 +23,7 @@ start_vllm() {
     --enable-prefix-caching
     --gpu-memory-utilization 0.90
     --seed 0
+    --generation-config vllm   # vLLM's neutral sampling defaults for every model (D40)
     $EXTRA_FLAGS)
   HF_HUB_OFFLINE=1 "${VLLM_CMD[@]}" >"$log" 2>&1 &
   VLLM_PID=$!
