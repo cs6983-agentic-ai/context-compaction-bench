@@ -4,7 +4,14 @@
 export PATH="$HOME/.local/bin:$PATH"          # uv
 export HF_HOME="$FP4_STORE/hf"                # model weights
 export UV_CACHE_DIR="$FP4_STORE/uv-cache"
-export VLLM_VENV="$FP4_STORE/vllm-venv"
+# vLLM lives on the NVMe project filesystem once it is installed there with precompiled
+# bytecode (.ready marker): from /work/hdd, importing vLLM's ~6,000 uncompiled modules took
+# over 15 min and the server check timed out (job 24298426). Fallback: the /work/hdd venv.
+NVME_VLLM_VENV="${FP4_STORE/\/work\/hdd\//\/work\/nvme\/}/vllm-venv"
+if [ -z "${VLLM_VENV:-}" ]; then
+  if [ -f "$NVME_VLLM_VENV/.ready" ]; then VLLM_VENV="$NVME_VLLM_VENV"; else VLLM_VENV="$FP4_STORE/vllm-venv"; fi
+fi
+export VLLM_VENV
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 export REPO_ROOT
 export HARNESS_PY="$REPO_ROOT/.venv/bin/python"
