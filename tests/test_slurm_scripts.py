@@ -102,3 +102,60 @@ def test_common_uses_the_local_litellm_cost_map():
                          env={"FP4_STORE": "/tmp/x", "HOME": "/tmp", "PATH": "/usr/bin:/bin"},
                          capture_output=True, text=True, check=True)
     assert out.stdout.strip() == "True"
+
+
+# --------------------------------------------------------------------------- #
+# EXPECT_SHA guard (fp4-1ey.9 #1): Slurm copies the .sbatch at submit time, but common.sh,
+# serve_vllm.sh and all Python are read from the checkout when the job starts.
+# --------------------------------------------------------------------------- #
+def _repo(tmp_path):
+    import os
+
+    repo = tmp_path / "ccb"
+    repo.mkdir()
+    env = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+           "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
+    git = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, env=env,  # noqa: E731
+                                    capture_output=True, text=True).stdout.strip()
+    git("init", "-q")
+    (repo / "f.txt").write_text("a\n")
+    git("add", "f.txt")
+    git("commit", "-qm", "init")
+    return repo, git("rev-parse", "HEAD")
+
+
+def _run_sbatch(name, repo, **env):
+    import os
+
+    base = {k: v for k, v in os.environ.items() if k != "EXPECT_SHA"}
+    return subprocess.run(["bash", str(SLURM / name)], cwd=repo, capture_output=True, text=True,
+                          env={**base, "SLURM_SUBMIT_DIR": str(repo), "SLURM_JOB_ID": "1",
+                               "SLURM_ARRAY_TASK_ID": "0", "SLURM_ARRAY_JOB_ID": "1",
+                               "MANIFEST": "m.json", "SEEDS": "0", **env})
+
+
+@pytest.mark.parametrize("name", ["serve_check.sbatch", "smoke.sbatch", "sweep.sbatch"])
+def test_expect_sha_guard_stops_a_job_on_another_commit(name, tmp_path):
+    repo, head = _repo(tmp_path)
+    r = _run_sbatch(name, repo, EXPECT_SHA="0" * 40)
+    assert r.returncode == 3, r.stderr
+    assert "EXPECT_SHA" in r.stderr and head in r.stderr
+    assert "vLLM was not started" in r.stderr
+
+
+@pytest.mark.parametrize("name", ["serve_check.sbatch", "smoke.sbatch", "sweep.sbatch"])
+def test_expect_sha_guard_stops_a_job_with_modified_tracked_files(name, tmp_path):
+    repo, head = _repo(tmp_path)
+    (repo / "f.txt").write_text("changed\n")
+    r = _run_sbatch(name, repo, EXPECT_SHA=head[:12])
+    assert r.returncode == 3 and "modified tracked files" in r.stderr
+
+
+@pytest.mark.parametrize("name", ["serve_check.sbatch", "smoke.sbatch", "sweep.sbatch"])
+def test_expect_sha_guard_passes_on_the_submitted_commit(name, tmp_path):
+    # the job goes on past the guard (and then fails here: no slurm/common.sh in the repo)
+    repo, head = _repo(tmp_path)
+    for sha in (head, head[:12], ""):
+        r = _run_sbatch(name, repo, EXPECT_SHA=sha)
+        assert r.returncode not in (0, 3) and "EXPECT_SHA guard" not in r.stderr
+        assert "common.sh" in r.stderr

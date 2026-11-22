@@ -15,8 +15,9 @@
 # are skipped, so resubmitting the same command continues where the last job stopped.
 # Writes $RESULTS_DIR/sweep/$RUN_NAME/ (default ~/ccb-results/sweep/<manifest name>/); the
 # Mac rsyncs it into results/sweep/ and commits it (docs/setup/delta.md step 9).
-# Submit from the repo root, one seed per submission (gate G3 sits between seeds, spec §11):
-#   sbatch --export=ALL,MANIFEST=manifests/core-qwen3-8b.json,SEEDS=1 slurm/sweep.sbatch
+# Submit from the repo root, one seed per submission (gate G3 sits between seeds, spec §11),
+# pinning the commit the job must run (EXPECT_SHA guard below):
+#   sbatch --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),MANIFEST=manifests/core-qwen3-8b.json,SEEDS=1 slurm/sweep.sbatch
 # Half price, may be preempted (runs resume):
 #   sbatch --partition=gpuA100x4-preempt,gpuA40x4-preempt --export=ALL,... slurm/sweep.sbatch
 # Re-run some shards only (keep N_SHARDS at 10):
@@ -24,6 +25,20 @@
 set -euo pipefail
 JOB_START=$(date +%s)
 cd "$SLURM_SUBMIT_DIR"
+# EXPECT_SHA guard: Slurm copied this file at submit time, but slurm/*.sh and all Python are
+# read from the checkout now. Submit with --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),...
+# and the job stops here, before vLLM starts, if the checkout moved or has local changes.
+if [ -n "${EXPECT_SHA:-}" ]; then
+  HEAD_SHA=$(git rev-parse HEAD)
+  DIRTY=$(git status --porcelain --untracked-files=no)
+  if [ ${#EXPECT_SHA} -lt 7 ] || [[ "$HEAD_SHA" != "$EXPECT_SHA"* ]] || [ -n "$DIRTY" ]; then
+    echo "EXPECT_SHA guard: submitted for $EXPECT_SHA, but $(pwd) is at $HEAD_SHA" \
+         "${DIRTY:+with modified tracked files: $(echo $DIRTY | tr '\n' ' ')}" >&2
+    echo "EXPECT_SHA guard: vLLM was not started; git pull / git checkout, then resubmit." >&2
+    exit 3
+  fi
+  echo "EXPECT_SHA guard: checkout at $HEAD_SHA, as submitted"
+fi
 source slurm/common.sh
 source slurm/serve_vllm.sh
 trap stop_vllm EXIT
