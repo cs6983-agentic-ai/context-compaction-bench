@@ -11,15 +11,20 @@ and the PREREG (and, with --out STEM, writes STEM.md and STEM.json).
   G2  after the pilot (L0, seed 0, 20 episodes; manifests/pilot-*.json): L0 accuracy
       floor, firing rate and request-before-first-fire from the replay of the pilot's L0
       traces (`python -m harness.replay --traces`), crashes and overflows, episodes
-      complete, cost per episode -> projected sweep SU (the G1 rule), timeout rate
+      complete, cost per episode -> projected sweep SU (the G1 rule), 0 wall-clock
+      timeouts (reported per condition); and the canary in <run>/canary/ (the pilot job
+      with CANARY=1 runs one task block, all 13 conditions, of the core manifest's seed 1
+      into that scratch dir; never used for results): 13 complete episodes, 0 crashes,
+      0 summarizer infrastructure failures (D39 keeps them out of the episode outcome, so
+      only the traces show them; L1/L3/L4 never run on the GPU before the sweep otherwise)
   G3  before seed 2: remaining SU >= 1.5 x seed 2's cost, estimated from seed 1's
       measured cost per episode (PREREG §9.4)
 
 Every threshold is a field of G1Params / G2Params / G3Params. Each default cites its
 source (spec, FP2, or the approved PREREG.md, frozen 2026-11-20). Sources marked DRAFT are
 values this module proposes where neither the spec nor PREREG.md gives one (the 3x
-32B-simulator cost multiplier and the advisory timeout rate); the record marks those
-checks with a dagger.
+32B-simulator cost multiplier, the partial-smoke minimum, 0 pilot timeouts and the canary
+checks of the fp4-1ey.9 audit); the record marks those checks with a dagger.
 
 Results: PASS, FAIL, WARN (an advisory check, never blocking) and MISSING (no value,
 counted as FAIL). A gate passes when no check fails.
@@ -77,8 +82,12 @@ class G2Params:
     max_crashes: int = 0                   # PREREG §9.3 [U13]
     max_overflows: int = 0                 # PREREG §9.3 [U13]
     expected_episodes: int = PILOT_EPISODES   # spec §10 (10 airline + 10 retail)
-    max_timeout_rate: float = 0.05         # DRAFT (this module; advisory): D35 measures the
-    #   1200 s timeout rate in the pilot but sets no threshold
+    max_timeouts: int = 0                  # DRAFT (fp4-1ey.9 #6): D35 measures the 1200 s
+    #   wall-clock timeout rate in the pilot but sets no threshold; any pilot timeout blocks
+    require_canary: bool = True            # DRAFT (fp4-1ey.9 #2): the canary must have run
+    canary_episodes: int = CONDITIONS      # one task block: all 13 conditions
+    max_canary_summarizer_infra: int = 0   # DRAFT (fp4-1ey.9 #2)
+    max_canary_crashes: int = 0            # PREREG §9.3 [U13] applied to the canary
     margin: float = 1.25                   # spec §11 G2 "cost per episode confirms G1"
     balance_fraction: float = 0.8          # spec §11 G1 rule
     sweep_episodes: int = SWEEP_EPISODES   # spec §2
@@ -92,7 +101,9 @@ class G3Params:
     conditions: int = CONDITIONS
 
 
-DRAFT_PARAMS = {"sim_cost_multiplier", "max_timeout_rate", "min_smoke_episodes"}   # not fixed by PREREG.md
+DRAFT_PARAMS = {"sim_cost_multiplier", "max_timeouts", "min_smoke_episodes",
+                "require_canary", "canary_episodes", "max_canary_summarizer_infra",
+                "max_canary_crashes"}   # not fixed by PREREG.md
 SOURCES = {
     "max_parse_failure_rate": "spec §10; PREREG §9.1",
     "max_agent_error_rate": "spec §10; PREREG §9.1",
@@ -106,7 +117,8 @@ SOURCES = {
     "max_crashes": "PREREG §9.3 [U13]",
     "max_overflows": "PREREG §9.3 [U13]",
     "expected_episodes": "spec §10",
-    "max_timeout_rate": "DRAFT: proposed here, advisory (D35)",
+    "max_timeouts": "DRAFT: fp4-1ey.9 audit (D35 sets no threshold)",
+    "canary": "DRAFT: fp4-1ey.9 audit (canary block)",
     "sweep_episodes": "spec §2",
     "factor": "spec §11; PREREG §9.4",
     "seed_episodes": "spec §2",
@@ -364,6 +376,38 @@ class PilotResult:
     terminations: dict = field(default_factory=dict)
     crashes: int = 0             # attempts that raised or left no complete trace
     balance: float | None = None
+    timeouts_by_condition: dict = field(default_factory=dict)   # "L0" / "L3@0.3" -> count
+    canary: dict | None = None   # load_canary(<run>/canary); None: no canary ran
+
+
+def by_condition(counts: dict) -> str:
+    """{"L0": 2, "L3@0.3": 1} -> 'L0: 2, L3@0.3: 1' ('none' when empty)."""
+    return ", ".join(f"{k}: {v}" for k, v in sorted(counts.items()) if v) or "none"
+
+
+def canary_checks(c: dict | None, p: G2Params) -> list:
+    """The canary block (fp4-1ey.9 #2); [] when it is waived (require_canary False)."""
+    count = lambda x: f"{x:g}"  # noqa: E731
+    src = SOURCES["canary"]
+    if c is None:
+        if not p.require_canary:
+            return []
+        return [Check("canary: episodes complete", None, f"≥ {p.canary_episodes}", MISSING,
+                      src, True, "no <run>/canary: the pilot ran without CANARY=1")]
+    timeouts = c.get("timeouts_by_condition") or {}
+    return [
+        _cmp("canary: episodes complete", c.get("n_done"), p.canary_episodes, ">=", src,
+             fmt=count, draft=True),
+        _cmp("canary: summarizer infrastructure failures", c.get("summarizer_infra_failures"),
+             p.max_canary_summarizer_infra, "<=", src, fmt=count, draft=True),
+        _cmp("canary: crashes (exception / incomplete attempts)", c.get("crashes"),
+             p.max_canary_crashes, "<=", src, fmt=count, draft=True),
+        _cmp("canary: summarizer failures (all, model-side included)",
+             c.get("summarizer_failures"), 0, "<=", src, fmt=count, draft=True,
+             advisory=True),
+        _cmp("canary: wall-clock timeouts", sum(timeouts.values()), 0, "<=", src,
+             fmt=count, draft=True, advisory=True, note=by_condition(timeouts)),
+    ]
 
 
 def gate_g2(r: PilotResult, p: G2Params = G2Params()) -> Decision:
@@ -373,6 +417,7 @@ def gate_g2(r: PilotResult, p: G2Params = G2Params()) -> Decision:
     overflows = r.terminations.get("context_window_exceeded", 0)
     timeouts = r.terminations.get("timeout", 0)
     count = lambda x: f"{x:g}"  # noqa: E731
+    per_cond = r.timeouts_by_condition or ({"L0": timeouts} if timeouts else {})
     checks = [
         _cmp("episodes complete", n, p.expected_episodes, ">=", SOURCES["expected_episodes"],
              fmt=count),
@@ -389,8 +434,11 @@ def gate_g2(r: PilotResult, p: G2Params = G2Params()) -> Decision:
         _budget_check("projected sweep SU (pilot SU per episode × "
                       f"{p.sweep_episodes})", projected, r.balance, p.margin,
                       p.balance_fraction, SOURCES["margin"]),
-        _cmp("timeout rate (1200 s)", timeouts / n if n else None, p.max_timeout_rate, "<=",
-             SOURCES["max_timeout_rate"], draft=True, advisory=True),
+        _cmp("wall-clock timeouts (1200 s)", timeouts, p.max_timeouts, "<=",
+             SOURCES["max_timeouts"], fmt=count, draft=True,
+             note=f"rate {pct(timeouts / n if n else None)}; by condition: "
+                  f"{by_condition(per_cond)}"),
+        *canary_checks(r.canary, p),
     ]
     remedies = {
         "episodes complete": "Resubmit the pilot (finished episodes are skipped), then re-run G2.",
@@ -406,6 +454,14 @@ def gate_g2(r: PilotResult, p: G2Params = G2Params()) -> Decision:
         "crashes (exception / incomplete attempts)": "Sweep blocked until diagnosed and fixed "
                                                      "(PREREG §9.3 [U13]).",
         "context overflows": "Sweep blocked until diagnosed and fixed (PREREG §9.3 [U13]).",
+        "wall-clock timeouts": "Sweep blocked: read the timed-out traces and report the "
+                               "timeouts per condition (D35) to the user, who decides.",
+        "canary: episodes complete": "Resubmit the pilot with CANARY=1 (finished pilot and "
+                                     "canary episodes are skipped), then re-run G2.",
+        "canary: summarizer infrastructure failures": "Sweep blocked: read the summarizer_call "
+                                                      "errors in <run>/canary traces and fix "
+                                                      "the summarizer path (D39).",
+        "canary: crashes": "Sweep blocked until diagnosed and fixed (PREREG §9.3 [U13]).",
     }
     failed = _failed(checks)
     actions = []
@@ -415,8 +471,8 @@ def gate_g2(r: PilotResult, p: G2Params = G2Params()) -> Decision:
                                          "order; the user decides."))
     for c in checks:
         if c.result == WARN:
-            actions.append(f"Advisory: {c.name} is {pct(c.value)}; report it per condition "
-                           "(D35) and tell the user.")
+            actions.append(f"Advisory: {c.name} is {_fmt_value(c)} ({c.note or 'no detail'}); "
+                           "tell the user.")
     if not failed:
         actions = [f"Submit seed 1 (manifests/core-{r.model}.json); analysis/study/PREREG.md "
                    "is already frozen."] + actions
@@ -424,7 +480,8 @@ def gate_g2(r: PilotResult, p: G2Params = G2Params()) -> Decision:
                 f"{r.model}: pilot fails G2 on " + ", ".join(c.name for c in failed))
     return Decision("G2", FAIL if failed else PASS, decision, actions, checks,
                     inputs={**dataclasses.asdict(r), "su_per_episode": su_ep,
-                            "projected_sweep_su": projected},
+                            "projected_sweep_su": projected,
+                            "timeouts_by_condition": per_cond},
                     params=dataclasses.asdict(p))
 
 
@@ -540,9 +597,48 @@ def _rows(path) -> list:
         return list(csv.DictReader(f))
 
 
-def load_pilot(run, balance: float, *, replay=None, pilot_su=None) -> PilotResult:
+def condition_key(policy: str, r) -> str:
+    """'L0' for L0 (it runs as r = 1.0), else e.g. 'L3@0.3'."""
+    return policy if policy == "L0" or r in (None, "") else f"{policy}@{float(r):g}"
+
+
+def _attempt_rows(run: pathlib.Path) -> list:
+    """<run>/attempts.csv (`make collect`), else every runs/*/attempts.csv."""
+    if (run / "attempts.csv").exists():
+        return _rows(run / "attempts.csv")
+    return [row for p in sorted(run.glob("runs/*/attempts.csv")) for row in _rows(p)]
+
+
+def load_canary(d) -> dict | None:
+    """The canary run (fp4-1ey.9 #2) in `d` (default <pilot run>/canary): complete traces,
+    summarizer failures from their summarizer_call records (D39: `ok` false; `infra` true for
+    endpoint failures), crashes and wall-clock timeouts per condition from attempts.csv.
+    None if `d` has no episodes/."""
+    from harness.trace import is_complete
+
+    d = pathlib.Path(d)
+    if not (d / "episodes").is_dir():
+        return None
+    traces = [p for p in sorted((d / "episodes").glob("*.trace.jsonl.gz"))
+              if is_complete(str(p))]
+    summ = [rec for p in traces for rec in read_trace(str(p))
+            if rec.get("kind") == "summarizer_call"]
+    attempts = _attempt_rows(d)
+    return {"dir": str(d), "n_done": len(traces),
+            "episodes": [p.name.removesuffix(".trace.jsonl.gz") for p in traces],
+            "summarizer_calls": len(summ),
+            "summarizer_failures": sum(not rec.get("ok") for rec in summ),
+            "summarizer_infra_failures": sum(bool(rec.get("infra")) for rec in summ),
+            "crashes": sum(a["status"] in ("exception", "incomplete") for a in attempts),
+            "timeouts_by_condition": dict(Counter(condition_key(a["policy"], a.get("r"))
+                                                  for a in attempts
+                                                  if a["status"] == "timeout"))}
+
+
+def load_pilot(run, balance: float, *, replay=None, pilot_su=None, canary=None) -> PilotResult:
     """Numbers for G2 from results/<run>: eval/episodes.csv (`make eval`), replay/l0.json
-    (`harness.replay --traces`), run.json and attempts.csv (`make collect`)."""
+    (`harness.replay --traces`), run.json and attempts.csv (`make collect`), and the canary
+    in `canary` (default <run>/canary)."""
     run = pathlib.Path(run)
     eps = [e for e in _rows(run / "eval" / "episodes.csv") if e["policy"] == "L0"]
     acc = [float(e["accuracy"]) for e in eps if e["accuracy"] != ""]
@@ -562,7 +658,11 @@ def load_pilot(run, balance: float, *, replay=None, pilot_su=None) -> PilotResul
                        request_share=pooled["request_any_before_first_fire"],
                        pilot_su=pilot_su, terminations=dict(Counter(e["termination"]
                                                                     for e in eps)),
-                       crashes=crashes, balance=balance)
+                       crashes=crashes, balance=balance,
+                       timeouts_by_condition=dict(Counter(
+                           condition_key(e["policy"], e.get("r")) for e in eps
+                           if e["termination"] == "timeout")),
+                       canary=load_canary(canary or run / "canary"))
 
 
 def load_seed1(run, label: str = "seed1", seed: str = "1") -> tuple:
@@ -612,6 +712,8 @@ def build_parser() -> argparse.ArgumentParser:
     g2.add_argument("--replay", default=None, help="replay report (default <run>/replay/l0.json)")
     g2.add_argument("--pilot-su", type=float, default=None,
                     help="SU the pilot used (default: <run>/run.json su_used_total)")
+    g2.add_argument("--canary", default=None,
+                    help="canary run dir (default <run>/canary; CANARY=1 in sweep.sbatch)")
     common(g2)
     g3 = sub.add_parser("g3", help="before seed 2")
     g3.add_argument("--run", required=True, help="collected sweep run (run.json with progress)")
@@ -629,7 +731,8 @@ def main(argv=None) -> int:
         d = gate_g1(load_smokes(a.smoke), a.balance, params)
     elif a.gate == "g2":
         params, over = apply_overrides(G2Params(), a.param)
-        d = gate_g2(load_pilot(a.run, a.balance, replay=a.replay, pilot_su=a.pilot_su), params)
+        d = gate_g2(load_pilot(a.run, a.balance, replay=a.replay, pilot_su=a.pilot_su,
+                               canary=a.canary), params)
     else:
         params, over = apply_overrides(G3Params(), a.param)
         su, done = (a.seed1_su, a.seed1_done)

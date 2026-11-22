@@ -189,10 +189,15 @@ def test_g1_thresholds_are_parameters():
 # --------------------------------------------------------------------------- #
 # G2
 # --------------------------------------------------------------------------- #
+def canary(**kw):
+    return {"n_done": 13, "crashes": 0, "summarizer_failures": 0,
+            "summarizer_infra_failures": 0, "timeouts_by_condition": {}, **kw}
+
+
 def pilot(**kw):
     base = dict(model="qwen3-8b", n_done=20, accuracy=0.55, firing_rate=0.95,
                 request_share=0.9, pilot_su=0.4, terminations={"user_stop": 20}, crashes=0,
-                balance=80.0)
+                balance=80.0, canary=canary())
     return PilotResult(**{**base, **kw})
 
 
@@ -212,8 +217,22 @@ G2_CASES = [
      "context overflows", "blocked until diagnosed"),
     ("over budget", {"pilot_su": 0.9}, FAIL, "projected sweep SU", "cut order"),
     ("no SU figure", {"pilot_su": None}, FAIL, "projected sweep SU", "cut order"),
-    ("timeouts warn only", {"terminations": {"user_stop": 18, "timeout": 2}}, PASS, None,
-     "Advisory: timeout rate"),
+    # fp4-1ey.9 #6: a wall-clock timeout in the pilot blocks the sweep
+    ("a pilot timeout", {"terminations": {"user_stop": 19, "timeout": 1},
+                         "timeouts_by_condition": {"L0": 1}}, FAIL, "wall-clock timeouts",
+     "per condition"),
+    # fp4-1ey.9 #2: the canary block (13 conditions of core seed 1) must run clean
+    ("no canary", {"canary": None}, FAIL, "canary", "CANARY=1"),
+    ("canary incomplete", {"canary": canary(n_done=12)}, FAIL, "canary: episodes complete",
+     "CANARY=1"),
+    ("canary summarizer infra failure", {"canary": canary(summarizer_infra_failures=1,
+                                                          summarizer_failures=1)},
+     FAIL, "canary: summarizer infrastructure failures", "summarizer"),
+    ("canary crash", {"canary": canary(crashes=1)}, FAIL, "canary: crashes", "diagnosed"),
+    ("canary model-side summarizer failure warns", {"canary": canary(summarizer_failures=2)},
+     PASS, None, "Advisory: canary: summarizer failures"),
+    ("canary timeout warns", {"canary": canary(timeouts_by_condition={"L3@0.3": 1})}, PASS,
+     None, "Advisory: canary: wall-clock timeouts"),
 ]
 
 
@@ -230,17 +249,30 @@ def test_g2(over, outcome, failing, action):
     assert any(action in a for a in d.actions)
 
 
-def test_g2_projection_and_warn():
-    d = gate_g2(pilot(balance=120.0, terminations={"user_stop": 18, "timeout": 2}))
+def test_g2_projection_and_timeouts_per_condition():
+    d = gate_g2(pilot(balance=120.0, terminations={"user_stop": 18, "timeout": 2},
+                      timeouts_by_condition={"L0": 2},
+                      canary=canary(timeouts_by_condition={"L3@0.3": 1, "L4@0.7": 1})))
     assert d.inputs["projected_sweep_su"] == pytest.approx(0.4 / 20 * 3354)
-    timeout = next(c for c in d.checks if c.name.startswith("timeout"))
-    assert timeout.result == WARN and timeout.value == 0.1 and timeout.draft
+    timeout = next(c for c in d.checks if c.name.startswith("wall-clock timeouts"))
+    assert timeout.result == FAIL and timeout.value == 2 and timeout.draft
+    assert "L0: 2" in timeout.note and "10.0%" in timeout.note
+    ct = next(c for c in d.checks if c.name.startswith("canary: wall-clock"))
+    assert ct.result == WARN and "L3@0.3: 1" in ct.note and "L4@0.7: 1" in ct.note
+    assert "| wall-clock timeouts" in gates.to_markdown(d)
+
+
+def test_g2_canary_can_be_waived_by_parameter():
+    assert gate_g2(pilot(balance=120.0, canary=None),
+                   G2Params(require_canary=False)).outcome == PASS
 
 
 def test_g2_draft_marks_only_values_prereg_does_not_fix():
     d = gate_g2(pilot(balance=120.0))
     drafts = {c.name.split(" (")[0] for c in d.checks if c.draft}
-    assert drafts == {"timeout rate"}
+    assert drafts == {"wall-clock timeouts", "canary: episodes complete",
+                      "canary: summarizer infrastructure failures", "canary: crashes",
+                      "canary: summarizer failures", "canary: wall-clock timeouts"}
     assert "[U11]" in next(c.source for c in d.checks if c.name.startswith("request"))
 
 
@@ -295,7 +327,7 @@ def test_markdown_record():
     md = gates.to_markdown(d, date="2026-11-25")
     assert md.startswith("### Gate G2 (2026-11-25): PASS")
     assert "| request before first fire (request_any) | 90.0% | ≥ 80.0% | PASS |" in md
-    assert "| timeout rate (1200 s) † |" in md
+    assert "| wall-clock timeouts (1200 s) † | 0 (rate 0.0%; by condition: none) | ≤ 0 | PASS |" in md
     assert "† Threshold not fixed by the approved PREREG.md" in md
     assert "`min_request_share` = 0.75" in md
     assert '"projected_sweep_su"' in md
@@ -349,7 +381,30 @@ def _pilot_run(tmp_path, accuracies, terms=None, su=0.4, statuses=("done",) * 20
         w = csv.DictWriter(f, fieldnames=["episode_id", "status"])
         w.writeheader()
         w.writerows({"episode_id": f"e{i}", "status": s} for i, s in enumerate(statuses))
+    _canary_dir(run / "canary")
     return run
+
+
+def _canary_dir(d, n=13, infra=0, failed=0, statuses=None):
+    """A canary run: n complete traces (summarizer_call records), runs/k1/attempts.csv."""
+    conds = [("L0", 1.0)] + [(p, r) for p in ("L1", "L2", "L3", "L4") for r in (0.3, 0.5, 0.7)]
+    ep = d / "episodes"
+    ep.mkdir(parents=True)
+    for i, (pol, r) in enumerate(conds[:n]):
+        summ = []
+        if pol in ("L3", "L4"):
+            summ = [{"kind": "summarizer_call", "ok": True}]
+            if i == 7 and failed:
+                summ += [{"kind": "summarizer_call", "ok": False, "infra": False}] * failed
+            if i == 8 and infra:
+                summ += [{"kind": "summarizer_call", "ok": False, "infra": True}] * infra
+        write_trace(ep / f"airline_7_{pol}_r{r}_s1.trace.jsonl.gz", summ)
+    (d / "runs" / "k1").mkdir(parents=True)
+    rows = statuses or [("airline_7_L0_r1.0_s1", "L0", "1.0", "done")]
+    with open(d / "runs" / "k1" / "attempts.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=["episode_id", "policy", "r", "status"])
+        w.writeheader()
+        w.writerows(dict(zip(["episode_id", "policy", "r", "status"], row)) for row in rows)
 
 
 def test_load_pilot(tmp_path):
@@ -362,7 +417,23 @@ def test_load_pilot(tmp_path):
     assert (r.firing_rate, r.request_share, r.pilot_su) == (0.95, 0.8947, 0.4)
     assert r.terminations == {"user_stop": 18, "timeout": 1, "context_window_exceeded": 1}
     assert r.crashes == 1
+    assert r.timeouts_by_condition == {"L0": 1}
+    assert r.canary["n_done"] == 13 and r.canary["crashes"] == 0
     assert gates.load_pilot(run, 120.0, pilot_su=0.2).pilot_su == 0.2
+
+
+def test_load_canary_counts_summarizer_failures_crashes_and_timeouts(tmp_path):
+    d = tmp_path / "canary"
+    _canary_dir(d, n=12, infra=2, failed=1, statuses=[
+        ("airline_7_L3_r0.3_s1", "L3", "0.3", "timeout"),
+        ("airline_7_L1_r0.5_s1", "L1", "0.5", "exception"),
+        ("airline_7_L1_r0.5_s1", "L1", "0.5", "retryable")])
+    c = gates.load_canary(d)
+    assert c["n_done"] == 12
+    assert (c["summarizer_failures"], c["summarizer_infra_failures"]) == (3, 2)
+    assert c["crashes"] == 1
+    assert c["timeouts_by_condition"] == {"L3@0.3": 1}
+    assert gates.load_canary(tmp_path / "none") is None
 
 
 def test_cli_g2(tmp_path, capsys):
