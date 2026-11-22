@@ -38,7 +38,7 @@ for PROFILE in ${PROFILES:-qwen3.5-9b qwen3-8b}; do
   start_vllm "$PROFILE" "$POUT/vllm.log"
   if secs=$(wait_vllm 1500); then
     echo "startup_s=$secs repo=$HF_REPO revision=$(model_revision)" > "$POUT/server.txt"
-    timeout 25m "$HARNESS_PY" -m harness.smoke \
+    timeout 35m "$HARNESS_PY" -m harness.smoke \
       --model "hosted_vllm/$SERVED_NAME" --api-base "$API_BASE" \
       --charge-factor "$CHARGE" --out "$POUT" \
       || echo "smoke run failed or timed out" >> "$POUT/server.txt"
