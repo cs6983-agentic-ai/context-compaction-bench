@@ -168,6 +168,7 @@ def test_collect_merges_and_reports_progress(env, capsys):
     assert index["progress"]["1"] == {"done": 3, "total": 1677}
     assert index["progress"]["2"] == {"done": 0, "total": 1677}
     assert index["attempts"] == 3 and (env["out"] / "attempts.csv").exists()
+    assert index["u14_exhausted"] == []
     assert "seed 1: 3/1677" in capsys.readouterr().out
 
 
@@ -209,3 +210,53 @@ def test_run_health_checks_the_served_endpoint(env, monkeypatch):
     sweep.main(env["base"], run_fn=FakeRunOne(), list_models=SERVED)
     assert seen["health"]() is True
     assert probes == [("http://x/v1", "hosted_vllm/qwen3-8b")]   # agent = user: one probe
+
+
+# --------------------------------------------------------------------------- #
+# fp4-1ey.9 #3 STOP_AFTER from the job's time limit, #8 check before vLLM starts, #4 U14 list
+# --------------------------------------------------------------------------- #
+@pytest.mark.parametrize("text, secs", [
+    ("1-02:03:04", 93784), ("02:00:00", 7200), ("5:59:30", 21570), ("45:10", 2710),
+    ("59", 59), ("UNLIMITED", None), ("INVALID", None), ("NOT_SET", None), ("", None)])
+def test_parse_slurm_duration(text, secs):
+    assert sweep.parse_slurm_duration(text) == secs
+
+
+def test_stop_after_from_the_time_left(capsys):
+    assert sweep.main(["stop-after", "--time-left", "1:59:50", "--elapsed", "10"]) == 0
+    assert capsys.readouterr().out.strip() == str(7200 - 2400)
+    assert sweep.main(["stop-after", "--time-left", "30:00", "--margin", "2400"]) == 0
+    assert capsys.readouterr().out.strip() == "1"            # never 0 ("no deadline")
+    assert sweep.main(["stop-after", "--time-left", "UNLIMITED"]) == 0
+    out = capsys.readouterr()
+    assert out.out.strip() == str(sweep.DEFAULT_STOP_AFTER) and "warning" in out.err
+
+
+def test_check_runs_the_guard_without_a_server(env, capsys):
+    assert sweep.main(["check", "--manifest", str(env["manifest"]), "--seeds", "1",
+                       "--shard", "0/10"]) == 0
+    assert "check OK" in capsys.readouterr().out
+    env["preflight"].unlink()
+    with pytest.raises(SystemExit, match="not found"):
+        sweep.main(["check", "--manifest", str(env["manifest"]), "--seeds", "1"])
+
+
+def test_exhausted_lists_u14_block_exclusions(env, capsys, monkeypatch):
+    monkeypatch.setattr(sweep, "server_responds", lambda base, model, timeout: True)
+    eid = "airline_7_L0_r1.0_s1"
+    argv = env["base"] + ["--retries", "2", "--backoff", "0"]
+    sweep.main(argv, run_fn=FakeRunOne({eid: ["infra"]}), list_models=SERVED)
+    capsys.readouterr()
+    assert sweep.main(["exhausted", "--out", str(env["out"])]) == 0
+    entries = json.loads(capsys.readouterr().out)
+    assert [(e["domain"], e["task"], e["seed"], e["rule"], e["scope"]) for e in entries] == [
+        ("airline", "7", 1, "U14", "block")]
+    from analysis.study import exclusions
+    exclusions._validate(0, entries[0])                    # pastes into exclusions.json
+
+
+def test_run_exit_code_ignores_exhausted_and_locked(env):
+    counts = {"specs": 3, "already_done": 1, "done": 0, "timeout": 0, "skipped": 0,
+              "exception": 0, "incomplete": 0, "retryable": 0, "exhausted": 1, "locked": 1,
+              "stop_reason": None}
+    assert sweep.exit_code(counts) == 0
