@@ -28,7 +28,8 @@ export RESULTS_DIR="${RESULTS_DIR:-$HOME/ccb-results}"
 # GPU nodes are shared between users' jobs, so a fixed port (8000) could reach someone else's
 # server. Inside a job, take a free port from the OS unless VLLM_PORT is set.
 if [ -z "${VLLM_PORT:-}" ] && [ -n "${SLURM_JOB_ID:-}" ]; then
-  VLLM_PORT=$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])')
+  _free_port='import socket; s=socket.socket(); s.bind(("127.0.0.1", 0)); print(s.getsockname()[1])'
+  VLLM_PORT=$("$VLLM_VENV/bin/python" -c "$_free_port" 2>/dev/null || python3 -c "$_free_port")
 fi
 export VLLM_PORT="${VLLM_PORT:-8000}"
 export API_BASE="http://127.0.0.1:$VLLM_PORT/v1"
@@ -36,3 +37,6 @@ export API_BASE="http://127.0.0.1:$VLLM_PORT/v1"
 # nodes have no internet, so every python start would wait for that request to time out.
 # Local runs: export LITELLM_LOCAL_MODEL_COST_MAP=True too (harness/run.py docstring).
 export LITELLM_LOCAL_MODEL_COST_MAP=True
+# Triton builds its small C launchers with $CC. Delta's default modules set CC=cc (the Cray
+# wrapper, which links MPI/GTL CUDA libraries into them); plain gcc is the tested path.
+export CC=gcc CXX=g++

@@ -30,7 +30,7 @@ start_vllm() {
 
 wait_vllm() {
   local limit="$1" waited=0
-  until curl -sf "http://127.0.0.1:$VLLM_PORT/v1/models" >/dev/null; do
+  until curl -sf --max-time 10 "http://127.0.0.1:$VLLM_PORT/v1/models" >/dev/null; do
     if ! kill -0 "$VLLM_PID" 2>/dev/null; then
       echo "vLLM exited during startup" >&2
       return 1
@@ -47,9 +47,21 @@ wait_vllm() {
 
 stop_vllm() {
   if [ -n "${VLLM_PID:-}" ]; then
+    local kids
+    kids=$(pgrep -P "$VLLM_PID" 2>/dev/null || true)   # vLLM's engine-core process(es)
     kill "$VLLM_PID" 2>/dev/null || true
     wait "$VLLM_PID" 2>/dev/null || true
+    # shellcheck disable=SC2086
+    [ -n "$kids" ] && kill $kids 2>/dev/null || true
     VLLM_PID=""
+    # The next server (smoke's second model) refuses to start unless 90% of GPU memory is
+    # free, so wait (up to 90 s) until the engine core has released it.
+    local i used
+    for i in $(seq 1 18); do
+      used=$(nvidia-smi --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null | head -1 || echo 0)
+      [ "${used:-0}" -lt 1024 ] && break
+      sleep 5
+    done
   fi
 }
 
