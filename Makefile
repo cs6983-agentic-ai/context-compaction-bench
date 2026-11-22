@@ -1,6 +1,7 @@
 # One command per step (spec §8). Laptop targets need no GPU and no LLM; `sweep` and `smoke`
 # run on a Delta login node. MODEL picks budgets/, preflight/ and manifests/core-<MODEL>.json.
-#   make test | make reproduce | make preflight MODEL=qwen3.5-9b | make sweep SEEDS=1
+#   make test | make reproduce | make preflight MODEL=qwen3.5-9b | make pilot MODEL=qwen3-8b
+#   make sweep SEEDS=1 N_SHARDS=<from the pilot's throughput, docs/setup/delta.md>
 #   make eval RUN=results/sweep/<name> | make analysis RUN=results/sweep/<name>
 MODEL ?= qwen3-8b
 MANIFEST ?= manifests/core-$(MODEL).json
@@ -13,11 +14,19 @@ RUN ?=
 TOKENIZER ?=
 EXCLUSIONS ?=
 N_BOOT ?=
+N_SHARDS ?= 10
+N_WORKERS ?= 10
+SWEEP_TIME ?= 06:00:00
+PILOT_TIME ?= 02:00:00
+SUBMIT ?=
+SHA := $(shell git rev-parse HEAD 2>/dev/null)
+LAST_SHARD = $(shell expr $(N_SHARDS) - 1)
+PILOT_CMD = sbatch --array=0 --time=$(PILOT_TIME) --job-name=fp4-pilot --export=ALL,EXPECT_SHA=$(SHA),MANIFEST=manifests/pilot-$(MODEL).json,SEEDS=0,N_SHARDS=1,N_WORKERS=$(N_WORKERS),CANARY=1 slurm/sweep.sbatch
 PY := uv run python
 R := $(OUT)/reproduce
 
 .PHONY: help setup test test-integration preflight budgets replay reproduce sweep-local \
-        sweep smoke collect eval analysis
+        pilot sweep smoke collect eval analysis
 
 help: ## list the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## /{printf "%-17s %s\n", $$1, $$2}' Makefile
@@ -61,13 +70,20 @@ endif
 sweep-local: ## first $(LIMIT) episodes against $(API_BASE); LOCAL_MODEL=hosted_vllm/<name> to override
 	$(PY) -m harness.sweep run --manifest $(MANIFEST) --out $(OUT)/sweep-local --api-base $(API_BASE) --seeds $(SEEDS) --limit $(LIMIT) --workers 1 --retries 0 $(if $(LOCAL_MODEL),--model $(LOCAL_MODEL))
 
-sweep: ## Delta login node: submit the 10-shard array for one seed (SEEDS=1; SEEDS=2 after gate G3)
+pilot: ## print the pilot + canary sbatch command for MODEL (SUBMIT=1 on a Delta login node submits it)
+	@echo '$(PILOT_CMD)'
+ifneq ($(SUBMIT),)
+	@command -v sbatch >/dev/null || { echo "make pilot SUBMIT=1 runs on a Delta login node (no sbatch here)" >&2; exit 1; }
+	$(PILOT_CMD)
+endif
+
+sweep: ## Delta login node: submit N_SHARDS shards of one seed (SEEDS=1; SEEDS=2 after gate G3)
 	@command -v sbatch >/dev/null || { echo "make sweep runs on a Delta login node (no sbatch here)" >&2; exit 1; }
-	sbatch --export=ALL,MANIFEST=$(MANIFEST),SEEDS=$(SEEDS) slurm/sweep.sbatch
+	sbatch --array=0-$(LAST_SHARD) --time=$(SWEEP_TIME) --export=ALL,EXPECT_SHA=$(SHA),MANIFEST=$(MANIFEST),SEEDS=$(SEEDS),N_SHARDS=$(N_SHARDS),N_WORKERS=$(N_WORKERS) slurm/sweep.sbatch
 
 smoke: ## Delta login node: the spec §10 smoke job
 	@command -v sbatch >/dev/null || { echo "make smoke runs on a Delta login node (no sbatch here)" >&2; exit 1; }
-	sbatch slurm/smoke.sbatch
+	sbatch --export=ALL,EXPECT_SHA=$(SHA) slurm/smoke.sbatch
 
 collect: ## merge a sweep run (RUN=results/sweep/<name>) into run.json + attempts.csv; progress, SU
 	@test -n "$(RUN)" || { echo "usage: make collect RUN=results/sweep/<name> [MODEL=...]" >&2; exit 2; }

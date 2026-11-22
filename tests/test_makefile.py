@@ -63,3 +63,23 @@ def test_reproduce_with_run_adds_eval_and_analysis():
 def test_collect_needs_run():
     r = make("collect")
     assert r.returncode != 0 and "RUN=" in r.stderr
+
+
+def _head():
+    return subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True,
+                          text=True).stdout.strip()
+
+
+def test_pilot_prints_the_one_shard_pilot_command_with_canary():
+    r = make("pilot", "MODEL=qwen3.5-9b")
+    assert r.returncode == 0, r.stderr
+    assert r.stdout.strip().splitlines() == [
+        "sbatch --array=0 --time=02:00:00 --job-name=fp4-pilot --export=ALL,"
+        f"EXPECT_SHA={_head()},MANIFEST=manifests/pilot-qwen3.5-9b.json,SEEDS=0,"
+        "N_SHARDS=1,N_WORKERS=10,CANARY=1 slurm/sweep.sbatch"]
+
+
+def test_sweep_submits_n_shards_with_the_pinned_commit():
+    out = make("-n", "sweep", "N_SHARDS=12", "SEEDS=1").stdout
+    assert "sbatch --array=0-11 --time=06:00:00 --export=ALL," in out
+    assert f"EXPECT_SHA={_head()}," in out and "SEEDS=1,N_SHARDS=12,N_WORKERS=10" in out
