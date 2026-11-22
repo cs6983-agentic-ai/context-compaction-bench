@@ -7,7 +7,7 @@
 #SBATCH --cpus-per-task=16
 #SBATCH --mem=60g
 #SBATCH --gpus-per-node=1
-#SBATCH --time=02:00:00
+#SBATCH --time=06:00:00
 #SBATCH --array=0-9
 #SBATCH --output=slurm-%x-%A_%a.out
 # Spec §6.8/§6.9 sweep. One array task = one shard (contiguous task blocks) of ONE seed, on
