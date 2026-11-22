@@ -157,3 +157,97 @@ def test_main_reports_the_per_call_empty_rate_from_traces(monkeypatch, tmp_path)
     assert s["agent_empty_calls"] == 2
     assert s["agent_empty_rate"] == pytest.approx(0.10)
     assert s["agent_error_rate"] == 0.0              # episode-level field kept unchanged
+
+
+# --------------------------------------------------------------------------- #
+# Robust to `timeout` (SIGTERM): rows are appended as episodes finish, and the summary
+# is written from the completed rows when the run is stopped.
+# --------------------------------------------------------------------------- #
+def test_run_episodes_reports_each_row_as_it_finishes():
+    seen = []
+    rows = smoke.run_episodes([RunConfig(task_id=str(i)) for i in range(5)], 2,
+                              run_fn=lambda cfg: {"reward": 1.0, "termination": "user_stop"},
+                              on_row=seen.append)
+    assert sorted(r["task"] for r in seen) == [str(i) for i in range(5)]
+    assert [r["task"] for r in rows] == [str(i) for i in range(5)]   # cfg order
+
+
+def test_run_episodes_stops_early_and_returns_completed_rows():
+    import threading
+
+    stop, release = threading.Event(), threading.Event()
+
+    def fake(cfg):
+        if cfg.task_id == "slow":
+            release.wait(5)
+        return {"reward": 1.0, "termination": "user_stop"}
+
+    def on_row(row):
+        stop.set()                       # the "signal" arrives after the first episode
+
+    cfgs = [RunConfig(task_id="fast"), RunConfig(task_id="slow")]
+    rows = smoke.run_episodes(cfgs, 2, run_fn=fake, on_row=on_row, stop=stop)
+    release.set()
+    assert [r["task"] for r in rows] == ["fast"]
+
+
+def test_episode_log_appends_and_flushes(tmp_path):
+    path = tmp_path / "episodes.csv"
+    log = smoke.EpisodeLog(str(path))
+    log.add({"task": "1", "policy": "L0", "r": 0.5, "seed": 0, "reward": 1.0,
+             "termination": "user_stop", "error": None, "seconds": 3.0,
+             "stats": {"agent_calls": 4, "new_key": 1}})
+    text = path.read_text()                  # readable before close: flushed
+    assert text.splitlines()[0].startswith("task,policy,r,seed,reward,termination")
+    assert "agent_calls" in text.splitlines()[0]
+    assert text.count("\n") == 2
+    log.close()
+
+
+def _fake_main_env(monkeypatch, run_one):
+    monkeypatch.setattr(smoke, "select_tasks", lambda domain, n: ["1", "2"])
+    monkeypatch.setattr(smoke, "run_one", run_one)
+    monkeypatch.setattr(smoke, "fetch_metrics", lambda api_base: "")
+
+
+MAIN_ARGS = ["--model", "hosted_vllm/m", "--api-base", "http://127.0.0.1:8000/v1",
+             "--n-tasks", "2", "--workers", "1"]
+
+
+def test_main_marks_a_complete_run_not_partial(monkeypatch, tmp_path):
+    _fake_main_env(monkeypatch, lambda cfg: {"reward": 1.0, "termination": "user_stop",
+                                             "stats": {"agent_calls": 2}})
+    smoke.main(MAIN_ARGS + ["--out", str(tmp_path)])
+    s = json.loads((tmp_path / "smoke_summary.json").read_text())
+    assert s["partial"] is False
+    assert (s["n_completed"], s["n_planned"]) == (4, 4)
+
+
+def test_sigterm_writes_a_partial_summary_from_completed_rows(monkeypatch, tmp_path):
+    import os
+    import signal
+
+    import threading
+
+    calls, release = [], threading.Event()
+
+    def fake_run_one(cfg):
+        calls.append(cfg)
+        if len(calls) == 3:              # `timeout` fires during the third episode
+            os.kill(os.getpid(), signal.SIGTERM)
+            release.wait(10)             # still running when the job is stopped
+        return {"reward": 1.0, "termination": "user_stop", "stats": {"agent_calls": 2}}
+
+    _fake_main_env(monkeypatch, fake_run_one)
+    exits = []
+    smoke.main(MAIN_ARGS + ["--out", str(tmp_path)], exit_fn=exits.append)
+    release.set()
+    s = json.loads((tmp_path / "smoke_summary.json").read_text())
+    assert s["partial"] is True and s["stopped_by"] == "SIGTERM"
+    assert s["n_planned"] == 4
+    assert s["n_completed"] == s["n_episodes"] == 2
+    assert s["projected_sweep_su"] is not None
+    lines = (tmp_path / "episodes.csv").read_text().splitlines()
+    assert len(lines) == 1 + s["n_completed"]
+    assert exits == [143]
+    assert signal.getsignal(signal.SIGTERM) is signal.SIG_DFL   # handler restored

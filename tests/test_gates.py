@@ -387,3 +387,47 @@ def test_cli_g3(tmp_path, capsys):
         gates.main(["g3", "--run", str(run), "--balance", "40"])
     assert gates.main(["g3", "--run", str(run), "--balance", "40", "--seed1-su", "25",
                        "--seed1-done", "1677"]) == 0
+
+
+# --------------------------------------------------------------------------- #
+# G1 with a partial smoke summary (harness/smoke.py stopped by `timeout`)
+# --------------------------------------------------------------------------- #
+def partial_smoke(done, planned=20, **kw):
+    s = smoke(n=done, **kw)
+    s.update(partial=True, n_completed=done, n_planned=planned, stopped_by="SIGTERM")
+    return s
+
+
+def test_g1_partial_smoke_with_enough_episodes_still_projects():
+    dec = gate_g1({"qwen3.5-9b": partial_smoke(14)}, 84)
+    assert dec.outcome == PASS
+    chk = next(c for c in dec.checks if "completed episodes" in c.name)
+    assert chk.result == PASS and chk.value == 14 and chk.draft
+    assert "partial" in chk.note and "14/20" in chk.note
+    budget = next(c for c in dec.checks if "projected sweep SU (agent" in c.name)
+    assert "partial" in budget.note
+    assert dec.inputs["smoke"]["qwen3.5-9b"]["partial"] is True
+    assert "partial" in gates.to_markdown(dec)
+
+
+def test_g1_partial_smoke_below_minimum_fails_that_model():
+    dec = gate_g1({"qwen3.5-9b": partial_smoke(9), "qwen3-8b": OK}, 84)
+    assert "qwen3-8b" in dec.decision
+    chk = next(c for c in dec.checks if c.name.startswith("qwen3.5-9b: smoke completed"))
+    assert chk.result == FAIL
+    assert gate_g1({"qwen3.5-9b": partial_smoke(9)}, 84,
+                   G1Params(min_smoke_episodes=5)).outcome == PASS
+
+
+def test_g1_complete_smoke_has_no_completeness_check():
+    dec = gate_g1({"qwen3.5-9b": {**OK, "partial": False, "n_completed": 20,
+                                  "n_planned": 20}}, 84)
+    assert not any("completed episodes" in c.name for c in dec.checks)
+
+
+def test_load_smokes_accepts_a_partial_summary(tmp_path):
+    d = tmp_path / "qwen3-8b"
+    d.mkdir()
+    (d / "smoke_summary.json").write_text(json.dumps(partial_smoke(12, model="hosted_vllm/qwen3-8b")))
+    s = gates.load_smokes([str(d / "smoke_summary.json")])["qwen3-8b"]
+    assert s["partial"] is True and s["n_completed"] == 12

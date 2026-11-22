@@ -4,11 +4,21 @@ Runs n retail tasks x {L0, L2@r} at seed 0 against a local vLLM server, with the
 model as agent and user simulator (the current harness: the model's own tokenizer and frozen budgets/<slug>.json;
 DEVIATIONS D38), then writes:
 
-  <out>/episodes.csv                one row per episode
+  <out>/episodes.csv                one row per episode, appended (and flushed) as each
+                                    episode finishes; rewritten in task order at the end
   <out>/metrics_before.txt / _after raw vLLM Prometheus metrics around the run
   <out>/smoke_summary.json          rates (agent_empty_rate: PREREG §9.1, per agent call),
                                     throughput, projected sweep cost (gate G1 input)
   <out>/episodes/                   per-episode sim, trace and result files (run_one, spec §6.7)
+
+Stopped early (slurm/smoke.sbatch wraps the run in `timeout`, which sends SIGTERM; Slurm
+sends SIGTERM at the time limit; Ctrl-C sends SIGINT): the run stops waiting for the
+episodes still in flight, writes metrics_after.txt, episodes.csv and smoke_summary.json
+from the episodes completed so far, with "partial": true, n_completed < n_planned and
+"stopped_by", then exits 143. A complete run writes "partial": false. Throughput counts
+completed episodes over the wall time up to the stop, so in-flight work is lost and a
+partial projection errs on the expensive side. Gate G1 accepts a partial summary and shows
+it as such (harness.gates: `min_smoke_episodes`).
 
 Usage (inside slurm/smoke.sbatch):
   python -m harness.smoke --model hosted_vllm/qwen3-8b --api-base http://127.0.0.1:8000/v1 \
@@ -19,11 +29,13 @@ import argparse
 import csv
 import json
 import os
+import signal
 import sys
+import threading
 import time
 import urllib.request
 from collections import Counter
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
 
 from harness.config import RunConfig
 from harness.episode import run_one, select_tasks
@@ -39,6 +51,13 @@ SMOKE_METRICS = (
     "vllm:request_decode_time_seconds_sum",
     "vllm:num_preemptions_total",
 )
+# harness.tau2_adapter.message_stats keys: the columns of the incremental episodes.csv
+STAT_KEYS = ("agent_calls", "agent_tool_calls", "suspected_parse_failures",
+             "agent_prompt_tokens", "agent_completion_tokens", "agent_generation_s",
+             "user_prompt_tokens", "user_completion_tokens")
+ROW_KEYS = ("task", "policy", "r", "seed", "reward", "termination", "error", "seconds")
+POLL_S = 0.5          # how often run_episodes checks its stop event
+STOP_EXIT = 143       # 128 + SIGTERM, like a process killed by `timeout`
 
 
 # ----------------------------------------------------------------------------- #
@@ -123,8 +142,13 @@ def fetch_metrics(api_base: str) -> str:
         return ""
 
 
-def run_episodes(cfgs: list[RunConfig], workers: int, run_fn=None) -> list[dict]:
-    """Run episodes concurrently; an exception becomes a row, never stops the batch."""
+def run_episodes(cfgs: list[RunConfig], workers: int, run_fn=None, on_row=None,
+                 stop: threading.Event | None = None) -> list[dict]:
+    """Run episodes concurrently; an exception becomes a row, never stops the batch.
+
+    on_row(row) is called in this thread as each episode finishes. When `stop` is set, the
+    episodes still running are abandoned (their threads are not joined) and queued ones are
+    cancelled. Returns the completed rows in `cfgs` order."""
     run_fn = run_fn or run_one
 
     def one(cfg: RunConfig) -> dict:
@@ -139,18 +163,63 @@ def run_episodes(cfgs: list[RunConfig], workers: int, run_fn=None) -> list[dict]
         row["seconds"] = round(time.perf_counter() - t0, 1)
         return row
 
-    with ThreadPoolExecutor(max_workers=workers) as ex:
-        return list(ex.map(one, cfgs))
+    ex = ThreadPoolExecutor(max_workers=workers)
+    index = {ex.submit(one, cfg): i for i, cfg in enumerate(cfgs)}
+    pending, done = set(index), {}
+
+    def collect(finished):
+        for fut in finished:
+            done[index[fut]] = fut.result()
+            if on_row is not None:
+                on_row(done[index[fut]])
+
+    try:
+        while pending and not (stop is not None and stop.is_set()):
+            finished, pending = wait(pending, timeout=POLL_S, return_when=FIRST_COMPLETED)
+            collect(finished)
+        if pending:                      # stopped: keep the episodes that did finish
+            finished, pending = wait(pending, timeout=0)
+            collect(finished)
+    finally:
+        ex.shutdown(wait=not pending, cancel_futures=True)
+    return [done[i] for i in sorted(done)]
+
+
+def _flat(row: dict) -> dict:
+    return {**{k: v for k, v in row.items() if k != "stats"}, **row.get("stats", {})}
+
+
+class EpisodeLog:
+    """episodes.csv written one row at a time, flushed after each row, so a run that is
+    killed keeps every finished episode. Columns: ROW_KEYS + STAT_KEYS (other stats are
+    left out here; write_episodes_csv at the end keeps all of them)."""
+
+    def __init__(self, path: str):
+        self.f = open(path, "w", newline="")
+        self.w = csv.DictWriter(self.f, fieldnames=[*ROW_KEYS, *STAT_KEYS], restval="",
+                                extrasaction="ignore")
+        self.w.writeheader()
+        self.f.flush()
+
+    def add(self, row: dict) -> None:
+        self.w.writerow(_flat(row))
+        self.f.flush()
+
+    def close(self) -> None:
+        self.f.close()
 
 
 def write_episodes_csv(rows: list[dict], path: str) -> None:
+    """All rows with every stat key, written to a temporary file and renamed over `path`."""
     stat_keys = sorted({k for r in rows for k in r["stats"]})
-    fields = ["task", "policy", "r", "seed", "reward", "termination", "error", "seconds", *stat_keys]
-    with open(path, "w", newline="") as f:
+    fields = [*ROW_KEYS, *stat_keys]
+    tmp = path + ".tmp"
+    with open(tmp, "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=fields, restval="")
         w.writeheader()
         for r in rows:
-            w.writerow({**{k: v for k, v in r.items() if k != "stats"}, **r["stats"]})
+            w.writerow(_flat(r))
+    os.replace(tmp, path)
 
 
 def ping(model: str, api_base: str) -> dict:
@@ -195,7 +264,9 @@ def study_settings(model: str) -> tuple[str, str | None]:
 # ----------------------------------------------------------------------------- #
 # CLI
 # ----------------------------------------------------------------------------- #
-def main(argv=None):
+def main(argv=None, *, exit_fn=os._exit):
+    """exit_fn ends a stopped run: os._exit, because the abandoned episode threads would
+    otherwise keep the interpreter alive (tests pass a recorder)."""
     p = argparse.ArgumentParser(description="Smoke-test one served model (spec §10).")
     p.add_argument("--model", required=True, help="e.g. hosted_vllm/qwen3-8b")
     p.add_argument("--user-model", default=None, help="default: --model")
@@ -229,17 +300,45 @@ def main(argv=None):
         for tid in tasks for pol in a.policies
     ]
     os.makedirs(a.out, exist_ok=True)
-    before = fetch_metrics(a.api_base)
-    t0 = time.perf_counter()
-    rows = run_episodes(cfgs, a.workers)
-    wall = time.perf_counter() - t0
-    after = fetch_metrics(a.api_base)
+    stop, stopped_by = threading.Event(), []
 
-    for name, text in (("metrics_before.txt", before), ("metrics_after.txt", after)):
-        with open(os.path.join(a.out, name), "w") as f:
-            f.write(text)
+    def on_signal(signum, frame):
+        stopped_by.append(signal.Signals(signum).name)
+        stop.set()
+
+    handlers = {s: signal.signal(s, on_signal) for s in (signal.SIGTERM, signal.SIGINT)}
+    try:
+        before = fetch_metrics(a.api_base)
+        with open(os.path.join(a.out, "metrics_before.txt"), "w") as f:
+            f.write(before)
+        log = EpisodeLog(os.path.join(a.out, "episodes.csv"))
+        t0 = time.perf_counter()
+        try:
+            rows = run_episodes(cfgs, a.workers, on_row=log.add, stop=stop)
+        finally:
+            log.close()
+        wall = time.perf_counter() - t0
+        partial = len(rows) < len(cfgs)
+        write_summary(a, cfgs, rows, wall, before, tokenizer, budgets_file, tasks,
+                      partial=partial, stopped_by=stopped_by[0] if stopped_by else None)
+    finally:
+        for s, h in handlers.items():
+            signal.signal(s, h)
+    if partial:
+        sys.stdout.flush()
+        sys.stderr.flush()
+        exit_fn(STOP_EXIT)
+
+
+def write_summary(a, cfgs, rows, wall, before, tokenizer, budgets_file, tasks, *,
+                  partial: bool, stopped_by: str | None) -> dict:
+    after = fetch_metrics(a.api_base)
+    with open(os.path.join(a.out, "metrics_after.txt"), "w") as f:
+        f.write(after)
     write_episodes_csv(rows, os.path.join(a.out, "episodes.csv"))
-    summary = summarize(rows, wall, metric_deltas(before, after), a.charge_factor)
+    summary = {"partial": partial, "n_completed": len(rows), "n_planned": len(cfgs),
+               "stopped_by": stopped_by}
+    summary.update(summarize(rows, wall, metric_deltas(before, after), a.charge_factor))
     # PREREG §9.1 empty rate, per agent call before retry, from the episodes' traces
     # (harness.gates.empty_reply_counts); `agent_error_rate` above stays per episode.
     summary.update(empty_reply_stats(os.path.join(a.out, "episodes")) or
@@ -251,9 +350,12 @@ def main(argv=None):
         "workers": a.workers, "max_steps": a.max_steps,
         "tokenizer": tokenizer, "budgets_file": budgets_file,
     }
-    with open(os.path.join(a.out, "smoke_summary.json"), "w") as f:
+    tmp = os.path.join(a.out, "smoke_summary.json.tmp")
+    with open(tmp, "w") as f:
         json.dump(summary, f, indent=2)
+    os.replace(tmp, os.path.join(a.out, "smoke_summary.json"))
     print(json.dumps(summary, indent=2))
+    return summary
 
 
 if __name__ == "__main__":

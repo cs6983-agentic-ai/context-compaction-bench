@@ -64,6 +64,9 @@ class G1Params:
     balance_fraction: float = 0.8          # spec §11 G1 ("<= 0.8 x the current balance")
     sim_cost_multiplier: float = 3.0       # DRAFT (this module): spec §10 32B-FP8 simulator
     #   uses "2 extra GPUs", so 3 GPUs per episode at the smoke's throughput
+    min_smoke_episodes: int = 10           # DRAFT (this module): a partial smoke summary
+    #   (run stopped by `timeout`; "partial": true) still yields rates and a projection when
+    #   at least half of the planned 20 episodes completed; fewer fails that model's checks
 
 
 @dataclass(frozen=True)
@@ -89,13 +92,14 @@ class G3Params:
     conditions: int = CONDITIONS
 
 
-DRAFT_PARAMS = {"sim_cost_multiplier", "max_timeout_rate"}   # not fixed by PREREG.md
+DRAFT_PARAMS = {"sim_cost_multiplier", "max_timeout_rate", "min_smoke_episodes"}   # not fixed by PREREG.md
 SOURCES = {
     "max_parse_failure_rate": "spec §10; PREREG §9.1",
     "max_agent_error_rate": "spec §10; PREREG §9.1",
     "margin": "spec §11",
     "balance_fraction": "spec §11",
     "sim_cost_multiplier": "DRAFT: proposed here (spec §10 '2 extra GPUs')",
+    "min_smoke_episodes": "DRAFT: proposed here (partial smoke run)",
     "min_accuracy": "spec §10; PREREG §9.1/§9.3",
     "min_firing_rate": "FP2 §2.7; spec §11; PREREG §9.3",
     "min_request_share": "PREREG §9.3 [U11]",
@@ -254,16 +258,38 @@ def _empty_note(smoke: dict) -> str:
     return note
 
 
+def _partial_note(smoke: dict) -> str:
+    """'' for a complete smoke run; else e.g. 'partial: 14/20 episodes, stopped by SIGTERM'."""
+    if not smoke.get("partial"):
+        return ""
+    done = smoke.get("n_completed", smoke.get("n_episodes"))
+    note = f"partial: {done}/{smoke.get('n_planned', '?')} episodes"
+    return note + (f", stopped by {smoke['stopped_by']}" if smoke.get("stopped_by") else "")
+
+
 def g1_model_checks(model: str, smoke: dict, balance: float, p: G1Params) -> list:
-    return [
+    """A partial summary (harness/smoke.py stopped early) adds a completeness check: its
+    rates and projection count only the completed episodes, and are used when at least
+    `min_smoke_episodes` completed."""
+    partial = _partial_note(smoke)
+    checks = []
+    if partial:
+        checks.append(_cmp(f"{model}: smoke completed episodes (partial run)",
+                           smoke.get("n_completed", smoke.get("n_episodes")),
+                           p.min_smoke_episodes, ">=", SOURCES["min_smoke_episodes"],
+                           fmt=lambda x: f"{x:g}", draft=True, note=partial))
+    budget = _budget_check(f"{model}: projected sweep SU (agent = simulator)",
+                           smoke.get("projected_sweep_su"), balance, p.margin,
+                           p.balance_fraction, SOURCES["margin"])
+    if partial:
+        budget.note = "; ".join(x for x in (budget.note, partial) if x)
+    return checks + [
         _cmp(f"{model}: parse-failure rate", smoke.get("parse_failure_rate"),
              p.max_parse_failure_rate, "<=", SOURCES["max_parse_failure_rate"]),
         _cmp(f"{model}: empty-reply rate (per agent call, before retry)",
              smoke.get("agent_empty_rate"), p.max_agent_error_rate, "<=",
              SOURCES["max_agent_error_rate"], note=_empty_note(smoke)),
-        _budget_check(f"{model}: projected sweep SU (agent = simulator)",
-                      smoke.get("projected_sweep_su"), balance, p.margin, p.balance_fraction,
-                      SOURCES["margin"]),
+        budget,
     ]
 
 
@@ -312,7 +338,8 @@ def gate_g1(smokes: dict, balance: float, p: G1Params = G1Params(), tree=TREE) -
     return Decision("G1", outcome, decision, actions, checks,
                     inputs={"balance_su": balance, "candidates": order,
                             "smoke": {m: {**{k: smokes[m].get(k) for k in (
-                                "n_episodes", "agent_calls", "parse_failure_rate",
+                                "n_episodes", "partial", "n_completed", "n_planned",
+                                "stopped_by", "agent_calls", "parse_failure_rate",
                                 "agent_calls_traced", "agent_empty_calls",
                                 "agent_empty_replies", "agent_empty_rate",
                                 "agent_empty_rate_source", "agent_error_rate",
@@ -493,7 +520,9 @@ def load_smokes(paths) -> dict:
     """{model slug: smoke_summary dict}. The PREREG §9.1 empty rate is computed from the
     traces in `<summary dir>/episodes/` when they are there (agent_empty_rate_source
     "traces"); otherwise the summary's own `agent_empty_rate` is used ("summary"; written by
-    harness/smoke.py since this field was added), else the check is MISSING."""
+    harness/smoke.py since this field was added), else the check is MISSING. A partial
+    summary ("partial": true: the smoke run was stopped by `timeout`) is accepted as is;
+    G1 shows it as partial and checks n_completed >= min_smoke_episodes."""
     out = {}
     for path in paths:
         s = json.loads(pathlib.Path(path).read_text())
