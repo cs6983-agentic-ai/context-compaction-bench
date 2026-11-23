@@ -11,6 +11,7 @@ compaction policies, then label each expected write **correct**, **wrong-argumen
 
 Start here:
 
+- [`docs/FP3_STATUS.md`](docs/FP3_STATUS.md): what is done and what is pending at FP3.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): a guided tour of the code, one episode end
   to end, and which test proves what.
 - [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md): every departure from the FP2 method and the FP4
