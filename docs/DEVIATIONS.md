@@ -450,3 +450,31 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Done:** the server runs with `--generation-config vllm` (slurm/serve_vllm.sh). Only the harness's own settings apply (agent T = 0, user simulator T = 0.7), on top of vLLM's neutral defaults (top_p 1, top_k off).
 - **Why:** Qwen3-8B ships top_k 20 / top_p 0.95 / T 0.6 and Qwen3.5-9B ships none. So without this flag the user simulator would sample differently depending on which model serves it. The user chose identical settings for both models (2026-11-21).
 - **Effect on results:** the agent is unaffected (greedy at T = 0). With Qwen3-8B, the simulator's replies are slightly more varied than Qwen's recommended setting would give. The setting is the same for every condition, so comparisons stay paired.
+
+## D41 (2026-11-23): One 40/48 GB GPU per job, not an 80 GB H100
+
+- **FP2 §2.3, App. A:** both models on one 80 GB H100, served by vLLM 0.29.0 behind LiteLLM 1.81.11.
+- **Done:** each job runs one vLLM 0.34.0 server on a single Delta A100 40 GB or A40 48 GB, behind LiteLLM 1.82.6. Exact packages: `cloud/vllm-lock.txt`, `uv.lock`.
+- **Why:** Delta has no H100. With one model per job (D42), one server per GPU suffices.
+- **Effect on results:** throughput only; checkpoints, revisions and vLLM flags are identical across conditions. Greedy decoding is not bit-exact across GPU architectures, so a trace may not replay token for token on other hardware.
+
+## D42 (2026-11-23): The agent checkpoint is also the user simulator
+
+- **FP2 §2.3, App. A:** Qwen3-32B-FP8 simulator at T 0.7, top-p 0.8, top-k 20.
+- **Done:** the agent checkpoint serves both roles from the same server (spec §10, simulator rule); the simulator samples at T 0.7 on vLLM's neutral defaults (D40).
+- **Why:** 32B-FP8 does not fit beside the agent on a 40/48 GB card, and a second GPU per job roughly doubles sweep SU (spec §3: 104 vs 55, central).
+- **Effect on results:** a weaker simulator, shared by every condition, so contrasts stay paired. Absolute completion rates are not comparable with hosted-simulator results.
+
+## D43 (2026-11-23): Qwen3-8B is the first fallback, not Qwen3-14B
+
+- **FP2 §2.3:** if the smoke test fails or pilot L0 gold-write accuracy is below 40%, the agent switches to Qwen3-14B.
+- **Done:** the fallback order is Qwen3-8B, then Qwen3-14B (spec §10). Budgets, preflight and manifests exist for Qwen3-8B only.
+- **Why:** 8B fits one 40 GB card with room for concurrent episodes (serve check: 133,632 KV tokens) at the lowest projected cost (spec §3: 26 SU central).
+- **Effect on results:** none unless the fallback triggers; a switch applies to every condition. Qwen3 models use the `hermes` tool-call parser, as FP2 App. A planned for 14B.
+
+## D44 (2026-11-23): Summarizer prompt rewritten for the service domain
+
+- **FP2 §2.3, App. A:** the OpenHands condenser prompt (Lindenbauer et al., 2025, Fig. 11) with minimal domain edits.
+- **Done:** `harness/prompts/summarize_L3.txt` and `summarize_L4.txt` keep the condenser's design (each round rewrites the prior summary plus the folded events into fixed sections) but not its wording. Sections are CUSTOMER_REQUEST, IDENTITY, RECORDS, DONE and PENDING; input is role-typed with a read-only context block; IDs and values are copied verbatim, each fact is attributed, and no confirmation is recorded without an event that shows it.
+- **Why:** the upstream sections are coding-specific (code state, tests, version control), and the summary sits in the system message (D16), so it must not read as customer consent.
+- **Effect on results:** likely a stronger summarizer than the published prompt, which keeps H1a and H2 conservative; L3 is not a replication of Lindenbauer et al.'s condition.

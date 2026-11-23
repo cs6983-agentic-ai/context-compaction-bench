@@ -5,7 +5,7 @@
 The FP3 deadline moved to 2026-11-30, so this submission carries all of the FP4 harness work.
 The harness, runner, evaluator and analysis are built and tested. No GPU episodes have run yet,
 because the Delta smoke job is still queued. Every departure from FP2 is logged in
-[`DEVIATIONS.md`](DEVIATIONS.md) (D1–D40).
+[`DEVIATIONS.md`](DEVIATIONS.md) (D1–D44).
 
 ## Done
 
