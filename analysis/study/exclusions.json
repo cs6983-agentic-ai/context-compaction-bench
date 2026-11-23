@@ -1,0 +1,4 @@
+{
+  "doc": "Pre-registered exclusions (PREREG.md section 11; U14, U17). Schema and use: analysis/study/exclusions.py. Every entry applies to every condition. Add an entry only with its DEVIATIONS record.",
+  "exclusions": []
+}

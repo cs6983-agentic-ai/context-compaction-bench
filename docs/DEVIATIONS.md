@@ -1,0 +1,452 @@
+# Deviations
+
+Every departure from the FP2 method (`paper/fp2/method.md`) or the FP4 spec
+(`docs/superpowers/specs/2026-11-19-fp4-design.md`), dated, with its reason and its effect
+on results. Planned FP2 deviations (spec §16) are added here when they take effect.
+
+## D1 (2026-11-20): τ² installed from a pinned clone, not a git URL
+
+- **Spec §8 planned:** depend on `tau2 @ git+https://github.com/sierra-research/tau2-bench@<sha>`.
+- **Done instead:** `scripts/setup_tau2.sh` clones τ²-bench at
+  `96a3ef92329baf908ffe9dfe188cea34e8701d2a` into `tau2bench/`. `pyproject.toml` installs it
+  editable from that path (`[tool.uv.sources]`), and `uv sync` is the single install.
+- **Why:** τ² finds its domain data relative to its source tree (`tau2/utils/utils.py`:
+  `DATA_DIR = SOURCE_DIR / "data"`), so a wheel built from the git URL would have no tasks.
+  The evaluator also reads the initial databases from the clone. The spec names this
+  fallback.
+- **Effect on results:** none.
+
+## D2 (2026-11-20): Retail 110's address write is a no-op; preflight accepts it
+
+- **Spec §6.5:** every effective gold write, replayed after the preload, returns error=False and changes the DB hash.
+- **Done instead:** retail 110's `modify_user_address` sets the address the user already has, so it succeeds without changing the DB. It is listed in `NOOP_GOLD`, and preflight asserts exactly that behaviour (success, no change). The write stays an effective gold write, so the counts stay 49 + 174.
+- **Effect:** an agent that notices the address is already current and skips the call still scores task success, but that gold write is labelled *missing*. That is one write out of 174.
+
+## D3 (2026-11-20): Retail preload deduplicates products within each order
+
+- **FP2 §2.2 / spec §6.5:** each order is followed by the product details of that order's products.
+- **Done:** as specified. A product that appears in two orders is fetched after each of them. The FP3 harness and FP2's feasibility numbers deduplicated across orders, so FP2's preload table understates retail P.
+- **Effect:** retail P (cl100k) median 8.6k → 9.4k and max 15.4k → 16.9k. Retail B rises with it, and so does the realism of the "other orders" distractors. The worst case P + pinned + 2·D_ref is 27.6k cl100k (≈33.6k Qwen estimate), under the 40,960 window. Preflight enforces this.
+
+## D4 (2026-11-20): Defect 4 is fixed beside τ², not inside it; the clean-tree check ignores untracked files
+
+- **Spec §4/§6.5:** gold replay must fail loudly; the τ² clone must be at the pinned SHA with a clean tree.
+- **Done:** τ²'s evaluator still scores the episodes. It still swallows gold-action errors, and the pinned clone is not edited. `tau2_adapter.replay_gold` and preflight prove, once per DB and before any sweep, that every effective gold write succeeds and changes the DB, and that the excluded writes fail. The DB and gold are fixed, so this covers every episode. The clean-tree check uses `git status --untracked-files=no`, like `scripts/setup_tau2.sh`. The clone has an untracked `out/` directory.
+- **Effect:** none on results.
+
+## D5 (2026-11-20): Step cap is p99 + 1, not p99
+
+- **Spec §6.6 planned:** `max_steps` = p99 of reference step counts, rounded up (43).
+- **Done instead:** `max_steps` = ceil(p99) + 1 = 44 (p99 = 42.7 over the 516 reference
+  trials of the 129 study tasks; max 51).
+- **Why:** τ² sets the termination reason to `max_steps` as soon as `step_count >= max_steps`,
+  even when that step was the user's stop message (`orchestrator.py:744`), and scores every
+  non-stop termination 0. With a cap of 43, a 43-step conversation that ended normally
+  would be scored as a failure.
+- **Effect on results:** one more step is allowed; 3 of the 516 reference trials
+  (0.6%) would hit the cap, against 6 (1.2%) at 43. Hitting the cap is a recorded outcome (spec §6.6).
+
+## D6 (2026-11-20): Budgets recomputed with the agent tokenizer in chat format
+
+- **FP2 §2.2/§2.4 planned:** budgets recomputed with the agent's own tokenizer before the sweep
+  (the FP2 table used cl100k × 1.12–1.25 estimates).
+- **Done:** every history count renders each message as the model's chat template does
+  (ChatML; Qwen3 JSON / Qwen3.5 XML tool calls; tool `name` not counted) and tokenizes it
+  with the pinned `tokenizer.json`. Calibrated against the real templates: exact on whole
+  reference histories, at most 0.06% low on mid-tool-loop views (Qwen3.5's empty `<think>`
+  block after the last user turn is not counted).
+- **Effect on results:** with the per-order retail preload, median B is 12,523 (retail;
+  min 1,648, max 22,920) and 2,566 (airline; min 1,433, max 4,719) Qwen3.5-9B tokens, against
+  FP2's 11.4k and 2.4k estimates (Qwen3-8B: 12,423 and 2,487). The worst case P + 2·D_ref is
+  29,329 Qwen3.5 tokens, so with the ~4.8k pinned prompt it stays under the 40,960 window.
+  Frozen in `budgets/qwen3.5-9b.json` and `budgets/qwen3-8b.json` before the pilot.
+
+## D7 (2026-11-20): Re-fetch removal matches the exact preloaded call
+
+- **FP2 §2.4 / feasibility analysis:** a reference tool call counted as a re-fetch when its
+  first argument, without `#`, named any preloaded record.
+- **Done instead:** a re-fetch is a call whose tool name and full arguments equal a preloaded
+  call. A call with a malformed id (e.g. no `#`) returned an error, not the record, so it is
+  now kept as dialogue.
+- **Effect on results:** D_ref changes by a few tokens on a handful of tasks.
+
+## D8 (2026-11-20): Request-before-first-fire defined by a request lexicon
+
+- **Spec §9/§11 (new gate, §16 item 5):** share of episodes whose customer request is stated
+  before the first firing.
+- **Done:** a first firing is "after the request" when a customer turn before it matches the
+  write-request lexicon of the domain (`harness/replay.py: REQUEST_TERMS`, primary) or of the
+  task's gold writes (stricter, reported). Offline replay (both tokenizers, firing 100%):
+  request-any 98.6% / gold 91.1% with re-fetches removed, 92.6% / 81.0% raw. The hand-check
+  of 30 sampled first firings (`results/replay/qwen3.5-9b.handcheck.md`) is pending (user).
+- **Effect on results:** none on outcomes; it defines a gate.
+
+## D9 (2026-11-20): Compaction is a sawtooth on the visible history (spec §16.1 takes effect)
+
+- **FP3 did:** compared the full history to B on every call, so after the first firing
+  compaction fired every call (a sliding window at r·B).
+- **Now:** one stateful manager per episode fires only when the visible history exceeds B
+  and compacts it to <= r·B, as FP2 §2.3 states. Rounds are counted per episode.
+- **Effect on results:** FP3 dry-run numbers are not comparable; rounds now mean firings.
+
+## D10 (2026-11-20): Neutral stub user message when no user turn is visible
+
+- **FP2 says:** nothing; the Qwen3.5 chat template raises on a view with no user query.
+- **Done:** if a compacted view holds no user turn, `[Earlier messages in this
+  conversation are not shown.]` is inserted as the first view message. It is identical under every
+  policy, never stored in the trajectory, and counted toward the view's tokens. Calls
+  that needed it are counted (`stub_inserts`, trace `stub`). L0 never needs it.
+- **Effect on results:** a few tokens; possible small cue that history was cut. Reported
+  as a per-policy count.
+
+## D11 (2026-11-20): Protected set = newest unit plus newest tool unit
+
+- **FP2 §2.3:** "the newest tool call and its result are never compacted"; spec §6.3:
+  "the newest unit is never compacted". They differ when the agent is called after a
+  customer turn (the newest unit is then the customer's message).
+- **Done:** both are protected; units between them may be compacted. If the protected
+  units alone exceed r·B, the target is overshot and `overshoot` is logged.
+- **Effect on results:** the record the agent just looked up survives the customer's reply.
+
+## D12 (2026-11-20): L2 placeholder shows the arguments as JSON
+
+- **FP2 example:** `[output hidden: get_order_details(order_id="#W2378156")]`.
+- **Done:** `[output hidden: get_order_details({"order_id": "#W2378156"})]` (the FP3
+  format: the arguments string τ² sends to the model). The IDs stay visible either way.
+- **Effect on results:** none intended.
+
+## D13 (2026-11-20): The view hash covers the history view and the summary block, not the raw request
+
+- **Spec §6.7:** `model_call` logs "the view's sha256"; reconstruction is checked against it.
+- **Done:** the hash covers the canonical view: the bridge dicts after the pinned prompt
+  (`_`-prefixed keys dropped), with the L3/L4 summary block as a leading system entry. The
+  pinned system prompt and the tool schemas are hashed once per episode in `meta.prompt_sha256`.
+  τ²'s conversion of these messages to the LiteLLM request is deterministic code at the
+  pinned SHA and is not part of the hash.
+- **Effect on results:** none. Reconstruction is exact on everything the harness controls
+  (tests/test_trace_reconstruction.py).
+
+## D14 (2026-11-20): reconstruct_view takes the SimulationRun
+
+- **Spec §6.7:** `measures.reconstruct_view(trace, call)`.
+- **Done:** `reconstruct_view(trace_records, sim, call)`. The trace stores no message text,
+  only indices, placeholders and summaries; the text comes from the canonical `<id>.sim.json.gz`.
+  Snapshots are complete (all visible indices and masks), not deltas, so the view at a call needs
+  only the last snapshot before it.
+- **Effect on results:** none.
+
+## D15 (2026-11-20): Episode files: sizes and the extra result file
+
+- **Spec §6.7/§6.8:** about 20–40 MB gzipped per full run; `.sim.json.gz` and `.trace.jsonl.gz` per episode.
+- **Done:** measured on scripted episodes, about 15–25 KB per real episode, so about 50–80 MB
+  per run (τ²'s per-message `raw_data` dominates the sim dump). `<id>.result.json` (the
+  run_one summary) is kept next to the two files. Completion is still defined only by the
+  trace's `end` record, which is written last.
+- **Effect on results:** none; no LFS needed.
+
+## D16 (2026-11-20): The L3/L4 summary sits in the system message (spec §16.2 takes effect)
+
+- **FP2 §2.3:** the oldest messages are folded "into a running summary"; FP2 does not say where it goes, and the FP3 design put it in the history.
+- **Done:** the summary is appended to the single leading system message, after the pinned prompt (byte-identical), as `[System-generated context summary — not said by the customer]` … `[end summary]`. It is never a user message, never in the stored trajectory, and the user simulator never sees it.
+- **Why:** a summary in a user message would put record values in the customer's voice, where it could stand in for confirmation or authentication; the Qwen3.5 template also rejects a non-leading system message (defect 7).
+- **Effect on results:** the summary counts toward B and r·B like history. Changing the system message after the pinned prompt breaks vLLM prefix-cache reuse after that point, which only affects speed.
+
+## D17 (2026-11-20): The summary cap is reserved before the call; summaries are hard-cut with our tokenizer
+
+- **Spec §6.4:** C = min(512, ⌊0.25·r·B⌋); the fold set is chosen against C before the call, so C + rest ≤ r·B.
+- **Done:** as specified, with the reserve = C + the block's wrapper (header, footer, separators; ~16 Qwen3.5 tokens) + 2 tokens for merges at the seams. Every accepted summary is cut to C tokens by the configured tokenizer, since vLLM's completion count and ours can differ.
+- **Effect on results:** compaction lands slightly below r·B (by the wrapper and whatever the summary leaves unused). Summary length is logged per round (`summary_tokens`) and reported as a covariate (FP2 §2.7).
+
+## D18 (2026-11-20): Summary length rule: max_tokens stays C; the re-ask halves the prompt's limit
+
+- **Spec §6.4:** `finish_reason == length` → re-ask once at half length, then hard-cut to C.
+- **Done:** both requests have `max_tokens = C`; the second prompt asks for at most C // 2 tokens. If it is cut off again, its text is used, cut to C. Both requests are logged (`attempt` 1 and 2).
+- **Effect on results:** a long-winded summary costs one extra summarizer call; counted in the agent's tokens (spec §6.10).
+
+## D19 (2026-11-20): Infrastructure errors in the summarizer end the episode as retryable
+
+- **Spec §6.4:** empty reply or exception → keep the old summary, truncate this round (`summarize_failed+truncate`).
+- **Done:** empty replies and model/request exceptions do exactly that. Connection errors, timeouts and 5xx after LiteLLM's retries raise `InfraError` instead, and the episode ends as `infrastructure_error`, retryable (spec §6.6), like a failed agent call.
+- **Why:** an endpoint outage is not a property of the policy; treating it as a failed summary would silently turn L3/L4 rounds into truncation.
+- **Effect on results:** `summarize_failed+truncate` counts only model-side failures. Re-runs are visible in `attempts.csv`.
+- **Superseded by D39 (2026-11-20):** summarizer infrastructure errors no longer end the episode.
+
+## D20 (2026-11-20): L4 folds whole tool units; summaries never cover truncated units
+
+- **FP2 §2.3:** L4 keeps user and assistant turns verbatim and folds the oldest tool results into a running summary; if that cannot reach r·B, the oldest turns are truncated.
+- **Done:** a tool unit (the assistant call plus all its results) is folded as one, so text the agent wrote in the same message as a tool call is folded too. Assistant and customer messages without tool calls stay verbatim. Units removed by a truncation fallback (L4, a failed call, or protected-unit overshoot) are gone and are not summarized later.
+- **Effect on results:** small; Qwen agents rarely write text beside a tool call. `dropped` and `summarized` indices are logged per round, so the share of truncated content under L3/L4 is measurable.
+
+## D21 (2026-11-20): L0 is run and named with r = 1.0
+
+- **Spec §6.8:** episode id `{domain}_{task}_{policy}_r{r}_s{seed}`; L0 has no r.
+- **Done:** L0 episodes run with `r = 1.0` ("keep everything"): ids read
+  `retail_5_L0_r1.0_s1`, `RunConfig.r` is 1.0 and the trace meta's target equals B. L0 never
+  fires, so r is never used.
+- **Why:** one id format for every condition, and `budgets.episode_budget` needs a number.
+  1.0 cannot be mistaken for a compaction target, because L1–L4 require 0 < r < 1.
+- **Effect on results:** none. Analysis treats L0 as its own condition, never as "r = 1.0".
+
+## D22 (2026-11-20): run.json and attempts.csv are per sweep invocation, merged by `collect`
+
+- **Spec §6.8:** `run.json` written at start and updated at end; `attempts.csv` logs every attempt.
+- **Done:** every invocation (one array task, or one local run) writes
+  `runs/<run key>/run.json` and `runs/<run key>/attempts.csv`. `make collect RUN=...`
+  (`python -m harness.sweep collect`) merges them into the run's top-level `run.json`
+  (all records, SU per label) and `attempts.csv`.
+- **Why:** ten array tasks write at the same time to a shared filesystem, and a requeued
+  (preempted) job must not overwrite the record of its first start.
+- **Effect on results:** none.
+
+## D23 (2026-11-20): Retry policy; failed attempts move to `episodes/infra/`
+
+- **Spec §6.6, §6.8:** infrastructure errors mark an episode retryable; an episode counts as
+  done when its trace has an `end` record.
+- **Done:**
+  - a retryable ending is re-run up to 2 more times in the same invocation (wait 30 s × n);
+  - before each re-run, that attempt's files (sim, trace, result) move to `episodes/infra/<id>.a<n>.*`, so a
+    complete trace in `episodes/` never belongs to an infrastructure failure, and a later
+    resume re-runs the episode;
+  - a harness exception is logged and not retried in the same invocation (a resume re-runs it);
+  - 5 failures in a row stop the shard: the server is probably down.
+- **Why:** `run_one` closes an infra-failed episode's trace normally, with an `end` record,
+  so the end record alone would mark it done.
+- **Effect on results:** none; every failed attempt is visible in `attempts.csv`.
+
+## D24 (2026-11-20): One seed per submission; shards are contiguous blocks of one seed
+
+- **Spec §6.8:** specs ordered in task blocks, seed 1 completed before seed 2.
+- **Done:** the manifest's order is kept, but `slurm/sweep.sbatch` takes one seed
+  (`SEEDS=1`, later `SEEDS=2`), and shard i of 10 is the i-th contiguous tenth of that
+  seed's 129 task blocks.
+- **Why:** array tasks run in parallel. Sharding the two-seed list would put seed 2 in the
+  last shards, running alongside seed 1. Gate G3 (spec §11) sits between the seeds anyway.
+- **Effect on results:** none.
+
+## D25 (2026-11-20): SU used is estimated from wall time
+
+- **Spec §11:** SU used is logged per tier in `run.json`.
+- **Done:** `su_used` = GPUs × hours since the job started (vLLM startup included) ×
+  the partition factor in `docs/setup/delta-jobs.md` (A100 1.0, A40 0.5, any `-preempt` 0.5,
+  `-interactive` 2.0). The tier is `--label` (`seed1`, `seed2`); `collect` sums per label.
+- **Why:** the account is shared, so its balance cannot attribute cost to our runs.
+- **Effect on results:** none. Gates still check `accounts` before every submission.
+
+## D26 (2026-11-20): `make reproduce` covers budgets and the firing replay until P5/P6
+
+- **Spec §8:** `make reproduce RUN=` re-runs eval and analysis from committed traces;
+  `make budgets` builds the budgets.
+- **Done (P2):** `make reproduce` rebuilds both budgets files from τ²'s reference
+  trajectories into `out/reproduce/`, reruns the offline firing replay on them, and checks
+  that both equal the committed `budgets/` and `results/replay/` files (they do: firing
+  100.0%, request before first fire 98.6%). `make eval` and `make analysis` stop with
+  "not built yet". `make budgets` compares instead of overwriting the frozen file; a new
+  frozen file (gate G2) is still written deliberately with
+  `python -m harness.budgets --tokenizer <model> --out budgets/<new>.json`, plus a new pin
+  in the manifest.
+- **Effect on results:** none. P7 adds `RUN=` (eval + analysis from committed traces).
+- **Update (2026-11-20, fp4-7u7.9):** `make eval RUN=` and `make analysis RUN=` now run
+  `run_eval` and `analysis.study`; `make reproduce RUN=results/<run>` adds both after the
+  budgets and replay checks.
+
+## D27 (2026-11-20): Matching uses an exact DP assignment solver, not the Hungarian algorithm
+
+- **Spec §6.10:** Hungarian matching per write tool; cost = disagreeing normalized leaves, ∞
+  when the primary record differs.
+- **Done:** `matching.assign` solves the same assignment exactly with a dynamic program over
+  (agent call, set of matched gold writes). Objective, in order: most matched pairs, then
+  least total cost (this is Hungarian with ∞ replaced by a constant larger than any total
+  cost), then the lexicographically smallest assignment, so earlier gold writes take earlier
+  calls. It refuses more than 16 gold writes of one tool (the study has at most 5).
+- **Why:** scipy (`linear_sum_assignment`) is not a dependency, the problems are tiny, and the
+  explicit tie-break makes labels deterministic where Hungarian implementations break ties
+  arbitrarily.
+- **Effect on results:** none on the optimum: the same pairs count and total cost as
+  Hungarian. Among equal-cost assignments the tie-break fixes which call is matched.
+
+## D28 (2026-11-20): Extra list items and keys make a write wrong-argument but are not scored as leaves
+
+- **Spec §6.10:** cost = number of disagreeing normalized argument leaves; leaf scoring over the
+  gold leaves.
+- **Done:** an agent list item or dict key with no gold counterpart (e.g. a third item id when
+  gold returns two) adds its number of leaves to the match cost, so the write is
+  wrong-argument, and is counted in `gold_writes.n_extra_leaves`. It is not a row of `leaves.csv`: leaves are exactly the gold
+  leaves (1,173, the provenance labeler's count), each right or wrong.
+- **Why:** a leaf needs a gold value and a provenance label; an extra item has neither. Without
+  the cost term an agent that adds items to a correct call would be labelled correct.
+- **Effect on results:** write labels can only get stricter. Leaf error rates (H2) do not count
+  extra items.
+
+## D29 (2026-11-20): Unanswered write calls are treated like error calls
+
+- **Spec §6.10:** write calls that returned errors are excluded from matching but logged.
+- **Done:** a write call with no tool result in the trajectory (the episode ended first) gets
+  label `unanswered` in `agent_writes.csv`, is never matched, and counts with error calls in
+  `n_error_writes`.
+- **Why:** a call with no result in the trajectory was not executed, so, like an error call,
+  it changed nothing in the DB and cannot be the write that satisfied a gold write.
+- **Effect on results:** none expected; it only covers an episode that ended between a call
+  and its result.
+
+## D30 (2026-11-20): Provenance port: the method's names, the reference normalization, no Q4 token block
+
+- **Spec §6.10:** instruction-level labels come from the ported labeler
+  (`analysis/feasibility/scripts/provenance.py`); a regression test reproduces
+  `analysis/feasibility/out/provenance.json`.
+- **Done:** `harness/evaluation/provenance.py` reproduces every domain block of that file.
+  Three differences: (1) the tool-sourced split the reference lacks is named as in the method
+  (FP2 §2.5 `tool_src`): column `tool_source` = `preload` | `fetched`; (2) text matching keeps
+  the reference's normalization (lower-case, collapsed whitespace, `#` stripped, numbers to
+  ≤ 2 dp, word boundaries), which is containment in free text and differs from
+  `matching.norm_scalar` (leaf equality); (3) the reference's Q4 block
+  (`tool_output_tokens_cl100k`, token sizes of tool outputs) is not ported: it is not
+  provenance.
+- **Why:** labels must equal the reference the method's numbers came from.
+- **Effect on results:** none; the regression test pins the labels.
+
+## D31 (2026-11-20): Under pressure counts a compacted copy even when the value is visible elsewhere
+
+- **PREREG §3:** a gold-write decision is under pressure if, before its decision call,
+  compaction had dropped, masked or summarized a message holding at least one of the write's
+  high-information gold values.
+- **Done:** taken literally (`measures.lost_before`): any compacted message holding the value
+  makes the decision under pressure, even if another copy (a later message, a re-fetch, the
+  summary) is still in the view. Whether the value is in the view is the separate
+  `value_in_context` column.
+- **Why:** the definition says "a message holding", and the two columns together separate
+  "compaction touched the value" from "the value was gone".
+- **Effect on results:** the under-pressure share (precondition Π2) is higher than a "value
+  gone from the view" reading would give.
+
+## D32 (2026-11-20): Re-asks count only high-information gold values
+
+- **FP2 §2.5:** re-asks are user turns that restate a value the user already gave.
+- **Done:** `measures.reasks` counts user turns that restate a high-information value of the
+  episode's effective gold writes that an earlier user turn already gave.
+- **Why:** "a value the user gave" has no finite list without it; gold values are the ones the
+  writes need, and low-information values (cabin, small integers) recur by chance.
+- **Effect on results:** a lower bound on re-asks; a SHOULD measure with no verdict.
+
+## D33 (2026-11-20): Re-lookups are exact repeats: same tool and same arguments
+
+- **FP2 §2.5:** re-lookups are read calls that fetch a record already seen in the episode,
+  preload included.
+- **Done:** `measures.relookups` counts live read calls whose tool and arguments equal an
+  earlier successful read (preload calls included as earlier reads). A different tool returning
+  the same record (e.g. a reservation seen in a user profile, then fetched) is not counted.
+  `after_write` and `prev_hidden` flags as in spec §6.10.
+- **Why:** an exact repeat is unambiguous from the trace; "the same record" through another
+  tool needs a record identity per tool output that the trace does not carry.
+- **Effect on results:** a lower bound on re-lookups; a SHOULD measure with no verdict.
+
+## D34 (2026-11-20): Robustness models are GEE on per-episode outcomes; they never change a verdict
+
+- **FP2 §2.6:** mixed-effects regressions with random task intercepts: gold write correct
+  ~ policy × r + write tool; argument-level error ~ policy × provenance × r + write tool +
+  tokens since visible; action-level models for missing and wrong-argument given matched;
+  count models for re-lookups and re-asks. **PREREG §8.6:** "GEE / mixed models … They never
+  change a verdict."
+- **Done (`analysis/study/gee.py`, plan P6e):** binomial-logit GEE with the robust sandwich
+  covariance, clusters = task (domain, task), exchangeable working correlation; fixed effects
+  = condition (L0 reference, policy × r saturated) + domain. Outcomes: accuracy (correct of
+  effective gold writes, expanded to Bernoulli rows), missing (same), task success, any
+  confusion. Tables T10_gee, T10_gee_models and T11_gee_contrasts (A1–A6, A8, B1–B5 analogues,
+  unadjusted p; A8's best single policy chosen in-sample). No write-tool term, no leaf-level
+  provenance model, no count models. Degenerate cells are reported as "not fitted". GEE output
+  is never read by `hypotheses.py`: verdicts come from the bootstrap only.
+- **Why:** GEE gives population-average effects with cluster-robust SEs on the same episode
+  table as the primary analysis; per-write and per-leaf models need `gold_writes.csv` and
+  `leaves.csv` designs (`covariates=` takes a write-tool column later).
+- **Effect on results:** none on verdicts. The robustness check covers fewer outcomes than
+  FP2 §2.6 lists.
+
+## D35 (2026-11-20): A 1200 s wall-clock timeout is a final outcome, not retried
+
+- **Spec §6.6:** orchestrator timeout 1200 s; infrastructure errors mark an episode
+  retryable, model errors are final. The spec does not say which a timeout is.
+- **Done:** a timeout is a final outcome: τ² ends the episode with termination `timeout` and
+  reward 0, and the sweep never re-runs it (`harness/sweep.py`). `attempts.csv` records it
+  with status `timeout`, counted apart in the shard summary and `run.json`, and it does not
+  count towards the consecutive-failure stop. Its rate is measured in the pilot. τ² checks
+  the clock only between steps (`Orchestrator._check_timeout`), so an episode can overrun
+  1200 s by up to one step.
+- **Why:** a slow episode (long views, many turns) is a property of the condition, not an
+  infrastructure failure; re-running it would spend scarce GPU hours on the same outcome.
+  A server that hangs fails the per-request timeout first, and that is retried as infra.
+- **Effect on results:** a timed-out episode scores 0 in its condition. If the pilot shows a
+  non-trivial rate, it is reported per condition.
+
+## D36 (2026-11-20): User simulator: max_tokens 1024, per-request timeout min(timeout, 120 s)
+
+- **Spec §6.1, §6.6:** the user simulator gets `temperature=0.7`, `user_api_base`, …; the
+  spec gives it no `max_tokens` and no timeout of its own, so it inherited the run's 300 s
+  per-request timeout and no completion cap.
+- **Done:** `harness/config.py` sends the simulator `max_tokens = 1024` and a per-request
+  timeout of `min(timeout, 120 s)` (`USER_MAX_TOKENS`, `USER_TIMEOUT_S`).
+- **Why:** a customer turn is a few sentences, so 1024 tokens never cuts a real turn but
+  stops a runaway generation from holding the server; 120 s bounds a stuck turn at
+  120 s × (num_retries + 1) instead of 300 s × (num_retries + 1).
+- **Effect on results:** none expected: no real customer turn comes near 1024 tokens.
+
+## D37 (2026-11-20): Trace schema v1 extended additively (retry usage, no-op rounds)
+
+- **Spec §6.7 and the P2 plan:** trace schema v1 is frozen before the sweep; `end.rounds`
+  counted every round that fired.
+- **Done:** fields added, none removed or renamed: `model_call.retry_usage` (prompt and
+  completion tokens of each discarded empty reply), `compaction.event.compacted` (false when
+  the round fired but nothing was compactable), and in `end`: `noop_rounds`, `cut_rounds`
+  (rounds an exception from the summarizer's endpoint cut; always 0 in complete traces since
+  D39) and `agent_usage` (agent tokens
+  summed over model calls, retries included). `end.rounds` now counts only rounds that
+  compacted something. The evaluator reads a missing `compacted` as true and a missing
+  `agent_usage` as the sum over model calls, so older traces still evaluate.
+- **Why:** PREREG U16 counts retries in agent tokens, and they were not in the trace; a
+  round that changes nothing is not a compaction and should not count as one.
+- **Effect on results:** `agent_tokens` (tokens per success) now includes empty-reply
+  retries; `rounds` and `first_round_call` in `episodes.csv` exclude no-op rounds, which are
+  in the new `noop_rounds` and `cut_rounds` columns.
+
+## D38 (2026-11-20): Smoke test runs the current harness, not the FP3 harness
+
+- **Spec says (§10):** smoke-test the FP3 harness with only defects 3 and 9 fixed (Delta checkout `787c987`).
+- **Done:** the user decided (2026-11-20) to smoke-test the harness the pilot and sweep will use. `harness/smoke.py` now gives the study models their own tokenizer and the frozen `budgets/<slug>.json` (B, targets and step cap 44), the same settings as the sweep. Other models keep the old defaults: cl100k, budgets computed per task, 50 steps.
+- **Why:** a smoke failure should point at code we will actually run. The FP3 harness still had the compaction defects P1b fixed, so a "before" baseline from it would cost SU without telling us anything for gate G1.
+- **Effect on results:** none on the study. G1's throughput and cost projection now come from the real harness, so they are more relevant than the spec intended.
+
+## D39 (2026-11-20): A failed summarizer call is logged and counted, never re-run
+
+- **Spec §6.4 / §6.6 and the P2 plan (D19):** an empty reply or a model error keeps the old
+  summary and truncates the round (`summarize_failed+truncate`); an infrastructure error
+  (connection, timeout, 5xx after LiteLLM's retries) raises `InfraError`, so the episode ends
+  as `infrastructure_error`, retryable, and the sweep re-runs it (up to 3 attempts, PREREG U14).
+  D37's `end.cut_rounds` counted the round that error cut.
+- **Done:** every failure of the summarizer request, infrastructure included, is handled the
+  same way inside the round: the previous summary stays (none if the first round failed), and
+  the units the round chose to fold are dropped instead, so the view is cut at the same point
+  as after a successful round (rule `summarize_failed`; `+truncate` only if the view still
+  misses r·B, as after a success). The episode goes on and is never retryable on this account.
+  The trace logs it additively (schema v1, nothing renamed or removed):
+  `summarizer_call.ok` false with `error`, `error_class` (exception class name) and `infra`;
+  `compaction.event.summary_infra`; `end.summarizer_usage.infra_failures` (beside `failures`).
+  `episodes.csv` gains `summarizer_infra_failures`. `cut_rounds` is kept and is 0 in every
+  complete trace (only a harness bug can still escape a round, and that crashes the
+  episode). Harness bugs outside the request (e.g. a broken prompt template) still crash;
+  agent-side infrastructure errors are still retryable (D19's agent half is unchanged).
+- **Why:** user decision 2026-11-20: no GPU time spent rerunning episodes; failures are
+  logged and counted. Using the success path's cut point keeps the failed round's effect to
+  the summary content alone, so a failure does not also change what stays visible.
+- **Effect on results:** L3/L4 episodes hit by a summarizer outage are kept and scored as
+  they ran, with a stale (or missing) summary for the folded units; they are not re-run, not
+  in `episodes/infra/`, and do not count toward U14's 3-attempt exclusion. Their number is in
+  `summarizer_infra_failures` (per episode) and is reported. Empty-reply and model-error
+  rounds now drop the fold instead of truncating the oldest units to r·B: this can drop a
+  little more than before (room for the summary cap stays reserved), and under L4 it drops
+  tool units rather than the oldest units of any role. Traces written before D39 still
+  evaluate (`infra` missing = false).
+
+## D40 (2026-11-21): vLLM ignores the models' bundled sampling defaults
+
+- **Spec says:** nothing about each model's `generation_config.json`. vLLM's default (`--generation-config auto`) applies those values to every request that doesn't set them.
+- **Done:** the server runs with `--generation-config vllm` (slurm/serve_vllm.sh). Only the harness's own settings apply (agent T = 0, user simulator T = 0.7), on top of vLLM's neutral defaults (top_p 1, top_k off).
+- **Why:** Qwen3-8B ships top_k 20 / top_p 0.95 / T 0.6 and Qwen3.5-9B ships none. So without this flag the user simulator would sample differently depending on which model serves it. The user chose identical settings for both models (2026-11-21).
+- **Effect on results:** the agent is unaffected (greedy at T = 0). With Qwen3-8B, the simulator's replies are slightly more varied than Qwen's recommended setting would give. The setting is the same for every condition, so comparisons stay paired.

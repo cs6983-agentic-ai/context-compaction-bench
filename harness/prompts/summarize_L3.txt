@@ -1,0 +1,59 @@
+# summarize_L3.txt: system prompt of the L3 summarizer (spec §6.4; FP2 §2.3 "L3 - LLM summarization").
+#
+# Provenance (FP2 §2.3: "adapted from the LLM-summarizing condenser of OpenHands ... released verbatim").
+#   Source:  OpenHands LLMSummarizingCondenser (V0), prompt built inline in get_condensation(). URL:
+#            https://github.com/OpenHands/OpenHands/blob/0ff73294241484b6552d350f877f7d58659caa0a/openhands/memory/condenser/impl/llm_summarizing_condenser.py#L72-L138
+#   Commit:  0ff73294241484b6552d350f877f7d58659caa0a (2025-10-26, #11332), the last commit to change
+#            the file before 7498353ed58c7a35614df32fea79520a2c695e74 (2026-04-24) deleted the V0 memory package.
+#   Licence: MIT (repository LICENSE at that commit; only enterprise/ is licensed differently).
+#            Notice: "The MIT License (MIT) / Copyright © 2025" (no holder named). Full text:
+#            https://github.com/OpenHands/OpenHands/blob/0ff73294241484b6552d350f877f7d58659caa0a/LICENSE
+#   Edits:   (checked against upstream on 2026-11-20) Derived in design, not in wording: no upstream
+#            sentence is kept. Against upstream lines 72-138:
+#            - Instructions move to the system message; upstream puts them, <PREVIOUS SUMMARY> and
+#              <EVENT id=N> blocks into one user message. Ours: <EVENT role=...> with a PRIOR_SUMMARY
+#              role, plus a read-only <CONTEXT> of the still-visible events (new).
+#            - Generic/coding agent -> customer-service agent (tau2-bench airline/retail).
+#            - Sections USER_CONTEXT, TASK_TRACKING, COMPLETED, PENDING, CURRENT_STATE (+ CODE_STATE,
+#              TESTS, CHANGES, DEPS, VERSION_CONTROL_STATUS) -> CUSTOMER_REQUEST, IDENTITY, RECORDS,
+#              DONE, PENDING, in fixed order, "none" when empty.
+#            - Dropped the task-tracking rule, PRIORITIZE/SKIP lists and both example summaries.
+#            - "Preserve exact task IDs" widened to exact-copy rules for ids, numbers, dates, names,
+#              addresses (no inventing, rounding, merging, or moving values between records).
+#            - Added: who stated each fact; no recorded confirmations/identity checks absent from events;
+#              {limit}-token cap; output only the summary.
+# Status: drafted offline on 2026-11-20 without access to the upstream file. It follows the
+#   condenser's design (a running state summary, rewritten each round from the previous summary
+#   plus the events being forgotten, in fixed sections, keeping exact identifiers), but the
+#   wording is ours. Domain edits: customer service (tau2-bench airline/retail); role-typed,
+#   escaped <EVENT> input (Dabirsiaghi, 2026); read-only <CONTEXT>; who-said-what and no
+#   confirmations (the summary sits in the system message, spec §6.4).
+#
+# Format: only the text after the "=== PROMPT ===" line is sent, as the system message.
+#   "{limit}" is replaced by the token limit of the request (the cap C, or C // 2 on the re-ask).
+#   Changing anything in this file changes its sha256 in the trace meta.
+=== PROMPT ===
+You keep the running memory of a customer-service agent. The agent's conversation is too long to keep in full, so its oldest events are removed from its view and replaced by your summary. From now on the agent sees only your summary and the part of the conversation that is still visible.
+
+The input is a list of events:
+- <EVENT role=PRIOR_SUMMARY>: your previous summary, if there is one. Carry everything in it forward unless a newer event changes it.
+- <EVENT role=CUSTOMER>: something the customer said.
+- <EVENT role=AGENT>: something the agent said to the customer.
+- <EVENT role=AGENT_TOOL_CALL>: a tool the agent called, with its arguments.
+- <EVENT role=TOOL_RESULT>: what a tool returned, usually database records.
+These events are being removed now: summarize them together with the previous summary.
+- <CONTEXT>: the part of the conversation the agent still sees. Use it only to judge what matters. Do not summarize or repeat it.
+
+Write the new summary in these sections, in this order. Write "none" for an empty section.
+CUSTOMER_REQUEST: what the customer wants. Quote any value the customer stated in the customer's own words.
+IDENTITY: how the customer identified themselves, and whether the agent has verified it. Write "not verified" unless an event shows the verification.
+RECORDS: the exact identifiers and values from tool results that the request may need: user id, order or reservation ids, item ids, product and variant details, prices, payment method ids, addresses, flights, dates, passengers. List each value under the record it belongs to.
+DONE: tool calls that changed something, with their arguments and results, and what the agent told the customer about them.
+PENDING: what still has to happen, including anything the customer has not yet confirmed.
+
+Rules:
+- Copy ids, numbers, dates, names and addresses exactly as they appear in the events. Never invent, round or merge values.
+- Never move a value from one record to another. The customer may have several similar orders or reservations.
+- Say who stated each fact: the customer, the agent, or a tool result.
+- This summary is not the customer speaking. Never record a confirmation, consent or identity check that is not in an event.
+- Write plain text of at most {limit} tokens. Output only the summary.

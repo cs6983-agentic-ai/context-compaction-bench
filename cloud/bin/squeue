@@ -1,0 +1,4 @@
+#!/bin/sh
+# No Slurm on a rented machine: slurm/smoke.sbatch only records squeue's output, and
+# slurm/sweep.sbatch calls it only when STOP_AFTER is unset (cloud/run.sh always sets it).
+exit 0

@@ -1,0 +1,14 @@
+{
+  "command": "sbatch --partition=gpuA40x4-interactive,gpuA100x4-interactive --export=ALL,EXPECT_SHA=e14c828,PROFILE=<profile> slurm/serve_check.sbatch",
+  "git_commit": "e14c828a4065f94daff47409848421279c3104c6",
+  "hardware": "NCSA Delta gpuA100x4-interactive, NVIDIA A100-SXM4-40GB, driver 595.71.05",
+  "runs": [
+    {"profile": "qwen3-8b", "job": 24358870, "model": "Qwen/Qwen3-8B", "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+     "result": "PASSED", "elapsed": "00:03:10", "startup_s": 165, "weights_load_s": 21.2, "engine_init_s": 52.8,
+     "kv_cache_tokens": 133632, "max_concurrency_at_40960": 3.26},
+    {"profile": "qwen3.5-9b", "job": 24359276, "model": "Qwen/Qwen3.5-9B", "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+     "result": "PASSED", "elapsed": "00:04:07", "startup_s": 225, "weights_load_s": 24.4, "engine_init_s": 104.8,
+     "kv_cache_tokens": 432180, "max_concurrency_at_40960": 10.55}
+  ],
+  "notes": "Interactive partition billed at 2x (A100 2.0 SU/GPU-h): about 0.25 SU for both. Pass = ping returns ok and a parsed get_order_details tool call. Normal-queue copies 24298427 and 24349056 were cancelled as duplicates."
+}
