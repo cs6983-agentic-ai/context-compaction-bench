@@ -166,7 +166,8 @@ class EpisodeMeasures:
         record whose event has compacted true (missing = true: traces written before the
         field); noop_rounds are the others; cut_rounds come from `end` (0 if absent; 0 in
         every complete trace since D39). agent_length_cuts counts model calls whose reply
-        stopped at the agent completion cap (finish_reason "length", D48). A summarizer
+        stopped at the agent completion cap (finish_reason "length", D48);
+        summary_length_cuts counts summarizer replies cut at the cap C (D49). A summarizer
         request failed if its record has ok false; it failed at the endpoint if `infra` is
         true (missing = false)."""
         def total(recs, key, field):
@@ -200,6 +201,10 @@ class EpisodeMeasures:
         u["stub_calls"] = sum(bool(r.get("stub")) for r in calls)
         # D48: agent replies that stopped at the completion cap (agent_max_tokens)
         u["agent_length_cuts"] = sum(r.get("finish_reason") == "length" for r in calls)
+        # D49: accepted summaries that stopped at the summary cap C (older traces with
+        # D18's re-ask also count a cut first attempt that was re-asked)
+        u["summary_length_cuts"] = sum(r.get("finish_reason") == "length" and bool(r.get("ok"))
+                                       for r in summ)
         return u
 
 

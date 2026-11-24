@@ -252,14 +252,16 @@ def test_failed_call_leaves_the_summary_text_unchanged():
     assert event["rule"] == "summarize_failed" and mgr.summary == "FIRST"
 
 
-def test_length_twice_is_hard_cut_and_used():
+def test_a_length_cut_summary_is_hard_cut_used_and_flagged():
+    """D49: one request; the cut reply is the summary and the round records it."""
     msgs = conversation(6)
     fake = FakeSummarizer(Reply("x" * 900, "length"), Reply("y" * 900, "length"))
     mgr = make_manager("L3", char_count(msgs) - 1, 0.5, summarizer=fake)
     _, event = mgr.compact(msgs)
-    assert event["rule"] == "summarize" and event["summary_attempts"] == 2
-    assert event["summary_cut"] is True and mgr.summary == "y" * mgr.cap
-    assert [c["max_tokens"] for c in fake.calls] == [mgr.cap, mgr.cap]
+    assert event["rule"] == "summarize" and event["summary_attempts"] == 1
+    assert event["summary_cut"] is True and event["summary_length"] is True
+    assert mgr.summary == "x" * mgr.cap
+    assert [c["max_tokens"] for c in fake.calls] == [mgr.cap]
 
 
 def test_infrastructure_error_does_not_escape_the_round():
