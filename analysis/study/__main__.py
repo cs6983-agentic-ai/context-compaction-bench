@@ -10,7 +10,8 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         has every hypotheses.Columns column), <out>/figures/F1_accuracy_vs_r, F3_provenance_crossover, F5_failure_types,
         F7_tokens_per_success (.png, .pdf, .csv) and <out>/tables/T1_contrasts, T9_verdicts
         (.csv, .tex, .md), the GEE robustness tables T10_gee, T10_gee_models, T11_gee_contrasts
-        (analysis/study/gee.py; outcomes whose columns are absent are skipped) and
+        (analysis/study/gee.py; outcomes whose columns are absent are skipped), T12_length_cuts
+        (agent replies cut at the completion cap per condition, D48) and
         <out>/numbers.tex (analysis/study/numbers.py); <out> defaults to <run>/analysis.
         Everything is regenerated on each run.
 One bootstrap weight matrix (stats.weights, default 2000 replicates, seed 20261207) serves every
@@ -97,6 +98,8 @@ def main(argv=None) -> int:
     fg.fig_failures(df, W, figs)
     fg.fig_tokens_per_success(df, W, figs)
     fg.table_contrasts(df, W, tabs)
+    if fg.table_length_cuts(df, tabs) is None:
+        print("skip T12: episodes.csv has no agent_length_cuts (evaluated before D48)")
 
     ev = nb.from_table(df, W)          # one Evaluation feeds hypotheses.json, T9, numbers.tex
     hpath = out / "hypotheses.json"

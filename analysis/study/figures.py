@@ -597,6 +597,42 @@ def table_contrasts(df, W, out_dir) -> pd.DataFrame:
     return t
 
 
+
+# --- T12: agent replies cut at the completion cap (D48) ------------------------------------------
+def length_cut_table(df: pd.DataFrame) -> pd.DataFrame | None:
+    """Per domain, policy and r: episodes, episodes with a cut reply, cut replies, agent
+    replies and the share of replies cut. None when episodes.csv has no agent_length_cuts
+    (an evaluation run before D48). A diagnostic, not a pre-registered test (D48)."""
+    if "agent_length_cuts" not in df.columns:
+        return None
+    d = df.assign(r=df["r"].where(df["policy"] != "L0"),
+                  cut=df["agent_length_cuts"].fillna(0).astype(int),
+                  calls=df["n_model_calls"].fillna(0).astype(int))
+    g = d.groupby(["domain", "policy", "r"], dropna=False, sort=True)
+    t = pd.DataFrame({"episodes": g.size(), "episodes_cut": g["cut"].apply(lambda s: int((s > 0).sum())),
+                      "cut_replies": g["cut"].sum(), "agent_replies": g["calls"].sum()}).reset_index()
+    t["cut_share"] = t["cut_replies"] / t["agent_replies"].where(t["agent_replies"] > 0)
+    return t
+
+
+def table_length_cuts(df, out_dir) -> pd.DataFrame | None:
+    """T12: write T12_length_cuts.{csv,tex,md}, or nothing when the column is absent."""
+    t = length_cut_table(df)
+    if t is None:
+        return None
+    shown = pd.DataFrame({
+        "Domain": t["domain"], "Policy": t["policy"],
+        "r": t["r"].map(lambda v: "" if pd.isna(v) else f"{v:g}"),
+        "Episodes": t["episodes"], "Episodes with a cut": t["episodes_cut"],
+        "Cut replies": t["cut_replies"], "Agent replies": t["agent_replies"],
+        "Cut share": t["cut_share"].map(lambda v: "" if pd.isna(v) else f"{100 * v:.1f}%")})
+    write_table(t, out_dir, "T12_length_cuts", display=shown,
+                caption="Agent replies that stopped at the 2,048-token completion cap, by "
+                        "condition (D48). Diagnostic: an uneven share across policies would "
+                        "confound the policy contrasts.")
+    return t
+
+
 # --- T9: verdicts ------------------------------------------------------------------------------
 
 VERDICTS = ("supported", "disconfirmed", "partial", "inconclusive")
