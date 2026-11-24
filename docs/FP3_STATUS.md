@@ -58,7 +58,8 @@ gate G2. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) 
   20 L0 episodes (10 airline + 10 retail, seed 0): 20/20 complete, L0 accuracy 75% (airline 80%,
   retail 70%), 0 crashes, overflows or timeouts. Canary (airline task 7 under all 13 conditions,
   one run per level L0-L4): 13/13 complete, 0 summarizer failures. One 24 min job on interactive
-  A40 (D47). Some airline agent replies stop at the 2,048-token cap (D48).
+  A40 (D47). Some airline agent replies stop at the 2,048-token cap (D48). The canary was re-run
+  after D49 changed the summarizer (`canary-d49/` in that folder; outcome in D49).
 - **Gate G2: passed** (`gates/g2.md` in that folder): firing rate 100%, request before first
   fire 100%, projected sweep about 31 SU at the interactive A40 rate (39 SU with margin).
 - **Saved run records**: the serve check, replay, smoke test, pilot and canary.
