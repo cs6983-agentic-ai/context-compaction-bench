@@ -122,7 +122,7 @@ def test_usage_sums_agent_and_summarizer_tokens_and_counts_rounds():
         "summarizer_prompt_tokens": 50,
         "summarizer_completion_tokens": 7, "agent_tokens": 167, "rounds": 2,
         "noop_rounds": 0, "cut_rounds": 0, "first_round_call": 1, "stub_calls": 1,
-        "agent_length_cuts": 0}
+        "agent_length_cuts": 0, "summary_length_cuts": 0}
     # D39: an endpoint failure is a summarizer_call with infra true (no field: older trace)
     recs[2] = {**recs[2], "infra": True, "error_class": "APIConnectionError"}
     u = EpisodeMeasures(recs, HISTORY).usage()
@@ -139,6 +139,16 @@ def test_usage_counts_agent_replies_cut_at_the_completion_cap():
             mc(3, 9, finish_reason="length"), mc(4, 11), {"kind": "end"}]
     assert EpisodeMeasures(recs, HISTORY).usage()["agent_length_cuts"] == 2
     assert EpisodeMeasures(L0, HISTORY).usage()["agent_length_cuts"] == 0
+
+
+def test_usage_counts_summaries_cut_at_the_summary_cap():
+    """D49: an accepted summarizer reply with finish_reason "length"; a failed one is not."""
+    recs = [{"kind": "meta"},
+            {"kind": "summarizer_call", "ok": True, "finish_reason": "length"},
+            {"kind": "summarizer_call", "ok": True, "finish_reason": "stop"},
+            {"kind": "summarizer_call", "ok": False, "finish_reason": "length"},
+            {"kind": "end"}]
+    assert EpisodeMeasures(recs, HISTORY).usage()["summary_length_cuts"] == 1
 
 
 def noop(k, n, view_idx):

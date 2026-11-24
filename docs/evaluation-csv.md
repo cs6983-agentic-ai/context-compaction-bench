@@ -50,6 +50,7 @@ Conventions:
 | `first_round_call` | model call before which the first compacting round fired (empty if none) |
 | `stub_calls` | calls whose view needed the user-query stub |
 | `agent_length_cuts` | agent replies that stopped at the 2,048-token completion cap (`finish_reason` "length", D48); the analysis tabulates them per condition in `T12_length_cuts` |
+| `summary_length_cuts` | L3/L4 summarizer replies that stopped at the summary cap C (`finish_reason` "length"; D49), also in `T12_length_cuts` |
 | `agent_prompt_tokens`, `agent_completion_tokens` | Σ vLLM usage over agent calls, discarded empty replies (retries) included: the `end` record's `agent_usage`, else Σ `model_call` usage + `retry_usage` |
 | `summarizer_calls`, `summarizer_failures` | summarizer requests and failed ones (L3/L4) |
 | `summarizer_infra_failures` | failed summarizer requests the endpoint caused (connection, timeout, 5xx after LiteLLM's retries: `summarizer_call.infra` true; 0 for traces without the field). D39: the round keeps the old summary and drops what it would have folded; the episode is not re-run |
