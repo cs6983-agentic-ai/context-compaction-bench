@@ -529,3 +529,30 @@ def test_cli_missing_episodes_is_an_error(tmp_path):
     from analysis.study.__main__ import main
     with pytest.raises(SystemExit):
         main(["--run", str(tmp_path / "nope")])
+
+
+def test_t12_length_cuts_per_condition(tmp_path):
+    """D48: cut replies per domain, policy and r; L0 has no r; share = cut / agent replies."""
+    df = pd.DataFrame({
+        "domain": ["airline"] * 4 + ["retail"],
+        "policy": ["L0", "L2", "L2", "L3", "L2"],
+        "r": [np.nan, 0.3, 0.3, 0.5, 0.3],
+        "agent_length_cuts": [1, 0, 2, 0, 0],
+        "n_model_calls": [10, 20, 30, 15, 12]})
+    t = fg.table_length_cuts(df, tmp_path)
+    rows = {(d, p, None if pd.isna(r) else r): row for (d, p, r), row in
+            zip(zip(t["domain"], t["policy"], t["r"]), t.to_dict("records"))}
+    a_l2 = rows[("airline", "L2", 0.3)]
+    assert (a_l2["episodes"], a_l2["episodes_cut"], a_l2["cut_replies"], a_l2["agent_replies"]) == (2, 1, 2, 50)
+    assert a_l2["cut_share"] == pytest.approx(0.04)
+    assert rows[("airline", "L0", None)]["cut_replies"] == 1
+    assert rows[("retail", "L2", 0.3)]["cut_share"] == 0
+    assert {p.name for p in tmp_path.iterdir()} == {
+        "T12_length_cuts.csv", "T12_length_cuts.tex", "T12_length_cuts.md"}
+    assert "| airline | L0 |  | 1 | 1 | 1 | 10 | 10.0% |" in (tmp_path / "T12_length_cuts.md").read_text()
+
+
+def test_t12_skipped_without_the_column(tmp_path):
+    df = pd.DataFrame({"domain": ["airline"], "policy": ["L0"], "r": [np.nan], "n_model_calls": [3]})
+    assert fg.table_length_cuts(df, tmp_path) is None
+    assert not any(tmp_path.iterdir())

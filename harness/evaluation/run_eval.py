@@ -36,6 +36,8 @@ episodes.csv (one row per episode)
                               older than D39 could have one (a summarizer endpoint error);
                               it is 0 in every complete trace now
   first_round_call            model call before the first compacting round ("" if none)
+  agent_length_cuts           agent replies that stopped at the 2,048-token cap (model_call
+                              finish_reason "length"; D48)
   agent_prompt_tokens, agent_completion_tokens   empty-reply retries included (end
                               agent_usage, else model_call usage + retry_usage)
   summarizer_calls, summarizer_failures, summarizer_prompt_tokens, summarizer_completion_tokens
@@ -120,6 +122,7 @@ IDENTITY = ["episode_id", "domain", "task", "seed", "policy", "r"]
 EPISODE_COLUMNS = IDENTITY + [
     "termination", "has_l0", "db_reward", "communicate_reward", "success",
     "n_model_calls", "rounds", "noop_rounds", "cut_rounds", "first_round_call", "stub_calls",
+    "agent_length_cuts",
     "agent_prompt_tokens", "agent_completion_tokens", "summarizer_calls",
     "summarizer_failures", "summarizer_infra_failures", "summarizer_prompt_tokens",
     "summarizer_completion_tokens", "agent_tokens", *matching.SUMMARY_COLUMNS, "accuracy", "n_pressure", "n_in_context",

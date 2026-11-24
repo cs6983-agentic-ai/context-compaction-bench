@@ -165,8 +165,10 @@ class EpisodeMeasures:
         model_call records of usage + retry_usage. A compaction round is a `compaction`
         record whose event has compacted true (missing = true: traces written before the
         field); noop_rounds are the others; cut_rounds come from `end` (0 if absent; 0 in
-        every complete trace since D39). A summarizer request failed if its record has ok
-        false; it failed at the endpoint if `infra` is true (missing = false)."""
+        every complete trace since D39). agent_length_cuts counts model calls whose reply
+        stopped at the agent completion cap (finish_reason "length", D48). A summarizer
+        request failed if its record has ok false; it failed at the endpoint if `infra` is
+        true (missing = false)."""
         def total(recs, key, field):
             return sum(((r.get(key) if key else r) or {}).get(field) or 0 for r in recs)
 
@@ -196,6 +198,8 @@ class EpisodeMeasures:
         u["cut_rounds"] = end.get("cut_rounds") or 0
         u["first_round_call"] = compacting[0]["call"] if compacting else None
         u["stub_calls"] = sum(bool(r.get("stub")) for r in calls)
+        # D48: agent replies that stopped at the completion cap (agent_max_tokens)
+        u["agent_length_cuts"] = sum(r.get("finish_reason") == "length" for r in calls)
         return u
 
 
