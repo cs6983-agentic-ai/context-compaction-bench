@@ -5,7 +5,7 @@
 The FP3 deadline moved to 2026-11-30, so this submission carries all of the FP4 harness work.
 The harness, runner, evaluator and analysis are built and tested. The Qwen3.5-9B smoke test ran
 on Delta on 2026-11-23 and passed gate G1; the pilot and canary ran on 2026-11-24 and passed
-gate G2. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D48).
+gate G2. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D51).
 
 ## Done
 
