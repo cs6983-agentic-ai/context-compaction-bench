@@ -1,0 +1,184 @@
+{
+ "gate": "G2",
+ "outcome": "PASS",
+ "decision": "qwen3.5-9b: pilot passes G2",
+ "actions": [
+  "Submit seed 1 (manifests/core-qwen3.5-9b.json); analysis/study/PREREG.md is already frozen."
+ ],
+ "checks": [
+  {
+   "name": "episodes complete",
+   "value": 20,
+   "rule": "\u2265 20",
+   "result": "PASS",
+   "source": "spec \u00a710",
+   "draft": false,
+   "note": ""
+  },
+  {
+   "name": "L0 accuracy (mean per episode)",
+   "value": 0.75,
+   "rule": "\u2265 40.0%",
+   "result": "PASS",
+   "source": "spec \u00a710; PREREG \u00a79.1/\u00a79.3",
+   "draft": false,
+   "note": ""
+  },
+  {
+   "name": "firing rate (pilot L0 replay)",
+   "value": 1.0,
+   "rule": "\u2265 70.0%",
+   "result": "PASS",
+   "source": "FP2 \u00a72.7; spec \u00a711; PREREG \u00a79.3",
+   "draft": false,
+   "note": ""
+  },
+  {
+   "name": "request before first fire (request_any)",
+   "value": 1.0,
+   "rule": "\u2265 80.0%",
+   "result": "PASS",
+   "source": "PREREG \u00a79.3 [U11]",
+   "draft": false,
+   "note": ""
+  },
+  {
+   "name": "crashes (exception / incomplete attempts)",
+   "value": 0,
+   "rule": "\u2264 0",
+   "result": "PASS",
+   "source": "PREREG \u00a79.3 [U13]",
+   "draft": false,
+   "note": ""
+  },
+  {
+   "name": "context overflows",
+   "value": 0,
+   "rule": "\u2264 0",
+   "result": "PASS",
+   "source": "PREREG \u00a79.3 [U13]",
+   "draft": false,
+   "note": ""
+  },
+  {
+   "name": "projected sweep SU (pilot SU per episode \u00d7 3354)",
+   "value": 31.36,
+   "rule": "\u00d7 1.25 \u2264 0.8 \u00d7 balance (64.8 SU)",
+   "result": "PASS",
+   "source": "spec \u00a711",
+   "draft": false,
+   "note": "39.2 SU with margin"
+  },
+  {
+   "name": "wall-clock timeouts (1200 s)",
+   "value": 0,
+   "rule": "\u2264 0",
+   "result": "PASS",
+   "source": "DRAFT: fp4-1ey.9 audit (D35 sets no threshold)",
+   "draft": true,
+   "note": "rate 0.0%; by condition: none"
+  },
+  {
+   "name": "canary: episodes complete",
+   "value": 13,
+   "rule": "\u2265 13",
+   "result": "PASS",
+   "source": "DRAFT: fp4-1ey.9 audit (canary block)",
+   "draft": true,
+   "note": ""
+  },
+  {
+   "name": "canary: summarizer infrastructure failures",
+   "value": 0,
+   "rule": "\u2264 0",
+   "result": "PASS",
+   "source": "DRAFT: fp4-1ey.9 audit (canary block)",
+   "draft": true,
+   "note": ""
+  },
+  {
+   "name": "canary: crashes (exception / incomplete attempts)",
+   "value": 0,
+   "rule": "\u2264 0",
+   "result": "PASS",
+   "source": "DRAFT: fp4-1ey.9 audit (canary block)",
+   "draft": true,
+   "note": ""
+  },
+  {
+   "name": "canary: summarizer failures (all, model-side included)",
+   "value": 0,
+   "rule": "\u2264 0",
+   "result": "PASS",
+   "source": "DRAFT: fp4-1ey.9 audit (canary block)",
+   "draft": true,
+   "note": ""
+  },
+  {
+   "name": "canary: wall-clock timeouts",
+   "value": 0,
+   "rule": "\u2264 0",
+   "result": "PASS",
+   "source": "DRAFT: fp4-1ey.9 audit (canary block)",
+   "draft": true,
+   "note": "none"
+  }
+ ],
+ "inputs": {
+  "model": "qwen3.5-9b",
+  "n_done": 20,
+  "accuracy": 0.75,
+  "firing_rate": 1.0,
+  "request_share": 1.0,
+  "pilot_su": 0.187,
+  "terminations": {
+   "user_stop": 20
+  },
+  "crashes": 0,
+  "balance": 81.0,
+  "timeouts_by_condition": {},
+  "canary": {
+   "dir": "results/2026-11-24-pilot-qwen3.5-9b/canary",
+   "n_done": 13,
+   "episodes": [
+    "airline_7_L0_r1.0_s1",
+    "airline_7_L1_r0.3_s1",
+    "airline_7_L1_r0.5_s1",
+    "airline_7_L1_r0.7_s1",
+    "airline_7_L2_r0.3_s1",
+    "airline_7_L2_r0.5_s1",
+    "airline_7_L2_r0.7_s1",
+    "airline_7_L3_r0.3_s1",
+    "airline_7_L3_r0.5_s1",
+    "airline_7_L3_r0.7_s1",
+    "airline_7_L4_r0.3_s1",
+    "airline_7_L4_r0.5_s1",
+    "airline_7_L4_r0.7_s1"
+   ],
+   "summarizer_calls": 61,
+   "summarizer_failures": 0,
+   "summarizer_infra_failures": 0,
+   "crashes": 0,
+   "timeouts_by_condition": {}
+  },
+  "su_per_episode": 0.00935,
+  "projected_sweep_su": 31.359900000000003
+ },
+ "params": {
+  "min_accuracy": 0.4,
+  "min_firing_rate": 0.7,
+  "min_request_share": 0.8,
+  "max_crashes": 0,
+  "max_overflows": 0,
+  "expected_episodes": 20,
+  "max_timeouts": 0,
+  "require_canary": true,
+  "canary_episodes": 13,
+  "max_canary_summarizer_infra": 0,
+  "max_canary_crashes": 0,
+  "margin": 1.25,
+  "balance_fraction": 0.8,
+  "sweep_episodes": 3354
+ },
+ "overrides": {}
+}

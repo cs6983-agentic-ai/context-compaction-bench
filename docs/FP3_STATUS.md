@@ -4,8 +4,8 @@
 
 The FP3 deadline moved to 2026-11-30, so this submission carries all of the FP4 harness work.
 The harness, runner, evaluator and analysis are built and tested. The Qwen3.5-9B smoke test ran
-on Delta on 2026-11-23 and passed gate G1; the pilot is next. Every departure from FP2 is
-logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D46).
+on Delta on 2026-11-23 and passed gate G1; the pilot and canary ran on 2026-11-24 and passed
+gate G2. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D48).
 
 ## Done
 
@@ -54,11 +54,14 @@ logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D46).
 - **Gate G1: passed** (`gates/g1.md` in that folder): agent model Qwen3.5-9B, also the user
   simulator (D42, D45). Qwen3-8B was not smoke-tested.
 - **Queue vs rented GPU**: we decide by 2026-11-26. The rented-GPU route is scripted (`cloud/`, `docs/setup/cloud.md`).
-- **Pilot**: 20 L0 episodes (10 airline + 10 retail, seed 0), plus the canary: one airline task
-  under all 13 conditions. Submitted 2026-11-23 as one interactive job (24433234).
-- **Gate G2**: accuracy floor and firing rate on the pilot.
-- **Saved run records**: the serve check, replay and smoke test. Pilot traces get committed
-  under `results/` once they run.
+- **Pilot + canary: done 2026-11-24** ([`results/2026-11-24-pilot-qwen3.5-9b/`](../results/2026-11-24-pilot-qwen3.5-9b/)).
+  20 L0 episodes (10 airline + 10 retail, seed 0): 20/20 complete, L0 accuracy 75% (airline 80%,
+  retail 70%), 0 crashes, overflows or timeouts. Canary (airline task 7 under all 13 conditions,
+  one run per level L0-L4): 13/13 complete, 0 summarizer failures. One 24 min job on interactive
+  A40 (D47). Some airline agent replies stop at the 2,048-token cap (D48).
+- **Gate G2: passed** (`gates/g2.md` in that folder): firing rate 100%, request before first
+  fire 100%, projected sweep about 31 SU at the interactive A40 rate (39 SU with margin).
+- **Saved run records**: the serve check, replay, smoke test, pilot and canary.
 - **Human checks**: annotation + κ (needs teammates), the 30-row request-lexicon hand-check
   (`results/replay/qwen3.5-9b.handcheck.md`), and hand-grading one episode against the code.
 - **Open decisions**: summary cap C = min(512, 0.25·r·B) may be too small for airline; check
@@ -67,5 +70,6 @@ logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D46).
 ## Plan for FP4
 
 - Core sweep: 13 conditions × 129 tasks × 2 seeds = 3,354 episodes, on the model gate G1 picks.
-- Time and SU cost will be estimated from the pilot; gate G3 checks there is enough SU for seed 2.
+- Runs as 1 h interactive A40 jobs, one at a time (D47); about 31 SU projected from the pilot.
+  Gate G3 checks there is enough SU for seed 2.
 - Then evaluation, analysis and the paper (FP4 deadline 2026-12-07).
