@@ -526,3 +526,19 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
   - L3: DONE in 12 of 12 (8 of 13), PENDING in 12 of 12 (5 of 13), all five sections in 10 of 12 (5 of 13).
   - Agent replies cut at 2,048: 6 (13).
   - Success is 0 in all 13 episodes (as before): no agent told the customer the required "1628" (communicate check). `db_reward` is 1 in L0, L2 r 0.7 and L3 r 0.3/0.5/0.7.
+
+## D50 (2026-11-24): No retail canary before the sweep
+
+- **Spec says (§10):** the pilot is L0 only, on 10 retail + 10 airline tasks. The spec names no canary.
+- **Before the sweep:** retail ran live only under L0 (pilot, smoke) and L2 r 0.5 (smoke). L1, L3 and L4 never ran live on retail. The airline canary covers all 13 conditions, on airline task 7 only.
+- **Done (user decision 2026-11-24):** a retail canary (about 10 tasks × L0, L1 r 0.3 and L3 r 0.3, about 0.2 SU) was considered and not run.
+- **Checked offline:** the 20 pilot L0 trajectories were replayed through the L1–L4 code with a stub summarizer: one fire per episode, 0 views over B, 0 stubs.
+- **Effect on results:** live retail summaries and agent behaviour under L1–L4 are untested before the sweep.
+
+## D51 (2026-11-24): Airline task 7's communicate check expects the cost of all four unflown reservations
+
+- **τ² gold:** task 7's `communicate_info` is ["1628"]. The task's instruction asks for the user's "other upcoming flights" and their total cost.
+- **Found:** 1628 = 402 + 296 + 624 + 306, the amounts paid for all four unflown reservations of `daiki_muller_1116` (7WPL39, XEHM4B, 59XX6W, 3EMQJ6; `tau2bench/data/tau2/domains/airline/db.json`, current time 2024-05-15). This includes XEHM4B and 59XX6W, which the user cancels in the task. The other upcoming flights cost 708 (7WPL39 402 + 3EMQJ6 306).
+- **Seen:** every L0 run of task 7 failed the check (pilot seed 0, canary seed 1, canary-d49 seed 1). So did all 16 τ² reference trials of task 7 (`tau2bench/data/tau2/results/final/*airline*`).
+- **Done:** no exclusion. PREREG §11 rule 3 covers gold writes, not communicate checks. The task stays in; this is a known gold issue.
+- **Effect on results:** task 7's success (db × communicate) is 0 in every condition. Gold-write accuracy and `db_reward` are unaffected. Tokens per success include task 7's tokens with no successes.
