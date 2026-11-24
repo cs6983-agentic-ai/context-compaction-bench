@@ -3,9 +3,9 @@
 *Group 3, CS 6983. Written 2026-11-23, at FP3 submission.*
 
 The FP3 deadline moved to 2026-11-30, so this submission carries all of the FP4 harness work.
-The harness, runner, evaluator and analysis are built and tested. No GPU episodes have run yet,
-because the Delta smoke job is still queued. Every departure from FP2 is logged in
-[`DEVIATIONS.md`](DEVIATIONS.md) (D1–D40).
+The harness, runner, evaluator and analysis are built and tested. The Qwen3.5-9B smoke test ran
+on Delta on 2026-11-23 and passed gate G1; the pilot is next. Every departure from FP2 is
+logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D46).
 
 ## Done
 
@@ -47,14 +47,18 @@ because the Delta smoke job is still queued. Every departure from FP2 is logged 
 
 ## Pending
 
-- **Smoke test on Delta**: job 24350412, queued since 2026-11-21 (`Priority`). Balance: 82 of 100 SU.
+- **Smoke test on Delta: done 2026-11-23** ([`results/2026-11-23-smoke-qwen3.5-9b/`](../results/2026-11-23-smoke-qwen3.5-9b/)).
+  Qwen3.5-9B as agent and simulator, 10 retail tasks × {L0, L2 r 0.5}: 20/20 episodes complete,
+  0 errors or parse failures, reward 5/10 (L0) and 7/10 (L2), projected sweep 8.8 A100 GPU-hours.
+  The batch job waited about 40 h, so it ran on the interactive partition (D46).
+- **Gate G1: passed** (`gates/g1.md` in that folder): agent model Qwen3.5-9B, also the user
+  simulator (D42, D45). Qwen3-8B was not smoke-tested.
 - **Queue vs rented GPU**: we decide by 2026-11-26. The rented-GPU route is scripted (`cloud/`, `docs/setup/cloud.md`).
-- **Gate G1**: model choice and sweep cost, after the smoke test.
-- **Pilot**: 20 L0 episodes (10 airline + 10 retail, seed 0); manifests ready, not run.
-  The pilot design is L0 only, not every condition.
+- **Pilot**: 20 L0 episodes (10 airline + 10 retail, seed 0), plus the canary: one airline task
+  under all 13 conditions. Submitted 2026-11-23 as one interactive job (24433234).
 - **Gate G2**: accuracy floor and firing rate on the pilot.
-- **No saved run records yet** beyond the serve check and replay. Smoke and pilot traces get
-  committed under `results/` once they run.
+- **Saved run records**: the serve check, replay and smoke test. Pilot traces get committed
+  under `results/` once they run.
 - **Human checks**: annotation + κ (needs teammates), the 30-row request-lexicon hand-check
   (`results/replay/qwen3.5-9b.handcheck.md`), and hand-grading one episode against the code.
 - **Open decisions**: summary cap C = min(512, 0.25·r·B) may be too small for airline; check

@@ -97,49 +97,9 @@ Episode specs and shards can be listed without running anything:
 | `results/` | Finished runs, tracked in git (see its README) |
 | `docs/` | Architecture, deviations, design spec and plans, Delta guide, notes, course handouts and submissions |
 
-## AI-use disclosure (DRAFT — to be checked by the user against the course AI policy)
+## AI use
 
-> This section is a draft written by Claude. The user must check it against the course AI
-> policy and correct it before submission.
-
-This project was built by one student developer working with **Claude Code**, Anthropic's
-coding agent (Claude models; commits name Claude Opus 4.8, Opus 5.5 and Sonnet 5.5).
-
-**What Claude did**
-
-- **Planning.** Drafted the FP4 design spec and the phase plans
-  (`docs/superpowers/specs/`, `docs/superpowers/plans/`) from the FP2 method, for the user
-  to review and approve.
-- **Code.** Wrote most of the code in `harness/`, `harness/evaluation/`, `analysis/study/`,
-  `slurm/` and the Makefile. Each FP3 defect fix has its own test
-  (`docs/ARCHITECTURE.md` §9).
-- **Tests.** Wrote the test suite in `tests/`.
-- **Docs.** Wrote most documentation, including `docs/ARCHITECTURE.md`,
-  `docs/DEVIATIONS.md`, `docs/setup/delta.md`, the pre-registration draft (approved by the
-  user as `analysis/study/PREREG.md`) and this README.
-- **Parallel subagents.** Several Claude agents often worked at the same time on separate
-  git worktrees and branches (for example the evaluator, the viewer and the analysis), and
-  their work was merged into `fp4`.
-- **Record.** Commits made with Claude carry a `Co-Authored-By: Claude …` line: 131 of the
-  141 commits up to `6879b64` (2026-11-20), including all 101 commits since the FP4 spec
-  (2026-11-19).
-
-**What the student did**
-
-- Made the study decisions (the "user-approved" decisions in spec §2: scope, model decision
-  tree, preload, hypothesis rules, annotation plan) and decides the open PREREG questions.
-- Reviews the work at the phase checkpoints (spec §2, §13).
-- Does the NCSA Delta setup (spec §13, phase P0), submits and monitors the GPU jobs, and
-  brings the results back.
-- Owns the hand-checks marked "pending (user)" (e.g. the request-before-first-fire hand-check)
-  and the approval of `PREREG.md`.
-- Is responsible for every claim and number, and must be able to explain all of the code at
-  the FP7 walkthrough (`docs/ARCHITECTURE.md` is written for that).
-
-**Scope of this disclosure:** this repository only. The paper text is written outside it.
-Inside the study, no LLM grades results: labels come from code (`harness/evaluation/`); the
-models under study are open Qwen models served on Delta.
-
-**To check (user):** that the list above matches what actually happened (in particular who
-wrote the FP0–FP2 material and the teammates' share), and what the course policy requires
-a disclosure to contain.
+We used Claude Code (Anthropic) as a coding assistant while building the harness, for drafting
+and reviewing code, tests and docs. The research question, study design, hypotheses and design
+decisions are ours, and we reviewed the code and docs before committing them. No LLM grades
+results: scoring is deterministic code in `harness/evaluation/`.

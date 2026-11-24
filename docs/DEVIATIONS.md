@@ -451,16 +451,44 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Why:** Qwen3-8B ships top_k 20 / top_p 0.95 / T 0.6 and Qwen3.5-9B ships none. So without this flag the user simulator would sample differently depending on which model serves it. The user chose identical settings for both models (2026-11-21).
 - **Effect on results:** the agent is unaffected (greedy at T = 0). With Qwen3-8B, the simulator's replies are slightly more varied than Qwen's recommended setting would give. The setting is the same for every condition, so comparisons stay paired.
 
-## D41 (2026-11-23): Gate G1 picks Qwen3.5-9B; it is also the user simulator; Qwen3-8B not smoke-tested
+## D41 (2026-11-23): One 40/48 GB GPU per job, not an 80 GB H100
 
-- **Spec says (§10, PREREG §9.1):** smoke-test the agent models in the §10 order, take the first that passes G1, and use Qwen3-32B-FP8 as the user simulator if its cost passes G1; otherwise the agent model also serves as the simulator.
-- **Done:** only Qwen3.5-9B was smoke-tested (`results/smoke/24429907/`, job 24429907, 1×A100, 20/20 episodes, 0 parse failures, 0 empty replies, projected sweep 8.8 SU). G1 passes it (`results/smoke/24429907/gates/g1.md`). Its 32B-simulator line also passes (26.4 SU), but that line uses the 3× cost multiplier that `harness/gates.py` proposes as DRAFT and PREREG never fixed. The user decided (2026-11-23) to keep Qwen3.5-9B as both agent and user simulator on one 1-GPU server (T = 0.7 for the simulator), as the committed manifests already do. The Qwen3-8B smoke (job 24430992) was cancelled before it ran.
-- **Why:** a 32B simulator needs a second GPU per job, a new serve profile and new manifests, and the Delta batch queue did not start a 1-GPU job in about 40 hours. The §10 order takes the first passing model, so the Qwen3-8B result could not change the choice.
-- **Effect on results:** the simulated customer is a 9B model, not a 32B model, in every condition, so comparisons between conditions stay paired. Absolute accuracies may differ from a 32B-simulator setup. The choice is provisional until G2's L0 accuracy floor.
+- **FP2 §2.3, App. A:** both models on one 80 GB H100, served by vLLM 0.29.0 behind LiteLLM 1.81.11.
+- **Done:** each job runs one vLLM 0.34.0 server on a single Delta A100 40 GB or A40 48 GB, behind LiteLLM 1.82.6. Exact packages: `cloud/vllm-lock.txt`, `uv.lock`.
+- **Why:** Delta has no H100. With one model per job (D42), one server per GPU suffices.
+- **Effect on results:** throughput only; checkpoints, revisions and vLLM flags are identical across conditions. Greedy decoding is not bit-exact across GPU architectures, so a trace may not replay token for token on other hardware.
 
-## D42 (2026-11-23): Smoke and pilot run on Delta's interactive A100 partition
+## D42 (2026-11-23): The agent checkpoint is also the user simulator
+
+- **FP2 §2.3, App. A:** Qwen3-32B-FP8 simulator at T 0.7, top-p 0.8, top-k 20.
+- **Done:** the agent checkpoint serves both roles from the same server (spec §10, simulator rule); the simulator samples at T 0.7 on vLLM's neutral defaults (D40).
+- **Why:** 32B-FP8 does not fit beside the agent on a 40/48 GB card, and a second GPU per job roughly doubles sweep SU (spec §3: 104 vs 55, central).
+- **Effect on results:** a weaker simulator, shared by every condition, so contrasts stay paired. Absolute completion rates are not comparable with hosted-simulator results.
+
+## D43 (2026-11-23): Qwen3-8B is the first fallback, not Qwen3-14B
+
+- **FP2 §2.3:** if the smoke test fails or pilot L0 gold-write accuracy is below 40%, the agent switches to Qwen3-14B.
+- **Done:** the fallback order is Qwen3-8B, then Qwen3-14B (spec §10). Budgets, preflight and manifests exist for Qwen3-8B only.
+- **Why:** 8B fits one 40 GB card with room for concurrent episodes (serve check: 133,632 KV tokens) at the lowest projected cost (spec §3: 26 SU central).
+- **Effect on results:** none unless the fallback triggers; a switch applies to every condition. Qwen3 models use the `hermes` tool-call parser, as FP2 App. A planned for 14B.
+
+## D44 (2026-11-23): Summarizer prompt rewritten for the service domain
+
+- **FP2 §2.3, App. A:** the OpenHands condenser prompt (Lindenbauer et al., 2025, Fig. 11) with minimal domain edits.
+- **Done:** `harness/prompts/summarize_L3.txt` and `summarize_L4.txt` keep the condenser's design (each round rewrites the prior summary plus the folded events into fixed sections) but not its wording. Sections are CUSTOMER_REQUEST, IDENTITY, RECORDS, DONE and PENDING; input is role-typed with a read-only context block; IDs and values are copied verbatim, each fact is attributed, and no confirmation is recorded without an event that shows it.
+- **Why:** the upstream sections are coding-specific (code state, tests, version control), and the summary sits in the system message (D16), so it must not read as customer consent.
+- **Effect on results:** likely a stronger summarizer than the published prompt, which keeps H1a and H2 conservative; L3 is not a replication of Lindenbauer et al.'s condition.
+
+## D45 (2026-11-23): Gate G1 picks Qwen3.5-9B; Qwen3-8B not smoke-tested; no 32B simulator
+
+- **Spec says (§10, PREREG §9.1):** smoke-test the agent models in the §10 order and take the first that passes G1; use Qwen3-32B-FP8 as the user simulator if its cost passes G1, otherwise the agent model also serves as the simulator.
+- **Done:** only Qwen3.5-9B was smoke-tested ([`results/2026-11-23-smoke-qwen3.5-9b/`](../results/2026-11-23-smoke-qwen3.5-9b/), job 24429907: 20/20 episodes, 0 parse failures, 0 empty replies, projected sweep 8.8 SU). G1 passes it (`gates/g1.md`). G1's 32B-simulator line also passes (26.4 SU), but it rests on the 3× cost multiplier that `harness/gates.py` proposes as DRAFT and PREREG never fixed. The user decided (2026-11-23) to keep Qwen3.5-9B as both agent and simulator (D42). The Qwen3-8B smoke (job 24430992) was cancelled before it ran.
+- **Why:** a 32B simulator needs a second GPU per job, a new serve profile and new manifests, and the Delta batch queue did not start even a 1-GPU job in about 40 h. The §10 order takes the first passing model, so a Qwen3-8B result could not change the choice.
+- **Effect on results:** none beyond D42. The choice stays provisional until G2's L0 accuracy floor; if the pilot fails it, Qwen3-8B (D43) needs its own smoke test first.
+
+## D46 (2026-11-23): Smoke and pilot run on Delta's interactive A100 partition
 
 - **Spec says (§10, §11):** the smoke and pilot are normal Delta batch jobs (1 GPU; smoke 1 h 45 min, pilot 2 h).
-- **Done:** the batch smoke (job 24350412) waited about 40 h without a start time, so the user decided to run the smoke per model, and then the pilot + canary, as single jobs on `gpuA100x4-interactive` (1 h limit, 2 SU per GPU-hour, twice the batch rate). The scripts, model, revision, vLLM flags and harness code are unchanged (smoke at `e14c828`). The pilot sets `STOP_AFTER=1800` (no episode starts after 30 min) instead of the default time limit − 2400 s, which a 1 h job would make 1200 s.
-- **Why:** the deadline (7 Dec) and a measured smoke of 6.5 min for 20 episodes on an A100 make a 1 h job enough.
-- **Effect on results:** none on outcomes (same GPU type as the batch A100 partition). Cost: `run.json` bills the interactive rate (factor 2.0), so G2's projected sweep cost is computed from the pilot's SU **halved** (`--pilot-su`), the batch A100 rate the sweep would pay; the G2 record states the override.
+- **Done:** the batch smoke (job 24350412) waited about 40 h without a start time, so the user decided to run the smoke for one model, then the pilot + canary, each as a single job on `gpuA100x4-interactive` (1 h limit, 2 SU per GPU-hour, twice the batch rate). Scripts, model, revision, vLLM flags and harness code are unchanged (smoke at `e14c828`). The pilot sets `STOP_AFTER=1800` (no episode starts after 30 min) instead of the default time limit − 2400 s, which a 1 h job would make 1200 s.
+- **Why:** the deadline (7 Dec), and the smoke ran 20 episodes in 6.5 min on an A100, so a 1 h job is enough.
+- **Effect on results:** none on outcomes: the same A100 40 GB as the batch partition. Cost: `run.json` bills the interactive rate (factor 2.0), so G2's projected sweep cost uses the pilot's SU **halved** (`--pilot-su`), the batch A100 rate; the G2 record states the override.
