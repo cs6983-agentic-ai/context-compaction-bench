@@ -519,3 +519,10 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
   - The evaluation counts summaries cut at C per episode (`summary_length_cuts`), and `T12_length_cuts` reports them per condition. Rounds record `summary_length`.
 - **Why:** it keeps the frozen cap and budget. A cut now loses the least important lines (record details already used) instead of the actions taken and still to take, and no tokens go to re-asks that are cut anyway.
 - **Effect on results:** L3/L4 are not the D44 prompts the earlier traces used: the prompt sha256 in the trace meta tells them apart, and the old canary is superseded. This change was made after seeing canary outcomes, and the paper must say so. Summaries may still be cut; T12 reports how often, per condition.
+- **Outcome (canary re-run, Slurm job 24463105, 2026-11-24):** one 16 min job on interactive A40; 13/13 episodes done, 0 failures. Results in `results/2026-11-24-pilot-qwen3.5-9b/canary-d49/`. Old canary values in parentheses.
+  - One summarizer request per round, no re-asks. Summarizer tokens 129,738 (276,113).
+  - Summaries still stop at C in 25 of 29 requests (58 of 61).
+  - L4: CHANGES present in 17 of 17 used summaries (0 of 18). In two L4 episodes (r 0.3, r 0.7) the model listed read calls under CHANGES.
+  - L3: DONE in 12 of 12 (8 of 13), PENDING in 12 of 12 (5 of 13), all five sections in 10 of 12 (5 of 13).
+  - Agent replies cut at 2,048: 6 (13).
+  - Success is 0 in all 13 episodes (as before): no agent told the customer the required "1628" (communicate check). `db_reward` is 1 in L0, L2 r 0.7 and L3 r 0.3/0.5/0.7.
