@@ -370,7 +370,7 @@ class SummarizingManager(ContextManager):
         fold = self._choose_fold(history, all_units, keep)
         actions = []
         self._round_info = {"summary_attempts": 0, "summary_cut": False, "summary_ok": None,
-                            "summary_infra": False}
+                            "summary_infra": False, "summary_length": False}
         if fold:
             folded = [history[i] for i in sorted(fold)]
             saved = self.summarized
@@ -385,7 +385,7 @@ class SummarizingManager(ContextManager):
                 self.summary_usage[k] += out.usage.get(k, 0)
             self._round_info = {"summary_attempts": out.attempts, "summary_cut": out.cut,
                                 "summary_ok": out.text is not None,
-                                "summary_infra": out.infra}
+                                "summary_infra": out.infra, "summary_length": out.length}
             if out.text is None:
                 # D39: keep the old summary; the fold leaves the view as it would have.
                 self.summary_usage["failures"] += 1

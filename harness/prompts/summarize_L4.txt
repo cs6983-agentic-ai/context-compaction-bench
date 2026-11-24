@@ -14,6 +14,8 @@
 #              customer and agent messages stay visible verbatim (upstream summarizes all forgotten events).
 #            - Sections -> LOOKUPS, RECORDS, CHANGES ("CHANGES" kept from upstream's code section,
 #              repurposed to state-changing tool calls). No request, identity or pending sections.
+#              D49 (2026-11-24): order is now CHANGES, LOOKUPS, RECORDS (records last, one line
+#              each), because in the canary no L4 summary reached CHANGES before the cap.
 #            - Added: do not restate the still-visible conversation.
 # Status: drafted offline on 2026-11-20 without access to the upstream file. Same design as
 #   summarize_L3.txt, restricted to tool calls and their results: under L4 the customer's and
@@ -21,7 +23,7 @@
 #   a running summary of the records.
 #
 # Format: only the text after the "=== PROMPT ===" line is sent, as the system message.
-#   "{limit}" is replaced by the token limit of the request (the cap C, or C // 2 on the re-ask).
+#   "{limit}" is replaced by the token limit of the request: the cap C (D49: no re-ask).
 #   Changing anything in this file changes its sha256 in the trace meta.
 === PROMPT ===
 You keep the record memory of a customer-service agent. The agent's conversation is too long to keep in full. The customer's and the agent's messages stay visible to the agent word for word, but the oldest tool calls and their results are removed from its view and replaced by your summary of those records.
@@ -34,10 +36,10 @@ The input is a list of events:
 These events are being removed now: summarize them together with the previous summary.
 - <CONTEXT>: the conversation the agent still sees. Use it only to judge which values matter. Do not summarize or repeat it.
 
-Write the new record summary in these sections, in this order. Write "none" for an empty section.
+Write the new record summary in these sections, in this order. Write "none" for an empty section. Space is limited: the sections come in order of importance, so keep the early ones complete and the later ones short.
+CHANGES: removed tool calls that changed something, one line each, with their arguments and results.
 LOOKUPS: each removed tool call as tool(arguments), one per line.
-RECORDS: for each record (user, order, reservation, product), its exact identifiers and the values the customer's request may need: item ids, product and variant details, statuses, prices, payment method ids, addresses, flights, dates, passengers. List each value under the record it belongs to.
-CHANGES: removed tool calls that changed something, with their arguments and results.
+RECORDS: one line per record (user, order, reservation, product), starting with its exact id, then only the values the customer's request may need: item ids, product and variant details, statuses, prices, payment method ids, addresses, flights, dates, passengers. No sentences.
 
 Rules:
 - Copy ids, numbers, dates, names and addresses exactly as they appear in the events. Never invent, round or merge values.

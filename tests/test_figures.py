@@ -538,7 +538,9 @@ def test_t12_length_cuts_per_condition(tmp_path):
         "policy": ["L0", "L2", "L2", "L3", "L2"],
         "r": [np.nan, 0.3, 0.3, 0.5, 0.3],
         "agent_length_cuts": [1, 0, 2, 0, 0],
-        "n_model_calls": [10, 20, 30, 15, 12]})
+        "n_model_calls": [10, 20, 30, 15, 12],
+        "summary_length_cuts": [0, 0, 0, 3, 0],
+        "summarizer_calls": [0, 0, 0, 4, 0]})
     t = fg.table_length_cuts(df, tmp_path)
     rows = {(d, p, None if pd.isna(r) else r): row for (d, p, r), row in
             zip(zip(t["domain"], t["policy"], t["r"]), t.to_dict("records"))}
@@ -547,9 +549,12 @@ def test_t12_length_cuts_per_condition(tmp_path):
     assert a_l2["cut_share"] == pytest.approx(0.04)
     assert rows[("airline", "L0", None)]["cut_replies"] == 1
     assert rows[("retail", "L2", 0.3)]["cut_share"] == 0
+    l3 = rows[("airline", "L3", 0.5)]
+    assert (l3["summary_cuts"], l3["summaries"]) == (3, 4)
+    assert l3["summary_cut_share"] == pytest.approx(0.75)
     assert {p.name for p in tmp_path.iterdir()} == {
         "T12_length_cuts.csv", "T12_length_cuts.tex", "T12_length_cuts.md"}
-    assert "| airline | L0 |  | 1 | 1 | 1 | 10 | 10.0% |" in (tmp_path / "T12_length_cuts.md").read_text()
+    assert "| airline | L0 |  | 1 | 1 | 1 | 10 | 10.0% |  |" in (tmp_path / "T12_length_cuts.md").read_text()
 
 
 def test_t12_skipped_without_the_column(tmp_path):

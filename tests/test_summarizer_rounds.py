@@ -1,4 +1,4 @@
-"""One summarization: length re-ask, hard cut, failures, trace records (spec §6.4).
+"""One summarization: one request (D49), hard cut, failures, trace records (spec §6.4).
 FakeSummarizer only: no LLM, no network."""
 import pytest
 from tests.llm_errors import connection_refused  # noqa: E402
@@ -45,20 +45,24 @@ def test_ok_reply_is_used_and_logged_in_full():
                    "infra": False}
 
 
-def test_length_is_re_asked_once_at_half_the_limit():
+def test_length_is_used_as_written_without_a_re_ask():
+    """D49 (replaces D18's re-ask at C // 2): one request; a cut reply is the summary."""
     fake, trace = FakeSummarizer(Reply("y" * 39, "length"), "z" * 15), Trace()
     out = run(fake, trace)
-    assert (out.text, out.attempts, out.cut) == ("z" * 15, 2, False)
-    assert [c["max_tokens"] for c in fake.calls] == [CAP, CAP]       # max_tokens stays C
-    assert f"at most {CAP // 2} tokens" in fake.calls[1]["system"]
-    assert [r["limit"] for r in trace.calls] == [CAP, CAP // 2]
-    assert [r["finish_reason"] for r in trace.calls] == ["length", "stop"]
+    assert (out.text, out.attempts, out.cut, out.length) == ("y" * 39, 1, False, True)
+    assert [c["max_tokens"] for c in fake.calls] == [CAP]
+    assert f"at most {CAP} tokens" in fake.calls[0]["system"]
+    assert [(r["limit"], r["finish_reason"], r["attempt"]) for r in trace.calls] == [
+        (CAP, "length", 1)]
 
 
-def test_second_length_is_hard_cut_to_the_cap():
-    fake = FakeSummarizer(Reply("y" * 39, "length"), Reply("w" * 100, "length"))
-    out = run(fake)
-    assert (out.text, out.attempts, out.cut) == ("w" * CAP, 2, True)
+def test_a_cut_reply_over_the_cap_is_hard_cut():
+    out = run(FakeSummarizer(Reply("w" * 100, "length")))
+    assert (out.text, out.attempts, out.cut, out.length) == ("w" * CAP, 1, True, True)
+
+
+def test_a_finished_reply_is_not_marked_length():
+    assert run(FakeSummarizer("z" * 15)).length is False
 
 
 def test_any_reply_over_the_cap_is_hard_cut():
@@ -94,12 +98,14 @@ def test_infrastructure_error_is_a_logged_failure_not_an_ending():
     assert rec["infra"] is True and rec["error_class"] == "APIConnectionError"
 
 
-def test_infrastructure_error_on_the_re_ask_is_a_failure_too():
+def test_a_length_cut_never_triggers_a_second_request():
+    """D49: the old re-ask could fail at the endpoint after a usable first reply; now the
+    first reply is kept and no second request is made."""
     trace = Trace()
-    out = run(FakeSummarizer(Reply("x" * 90, "length"), connection_refused()), trace)
-    assert out.text is None and out.infra is True and out.attempts == 2
-    assert [r["ok"] for r in trace.calls] == [True, False]
-    assert [r["infra"] for r in trace.calls] == [False, True]
+    fake = FakeSummarizer(Reply("x" * 9, "length"), connection_refused())
+    out = run(fake, trace)
+    assert out.text == "x" * 9 and out.infra is False and out.attempts == 1
+    assert len(fake.calls) == 1 and [r["ok"] for r in trace.calls] == [True]
 
 
 def test_a_model_side_failure_is_not_marked_infrastructure():
