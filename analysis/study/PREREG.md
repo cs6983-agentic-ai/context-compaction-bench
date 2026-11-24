@@ -512,5 +512,25 @@ attached.
     traces keep re-fetches, so 92.6% (raw) is the comparable number (§9.3).
 
 ## 14. Amendments
-None. (Amendments are appended here after approval, each dated and labelled, never by editing the
-sections above.)
+Amendments are appended here after approval, each dated and labelled, never by editing the
+sections above.
+
+### A1 (2026-11-24): One summarizer request per round; L3/L4 sections reordered (DEVIATIONS D49)
+
+- **Change.** An L3/L4 round sends one request to the summarizer, with no re-ask at a halved
+  limit. A reply cut at the cap C is used as written and hard-cut to C by our tokenizer. The
+  summary sections are now in this order. L3: DONE, PENDING, CUSTOMER_REQUEST, IDENTITY, RECORDS.
+  L4: CHANGES, LOOKUPS, RECORDS. The summary cap C = min(512, ⌊0.25 · r · B⌋) (§1) is unchanged.
+- **Reason.** In the first canary, most summaries stopped at C inside RECORDS, so completed and
+  pending actions dropped out of L3/L4 memory (D49).
+- **Data seen when the change was made.**
+  - The smoke test (`results/2026-11-23-smoke-qwen3.5-9b/`): 10 retail tasks × L0 and L2 r 0.5.
+  - The pilot: 20 L0 episodes, seed 0.
+  - The first canary: airline task 7, seed 1, all 13 conditions
+    (`results/2026-11-24-pilot-qwen3.5-9b/canary/`). Summary cut counts and section loss were
+    inspected, and the outcomes were visible.
+- **Overlap with the sweep.** Airline task 7, seed 1 is also a cell of the core sweep. The canary
+  was written to `$OUT/canary` (`slurm/sweep.sbatch`:75), and the sweep counts an episode as done
+  only if its trace is complete in the sweep's own `--out` directory (`harness/sweep.py`:586–588).
+  So the sweep runs that cell fresh and does not reuse the canary episodes.
+- No hypothesis, threshold, contrast or exclusion rule changes.
