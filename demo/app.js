@@ -218,7 +218,8 @@ function renderGauge(e, c) {
   const before = c.compaction ? c.compaction.before : null;
   const max = Math.max(e.B * 1.18, before || 0, c.view_tokens || 0);
   const pct = (v) => `${Math.min(100, (100 * v) / max).toFixed(2)}%`;
-  const ticks = e.policy === "L0" ? "" : `<span class="tick" style="left:${pct(e.B)}"><span>budget B</span></span><span class="tick target" style="left:${pct(e.target)}"><span>cut to r·B</span></span>`;
+  const near = (v) => (100 * v) / max > 78 ? " end" : "";   // keep the label inside the bar's box
+  const ticks = e.policy === "L0" ? "" : `<span class="tick${near(e.B)}" style="left:${pct(e.B)}"><span>budget B</span></span><span class="tick target${near(e.target)}" style="left:${pct(e.target)}"><span>cut to r·B</span></span>`;
   const ghost = before ? `<span class="ghost" style="width:${pct(before)}"></span>` : "";
   const over = e.policy === "L0" && c.view_tokens > e.B;
   let txt = `The model's latest reply (§${c.at}) was written from <b>${nf.format(c.view_tokens)}</b> tokens of history${c.summary !== null ? ", including the summary" : ""}.`;
