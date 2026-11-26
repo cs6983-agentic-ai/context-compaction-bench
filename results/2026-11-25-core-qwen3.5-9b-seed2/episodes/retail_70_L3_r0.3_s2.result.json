@@ -1,0 +1,81 @@
+{
+  "domain": "retail",
+  "task_id": "70",
+  "policy": "L3",
+  "r": 0.3,
+  "seed": 2,
+  "model": "hosted_vllm/qwen3.5-9b",
+  "user_model": "hosted_vllm/qwen3.5-9b",
+  "api_base": "http://127.0.0.1:33853/v1",
+  "user_api_base": null,
+  "max_steps": 44,
+  "num_retries": 3,
+  "timeout": 300,
+  "agent_max_tokens": 2048,
+  "out_dir": "/u/ssura1/ccb-results/sweep/core-qwen3.5-9b",
+  "tokenizer": "qwen3.5-9b",
+  "budgets_file": "budgets/qwen3.5-9b.json",
+  "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "user_model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "B": 12523,
+  "target": 3756,
+  "P": 12219,
+  "D_ref": 1216,
+  "budget_source": "file:budgets/qwen3.5-9b.json",
+  "preload_sha256": "e50e9ff5d1543bae558d81ea9805a2ad61042aff628731d29f04b98a9a725d66",
+  "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+  "episode_id": "retail_70_L3_r0.3_s2",
+  "reward": 1.0,
+  "termination": "user_stop",
+  "retryable": false,
+  "labels": [
+    "correct"
+  ],
+  "writes": {
+    "n_gold_writes": 1,
+    "n_correct": 1,
+    "n_wrong_argument": 0,
+    "n_missing": 0,
+    "n_extra_writes": 0,
+    "n_error_writes": 0,
+    "n_leaves": 4,
+    "n_wrong_leaves_primary": 0,
+    "n_matched_leaves": 4,
+    "n_wrong_leaves_matched": 0
+  },
+  "n_agent_writes": 1,
+  "stats": {
+    "agent_calls": 5,
+    "agent_tool_calls": 2,
+    "suspected_parse_failures": 0,
+    "agent_prompt_tokens": 61361,
+    "agent_completion_tokens": 1310,
+    "agent_generation_s": 13.70047707890626,
+    "user_prompt_tokens": 5079,
+    "user_completion_tokens": 178
+  },
+  "manager": {
+    "policy": "L3",
+    "B": 12523,
+    "target": 3756,
+    "summary_cap": 512,
+    "summary_reserve": 530,
+    "summary_prompt_sha256": "9e35c46ca6d6e535d7236869d17817dbad998292d89801d288d5f10689b775fa",
+    "summarizer": {
+      "kind": "litellm",
+      "model": "hosted_vllm/qwen3.5-9b",
+      "api_base": "http://127.0.0.1:33853/v1",
+      "seed": 2,
+      "temperature": 0.0
+    }
+  },
+  "summarizer_usage": {
+    "calls": 1,
+    "failures": 0,
+    "infra_failures": 0,
+    "prompt_tokens": 13806,
+    "completion_tokens": 468
+  },
+  "sim": "/u/ssura1/ccb-results/sweep/core-qwen3.5-9b/episodes/retail_70_L3_r0.3_s2.sim.json.gz",
+  "trace": "/u/ssura1/ccb-results/sweep/core-qwen3.5-9b/episodes/retail_70_L3_r0.3_s2.trace.jsonl.gz"
+}
