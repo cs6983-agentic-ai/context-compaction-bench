@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-26T10:09:12+00:00",
+  "generatedAt": "2026-11-26T10:54:11+00:00",
   "title": "Design System: What the Agent Still Remembers",
   "extensions": {
     "colorMeta": {
@@ -53,6 +53,14 @@
       "ink": {
         "role": "neutral",
         "displayName": "Ink"
+      },
+      "ink-tertiary": {
+        "role": "neutral",
+        "displayName": "Tertiary Ink"
+      },
+      "rule-grey-strong": {
+        "role": "neutral",
+        "displayName": "Rule Grey Strong"
       }
     },
     "typographyMeta": {
@@ -60,9 +68,61 @@
         "displayName": "Display",
         "purpose": "Preface title only."
       },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Preface page heads."
+      },
+      "headline-short": {
+        "displayName": "Headline (short screens)",
+        "purpose": "Preface page heads below 760px of height."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Masthead title."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Witness table and colophon heads."
+      },
+      "headnote": {
+        "displayName": "Headnote",
+        "purpose": "Narration under the step controls; the largest text in view."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "Title-page paragraphs."
+      },
+      "siglum": {
+        "displayName": "Siglum",
+        "purpose": "Policy numerals L0-L4 on the masthead."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Transcript lines at 72ch."
+      },
+      "apparatus": {
+        "displayName": "Apparatus",
+        "purpose": "Apparatus column, step controls, witness table, legend."
+      },
+      "line-number": {
+        "displayName": "Line number",
+        "purpose": "Bare gutter numerals (Alegreya 600, tabular); compaction sentence; summary."
+      },
+      "small": {
+        "displayName": "Small",
+        "purpose": "Tool results, masthead subline, colophon, keys."
+      },
+      "note": {
+        "displayName": "Note",
+        "purpose": "Margin notes, toggles, gauge labels, witness notes."
+      },
+      "label-head": {
+        "displayName": "Small-caps head",
+        "purpose": "Apparatus section heads only."
+      },
       "label": {
         "displayName": "Small-caps label",
-        "purpose": "Speakers, apparatus heads, sigla, buttons; never below 13.5px."
+        "purpose": "Speaker labels only."
       },
       "mono": {
         "displayName": "Mono",
@@ -72,30 +132,55 @@
     "shadows": [
       {
         "name": "mast",
-        "value": "0 2px 10px rgba(18,36,63,.25)",
-        "purpose": "Sticky masthead over scrolling paper."
+        "value": "0 2px 10px rgba(18, 36, 63, .25)",
+        "purpose": "Sticky masthead over scrolling paper; removed when the masthead is not sticky."
       },
       {
         "name": "sheet-on-cloth",
-        "value": "0 30px 60px rgba(0,0,0,.35), 0 2px 6px rgba(0,0,0,.2)",
-        "purpose": "Preface sheet lying on the cloth."
+        "value": "0 14px 34px rgba(8, 18, 34, .32)",
+        "purpose": "Preface sheet on the cloth; keys card over its scrim."
       },
       {
-        "name": "newest-line",
-        "value": "inset 0 0 0 1.5px #16181d, 0 4px 14px rgba(22,24,29,.08)",
-        "purpose": "The newest transcript line."
+        "name": "scrim",
+        "value": "rgba(18, 36, 63, .6)",
+        "purpose": "Backdrop behind the keys dialog (not a shadow)."
       }
     ],
     "motion": [
       {
         "name": "ease-out",
         "value": "cubic-bezier(.16, 1, .3, 1)",
-        "purpose": "All transitions."
+        "purpose": "All transitions and animations."
       },
       {
         "name": "pen-stroke",
         "value": "strike .6s, 25ms stagger",
         "purpose": "Drawn across a line the moment compaction drops it."
+      },
+      {
+        "name": "lacuna-fold",
+        "value": "fold after the strike (~0.6s + 25ms per line + 0.5s), then arrive 1.2s vermilion-wash flash",
+        "purpose": "A struck run of three or more lines collapses into its lacuna; immediate under reduced motion."
+      },
+      {
+        "name": "fact-flip",
+        "value": "flash 1.2s",
+        "purpose": "A fact row that changed state at this step."
+      },
+      {
+        "name": "page-in",
+        "value": "pageIn .45s",
+        "purpose": "Preface page change."
+      },
+      {
+        "name": "gauge",
+        "value": "width .9s",
+        "purpose": "Working-memory bar and ghost."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation/transition: none",
+        "purpose": "prefers-reduced-motion removes all motion."
       }
     ],
     "breakpoints": [
@@ -104,12 +189,20 @@
         "value": "760px"
       },
       {
-        "name": "stacked-apparatus",
+        "name": "apparatus-below",
+        "value": "1000px"
+      },
+      {
+        "name": "stacked-masthead",
         "value": "1180px"
       },
       {
         "name": "margin-notes",
         "value": "1400px"
+      },
+      {
+        "name": "short-screen",
+        "value": "max-height 820px (masthead not sticky); 760px (compact preface)"
       }
     ]
   },
@@ -118,68 +211,97 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Next step.",
+      "description": "Preface Next / Open the transcript.",
       "html": "<button class=\"ds-btn-primary\">Next</button>",
-      "css": ".ds-btn-primary{font:500 16px/1 'Alegreya SC',Georgia,serif;letter-spacing:.04em;text-transform:lowercase;padding:10px 16px;border-radius:6px;border:1.5px solid #16181d;background:#16181d;color:#f7f8f6;cursor:pointer;transition:background .2s}.ds-btn-primary:hover{background:#1b3358;border-color:#1b3358}.ds-btn-primary:focus-visible{outline:3px solid #b8321c;outline-offset:2px}"
+      "css": ".ds-btn-primary{font:600 17px/1 Alegreya,Georgia,serif;padding:11px 20px;border-radius:6px;border:1.5px solid #16181d;background:#16181d;color:#f7f8f6;cursor:pointer;transition:background .2s cubic-bezier(.16,1,.3,1),border-color .2s cubic-bezier(.16,1,.3,1)}.ds-btn-primary:hover{background:#1b3358;border-color:#1b3358}.ds-btn-primary:focus-visible{outline:3px solid #b8321c;outline-offset:2px;border-radius:4px}"
     },
     {
-      "name": "Outline Button",
+      "name": "Text controls",
       "kind": "button",
-      "refersTo": "button-outline",
-      "description": "Secondary controls.",
-      "html": "<button class=\"ds-btn-outline\">Back</button>",
-      "css": ".ds-btn-outline{font:500 16px/1 'Alegreya SC',Georgia,serif;letter-spacing:.04em;text-transform:lowercase;padding:10px 16px;border-radius:6px;border:1.5px solid #16181d;background:transparent;color:#16181d;cursor:pointer}.ds-btn-outline:hover{background:#eef0ec}.ds-btn-outline:focus-visible{outline:3px solid #b8321c;outline-offset:2px}"
+      "refersTo": "text-control",
+      "description": "Borderless step controls in the cue.",
+      "html": "<span class=\"ds-steps\"><button class=\"ds-tb\" disabled>Back</button><button class=\"ds-tb ds-tb-next\">Next</button><button class=\"ds-tb\">Next event</button><button class=\"ds-tb\">Play</button></span>",
+      "css": ".ds-steps{display:flex;gap:0 22px;background:#f7f8f6;padding:8px}.ds-tb{all:unset;cursor:pointer;font:400 17px/1.2 Alegreya,Georgia,serif;color:#4a505c;padding:6px 2px;text-decoration:underline 1px transparent;text-underline-offset:.22em;transition:color .2s,text-decoration-color .2s}.ds-tb:hover:not(:disabled){color:#16181d;text-decoration-color:currentColor}.ds-tb:disabled{opacity:.4;cursor:default}.ds-tb-next{color:#16181d;font-weight:700}.ds-tb:focus-visible{outline:3px solid #b8321c;outline-offset:3px;border-radius:4px}"
     },
     {
-      "name": "Siglum",
+      "name": "Sigla",
       "kind": "nav",
       "refersTo": "siglum",
-      "description": "Policy selector on the cloth.",
-      "html": "<div class=\"ds-sigla\"><button class=\"ds-siglum on\"><b>L1</b><span>truncate</span></button><button class=\"ds-siglum\"><b>L3</b><span>summarize</span></button></div>",
-      "css": ".ds-sigla{display:flex;gap:6px;background:#1b3358;padding:12px}.ds-siglum{all:unset;cursor:pointer;display:grid;justify-items:center;min-width:86px;padding:7px 10px 6px;border-radius:6px;border:1.5px solid rgba(232,238,247,.35);color:#e8eef7;font-variant-numeric:lining-nums}.ds-siglum b{font:700 22px/1 Alegreya,Georgia,serif}.ds-siglum span{font:500 13.5px/1.2 'Alegreya SC',Georgia,serif;color:#b9c7dc}.ds-siglum.on{background:#f7f8f6;color:#16181d}.ds-siglum:hover{border-color:#e8eef7}"
+      "description": "Policy selector: a typeset line on the cloth, chosen one underlined in paper.",
+      "html": "<div class=\"ds-sigla\"><button class=\"ds-siglum\"><b>L0</b> <span>keep all</span></button><button class=\"ds-siglum on\"><b>L1</b> <span>truncate</span></button><button class=\"ds-siglum\"><b>L3</b> <span>summarize</span></button></div>",
+      "css": ".ds-sigla{display:flex;flex-wrap:wrap;gap:4px 26px;background:#1b3358;padding:14px 18px;font-feature-settings:'lnum' 1;}.ds-siglum{all:unset;cursor:pointer;padding:4px 0 5px;border-bottom:3px solid transparent;white-space:nowrap;transition:border-color .25s}.ds-siglum b{font:700 22px/1 Alegreya,Georgia,serif;color:#e8eef7}.ds-siglum span{font:400 17px/1 Alegreya,Georgia,serif;color:#b9c7dc}.ds-siglum:hover{border-bottom-color:rgba(185,199,220,.45)}.ds-siglum.on{border-bottom-color:#f7f8f6}.ds-siglum.on span{color:#e8eef7}.ds-siglum:focus-visible{outline:3px solid #e8eef7;outline-offset:3px;border-radius:4px}"
     },
     {
       "name": "Transcript line (dropped)",
       "kind": "custom",
-      "description": "A line compaction cut: struck, om. in the margin.",
-      "html": "<div class=\"ds-line\"><span class=\"ds-no\">§5<i>om.</i></span><span class=\"ds-txt\">reservation_id XEHM4B · origin LAS · destination ATL</span></div>",
-      "css": ".ds-line{display:grid;grid-template-columns:58px 1fr;gap:14px;font:400 15.5px/1.45 Alegreya,Georgia,serif;font-variant-numeric:lining-nums;padding:9px 0;border-top:1px solid #eef0ec}.ds-no{font:500 15px/1.6 'Alegreya SC',serif;color:#6a7080;text-align:right;display:flex;flex-direction:column;align-items:flex-end}.ds-no i{color:#b8321c;font:italic 700 15px Alegreya,serif}.ds-txt{color:#6a7080;text-decoration:line-through;text-decoration-color:rgba(184,50,28,.55)}"
+      "description": "A line compaction cut: bare numeral, om. in the gutter, struck in vermilion.",
+      "html": "<div class=\"ds-line\"><span class=\"ds-no\">7<i>om.</i></span><div><div class=\"ds-sp\">database</div><div class=\"ds-txt\">reservation 59XX6W · LAS → ATL · business</div></div></div>",
+      "css": ".ds-line{display:grid;grid-template-columns:58px 1fr;gap:0 14px;padding:10px 14px 10px 0;border-top:1px solid #eef0ec;background:#f7f8f6;font:400 16px/1.45 Alegreya,Georgia,serif;font-feature-settings:'lnum' 1;}.ds-no{font:600 16.5px/1.5 Alegreya,Georgia,serif;color:#5a6070;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px;font-variant-numeric:tabular-nums}.ds-no i{font:italic 600 15px/1.1 Alegreya,Georgia,serif;color:#b8321c}.ds-sp{font:700 15px/1.2 'Alegreya SC',Alegreya,serif;letter-spacing:.04em;text-transform:lowercase;color:#5a6070;margin-bottom:2px}.ds-txt{color:#5a6070;text-decoration:line-through;text-decoration-color:rgba(184,50,28,.6);text-decoration-thickness:1.5px}"
+    },
+    {
+      "name": "Lacuna",
+      "kind": "custom",
+      "description": "Three or more lines dropped at one compaction, folded into one line.",
+      "html": "<div class=\"ds-lac\"><span class=\"ds-no\">0–16<i>om.</i></span><p>17 messages dropped at the compaction before §20 <button>show</button></p></div>",
+      "css": ".ds-lac{display:grid;grid-template-columns:58px 1fr;gap:0 14px;padding:10px 0;border-top:1px solid #eef0ec;background:#f7f8f6;font-feature-settings:'lnum' 1;}.ds-lac .ds-no{font:600 16.5px/1.5 Alegreya,Georgia,serif;color:#5a6070;text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px}.ds-lac .ds-no i{font:italic 600 15px/1.1 Alegreya,serif;color:#b8321c}.ds-lac p{margin:0;font:italic 400 17px/1.5 Alegreya,Georgia,serif;color:#4a505c}.ds-lac button{all:unset;cursor:pointer;font:italic 400 15.5px/1 Alegreya,serif;color:#4a505c;padding:8px 6px;text-decoration:underline 1px;text-underline-offset:.2em}.ds-lac button:hover{color:#16181d}.ds-lac button:focus-visible{outline:3px solid #b8321c;outline-offset:3px;border-radius:4px}"
     },
     {
       "name": "Compaction rule",
       "kind": "custom",
       "description": "Editorial break where compaction fired.",
-      "html": "<div class=\"ds-cut\"><b>compaction · L1 truncate</b><span>History reached <strong>3,831</strong> tokens; cut to <strong>740</strong>.</span></div>",
-      "css": ".ds-cut{padding:10px 0;border-top:3px double #b8321c;border-bottom:1px solid #b8321c;color:#b8321c;font:400 16px/1.4 Alegreya,serif}.ds-cut b{display:block;font:700 15px/1.2 'Alegreya SC',serif;letter-spacing:.05em}.ds-cut span{color:#4a505c}.ds-cut strong{color:#16181d}"
+      "html": "<div class=\"ds-cut\"><b>Compaction</b> <span>The history reached <strong>3,831</strong> tokens, over the budget of 3,178, and was cut to <strong>740</strong> (17 dropped messages) before the agent wrote §20.</span></div>",
+      "css": ".ds-cut{padding:10px 0 12px;background:#f7f8f6;border-top:3px double #b8321c;border-bottom:1px solid #b8321c;font-feature-settings:'lnum' 1;}.ds-cut b{font:italic 700 17px/1.3 Alegreya,Georgia,serif;color:#b8321c}.ds-cut span{font:400 16.5px/1.45 Alegreya,Georgia,serif;color:#4a505c}.ds-cut strong{color:#16181d;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Margin note",
+      "kind": "custom",
+      "refersTo": "margin-note",
+      "description": "Vermilion note for a re-fetch or an unsourced value.",
+      "html": "<div class=\"ds-note\">Re-fetch: already read at §7, but compaction dropped that copy.</div><div class=\"ds-note ds-inv\">Unsourced: <code>HAT001</code>, <code>HAT002</code> appear nowhere earlier in the conversation.</div>",
+      "css": ".ds-note{display:inline-block;margin:6px 0;color:#b8321c;font:italic 500 16px/1.35 Alegreya,Georgia,serif;padding:2px 10px 2px 0;border-bottom:1.5px solid #b8321c;font-feature-settings:'lnum' 1;}.ds-note code{font:normal 400 .84em 'JetBrains Mono',monospace}.ds-inv{font-weight:700}"
+    },
+    {
+      "name": "Summary box",
+      "kind": "card",
+      "refersTo": "summary-box",
+      "description": "The model's own summary in the apparatus.",
+      "html": "<div class=\"ds-epi\">payment_methods: credit_card_2408938 (visa 2135), saved_passengers: Amelia Kim (1978-04-</div>",
+      "css": ".ds-epi{white-space:pre-wrap;font:400 16.5px/1.45 Alegreya,Georgia,serif;padding:12px 14px;background:#e3e9f2;color:#16181d;border-radius:4px;font-feature-settings:'lnum' 1;}"
     }
   ],
   "narrative": {
     "northStar": "The Critical Edition",
+    "overview": "The conversation is a text, each compaction policy is a manuscript copy that loses lines, and the page is the scholarly edition that records exactly what each copy kept. A binding-blue cloth owns the frame (masthead, preface ground, colophon); inside it, the reading surface is calm cool paper and near-black ink. One vermilion is the editor's pen: it strikes what was cut and writes the marginal notes. Everything else is restraint, so the pen's marks carry the story.\n\nDensity is a reference book's: numbered lines (cited as §n, printed bare in the gutter), a margin apparatus, a typeset line of sigla, tight tables. Controls are words, not boxes. Motion is a single authored moment: the pen stroke drawn across a line the instant compaction removes it, after which a run of struck lines folds into one lacuna line. The world rejects the dark chat-dashboard default for this subject (a three-panel console of bubbles and badges).",
     "keyCharacteristics": [
       "Cloth frame, paper column: colour commits at the frame, never behind the text.",
-      "State is drawn as an editorial mark (strike, ⟦ ⟧, ‖, om.), never by colour alone.",
+      "State is drawn as an editorial mark (a strike, a rule, *om.* / *hid.* / *sum.* in the gutter), never by colour alone.",
       "Line numbers and sigla do the wayfinding, as in an edition.",
       "Lining figures everywhere; codes like XEHM4B and L0 must read unambiguously."
     ],
     "rules": [
       {
         "name": "The One Pen Rule",
-        "body": "Vermilion means \"the editor marked this\": a cut, a re-fetch, an unsourced value, a failure. If an element is vermilion and is not one of those, it is wrong.",
+        "body": "Vermilion means \"the editor marked this\": a cut, a re-fetch, an unsourced value, a failure, or where the keyboard is. If an element is vermilion and is not one of those, it is wrong.",
         "section": "colors"
       },
       {
         "name": "The Frame Not Column Rule",
-        "body": "Binding blue fills the frame regions; it never sits behind running text in the transcript.",
+        "body": "Binding blue fills the frame regions; in the reading column it appears only as ink (summarized text, write calls, results), never as a fill behind running text.",
+        "section": "colors"
+      },
+      {
+        "name": "The No White Rule",
+        "body": "The lightest surface is Cool Paper. Nothing on the page is pure white, including text on dark buttons.",
         "section": "colors"
       },
       {
         "name": "The Lining Figures Rule",
-        "body": "Alegreya defaults to old-style figures, which turn L0 into \"Lo\"; lining figures are pinned globally and every font shorthand must respect it.",
+        "body": "Alegreya defaults to old-style figures, which turn L0 into \"Lo\". Lining figures are pinned globally as a font-feature setting (forced, because the `font` shorthand resets it), so per-element tabular figures still apply on top.",
         "section": "typography"
       },
       {
-        "name": "The Small Caps Label Rule",
-        "body": "Labels are true small caps from Alegreya SC, never faux uppercase with wide tracking.",
+        "name": "The Two Small Caps Rule",
+        "body": "True small caps from Alegreya SC appear in exactly two places: apparatus section heads and speaker labels. Buttons, sigla, line numbers, the step counter and the compaction head are set in Alegreya, never small caps or faux uppercase.",
         "section": "typography"
       },
       {
@@ -189,16 +311,19 @@
       }
     ],
     "dos": [
-      "Do draw every state as a mark (strike, ⟦ ⟧, ‖, om.) and keep colour as reinforcement.",
-      "Do keep vermilion for the editor's marks only (The One Pen Rule).",
-      "Do keep labels at 13.5px or more and body at 18px; the surface is projected.",
-      "Do set codes, IDs and tool calls in JetBrains Mono and everything else in Alegreya."
+      "Do draw every state as a mark (strike, rule, *om.* / *hid.* / *sum.*) and keep colour as reinforcement.",
+      "Do keep vermilion for the editor's marks and the focus ring (The One Pen Rule).",
+      "Do keep every label at 13.5px or more and body at 18px; the surface is projected.",
+      "Do set codes, IDs and tool calls in JetBrains Mono and everything else in Alegreya.",
+      "Do strike before folding: a dropped run is shown being cut before it collapses into its lacuna."
     ],
     "donts": [
       "Don't put status pills or badges on transcript lines; the margin marks carry state.",
       "Don't fill the reading column with cloth colour or textures.",
       "Don't use old-style figures anywhere.",
-      "Don't add a kicker or eyebrow above headings."
+      "Don't add a kicker or eyebrow above headings.",
+      "Don't box the step controls or sigla; they are words and underlines.",
+      "Don't use pure white; the lightest surface is Cool Paper."
     ]
   }
 }

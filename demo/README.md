@@ -4,28 +4,50 @@ A static page that replays **real recorded Qwen3.5-9B episodes** of one τ²-ben
 every compaction policy, side by side across runs (seeds). No model, GPU, server or network
 is needed to present it.
 
-Open `demo/index.html` in Chrome (works from `file://`, offline). It opens on a four-page
-preface (the problem, the task, the five policies, how to read the page); `Enter` opens the
-transcript. **`PRESENTER.md` is a seven-minute talk track** built from real events in these runs.
+Open `demo/index.html` in Chrome. It works offline from `file://`. The page opens on a
+four-page preface (title page with a real excerpt, the task, the five policies, how to read
+the page); `→`/`←` move between pages, and `Enter`, `Esc` or "Open the transcript" on the
+last page opens the transcript. The key list is in the `?` dialog, not the preface.
+`PRESENTER.md` is a seven-minute talk track built from real events in these runs.
 
-The page sets the conversation like a critical edition:
-- **Transcript** with numbered lines (§). Lines the model can no longer see are struck
-  (dropped), bracketed (output hidden) or faded (summarized), updated at every step; a
-  double rule marks each compaction. Red notes flag re-fetches; a red wavy mark flags an
-  **unsourced** write value (one that occurs nowhere earlier in the conversation).
-- **Spine** (left): one bead per message, its state as a mark, a red tick at each compaction.
-  Click to jump.
-- **Apparatus** (right): working-memory tokens against the budget; the facts the correct
-  writes need and whether each is in the model's view; the model's own summary (L3/L4); the
-  lookup ledger; the outcome at the end.
-- **Every recorded copy**: all conditions × runs for this task. Click a cell to open it.
+The page is laid out like a critical edition:
+- **Masthead.** The title (click it for the preface), the five policies L0–L4 as a line of
+  sigla with the chosen one underlined, then the task, the Run menu and the cut target r.
+- **Transcript.** Each message is a numbered line; the gutter shows the bare number, and
+  prose refers to it as §n. At every step the gutter marks the lines the model can no longer
+  see: *om.* for dropped (the text is also struck through), *hid.* for output hidden (the
+  text is set in ochre), *sum.* for summarized (the text is set in blue italic). Three or
+  more consecutive lines dropped at the same compaction fold into one line reading "N
+  messages dropped at the compaction before §n", with a "show" toggle. A double red rule
+  marks each compaction. Values the correct actions need are highlighted in yellow while still
+  in view. Red margin notes flag re-fetches, and a red wavy underline flags an **unsourced**
+  write value, one that occurs nowhere earlier in the conversation.
+- **Headnote.** Under the step controls (Back, Next, Next event, Play, and a "Message n of N"
+  counter), a large narration says what happened at the current step.
+- **Spine** (left, hidden on narrow screens). One bead per message: filled for kept, a red
+  ring struck through for dropped, a dashed ochre ring for hidden, a blue double ring for
+  summarized, a small grey dot for messages not reached yet. A red bar with a diamond marks
+  each compaction, a flag marks the newest message, and every tenth bead is numbered. Click a
+  bead to jump there.
+- **Apparatus** (right), top to bottom: "How the run ended" (at the last message: result,
+  re-fetch count, a mark per correct write, and any unsourced values or extra writes); "The
+  model's own summary" (L3/L4, once there is one); "Working memory" (tokens against the
+  budget and cut target); "Values the correct actions need", grouped under "Said by the
+  customer" and "Only in the database records", each marked in or out of the model's view;
+  "Lookups" (a count, and each re-fetched lookup with ×n).
+- **Every recorded copy.** All conditions × runs for this task. Each cell shows the result,
+  the re-fetch count, a mark for each of the three correct writes (filled dot correct, red
+  struck ring wrong argument, hollow ring missing) and notes (extra writes, unsourced values,
+  step limit, rejected writes). Click a cell to open that run.
 
 Keys: `→`/Space next, `←` back, `Shift →`/`Shift ←` next/previous event (compaction,
 re-fetch, write), `1`–`5` policy, `[` `]` r, `R` run, `A` play, `Home`/`End`, `P` preface,
-`?` keys, `F` full screen. Deep link: `index.html#L3,0.5,24,1` = policy, r, message, run index.
+`?` opens the keys dialog, `F` full screen. Deep link: `index.html#L3,0.5,24,1` means
+policy, r, step (the n in "Message n of N"), run index.
 
-Files: `index.html`, `style.css`, `app.js`, `fonts/` (Alegreya, Alegreya SC, JetBrains Mono;
-SIL Open Font License, bundled for offline use), `data.js` (generated, not tracked).
+Files: `index.html`, `style.css`, `app.js`, `fonts/` (Alegreya with a Greek subset for the τ,
+Alegreya SC, JetBrains Mono; SIL Open Font License, bundled for offline use), `data.js`
+(generated, not tracked).
 
 ## Building `data.js`
 
