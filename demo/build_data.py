@@ -229,6 +229,15 @@ def load_episode(repo: Repo, trace_path: Path, run_label: str, facts: list) -> d
                     bad = unsupported_values(repo, args_obj, hist[:i])
                     if bad:
                         rec["unsupported"] = bad
+                        # the task's own values for the same arguments, and whether each was
+                        # out of the model's view at the call that wrote this (checked, so the
+                        # page may say "the real values were out of view" only when true)
+                        dc = em.decision_call(i)
+                        args_bad = {b["arg"] for b in bad}
+                        same = [f["value"] for f in facts if f["arg"] in args_bad]
+                        if dc and same:
+                            seen_now = em.in_context(dc, same)
+                            rec["truth"] = [{"value": v, "in_view": bool(s)} for v, s in zip(same, seen_now)]
             else:
                 key = (name, json.dumps(args_obj, sort_keys=True))
                 if key in seen and not str(cid).startswith("pre_"):

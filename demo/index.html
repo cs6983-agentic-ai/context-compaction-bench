@@ -16,7 +16,6 @@
     <nav class="pf-tabs" aria-label="Preface pages"></nav>
 
     <article class="pf-page" data-page="0">
-      <p class="pf-series">A replay of recorded agent episodes</p>
       <h1 class="pf-title">What the agent<br>still remembers</h1>
       <p class="pf-lede">An AI agent has a fixed working memory, its <em>context window</em>. When a long conversation outgrows it, something has to go. <strong>Context compaction</strong> decides what: drop the oldest messages, hide old database results, or have the model summarize them.</p>
       <p class="pf-lede">This page replays real conversations of one model, <strong>Qwen3.5-9B</strong>, serving one airline customer, recorded under five compaction policies. At every step you see the transcript as it happened <em>and</em> exactly which parts the model could still see when it wrote its next reply.</p>
@@ -43,13 +42,13 @@
     <article class="pf-page" data-page="3" hidden>
       <h2 class="pf-h">How to read the edition</h2>
       <div class="pf-legend">
-        <div class="lg"><span class="lg-sample kept">Reservation XEHM4B, LAS → ATL</span><span>Kept: the model still sees this line.</span></div>
-        <div class="lg"><span class="lg-sample dropped">Reservation XEHM4B, LAS → ATL</span><span>Dropped: cut from the model's view.</span></div>
-        <div class="lg"><span class="lg-sample masked">Reservation XEHM4B, LAS → ATL</span><span>Hidden: the model sees only "[output hidden]".</span></div>
-        <div class="lg"><span class="lg-sample summarized">Reservation XEHM4B, LAS → ATL</span><span>Summarized: replaced by the model's own summary.</span></div>
+        <div class="lg"><span class="lg-sample kept"><b class="lg-mk"></b>Reservation XEHM4B, LAS → ATL</span><span>Kept: the model still sees this line.</span></div>
+        <div class="lg"><span class="lg-sample dropped"><b class="lg-mk mk-dropped">om.</b>Reservation XEHM4B, LAS → ATL</span><span>Dropped (<i>om.</i>, omitted): cut from the model's view.</span></div>
+        <div class="lg"><span class="lg-sample masked"><b class="lg-mk mk-masked">⟦ ⟧</b>Reservation XEHM4B, LAS → ATL</span><span>Hidden: the model sees only "[output hidden]".</span></div>
+        <div class="lg"><span class="lg-sample summarized"><b class="lg-mk mk-summarized">‖</b>Reservation XEHM4B, LAS → ATL</span><span>Summarized (‖): replaced by the model's own summary.</span></div>
         <div class="lg"><span class="lg-sample"><span class="margin-note sample">Re-fetch: already read at §5</span></span><span>The agent looked up something it had already been given.</span></div>
         <div class="lg"><span class="lg-sample"><mark class="fact">credit_card_2408938</mark></span><span>A value the correct actions depend on.</span></div>
-        <div class="lg"><span class="lg-sample"><code>flight_number=<mark class="invented">HAT001</mark></code></span><span>Invented: a value written to the database that appears nowhere earlier in the conversation.</span></div>
+        <div class="lg"><span class="lg-sample"><code>flight_number=<mark class="invented">HAT001</mark></code></span><span>Unsourced: a value written to the database that appears nowhere earlier in the conversation.</span></div>
       </div>
       <h3 class="pf-h3">Keys</h3>
       <dl class="keys" id="pf-keys"></dl>
@@ -132,7 +131,7 @@
   <div class="col-grid">
     <div>
       <h3>Nothing on this page is staged</h3>
-      <p>Every episode was recorded during the study's sweep and is replayed here, not regenerated. For every model call, the context shown was rebuilt with the harness's own <code>reconstruct_view</code> and matched the SHA-256 hash logged when the call was made. Re-fetch marks equal the study's re-lookup measure: the same read tool with the same arguments as an earlier successful read, preload included (a lower bound). Fact marks use the study's own value matcher. A write value is marked <em>invented</em> when it occurs in no earlier message, tool output or tool call (enums, booleans and numbers are not checked).</p>
+      <p>Every episode was recorded during the study's sweep and is replayed here, not regenerated. For every model call, the context shown was rebuilt with the harness's own <code>reconstruct_view</code> and matched the SHA-256 hash logged when the call was made. Re-fetch marks equal the study's re-lookup measure: the same read tool with the same arguments as an earlier successful read, preload included (a lower bound). Fact marks use the study's own value matcher. A write value is marked <em>unsourced</em> when it occurs in no earlier message, tool output or tool call (enums, booleans and numbers are not checked).</p>
     </div>
     <div>
       <h3>Sources</h3>

@@ -12,7 +12,7 @@ The page sets the conversation like a critical edition:
 - **Transcript** with numbered lines (§). Lines the model can no longer see are struck
   (dropped), bracketed (output hidden) or faded (summarized), updated at every step; a
   double rule marks each compaction. Red notes flag re-fetches; a red wavy mark flags an
-  **invented** write value (one that occurs nowhere earlier in the conversation).
+  **unsourced** write value (one that occurs nowhere earlier in the conversation).
 - **Spine** (left): one bead per message, its state as a mark, a red tick at each compaction.
   Click to jump.
 - **Apparatus** (right): working-memory tokens against the budget; the facts the correct
@@ -48,7 +48,8 @@ show something the study would not measure:
 
 It also records, per model call, which task facts (high-information gold-write values, from
 `provenance`) are in the view (`EpisodeMeasures.in_context`), and marks write values that
-occur in no earlier message as invented.
+occur in no earlier message as unsourced, and checks whether the task's own value for that
+argument was in the model's view at that call (the page says so only when the check holds).
 
 ## Reading it honestly
 

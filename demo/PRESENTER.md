@@ -15,7 +15,7 @@ event in the runs named; message numbers (§) are what the page shows. Keys: `�
   the start — exactly what compaction cuts first."
 - **Five ways to forget.** One line per row. "Production APIs ship these families today."
 - **How to read.** Strike = dropped, brackets = hidden, faded = summarized, red note =
-  re-fetch, red wavy = invented. `Enter` opens the transcript.
+  re-fetch, red wavy = unsourced (a value that appears nowhere earlier). `Enter` opens the transcript.
 
 ## 1. The control: L0, DeltaAI seed 2 (30 s)
 
@@ -57,9 +57,11 @@ episodes, kept apart from the analysis). Policy stays L1, r 0.3. `Home`, `Shift 
 
 - **§18 — compaction** drops 15 messages; 5 of the 7 facts leave the model's view.
 - **§18–§28.** Six re-fetches in a row.
-- **§32 — invented values.** The agent upgrades XEHM4B with flights **HAT001 and HAT002**.
-  "These appear nowhere in the conversation. The real flights, HAT005 and HAT178, were in the
-  records compaction cut. The model made them up and wrote them to the database." The
+- **§32 — unsourced values.** The agent upgrades XEHM4B with flights **HAT001 and HAT002**.
+  The page notes: "HAT001, HAT002 appear nowhere earlier in the conversation. The task's
+  real values, HAT005 and HAT178, were out of the model's view." Say it plainly: with the
+  real flight numbers cut, the model produced flight numbers it never saw and wrote them to
+  the database: a hallucinated argument. The
   evaluator labels this write *wrong-argument*.
 - **§55.** The customer pushes back: "Stop. I didn't ask about any other reservations."
 
@@ -78,7 +80,10 @@ model was called."
   recorded runs of the task are on the page, passes included.
 - **Why no aggregate numbers?** The analysis is pre-registered and still blind; we show
   mechanisms on examples only until it runs.
-- **Is "invented" a judgement call?** No: a write value is marked when it occurs in no earlier
+- **Is "unsourced" a judgement call?** No: a write value is marked when it occurs in no earlier
   message, tool output or tool call. Enums, booleans and numbers are not checked.
 - **Why do runs differ before any compaction?** The customer is an LLM simulator; it words
   things differently each run (τ²-bench reports simulator errors in its own airline domain).
+- **Is every unsourced value caused by compaction?** No, and the page says so. In seed-2 L2
+  at r 0.7 the agent tried to cancel reservation `8JX2WO`, which appears nowhere earlier, while
+  the real IDs XEHM4B and 59XX6W were still in its view.

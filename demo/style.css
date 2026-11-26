@@ -96,7 +96,7 @@ code, var { font-family: var(--mono); font-size: .86em; font-style: normal; }
   transition: background .25s var(--ease-out), color .25s var(--ease-out), border-color .25s var(--ease-out);
 }
 .siglum b { font: 700 22px/1 var(--serif); }
-.siglum span { font: 500 12px/1.2 var(--sc); letter-spacing: .05em; color: var(--cloth-soft); margin-top: 3px; text-transform: lowercase; }
+.siglum span { font: 500 13.5px/1.2 var(--sc); letter-spacing: .05em; color: var(--cloth-soft); margin-top: 3px; text-transform: lowercase; }
 .siglum:hover { border-color: var(--cloth-ink); }
 .siglum[aria-checked="true"] { background: var(--paper); color: var(--ink); border-color: var(--paper); }
 .siglum[aria-checked="true"] span { color: var(--ink-2); }
@@ -142,12 +142,16 @@ code, var { font-family: var(--mono); font-size: .86em; font-style: normal; }
 
 .transcript { list-style: none; margin: 0; padding: 0; max-width: 72ch; }
 .line {
-  display: grid; grid-template-columns: 52px minmax(0, 1fr); gap: 0 14px;
+  display: grid; grid-template-columns: 58px minmax(0, 1fr); gap: 0 14px;
   padding: 9px 0; border-top: 1px solid var(--paper-2); position: relative;
 }
-.line .no { font: 500 15px/1.6 var(--sc); color: var(--ink-3); text-align: right; font-variant-numeric: lining-nums tabular-nums; padding-top: 2px; }
+.line .no { font: 500 15px/1.6 var(--sc); color: var(--ink-3); text-align: right; font-variant-numeric: lining-nums tabular-nums; padding-top: 2px; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.line .no [class^="mk-"], .lg-mk { font: italic 700 15px/1 var(--serif); }
+.mk-dropped { color: var(--pen); } .mk-masked { color: var(--ochre); font-style: normal !important; } .mk-summarized { color: var(--sum); font-style: normal !important; font-size: 18px !important; }
+.lg-mk { display: inline-block; min-width: 2.4em; text-decoration: none; }
+.line .notes { grid-column: 2; }
 .line .who { font: 700 14px/1.2 var(--sc); letter-spacing: .05em; color: var(--ink-2); text-transform: lowercase; margin-bottom: 2px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-.line .who .tag { font: 500 13px/1 var(--sc); letter-spacing: .04em; color: var(--ink-3); }
+.line .who .tag { font: 500 14.5px/1 var(--sc); letter-spacing: .04em; color: var(--ink-2); }
 .line .body { white-space: pre-wrap; word-break: break-word; }
 .line.user .body { font-style: italic; }
 .line.tool .body { font-size: 15.5px; color: var(--ink-2); line-height: 1.45; }
@@ -166,19 +170,15 @@ code, var { font-family: var(--mono); font-size: .86em; font-style: normal; }
 /* states, drawn as marks */
 .line .body, .line .call { position: relative; transition: color .4s var(--ease-out), opacity .4s var(--ease-out); }
 .line.st-dropped .body, .line.st-dropped .call, .line.st-dropped .who { color: var(--ink-3); }
-.line.st-dropped .strike { position: absolute; left: 66px; right: 0; top: 50%; height: 2px; background: var(--pen); transform-origin: left center; animation: strike .6s var(--ease-out) both; animation-delay: var(--d, 0s); opacity: .9; }
+.line.st-dropped .strike { position: absolute; left: 72px; right: 0; top: 50%; height: 2px; background: var(--pen); transform-origin: left center; animation: strike .6s var(--ease-out) both; animation-delay: var(--d, 0s); opacity: .9; }
 .line.st-dropped .body { text-decoration: line-through; text-decoration-color: rgba(184, 50, 28, .55); text-decoration-thickness: 1.5px; }
 .line.st-masked .body { color: var(--ochre); }
 .line.st-masked .body::before { content: "⟦ "; } .line.st-masked .body::after { content: " ⟧"; }
 .line.st-summarized .body, .line.st-summarized .call { color: var(--sum); opacity: .62; }
-.line .state { font: 700 12px/1 var(--sc); letter-spacing: .05em; padding: 3px 7px; border-radius: 4px; text-transform: lowercase; }
-.line.st-dropped .state { color: var(--pen); border: 1.5px solid var(--pen); }
-.line.st-masked .state { color: var(--ochre); border: 1.5px dashed var(--ochre); }
-.line.st-summarized .state { color: var(--sum); border: 3px double var(--sum); padding: 2px 6px; }
 @keyframes strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 
 /* compaction rule, an editorial break across the column */
-.cut { list-style: none; margin: 14px 0 10px 66px; padding: 10px 0; border-top: 3px double var(--pen); border-bottom: 1px solid var(--pen); color: var(--pen); }
+.cut { list-style: none; margin: 14px 0 10px 72px; padding: 10px 0; border-top: 3px double var(--pen); border-bottom: 1px solid var(--pen); color: var(--pen); }
 .cut b { font: 700 15px/1.2 var(--sc); letter-spacing: .05em; text-transform: lowercase; display: block; }
 .cut span { font-size: 16px; color: var(--ink-2); }
 .cut .tok { font-variant-numeric: lining-nums tabular-nums; color: var(--ink); font-weight: 700; }
@@ -202,12 +202,12 @@ mark.fact { background: linear-gradient(transparent 55%, var(--fact) 55%); color
 .ap-h { margin: 0 0 6px; font: 700 16px/1.2 var(--sc); letter-spacing: .05em; text-transform: lowercase; }
 .ap-sub { margin: 0 0 10px; color: var(--ink-2); font-size: 15px; line-height: 1.4; }
 
-.gauge .bar { position: relative; height: 30px; background: var(--paper-2); border-radius: 4px; overflow: visible; margin: 22px 0 8px; }
+.gauge .bar { position: relative; height: 30px; background: var(--paper-2); border-radius: 4px; overflow: visible; margin: 26px 0 8px; }
 .gauge .fill { position: absolute; inset: 0 auto 0 0; background: var(--cloth); border-radius: 4px; transition: width .9s var(--ease-out); }
 .gauge .fill.over { background: var(--pen); }
 .gauge .ghost { position: absolute; inset: 0 auto 0 0; border: 2px dashed var(--pen); border-radius: 4px; transition: width .9s var(--ease-out); }
 .gauge .tick { position: absolute; top: -20px; bottom: -4px; width: 0; border-left: 2px solid var(--ink); }
-.gauge .tick span { position: absolute; top: 0; left: 4px; white-space: nowrap; font: 500 12.5px/1 var(--sc); letter-spacing: .04em; color: var(--ink-2); text-transform: lowercase; }
+.gauge .tick span { position: absolute; top: -2px; left: 4px; white-space: nowrap; font: 500 14px/1 var(--sc); letter-spacing: .04em; color: var(--ink-2); text-transform: lowercase; }
 .gauge .tick.target { border-left-style: dotted; }
 .gauge p { margin: 4px 0 0; font-size: 15.5px; color: var(--ink-2); line-height: 1.4; }
 .gauge p b { color: var(--ink); font-variant-numeric: lining-nums tabular-nums; }
@@ -218,7 +218,7 @@ mark.fact { background: linear-gradient(transparent 55%, var(--fact) 55%); color
 .facts .mk svg { display: block; }
 .facts .val { font: 500 13.5px/1.3 var(--mono); word-break: break-all; }
 .facts .for { color: var(--ink-2); font-size: 14px; line-height: 1.25; }
-.facts .src { font: 500 12px/1 var(--sc); letter-spacing: .03em; color: var(--ink-3); white-space: nowrap; text-transform: lowercase; text-align: right; }
+.facts .src { font: 500 13.5px/1.1 var(--sc); letter-spacing: .03em; color: var(--ink-3); white-space: nowrap; text-transform: lowercase; text-align: right; }
 .facts tr.lost .val { color: var(--pen); text-decoration: line-through; text-decoration-thickness: 1.5px; }
 .facts tr.flip td { animation: flash 1.2s var(--ease-out); }
 @keyframes flash { from { background: var(--pen-wash); } to { background: transparent; } }
@@ -317,6 +317,14 @@ mark.fact { background: linear-gradient(transparent 55%, var(--fact) 55%); color
    every `font` shorthand resets the setting, so it is pinned here. */
 html * { font-variant-numeric: lining-nums !important; }
 
+@media (min-width: 1400px) {
+  .transcript { max-width: calc(72ch + 250px); }
+  .line { grid-template-columns: 58px minmax(0, 72ch) 230px; }
+  .line .notes { grid-column: 3; padding-top: 22px; }
+  .line .notes .margin-note { margin-top: 0; font-size: 15.5px; border-bottom: 0; border-top: 2px solid var(--pen); padding: 6px 0 0; }
+  .line.newest { margin-right: 0; }
+}
+
 /* ---------- responsive ---------- */
 @media (max-width: 1180px) {
   .desk { grid-template-columns: 48px minmax(0, 1fr); }
@@ -333,9 +341,9 @@ html * { font-variant-numeric: lining-nums !important; }
   .cue { top: 0; }
   .sigla { flex-wrap: wrap; } .siglum { min-width: 0; flex: 1 1 18%; }
   .mast-row { flex-wrap: wrap; }
-  .line { grid-template-columns: 34px minmax(0, 1fr); gap: 0 10px; }
-  .line.st-dropped .strike { left: 44px; }
-  .cut { margin-left: 44px; }
+  .line { grid-template-columns: 38px minmax(0, 1fr); gap: 0 10px; }
+  .line.st-dropped .strike { left: 48px; }
+  .cut { margin-left: 48px; }
   .col-grid { grid-template-columns: 1fr; }
   .pol, .lg { grid-template-columns: 1fr; gap: 6px; }
 }

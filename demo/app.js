@@ -144,7 +144,7 @@ function renderTranscript(e, c) {
     S.prev.set(pkey, st);
     const [who, tag] = speaker(e, m, i);
     const cls = ["line", m.role, S.open.has(i) ? "full" : "", i < e.preload ? "preload" : "", `st-${st}`, fresh ? "fresh" : "", i === S.pos - 1 ? "newest" : "", m.error ? "err" : ""].filter(Boolean).join(" ");
-    let body = "";
+    let body = "", notes = "";
     if (m.role === "tool") {
       const shown = m.brief || m.text;
       body = `<div class="body"><span class="txt">${withFacts(shown)}</span><button class="expand" data-raw="${i}">${S.open.has(i) ? "less" : "more"}</button>${S.open.has(i) && m.brief ? `<span class="raw">${esc(m.text)}</span>` : ""}</div>`;
@@ -156,15 +156,17 @@ function renderTranscript(e, c) {
       for (const u of (t.unsupported || [])) argText = argText.split(esc(String(u.value))).join(`<mark class="invented">${esc(String(u.value))}</mark>`);
       body += `<div class="call${t.write ? " write" : ""}"><span class="fn">${esc(t.name)}</span>(${argText})</div>`;
       if (t.unsupported && t.unsupported.length) {
-        body += `<div class="margin-note invented-note">Invented: ${t.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(", ")} appear${t.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation. The model made ${t.unsupported.length === 1 ? "it" : "them"} up.</div>`;
+        notes += `<div class="margin-note invented-note">Unsourced: ${t.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(", ")} appear${t.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${truthLine(t)}</div>`;
       }
       if (t.repeat) {
-        body += `<div class="margin-note">Re-fetch: already read at §${t.prev}${t.prev_state ? `, but compaction ${STATE_WORD[t.prev_state]} that copy` : ", and that copy was still in view"}.</div>`;
+        notes += `<div class="margin-note">Re-fetch: already read at §${t.prev}${t.prev_state ? `, but compaction ${STATE_WORD[t.prev_state]} that copy` : ", and that copy was still in view"}.</div>`;
       }
     }
-    const stateTag = st !== "kept" ? `<span class="state">${STATE_WORD[st]}</span>` : "";
+    const MARK = { dropped: "om.", masked: "⟦ ⟧", summarized: "‖" };
+    const stateTag = st !== "kept" ? `<span class="skip"> (${STATE_WORD[st]})</span>` : "";
+    const mark = st !== "kept" ? `<span class="mk-${st}" title="${STATE_WORD[st]}" aria-hidden="true">${MARK[st]}</span>` : "";
     const strike = fresh && st === "dropped" ? `<span class="strike" style="--d:${(freshIdx++ * 0.025).toFixed(3)}s"></span>` : "";
-    out.push(`<li class="${cls}" id="m${i}"><span class="no">§${i}</span><div><div class="who">${who}${tag ? `<span class="tag">${esc(tag)}</span>` : ""}${stateTag}</div>${body}</div>${strike}</li>`);
+    out.push(`<li class="${cls}" id="m${i}"><span class="no">§${i}${mark}</span><div class="main"><div class="who">${who}${tag ? `<span class="tag">${esc(tag)}</span>` : ""}${stateTag}</div>${body}</div>${notes ? `<div class="notes">${notes}</div>` : ""}${strike}</li>`);
   }
   $("#transcript").innerHTML = out.join("");
   const newest = $("#m" + (S.pos - 1));
@@ -179,13 +181,22 @@ function renderTranscript(e, c) {
   S.instant = false;
 }
 
+function truthLine(t) {
+  const tr = t.truth || [];
+  if (!tr.length) return "";
+  const out = tr.filter((x) => !x.in_view).map((x) => x.value), inn = tr.filter((x) => x.in_view).map((x) => x.value);
+  if (out.length && !inn.length) return ` The task's real ${out.length > 1 ? "values" : "value"}, ${out.map((v) => `<code>${esc(v)}</code>`).join(" and ")}, ${out.length > 1 ? "were" : "was"} out of the model's view.`;
+  if (inn.length && !out.length) return ` The task's real ${inn.length > 1 ? "values" : "value"}, ${inn.map((v) => `<code>${esc(v)}</code>`).join(" and ")}, ${inn.length > 1 ? "were" : "was"} still in view.`;
+  return "";
+}
+
 function renderSpine(e, c) {
   const n = e.messages.length, step = 13, top = 14, w = 64, x = 40;
   const h = top * 2 + (n - 1) * step;
   const comp = e.calls.filter((k) => k.compaction).map((k) => k.at);
   let s = `<svg viewBox="0 0 ${w} ${h}" height="${h}" role="presentation">`;
   s += `<line x1="${x}" y1="${top}" x2="${x}" y2="${top + (n - 1) * step}" stroke="#c5c9c1" stroke-width="1.5"/>`;
-  for (const at of comp) { const y = top + (at - 0.5) * step; s += `<line x1="${x - 13}" x2="${x + 13}" y1="${y}" y2="${y}" stroke="#b8321c" stroke-width="2.5"/>`; }
+  for (const at of comp) { const y = top + (at - 0.5) * step; s += `<path d="M${x - 15} ${y} H${x + 15}" stroke="#b8321c" stroke-width="3" stroke-linecap="round"/><rect x="${x - 4}" y="${y - 4}" width="8" height="8" transform="rotate(45 ${x} ${y})" fill="#b8321c"/>`; }
   for (let i = 0; i < n; i++) {
     const y = top + i * step, shown = i < S.pos, st = shown ? lineState(e, c, i) : "future";
     let bead;
@@ -260,7 +271,7 @@ function renderVerdict(e) {
   const gold = (DATA.gold || []).map((g, k) => `<li><code>${esc(g.name)}(${esc(Object.values(g.args || {}).filter((v) => typeof v !== "object").join(", "))})</code>: ${esc(e.labels[k] || "?")}</li>`).join("");
   $("#verdict").innerHTML = `<span class="res ${e.reward === 1 ? "pass" : "fail"}">${e.reward === 1 ? "Task passed" : "Task failed"}</span>`
     + `Ended because ${esc(TERMINATION[e.termination] || e.termination)}. ${e.repeats} re-fetch${e.repeats === 1 ? "" : "es"}, ${e.repeats_hidden} of them of something compaction had removed.`
-    + `<ul>${gold}${e.invented ? `<li><b>${e.invented} invented value${e.invented > 1 ? "s" : ""}</b> written to the database (appearing nowhere earlier in the conversation)</li>` : ""}${e.extra_writes ? `<li>${e.extra_writes} extra write${e.extra_writes > 1 ? "s" : ""} the task did not ask for</li>` : ""}${e.error_writes ? `<li>${e.error_writes} write${e.error_writes > 1 ? "s" : ""} rejected by the database</li>` : ""}</ul>`;
+    + `<ul>${gold}${e.invented ? `<li><b>${e.invented} unsourced value${e.invented > 1 ? "s" : ""}</b> written to the database (appearing nowhere earlier in the conversation)</li>` : ""}${e.extra_writes ? `<li>${e.extra_writes} extra write${e.extra_writes > 1 ? "s" : ""} the task did not ask for</li>` : ""}${e.error_writes ? `<li>${e.error_writes} write${e.error_writes > 1 ? "s" : ""} rejected by the database</li>` : ""}</ul>`;
 }
 
 function renderWitnesses(e) {
@@ -274,7 +285,7 @@ function renderWitnesses(e) {
       if (!x) { t += '<td class="none">not recorded</td>'; continue; }
       t += `<td class="cell${x === e ? " sel" : ""}" tabindex="0" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}">`
         + `<span class="res ${x.reward === 1 ? "pass" : "fail"}">${x.reward === 1 ? "passed" : "failed"}</span> · ${x.repeats} re-fetch${x.repeats === 1 ? "" : "es"} · ${x.agent_calls} replies`
-        + `<span class="meta">${esc(TERMINATION[x.termination] || x.termination)}; writes ${esc(x.labels.join(", ") || "none")}${x.extra_writes ? `, ${x.extra_writes} extra` : ""}${x.invented ? `; <b class="inv">${x.invented} invented value${x.invented > 1 ? "s" : ""}</b>` : ""}</span></td>`;
+        + `<span class="meta">${esc(TERMINATION[x.termination] || x.termination)}; writes ${esc(x.labels.join(", ") || "none")}${x.extra_writes ? `, ${x.extra_writes} extra` : ""}${x.invented ? `; <b class="inv">${x.invented} unsourced value${x.invented > 1 ? "s" : ""}</b>` : ""}</span></td>`;
     }
     t += "</tr>";
   }
@@ -296,7 +307,7 @@ function narrate(e, c) {
   const rep = (m.calls || []).find((t) => t.repeat);
   if (rep) parts.push(`<b class="pen">Re-fetch.</b> The agent asks for <code>${esc(fmtArgs(rep.args))}</code> again. It already had it at §${rep.prev}${rep.prev_state ? `, but compaction ${STATE_WORD[rep.prev_state]} that copy` : ""}.`);
   const inv = (m.calls || []).find((t) => t.unsupported && t.unsupported.length);
-  if (inv) parts.push(`<b class="pen">Invented value.</b> The agent writes <code>${esc(inv.name)}</code> with ${inv.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(" and ")}, which appear${inv.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${lost ? ` The real value${lost > 1 ? "s were" : " was"} among the ${lost} the compaction had cut from view.` : ""}`);
+  if (inv) parts.push(`<b class="pen">Unsourced value.</b> The agent writes <code>${esc(inv.name)}</code> with ${inv.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(" and ")}, which appear${inv.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${truthLine(inv)}`);
   const wr = inv ? null : (m.calls || []).find((t) => t.write);
   if (wr) parts.push(`<b>Database write:</b> <code>${esc(wr.name)}</code>${lost ? `, decided while ${lost} needed value${lost > 1 ? "s were" : " was"} out of view` : ""}.`);
   if (parts.length) return parts.join(" ");
