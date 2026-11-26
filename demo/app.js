@@ -32,6 +32,14 @@ const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nf = new Intl.NumberFormat("en-US");
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
+  "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
+const word = (n) => (n >= 0 && n < WORDS.length ? WORDS[n] : String(n));
+const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+const nw = (t) => `<span class="nw">${t}</span>`;   // keeps "re-fetches" from breaking at its hyphen
+const counted = (n, one, many = one + "s") => `${word(n)} ${nw(n === 1 ? one : many)}`;
+const wbr = (html) => html.replace(/(=|, )(?![^<]*>)/g, "$1<wbr>");   // break IDs only at argument boundaries
+const STOP_TOKEN = /^\s*###[A-Z_-]+###\s*$/;
 const fmtArgs = (a) => (a && typeof a === "object")
   ? Object.entries(a).map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v)}`).join(", ")
   : String(a ?? "");
@@ -158,8 +166,12 @@ function render(reset = false) {
     const n = $$(".line.in-fold").length;
     foldTimer = setTimeout(() => fold(pending), 600 + Math.min(n, 30) * 25 + 500);
   }
+  writeHash();
+}
+function writeHash() {
+  if (!$("#preface").hidden) return;   // a reload during the preface must open the preface again
   try {
-    history.replaceState(null, "", `#${S.policy},${S.r ?? ""},${S.pos},${DATA.runs.indexOf(S.run)}${S.noScroll ? ",top" : ""}`);
+    history.replaceState(null, "", `#${S.policy},${S.r ?? ""},${S.pos},${DATA.runs.indexOf(S.run)}`);
   } catch (_) { /* file:// in some browsers */ }
 }
 
@@ -171,8 +183,8 @@ function renderMast(e) {
   }).join("");
   const rs = S.policy === "L0" ? [] : [...new Set([0.3, 0.5, 0.7, ...rsFor(S.run, S.policy)])].sort((a, b) => a - b);
   $("#rs").innerHTML = rs.length
-    ? `<span class="sep" aria-hidden="true">· </span>cut to <i>r</i> = ` + rs.map((r) => `<button role="radio" aria-checked="${r === S.r}" ${find(S.run, S.policy, r) ? "" : 'aria-disabled="true"'} tabindex="${r === S.r ? 0 : -1}" data-r="${r}" title="Cut target r = ${r} ([ and ])">${r}</button>`).join('<span class="sep" aria-hidden="true"> · </span>')
-    : `<span class="sep" aria-hidden="true">· </span>never compacts`;
+    ? `cut to <i>r</i> = ` + rs.map((r) => `<button role="radio" aria-checked="${r === S.r}" ${find(S.run, S.policy, r) ? "" : 'aria-disabled="true"'} tabindex="${r === S.r ? 0 : -1}" data-r="${r}" title="Cut target r = ${r} ([ and ])">${r}</button>`).join('<span class="sep" aria-hidden="true"> · </span>')
+    : "never compacts";
   const sel = $("#run");
   if (sel.options.length !== DATA.runs.length) sel.innerHTML = DATA.runs.map((x) => `<option>${esc(x)}</option>`).join("");
   sel.value = S.run;
@@ -211,11 +223,12 @@ function lineHTML(e, i, st, o = {}) {
     body = `<div class="body"><span class="txt">${withFacts(shown)}</span>${more}${S.open.has(i) && m.brief ? `<span class="raw">${esc(m.text)}</span>` : ""}</div>`;
   } else if (m.text) {
     body = `<div class="body">${withFacts(m.text)}</div>`;
+    if (m.role === "user" && STOP_TOKEN.test(m.text)) body += '<div class="gloss">The simulated customer’s end-of-conversation signal, not something a person would say.</div>';
   }
   for (const t of (m.calls || [])) {
     let argText = withFacts(fmtArgs(t.args));
     for (const u of (t.unsupported || [])) argText = argText.split(esc(String(u.value))).join(`<mark class="invented">${esc(String(u.value))}</mark>`);
-    body += `<div class="call${t.write ? " write" : ""}"><span class="fn">${esc(t.name)}</span>(${argText})</div>`;
+    body += `<div class="call${t.write ? " write" : ""}"><span class="fn">${esc(t.name)}</span>(${wbr(argText)})</div>`;
     if (t.unsupported && t.unsupported.length) {
       notes += `<div class="margin-note invented-note">Unsourced: ${t.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(", ")} appear${t.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${truthLine(t)}</div>`;
     }
@@ -336,7 +349,9 @@ function renderSpine(e, c) {
     else bead = `<circle class="bead b-drop" cx="${x}" cy="${y}" r="4.5"/><line class="b-drop-l" x1="${x - 4}" y1="${y + 4}" x2="${x + 4}" y2="${y - 4}"/>`;
     const label = i % 10 === 0 ? `<text x="${x - 12}" y="${y + 4}" text-anchor="end">${i}</text>` : "";
     const flag = i === S.pos - 1 ? `<path class="flag" d="M${x + 9} ${y} l9 -6 v12 z"/>` : "";
-    s += `<g class="lk" tabindex="${i === S.pos - 1 ? 0 : -1}" data-go="${i + 1}" role="link" aria-label="Go to message ${i}">${label}<rect x="0" y="${y - step / 2}" width="${w}" height="${step}" fill="transparent"/>${bead}${flag}</g>`;
+    s += i < e.greeting
+      ? `<g class="lk-pre"><title>Message ${i}, looked up in advance</title>${label}${bead}</g>`
+      : `<g class="lk" tabindex="${i === S.pos - 1 ? 0 : -1}" data-go="${i + 1}" role="link" aria-label="Go to message ${i}">${label}<rect x="0" y="${y - step / 2}" width="${w}" height="${step}" fill="transparent"/>${bead}${flag}</g>`;
   }
   const sp = $("#spine");
   sp.innerHTML = s + "</svg>";
@@ -349,7 +364,8 @@ function renderGauge(e, c) {
   const g = $("#gauge");
   if (!c) { g.innerHTML = `<p>The agent has not replied yet. Its view holds the ${plural(e.preload_lookups, "lookup")} made in advance and the greeting.</p>`; return; }
   const before = c.compaction ? c.compaction.before : null;
-  const max = Math.max(e.B * 1.18, before || 0, c.view_tokens || 0);
+  const seen = (c.view_tokens || 0) + (c.summary_tokens || 0);
+  const max = Math.max(e.B * 1.18, before || 0, seen);
   const pct = (v) => `${Math.min(100, (100 * v) / max).toFixed(2)}%`;
   const near = (v) => (100 * v) / max > 70 ? " end" : "";   // keep the label inside the bar's box
   // budget label above the bar, cut target below it, so the two never collide
@@ -357,11 +373,11 @@ function renderGauge(e, c) {
     ? `<span class="tick${near(e.B)}" style="left:${pct(e.B)}"><span>budget (not applied)</span></span>`
     : `<span class="tick${near(e.B)}" style="left:${pct(e.B)}"><span>budget</span></span><span class="tick target${near(e.target)}" style="left:${pct(e.target)}"><span>cut target</span></span>`;
   const ghost = before ? `<span class="ghost" style="width:${pct(before)}"></span>` : "";
-  let txt = `The model’s latest reply (§${c.at}) was written from <b>${nf.format(c.view_tokens)}</b> tokens of history${c.summary !== null ? ", including its summary" : ""}.`;
+  let txt = `The model’s latest reply (§${c.at}) was written from <b>${nf.format(seen)}</b> tokens of history${c.summary !== null ? ", including its summary" : ""}.`;
   if (before) txt += ` Before compaction it was <b>${nf.format(before)}</b>.`;
   else if (e.policy === "L0") txt += " L0 never compacts, so the history only grows.";
   else txt += ` Compaction fires above <b>${nf.format(e.B)}</b> and cuts to <b>${nf.format(e.target)}</b>.`;
-  g.innerHTML = `<div class="bar">${ghost}<span class="fill" style="width:${pct(c.view_tokens)}"></span>${ticks}</div><p>${txt}</p>`;
+  g.innerHTML = `<div class="bar">${ghost}<span class="fill" style="width:${pct(seen)}"></span>${ticks}</div><p>${txt}</p>`;
 }
 
 function renderFacts(e, c) {
@@ -381,7 +397,18 @@ function renderFacts(e, c) {
 function renderEpitome(e, c) {
   const has = c && c.summary !== null;
   $("#epitome-block").hidden = !has;
-  if (has) $("#epitome").innerHTML = withFacts(e.summaries[c.summary]);
+  if (!has) return;
+  const el = $("#epitome");
+  el.innerHTML = withFacts(e.summaries[c.summary]);
+  // show a whole number of lines; fade the edge while more is below
+  const lh = parseFloat(getComputedStyle(el).lineHeight) || 24;
+  const lines = Math.max(6, Math.floor((innerHeight * 0.42 - 24) / lh));
+  el.style.maxHeight = `${lines * lh + 24}px`;
+  fadeEpitome();
+}
+function fadeEpitome() {
+  const el = $("#epitome");
+  el.classList.toggle("more-below", el.scrollHeight - el.scrollTop - el.clientHeight > 2);
 }
 
 function renderLedger(e) {
@@ -396,7 +423,7 @@ function renderLedger(e) {
   }
   const items = [...rows.values()].filter((r) => r.rep);
   const count = reads
-    ? `${plural(reads, "lookup")}, ${reps ? `${reps} of them ${reps === 1 ? "a re-fetch" : "re-fetches"}` : "no re-fetches yet"}.`
+    ? `${cap(counted(reads, "lookup"))}, ${reps ? `${word(reps)} of them ${nw(reps === 1 ? "a re-fetch" : "re-fetches")}` : `no ${nw("re-fetches")} yet`}.`
     : "No lookups yet.";
   $("#ledger").innerHTML = `<p class="count">${count}</p>` + (items.length
     ? `<ul>${items.map((r) => `<li><span class="what">${esc(r.t.name)}(${esc(shortArgs(r.t.args))})</span><span class="n">×${r.n}</span></li>`).join("")}</ul>`
@@ -407,11 +434,20 @@ function renderVerdict(e) {
   const done = S.pos >= e.messages.length;
   $("#verdict-block").hidden = !done;
   if (!done) return;
-  const gold = (DATA.gold || []).map((g, k) => `<li>${writeMark(e.labels[k], goldName(g))}<span><code>${esc(g.name)}(${esc(shortArgs(g.args))})</code> <i>${esc(e.labels[k] || "unknown")}</i></span></li>`).join("");
+  const gold = (DATA.gold || []).map((g, k) => `<li>${writeMark(e.labels[k], goldName(g))}<span><code>${esc(g.name)}(${wbr(esc(shortArgs(g.args)))})</code> <i>${esc(e.labels[k] || "unknown")}</i></span></li>`).join("");
   $("#verdict").innerHTML = `<span class="res ${e.reward === 1 ? "pass" : "fail"}">${e.reward === 1 ? "Task passed" : "Task failed"}</span>`
-    + `<p>It ended because ${esc(TERMINATION[e.termination] || e.termination)}. ${plural(e.repeats, "re-fetch", "re-fetches")}${e.repeats ? `, ${e.repeats_hidden} of them for lookups compaction had removed` : ""}.</p>`
+    + `<p>It ended because ${esc(TERMINATION[e.termination] || e.termination)}. ${refetchSentence(e)}</p>`
     + `<ul class="golds">${gold}</ul>`
-    + `${e.invented || e.extra_writes || e.error_writes ? `<ul class="extras">${e.invented ? `<li class="inv"><b>${plural(e.invented, "unsourced value")}</b> written to the database (appearing nowhere earlier in the conversation)</li>` : ""}${e.extra_writes ? `<li>${plural(e.extra_writes, "extra write")} the task did not ask for</li>` : ""}${e.error_writes ? `<li>${plural(e.error_writes, "write")} rejected by the database</li>` : ""}</ul>` : ""}`;
+    + `${e.invented || e.extra_writes || e.error_writes ? `<ul class="extras">${e.invented ? `<li class="inv"><b>${cap(counted(e.invented, "unsourced value"))}</b> written to the database (appearing nowhere earlier in the conversation)</li>` : ""}${e.extra_writes ? `<li>${cap(counted(e.extra_writes, "extra write"))} the task did not ask for</li>` : ""}${e.error_writes ? `<li>${cap(counted(e.error_writes, "write"))} rejected by the database</li>` : ""}</ul>` : ""}`;
+}
+
+function refetchSentence(e) {
+  const n = e.repeats, h = e.repeats_hidden;
+  if (!n) return `No ${nw("re-fetches")}.`;
+  const what = cap(counted(n, "re-fetch", "re-fetches"));
+  if (!h) return `${what}; each earlier copy was still in view.`;
+  if (h === n) return `${what}; ${n === 1 ? "compaction had removed the earlier copy" : "every time, compaction had removed the earlier copy"}.`;
+  return `${what}; compaction had removed the earlier copy in ${word(h)} of them.`;
 }
 
 function renderWitnesses(e) {
@@ -447,16 +483,16 @@ function narrate(e, c) {
   const parts = [];
   if (c && c.at === i && c.compaction) {
     parts.push(`<b class="pen">Compaction.</b> The history reached ${nf.format(c.compaction.before)} tokens. ${POL[e.policy].long} cut it to ${nf.format(c.compaction.after)} (it ${POL[e.policy].how}).`);
-    parts.push(lost ? `<b>${lost} of the ${FACTS.length} values the correct actions need are now out of the model’s view.</b>` : `All ${FACTS.length} values the correct actions need are still somewhere in view.`);
+    parts.push(lost ? `<b>${cap(word(lost))} of the ${word(FACTS.length)} values the correct actions need ${lost === 1 ? "is" : "are"} now out of the model’s view.</b>` : `All ${word(FACTS.length)} values the correct actions need are still somewhere in view.`);
   }
   const rep = (m.calls || []).find((t) => t.repeat);
   if (rep) parts.push(`<b class="pen">Re-fetch.</b> The agent asks for <code>${esc(fmtArgs(rep.args))}</code> again. It already had it at §${rep.prev}${rep.prev_state ? `, but compaction ${STATE_WORD[rep.prev_state]} that copy` : ", and that copy was still in view"}.`);
   const inv = (m.calls || []).find((t) => t.unsupported && t.unsupported.length);
   if (inv) parts.push(`<b class="pen">Unsourced value.</b> The agent writes <code>${esc(inv.name)}</code> with ${inv.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(" and ")}, which appear${inv.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${truthLine(inv)}`);
   const wr = inv ? null : (m.calls || []).find((t) => t.write);
-  if (wr) parts.push(`<b>Write.</b> The agent calls <code>${esc(wr.name)}</code>${lost ? ` with ${lost} needed value${lost > 1 ? "s" : ""} out of view` : ""}.`);
+  if (wr) parts.push(`<b>Write.</b> The agent calls <code>${esc(wr.name)}</code>${lost ? ` with ${word(lost)} needed value${lost > 1 ? "s" : ""} out of view` : ""}.`);
   if (S.pos >= e.messages.length) {
-    parts.push(`<b>${e.reward === 1 ? "The task passed." : "The task failed."}</b> It ended because ${esc(TERMINATION[e.termination] || e.termination)}, after ${plural(e.repeats, "re-fetch", "re-fetches")}. Compare this run with the other copies in the table below.`);
+    parts.push(`<b>${e.reward === 1 ? "The task passed." : "The task failed."}</b> It ended because ${esc(TERMINATION[e.termination] || e.termination)}, after ${counted(e.repeats, "re-fetch", "re-fetches")}. Compare this run with the other copies in the table below.`);
   }
   if (parts.length) return parts.join(" ");
   if (e.policy === "L0") return "L0 never compacts, so the model sees the whole history. It is the control.";
@@ -483,7 +519,7 @@ function buildPreface() {
   $$('[data-bind="domain"]').forEach((el) => { el.textContent = DATA.domain; });
   $$('[data-bind="party"]').forEach((el) => { el.textContent = DW.party; });
   $("#pf-scenario").innerHTML = String(DATA.scenario || "").split(/\n\s*\n|\n/).filter((s) => s.trim()).map((s) => `<p>${esc(s.trim())}</p>`).join("");
-  $("#pf-gold").innerHTML = (DATA.gold || []).map((g) => `<li><span class="fn">${esc(g.name)}</span>(${withFacts(fmtArgs(g.args))})</li>`).join("");
+  $("#pf-gold").innerHTML = (DATA.gold || []).map((g) => `<li><span class="fn">${esc(g.name)}</span>(${wbr(withFacts(fmtArgs(g.args)))})</li>`).join("");
   const said = FACTS.filter((f) => GROUP[f.source] === "user").length, rec = FACTS.filter((f) => GROUP[f.source] === "tool").length;
   $("#pf-catch").innerHTML = rec
     ? `Of the ${FACTS.length} values these writes need, the customer says ${said ? said : "none"}. ${said ? `The other ${rec}` : "All of them"} appear only in the database records looked up for the agent at the start, and those records are the first thing compaction removes.`
@@ -491,10 +527,10 @@ function buildPreface() {
   $("#pf-policies").innerHTML = POLICIES.map((p) => `<div class="pol"><div class="name"><b>${p}</b> <span>${esc(POL[p].name)}</span></div><div class="pol-fig">${policySvg(p)}<p>${esc(POL[p].how[0].toUpperCase() + POL[p].how.slice(1))}.${POL[p].prod ? ` <i>${esc(POL[p].prod)}</i>` : ""}</p></div></div>`).join("");
   buildSpecimen();
   buildLegend();
-  const keys = [[["→", "Space"], "next message"], [["←"], "previous message"], [["Shift →"], "next event (compaction, re-fetch, write)"], [["Shift ←"], "previous event"],
+  const keys = [[["Right", "Space"], "next message"], [["Left"], "previous message"], [["Shift", "+", "Right"], "next event (compaction, re-fetch, write)"], [["Shift", "+", "Left"], "previous event"],
     [["1", "–", "5"], "policy L0 to L4"], [["[", "]"], "cut target r"], [["R"], "switch recorded run"], [["A"], "play or pause"],
     [["Home", "End"], "start or end of the run"], [["P"], "preface"], [["?"], "this list"], [["F"], "full screen"]];
-  $("#help-keys").innerHTML = keys.map(([ks, d]) => `<dt>${ks.map((x) => x === "–" ? '<span class="to">to</span>' : `<kbd>${esc(x)}</kbd>`).join("")}</dt><dd>${esc(d)}</dd>`).join("");
+  $("#help-keys").innerHTML = keys.map(([ks, d]) => `<dt>${ks.map((x) => x === "–" ? '<span class="to">to</span>' : x === "+" ? '<span class="to">+</span>' : `<kbd>${esc(x)}</kbd>`).join("")}</dt><dd>${esc(d)}</dd>`).join("");
   const xc = DATA.runs.filter((r) => /cross-check/i.test(r));
   $("#col-runs").textContent = `Recorded runs: ${DATA.runs.join("; ")}. Each policy has its own recorded conversation. The simulated customer words things differently each time, so the transcripts differ from the start.`
     + (xc.length ? ` The run${xc.length > 1 ? "s" : ""} marked “cross-check” ${xc.length > 1 ? "are hardware cross-checks" : "is a hardware cross-check"} of the same episodes and ${xc.length > 1 ? "are" : "is"} kept out of the analysis.` : "");
@@ -581,7 +617,7 @@ function showPreface(on) {
   $("#preface").hidden = !on;
   document.body.style.overflow = on ? "hidden" : "";
   if (on) { stop(); renderPreface(); $(".pf-sheet").focus({ preventScroll: true }); }
-  else $("#text").focus({ preventScroll: true });
+  else { $("#text").focus({ preventScroll: true }); writeHash(); }
 }
 function showHelp(on) {
   $("#help").hidden = !on;
@@ -625,7 +661,7 @@ document.addEventListener("click", (ev) => {
   if (t.dataset.go) { S.pos = parseInt(t.dataset.go, 10); render(); return; }
   if (t.classList.contains("cell-btn")) {
     open(t.dataset.run, t.dataset.p, t.dataset.r === "" ? null : parseFloat(t.dataset.r));
-    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); $("#text").focus({ preventScroll: true }); return;
+    $("#text").focus({ preventScroll: true }); return;
   }
   if (t.dataset.raw) { const i = +t.dataset.raw; S.open.has(i) ? S.open.delete(i) : S.open.add(i); S.keepScroll = true; render(); return; }
   if (t.dataset.fold) { const k = t.dataset.fold; S.unfold.has(k) ? S.unfold.delete(k) : S.unfold.add(k); S.keepScroll = true; render(); return; }
@@ -699,7 +735,6 @@ function parseHash() {
 addEventListener("hashchange", () => {
   const h = parseHash();
   if (!POLICIES.includes(h.p)) return;
-  S.noScroll = h.top;
   open(DATA.runs[h.run] || S.run, h.p, h.r, Number.isFinite(h.pos) ? h.pos : undefined);
 });
 
@@ -715,9 +750,11 @@ addEventListener("hashchange", () => {
   normalize(POLICIES.includes(h.p) ? h.p : "L1", h.r);
   const e = cur();
   S.pos = Number.isFinite(h.pos) ? h.pos : (e ? firstPos(e) : 0);
-  S.noScroll = h.top;   // capture aid: keep the document at its top
+  S.noScroll = h.top;   // capture aid for the first render only: keep the document at its top
   S.instant = true;
   syncMast();
+  if (!POLICIES.includes(h.p)) showPreface(true);   // before render, so the hash stays empty until it closes
   render(true);
-  if (!POLICIES.includes(h.p)) showPreface(true);
+  S.noScroll = false;
+  $("#epitome").addEventListener("scroll", fadeEpitome, { passive: true });
 })();

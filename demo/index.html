@@ -73,7 +73,7 @@
 <header class="mast">
   <h1 class="mast-h"><button class="linklike" data-action="preface" title="Open the preface (P)">What the agent still remembers</button></h1>
   <div class="sigla" role="radiogroup" aria-label="Compaction policy" id="sigla"></div>
-  <p class="mast-sub"><span id="mast-task"></span><span class="sep" aria-hidden="true"> · </span><label class="runsel" id="runsel">Run <select id="run" aria-label="Recorded run"></select></label> <span class="rset" id="rs" role="radiogroup" aria-label="Cut target r"></span></p>
+  <p class="mast-sub"><span id="mast-task"></span><label class="runsel" id="runsel">Run <select id="run" aria-label="Recorded run"></select></label> <span class="rset" id="rs" role="radiogroup" aria-label="Cut target r"></span></p>
 </header>
 
 <div class="desk">
@@ -84,9 +84,9 @@
       <div class="stepper">
         <span class="step-pos" id="step-pos"></span>
         <span class="steps">
-          <button class="tb" data-action="back" title="Back (←)">Back</button>
-          <button class="tb tb-next" data-action="next" title="Next (→ or Space)">Next</button>
-          <button class="tb" data-action="event" title="Jump to the next compaction, re-fetch or write (Shift →)">Next event</button>
+          <button class="tb" data-action="back" title="Back (left arrow)">Back</button>
+          <button class="tb tb-next" data-action="next" title="Next (right arrow or Space)">Next</button>
+          <button class="tb" data-action="event" title="Jump to the next compaction, re-fetch or write (Shift + right arrow)">Next event</button>
           <button class="tb" data-action="auto" title="Play (A)" aria-pressed="false">Play</button>
         </span>
       </div>
@@ -128,7 +128,7 @@
     <span class="w-key-i"><svg class="mk-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" class="m-ink"/></svg>correct</span>
     <span class="w-key-i"><svg class="mk-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" class="m-pen-ring"/><line x1="4" y1="14" x2="14" y2="4" class="m-pen-line"/></svg>wrong argument</span>
     <span class="w-key-i"><svg class="mk-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" class="m-ring"/></svg>missing</span>
-    <span class="w-key-i">Notes name extra writes, unsourced values, and runs that hit the step limit.</span>
+    <span class="w-key-i">Notes name extra writes, unsourced values, writes the database rejected, and runs that hit the step limit.</span>
   </p>
 </section>
 
