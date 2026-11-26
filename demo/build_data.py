@@ -43,6 +43,10 @@ class Repo:
         from harness.tau2_adapter import WRITE_TOOLS, load_simulation
         from harness.trace import is_complete, read_trace, view_sha256
 
+        from harness.evaluation import provenance
+        from harness.evaluation.run_eval import task_context
+
+        self.provenance, self.task_context = provenance, task_context
         self.tokens, self.measures = tokens, measures
         self.WRITE_TOOLS, self.load_simulation = WRITE_TOOLS, load_simulation
         self.is_complete, self.read_trace, self.view_sha256 = is_complete, read_trace, view_sha256
@@ -62,7 +66,25 @@ def message_states(rounds, upto_call):
     return st
 
 
-def load_episode(repo: Repo, trace_path: Path, run_label: str) -> dict:
+def task_facts(repo: Repo, domain: str, task: str):
+    """The high-information values the task's gold writes depend on (the study's own
+    instruction-level provenance labels), and the customer's scenario text."""
+    ctx = repo.task_context(domain, task)
+    facts, seen = [], set()
+    for row in sorted(ctx.instruction.values(), key=lambda r: (r["gold_index"], r["leaf_index"])):
+        if row["low_info"] or json.dumps(row["value"]) in seen:
+            continue
+        seen.add(json.dumps(row["value"]))
+        facts.append({
+            "value": row["value"], "arg": row["arg"], "tool": row["tool"],
+            # "user": the customer's instructions contain it; "tool": only database records do
+            "source": row["label"],
+        })
+    gold = [{"name": g["name"], "args": g.get("arguments", g.get("kwargs"))} for g in ctx.gold]
+    return facts, gold, repo.provenance.instructions_text(ctx.task)
+
+
+def load_episode(repo: Repo, trace_path: Path, run_label: str, facts: list) -> dict:
     m = repo.measures
     recs = repo.read_trace(str(trace_path))
     meta = recs[0]
@@ -103,6 +125,9 @@ def load_episode(repo: Repo, trace_path: Path, run_label: str) -> dict:
         rnd = next((r for r in rounds if r["call"] == k and r["event"].get("compacted")), None)
         call_views.append({
             "call": k, "at": c["history_len"], "view": items, "summary": summary_id,
+            # which task facts occur in the view sent at this call (summary and placeholders
+            # count), by the harness's own value matcher
+            "facts": [int(b) for b in em.in_context(k, [f["value"] for f in facts])],
             "view_tokens": c.get("view_tokens"), "summary_tokens": c.get("summary_tokens"),
             "lost": message_states(rounds, k),
             "compaction": None if rnd is None else {
@@ -186,6 +211,12 @@ def main():
     ap.add_argument("--out", type=Path, default=Path(__file__).with_name("data.js"))
     a = ap.parse_args()
     repo = Repo(a.repo.resolve())
+    try:  # τ²'s environment logs every tool response at DEBUG; keep the build output readable
+        from loguru import logger
+        logger.remove()
+    except ImportError:
+        pass
+    facts, gold, scenario = task_facts(repo, a.domain, a.task)
     pat = re.compile(rf"^{re.escape(a.domain)}_{re.escape(a.task)}_L\d_r[\d.]+_s\d+\.trace\.jsonl\.gz$")
     eps, runs = [], []
     for spec in a.run:
@@ -200,12 +231,13 @@ def main():
             if not repo.is_complete(str(tp)):
                 skipped += 1
                 continue
-            eps.append(load_episode(repo, tp, label))
+            eps.append(load_episode(repo, tp, label, facts))
             found += 1
         print(f"{label}: {found} episodes" + (f", {skipped} incomplete skipped" if skipped else ""))
     if not eps:
         raise SystemExit("no episodes matched")
-    data = {"runs": runs, "domain": a.domain, "task": a.task, "episodes": eps}
+    data = {"runs": runs, "domain": a.domain, "task": a.task, "facts": facts, "gold": gold,
+            "scenario": scenario, "episodes": eps}
     a.out.write_text("window.DEMO_DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     print(f"{len(eps)} episodes -> {a.out} ({a.out.stat().st_size // 1024} KB); "
           "every view hash and repeat count checked against the harness")
