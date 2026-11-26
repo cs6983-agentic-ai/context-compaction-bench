@@ -3,297 +3,163 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Compaction Replay Demo</title>
-<style>
-  :root {
-    --bg:#f6f5f2; --panel:#fff; --ink:#1d1d1b; --muted:#6b6a65; --line:#dedbd3;
-    --accent:#2b5fd9; --keep:#e7f4ea; --keepb:#2f8f4e; --drop:#fbe9e7; --dropb:#c0392b;
-    --mask:#fff3d6; --maskb:#b7791f; --sum:#e8eefc; --sumb:#2b5fd9; --rep:#c0392b;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#16161a; --panel:#1f1f25; --ink:#ececec; --muted:#9a9aa3; --line:#34343d;
-      --accent:#7da2ff; --keep:#173323; --keepb:#4cc27a; --drop:#3a1b18; --dropb:#ff7a6b;
-      --mask:#3a2d10; --maskb:#e0a944; --sum:#1a2547; --sumb:#7da2ff; --rep:#ff7a6b; }
-  }
-  * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.45 system-ui,-apple-system,sans-serif; }
-  header { padding:12px 16px; border-bottom:1px solid var(--line); background:var(--panel); position:sticky; top:0; z-index:5; }
-  h1 { font-size:16px; margin:0 0 2px; }
-  .sub { color:var(--muted); font-size:12px; }
-  .bar { display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:10px; }
-  button, select { font:inherit; padding:6px 12px; border:1px solid var(--line); background:var(--panel); color:var(--ink); border-radius:6px; cursor:pointer; }
-  button:hover:not(:disabled) { border-color:var(--accent); }
-  button.on { background:var(--accent); color:#fff; border-color:var(--accent); }
-  button:disabled { opacity:.35; cursor:default; }
-  .grp { display:flex; gap:4px; align-items:center; flex-wrap:wrap; }
-  .grp > label { color:var(--muted); font-size:12px; margin-right:4px; }
-  main { display:grid; grid-template-columns:1.1fr 1fr 0.8fr; gap:12px; padding:12px 16px; align-items:start; }
-  @media (max-width:1100px) { main { grid-template-columns:1fr; } }
-  section { background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden; min-width:0; }
-  section > h2 { margin:0; font-size:12px; letter-spacing:.04em; text-transform:uppercase; color:var(--muted); padding:8px 12px; border-bottom:1px solid var(--line); }
-  .scroll { max-height:60vh; overflow:auto; padding:8px 12px; }
-  .msg { margin:6px 0; padding:7px 10px; border-radius:8px; border:1px solid var(--line); white-space:pre-wrap; word-break:break-word; font-size:13px; }
-  .msg .who { font-size:11px; color:var(--muted); text-transform:uppercase; margin-bottom:2px; }
-  .msg.user { background:var(--sum); }
-  .msg.tool { background:var(--bg); color:var(--muted); font-family:ui-monospace,monospace; font-size:12px; }
-  .msg.err { border-color:var(--dropb); }
-  .msg.latest { outline:2px solid var(--accent); }
-  .call { font-family:ui-monospace,monospace; font-size:12px; margin-top:4px; }
-  .call.rep { color:var(--rep); font-weight:600; }
-  .tag { display:inline-block; font-size:11px; padding:0 6px; border-radius:9px; border:1px solid currentColor; margin-left:6px; font-family:system-ui; font-weight:500; }
-  .ev { margin:10px 0; padding:8px 10px; border:2px dashed var(--maskb); border-radius:8px; background:var(--mask); font-size:13px; }
-  .ctx { margin:4px 0; padding:5px 8px; border-left:4px solid; border-radius:4px; font-size:12px; white-space:pre-wrap; word-break:break-word; }
-  .ctx.kept { background:var(--keep); border-color:var(--keepb); }
-  .ctx.dropped { background:var(--drop); border-color:var(--dropb); opacity:.75; }
-  .ctx.dropped .t { text-decoration:line-through; }
-  .ctx.masked { background:var(--mask); border-color:var(--maskb); }
-  .ctx.summarized { background:var(--sum); border-color:var(--sumb); opacity:.8; }
-  .ctx.stub { background:var(--mask); border-color:var(--maskb); font-style:italic; }
-  .ctx .k { font-weight:600; margin-right:6px; }
-  .legend { display:flex; gap:10px; flex-wrap:wrap; font-size:11px; padding:6px 12px; border-bottom:1px solid var(--line); }
-  .legend span::before { content:""; display:inline-block; width:10px; height:10px; margin-right:4px; vertical-align:-1px; border-left:4px solid; }
-  .legend .v::before { border-color:var(--keepb); background:var(--keep); } .legend .d::before { border-color:var(--dropb); background:var(--drop); }
-  .legend .m::before { border-color:var(--maskb); background:var(--mask); } .legend .s::before { border-color:var(--sumb); background:var(--sum); }
-  .info { padding:6px 12px; font-size:12px; color:var(--muted); border-bottom:1px solid var(--line); }
-  .tokbar { height:10px; background:var(--line); border-radius:5px; overflow:hidden; margin:4px 0; }
-  .tokbar i { display:block; height:100%; background:var(--accent); }
-  .summary { margin:6px 0; padding:8px; background:var(--sum); border:1px solid var(--sumb); border-radius:6px; white-space:pre-wrap; font-size:12px; }
-  .row { padding:6px 12px; border-bottom:1px solid var(--line); font-family:ui-monospace,monospace; font-size:12px; word-break:break-word; }
-  .row.rep { background:var(--drop); color:var(--rep); }
-  .row small { display:block; color:var(--muted); font-family:system-ui; }
-  table { width:100%; border-collapse:collapse; font-size:12px; }
-  th,td { text-align:left; padding:5px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
-  td.cell { cursor:pointer; } td.cell:hover { outline:1px solid var(--accent); }
-  td.sel { background:var(--sum); }
-  .pass { color:var(--keepb); font-weight:600; } .fail { color:var(--dropb); font-weight:600; }
-  .note { padding:8px 12px; font-size:12px; color:var(--muted); border-top:1px solid var(--line); }
-  .narr { padding:8px 12px; background:var(--sum); font-size:13px; border-bottom:1px solid var(--line); min-height:2.6em; }
-  .wide { overflow-x:auto; }
-</style>
+<title>What the Agent Remembers</title>
+<meta name="description" content="Recorded Qwen3.5-9B customer-service episodes replayed under five context-compaction policies, with the exact context the model saw at every step.">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <h1>Context compaction: replay of recorded Qwen3.5-9B runs</h1>
-  <div class="sub" id="sub"></div>
-  <div class="bar">
-    <div class="grp"><label for="run">Run</label><select id="run"></select></div>
-    <div class="grp"><label>Policy</label><span id="pol"></span></div>
-    <div class="grp"><label>r</label><span id="rs"></span></div>
-    <div class="grp">
-      <button id="back" title="Left arrow">◀ Back</button><button id="next" title="Right arrow">Next ▶</button>
-      <button id="auto">Auto</button><button id="reset">Reset</button>
+<a class="skip" href="#text">Skip to the transcript</a>
+
+<!-- ============================== PREFACE ============================== -->
+<section id="preface" class="preface" aria-label="Preface" hidden>
+  <div class="pf-sheet">
+    <nav class="pf-tabs" aria-label="Preface pages"></nav>
+
+    <article class="pf-page" data-page="0">
+      <p class="pf-series">A replay of recorded agent episodes</p>
+      <h1 class="pf-title">What the agent<br>still remembers</h1>
+      <p class="pf-lede">An AI agent has a fixed working memory, its <em>context window</em>. When a long conversation outgrows it, something has to go. <strong>Context compaction</strong> decides what: drop the oldest messages, hide old database results, or have the model summarize them.</p>
+      <p class="pf-lede">This page replays real conversations of one model, <strong>Qwen3.5-9B</strong>, serving one airline customer, recorded under five compaction policies. At every step you see the transcript as it happened <em>and</em> exactly which parts the model could still see when it wrote its next reply.</p>
+      <p class="pf-note" id="pf-provenance"></p>
+    </article>
+
+    <article class="pf-page" data-page="1" hidden>
+      <h2 class="pf-h">The task</h2>
+      <p class="pf-p">A simulated customer (also an LLM) calls the airline. These are the instructions it was given, verbatim from τ²-bench airline task <span data-bind="task"></span>:</p>
+      <blockquote class="pf-scenario" id="pf-scenario"></blockquote>
+      <h3 class="pf-h3">The correct actions</h3>
+      <p class="pf-p">The benchmark checks the database at the end. Getting it right takes these writes:</p>
+      <ol class="pf-gold" id="pf-gold"></ol>
+      <p class="pf-p"><strong>The catch:</strong> several of these values are never said by the customer. They exist only in the database records the agent looked up at the start, which are exactly what compaction removes first.</p>
+    </article>
+
+    <article class="pf-page" data-page="2" hidden>
+      <h2 class="pf-h">Five ways to forget</h2>
+      <p class="pf-p">When the visible history passes a token budget <var>B</var>, the policy cuts it to <var>r</var>·<var>B</var> (r = 0.3, 0.5 or 0.7). Each row shows the same twelve messages after one compaction.</p>
+      <div class="pf-policies" id="pf-policies"></div>
+      <p class="pf-p pf-small">These are the families production APIs ship today: clearing old tool results (Anthropic's context editing) and summary compaction (Anthropic and OpenAI). On coding agents, simply hiding old tool outputs matched LLM summarization's solve rate at about half the cost of keeping everything (Lindenbauer et al., 2025); the authors note this may not hold where tool outputs are short and many facts come from the user. Customer service is such a task.</p>
+    </article>
+
+    <article class="pf-page" data-page="3" hidden>
+      <h2 class="pf-h">How to read the edition</h2>
+      <div class="pf-legend">
+        <div class="lg"><span class="lg-sample kept">Reservation XEHM4B, LAS → ATL</span><span>Kept: the model still sees this line.</span></div>
+        <div class="lg"><span class="lg-sample dropped">Reservation XEHM4B, LAS → ATL</span><span>Dropped: cut from the model's view.</span></div>
+        <div class="lg"><span class="lg-sample masked">Reservation XEHM4B, LAS → ATL</span><span>Hidden: the model sees only "[output hidden]".</span></div>
+        <div class="lg"><span class="lg-sample summarized">Reservation XEHM4B, LAS → ATL</span><span>Summarized: replaced by the model's own summary.</span></div>
+        <div class="lg"><span class="lg-sample"><span class="margin-note sample">Re-fetch: already read at §5</span></span><span>The agent looked up something it had already been given.</span></div>
+        <div class="lg"><span class="lg-sample"><mark class="fact">credit_card_2408938</mark></span><span>A value the correct actions depend on.</span></div>
+      </div>
+      <h3 class="pf-h3">Keys</h3>
+      <dl class="keys" id="pf-keys"></dl>
+      <p class="pf-p pf-start"><button class="btn primary" data-action="start">Open the transcript</button></p>
+    </article>
+
+    <div class="pf-nav">
+      <button class="btn ghost" data-action="pf-prev">Previous</button>
+      <span class="pf-count" aria-live="polite"></span>
+      <button class="btn" data-action="pf-next">Next</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== EDITION ============================== -->
+<header class="mast">
+  <div class="mast-title">
+    <h1><button class="linklike" data-action="preface" title="Open the preface (P)">What the agent still remembers</button></h1>
+    <p class="mast-sub" id="mast-sub"></p>
+  </div>
+  <div class="mast-controls">
+    <div class="sigla" role="radiogroup" aria-label="Compaction policy" id="sigla"></div>
+    <div class="mast-row">
+      <div class="seg" role="radiogroup" aria-label="Cut target r" id="rs"></div>
+      <label class="runsel">Run <select id="run" aria-label="Recorded run"></select></label>
     </div>
   </div>
 </header>
-<main>
-  <section>
-    <h2>Conversation <span id="pos" style="float:right"></span></h2>
-    <div class="narr" id="narr"></div>
-    <div class="scroll" id="chat"></div>
-  </section>
-  <section>
-    <h2>What the model saw when it wrote the highlighted message</h2>
-    <div class="legend"><span class="v">kept</span><span class="d">dropped</span><span class="m">output hidden</span><span class="s">folded into summary</span></div>
-    <div class="info" id="info"></div>
-    <div class="scroll" id="ctx"></div>
-  </section>
-  <section>
-    <h2>Tool calls</h2>
-    <div class="scroll" id="tools"></div>
-  </section>
-</main>
-<main style="grid-template-columns:1fr;padding-top:0">
-  <section>
-    <h2>Same task, every recorded run (click a cell to open it)</h2>
-    <div class="wide" id="cmp"></div>
-    <div class="note">Every run is a real recorded episode, replayed, not generated live. Each view in the middle panel was rebuilt with the harness's own <code>reconstruct_view</code> and matched the hash logged during the run; repeat counts equal the study's <code>relookups</code> measure (D33: same read tool, same arguments as an earlier successful read, preload included; a lower bound). Results differ between seeds of the same condition, so one run is an anecdote: the study's claims come from the full sweep.</div>
-  </section>
-</main>
+
+<div class="desk">
+  <nav class="spine" aria-label="Messages" id="spine"></nav>
+
+  <main class="text-col" id="text" tabindex="-1">
+    <div class="cue">
+    <div class="stepper">
+      <button class="btn" data-action="back" title="Back (←)">Back</button>
+      <button class="btn primary" data-action="next" title="Next (→ or Space)">Next</button>
+      <button class="btn ghost" data-action="event" title="Jump to the next event (Shift+→)">Next event</button>
+      <button class="btn ghost" data-action="auto" title="Play (A)" aria-pressed="false">Play</button>
+      <span class="step-pos" id="step-pos" aria-live="polite"></span>
+    </div>
+    <p class="narration" id="narration" aria-live="polite"></p>
+    </div>
+    <ol class="transcript" id="transcript"></ol>
+  </main>
+
+  <aside class="apparatus" aria-label="Apparatus">
+    <section class="ap-block">
+      <h2 class="ap-h">Working memory</h2>
+      <div class="gauge" id="gauge"></div>
+    </section>
+    <section class="ap-block">
+      <h2 class="ap-h">Facts the correct actions need</h2>
+      <p class="ap-sub">Is each value anywhere in what the model saw for its latest reply?</p>
+      <table class="facts" id="facts"></table>
+    </section>
+    <section class="ap-block" id="epitome-block" hidden>
+      <h2 class="ap-h">The model's own summary</h2>
+      <div class="epitome" id="epitome"></div>
+    </section>
+    <section class="ap-block">
+      <h2 class="ap-h">Lookups so far</h2>
+      <ul class="ledger" id="ledger"></ul>
+    </section>
+    <section class="ap-block" id="verdict-block" hidden>
+      <h2 class="ap-h">How the run ended</h2>
+      <div class="verdict" id="verdict"></div>
+    </section>
+  </aside>
+</div>
+
+<section class="witnesses" aria-labelledby="w-h">
+  <h2 id="w-h">Every recorded copy of this task</h2>
+  <p class="w-sub">Each cell is one recorded run. The same condition can end differently in another run: the customer is simulated by an LLM and phrases things differently each time, so a single run is an example, not a result. The study's conclusions come from the full sweep.</p>
+  <div class="w-scroll"><table class="w-table" id="witness-table"></table></div>
+</section>
+
+<footer class="colophon">
+  <h2>Colophon</h2>
+  <div class="col-grid">
+    <div>
+      <h3>Nothing on this page is staged</h3>
+      <p>Every episode was recorded during the study's sweep and is replayed here, not regenerated. For every model call, the context shown was rebuilt with the harness's own <code>reconstruct_view</code> and matched the SHA-256 hash logged when the call was made. Re-fetch marks equal the study's re-lookup measure: the same read tool with the same arguments as an earlier successful read, preload included (a lower bound). Fact marks use the study's own value matcher.</p>
+    </div>
+    <div>
+      <h3>Sources</h3>
+      <ul class="refs">
+        <li>Barres, V. et al. (2025). τ²-Bench: Evaluating Conversational Agents in a Dual-Control Environment. arXiv:2506.07982.</li>
+        <li>Lindenbauer, T. et al. (2025). The Complexity Trap: Simple Observation Masking Is as Efficient as LLM Summarization for Agent Context Management. arXiv:2508.21433.</li>
+        <li>Liu, N. F. et al. (2023). Lost in the Middle: How Language Models Use Long Contexts. TACL; arXiv:2307.03172.</li>
+        <li>Anthropic. Context editing. platform.claude.com/docs/en/build-with-claude/context-editing</li>
+        <li>OpenAI. Compaction. developers.openai.com/api/docs/guides/compaction</li>
+      </ul>
+    </div>
+    <div>
+      <h3>Set in</h3>
+      <p>Alegreya and Alegreya SC by Juan Pablo del Peral (Huerta Tipográfica), JetBrains Mono by JetBrains; all under the SIL Open Font License, bundled so the page works offline.</p>
+      <p id="col-runs"></p>
+    </div>
+  </div>
+</footer>
+
+<div class="help" id="help" hidden role="dialog" aria-modal="true" aria-labelledby="help-h">
+  <div class="help-card">
+    <h2 id="help-h">Keys</h2>
+    <dl class="keys" id="help-keys"></dl>
+    <button class="btn" data-action="help">Close</button>
+  </div>
+</div>
+
 <script src="data.js"></script>
-<script>
-"use strict";
-const DATA = window.DEMO_DATA;
-const EPS = DATA.episodes;
-const POLICIES = ["L0","L1","L2","L3","L4"];
-const NAMES = {L0:"L0 none",L1:"L1 truncate",L2:"L2 hide tool output",L3:"L3 summarize",L4:"L4 hide tools + summarize"};
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const fmtArgs = a => (a && typeof a === "object") ? Object.entries(a).map(([k,v]) => `${k}=${JSON.stringify(v)}`).join(", ") : String(a ?? "");
-const STATE_WORD = {dropped:"dropped", masked:"hidden", summarized:"folded into the summary"};
-
-const inRun = run => EPS.filter(e => e.run === run);
-const rsFor = (run, p) => [...new Set(inRun(run).filter(e => e.policy === p).map(e => e.r))].sort((a,b) => (a??0)-(b??0));
-const find = (run, p, r) => inRun(run).find(e => e.policy === p && (p === "L0" || e.r === r));
-
-let S = { run: DATA.runs[0], policy: null, r: null, pos: 0, timer: null };
-
-// Pick a valid (policy, r) for the current run, keeping what was asked for when it exists.
-function normalize(wantPolicy, wantR) {
-  const avail = POLICIES.filter(p => inRun(S.run).some(e => e.policy === p));
-  S.policy = avail.includes(wantPolicy) ? wantPolicy : (avail.find(p => p !== "L0") || avail[0]);
-  const rs = rsFor(S.run, S.policy);
-  S.r = S.policy === "L0" ? null : (rs.includes(wantR) ? wantR : rs[0]);
-}
-const cur = () => find(S.run, S.policy, S.r);
-const first = e => e.greeting + 1;   // the greeting is always shown
-
-function stop() { if (S.timer) { clearInterval(S.timer); S.timer = null; } $("auto").classList.remove("on"); }
-function open(run, p, r, pos) { stop(); if (run) S.run = run; normalize(p, r); S.pos = pos ?? 0; render(); }
-
-function controls(e) {
-  $("run").innerHTML = DATA.runs.map(x => `<option ${x===S.run?"selected":""}>${esc(x)}</option>`).join("");
-  $("pol").innerHTML = POLICIES.map(p => {
-    const has = inRun(S.run).some(x => x.policy === p);
-    return `<button data-p="${p}" class="${p===S.policy?"on":""}" ${has?"":"disabled title='not recorded in this run'"}>${NAMES[p]}</button>`;
-  }).join(" ");
-  $("pol").querySelectorAll("button").forEach(b => b.onclick = () => open(null, b.dataset.p, S.r, 0));
-  const rs = S.policy === "L0" ? [] : [0.3,0.5,0.7, ...rsFor(S.run, S.policy)].filter((v,i,a) => a.indexOf(v) === i).sort();
-  $("rs").innerHTML = rs.map(r => {
-    const has = !!find(S.run, S.policy, r);
-    return `<button data-r="${r}" class="${r===S.r?"on":""}" ${has?"":"disabled title='not recorded'"}>${r}</button>`;
-  }).join(" ") || "<span class='sub'>n/a for L0</span>";
-  $("rs").querySelectorAll("button").forEach(b => b.onclick = () => open(null, S.policy, parseFloat(b.dataset.r), 0));
-}
-
-function currentCall(e) {        // the model call that produced the newest shown message, if any
-  let c = null;
-  for (const x of e.calls) if (x.at <= S.pos - 1) c = x;
-  return c;
-}
-
-function render() {
-  const e = cur();
-  if (!e) { $("chat").textContent = "No episode recorded for this choice."; return; }
-  const lo = first(e), hi = e.messages.length;
-  S.pos = Math.min(Math.max(S.pos, lo), hi);
-  controls(e);
-  $("sub").textContent = `${DATA.domain} task ${DATA.task} · ${S.run} · ${NAMES[e.policy]}${e.policy==="L0"?"":" · r="+e.r} · `
-    + `compaction fires above B=${e.B} tokens and cuts to ${e.target} · ${e.preload_lookups} lookups preloaded before the customer speaks`;
-  $("back").disabled = S.pos <= lo; $("next").disabled = S.pos >= hi;
-  $("pos").textContent = `message ${S.pos} / ${hi}`;
-  const c = currentCall(e);
-
-  // conversation
-  const compAt = new Map(e.calls.filter(x => x.compaction).map(x => [x.at, x]));
-  let h = "";
-  for (let i = e.greeting; i < S.pos; i++) {
-    const cc = compAt.get(i);
-    if (cc) h += `<div class="ev"><b>⚙ Compaction fires (${esc(cc.compaction.rule)})</b><br>history ${cc.compaction.before} → ${cc.compaction.after} tokens, before the model writes the next message</div>`;
-    const m = e.messages[i];
-    h += `<div class="msg ${m.role}${m.error?" err":""}${i===S.pos-1?" latest":""}"><div class="who">#${i} ${m.role}${m.error?" · tool error":""}</div>${esc(m.text)}`;
-    for (const t of (m.calls || [])) {
-      h += `<div class="call ${t.repeat?"rep":""}">→ ${esc(t.name)}(${esc(fmtArgs(t.args))})${t.write?'<span class="tag">write</span>':""}`
-        + (t.repeat ? `<span class="tag">repeat of #${t.prev}${t.prev_state?` · that result was ${STATE_WORD[t.prev_state]}`:" · still visible"}</span>` : "") + `</div>`;
-    }
-    h += `</div>`;
-  }
-  $("chat").innerHTML = h; $("chat").scrollTop = $("chat").scrollHeight;
-  $("narr").innerHTML = narrate(e, c);
-
-  // what the model saw
-  if (!c) {
-    $("info").textContent = "";
-    $("ctx").innerHTML = `<div class="sub">The model has not been called yet. Press Next.</div>`;
-  } else {
-    const kept = new Map(), stub = c.view.find(v => v.stub);
-    c.view.forEach(v => { if (v.i !== undefined) kept.set(v.i, v); });
-    const lostN = Object.keys(c.lost).length;
-    let info = `Model call ${c.call} wrote message #${c.at}. It saw ${kept.size} of ${c.at} history messages`
-      + (c.summary !== null ? " plus a summary" : "") + ` (${c.view_tokens} tokens).`;
-    if (c.compaction) {
-      const pct = Math.round(100 * c.compaction.after / c.compaction.before);
-      info += `<div class="tokbar"><i style="width:${pct}%"></i></div>Compaction right before this call: ${c.compaction.before} → ${c.compaction.after} tokens`
-        + ` (${c.compaction.dropped} dropped, ${c.compaction.masked} hidden, ${c.compaction.summarized} summarized).`;
-    } else if (lostN) info += ` ${lostN} messages were removed by earlier compactions.`;
-    $("info").innerHTML = info;
-    let x = "";
-    if (c.summary !== null) x += `<div class="summary"><b>Summary the model received (written by the model itself):</b>\n${esc(e.summaries[c.summary])}</div>`;
-    if (stub) x += `<div class="ctx stub"><span class="k">inserted</span>${esc(stub.stub)}</div>`;
-    for (let i = 0; i < c.at; i++) {
-      const m = e.messages[i], v = kept.get(i);
-      const st = v ? (v.shown !== undefined ? "masked" : "kept") : (c.lost[i] || "dropped");
-      const body = st === "masked" && v ? v.shown
-        : (m.text || (m.calls || []).map(t => `${t.name}(${fmtArgs(t.args)})`).join(", "));
-      x += `<div class="ctx ${st}"><span class="k">#${i} ${m.role}</span><span class="t">${esc(String(body).slice(0, 220))}</span></div>`;
-    }
-    $("ctx").innerHTML = x;
-  }
-
-  // tool log
-  let t = "";
-  for (let i = 0; i < S.pos; i++) for (const k of (e.messages[i].calls || [])) {
-    const res = k.result !== undefined ? e.messages[k.result] : null;
-    t += `<div class="row ${k.repeat?"rep":""}">${k.write?"✎ ":""}${esc(k.name)}(${esc(fmtArgs(k.args))})<small>#${i}${i < e.preload ? " · preloaded" : ""}${k.write?" · write":""}`
-      + `${res && res.error ? " · returned an error" : ""}${k.repeat ? ` · REPEAT of #${k.prev}${k.prev_state ? ", which compaction had " + STATE_WORD[k.prev_state] : ""}` : ""}</small></div>`;
-  }
-  $("tools").innerHTML = t || `<div class="sub">none yet</div>`;
-  $("tools").scrollTop = $("tools").scrollHeight;
-
-  // comparison: rows = condition, columns = run
-  const conds = [];
-  for (const p of POLICIES) {
-    const rs = [...new Set(EPS.filter(x => x.policy === p).map(x => x.r))].sort((a,b) => (a??0)-(b??0));
-    rs.forEach(r => conds.push([p, r]));
-  }
-  let tb = `<table><tr><th>Condition</th>${DATA.runs.map(r => `<th>${esc(r)}</th>`).join("")}</tr>`;
-  for (const [p, r] of conds) {
-    tb += `<tr><td>${NAMES[p]}${p==="L0"?"":" · r="+r}</td>`;
-    for (const run of DATA.runs) {
-      const x = find(run, p, r);
-      if (!x) { tb += `<td class="sub">not recorded</td>`; continue; }
-      tb += `<td class="cell ${x===e?"sel":""}" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}">`
-        + `<span class="${x.reward===1?"pass":"fail"}">${x.reward===1?"pass":"fail"}</span> · ${x.repeats} repeated reads · ${x.agent_calls} calls`
-        + `<br><span class="sub">${esc(x.termination)} · gold writes: ${esc(x.labels.join(", ") || "none")}`
-        + `${x.extra_writes ? ` · ${x.extra_writes} extra write${x.extra_writes>1?"s":""}` : ""}${x.error_writes ? ` · ${x.error_writes} failed write${x.error_writes>1?"s":""}` : ""}</span></td>`;
-    }
-    tb += `</tr>`;
-  }
-  $("cmp").innerHTML = tb + `</table>`;
-  $("cmp").querySelectorAll("td.cell").forEach(td => td.onclick = () =>
-    open(td.dataset.run, td.dataset.p, td.dataset.r === "" ? null : parseFloat(td.dataset.r), 0));
-}
-
-function narrate(e, c) {
-  const i = S.pos - 1, m = e.messages[i], out = [];
-  if (c && c.at === i && c.compaction)
-    out.push(`<b>Compaction just fired (${esc(c.compaction.rule)}):</b> ${c.compaction.before} → ${c.compaction.after} tokens. This reply was written from the reduced view in the middle panel.`);
-  const rep = (m.calls || []).find(t => t.repeat);
-  if (rep) out.push(`<b>Repeated read:</b> ${esc(rep.name)}(${esc(fmtArgs(rep.args))}) was already fetched at #${rep.prev}`
-    + (rep.prev_state ? `, but compaction had ${STATE_WORD[rep.prev_state]} that result, so the model fetched it again.` : `, and that result was still visible.`));
-  if (S.pos >= e.messages.length)
-    out.push(`<b>End of run:</b> ${e.reward===1?"task passed":"task failed"} (${esc(e.termination)}); gold writes ${esc(e.labels.join(", ") || "none")}${e.extra_writes ? `, plus ${e.extra_writes} extra write(s) the task did not ask for` : ""}; ${e.repeats} repeated reads, ${e.repeats_hidden} of them after compaction removed the earlier result.`);
-  if (!out.length) {
-    if (e.policy === "L0") out.push("L0 never compacts: the model always sees the whole history. This is the control.");
-    else if (!e.calls.some(x => x.compaction && x.at <= i)) out.push(`Still under the ${e.B}-token budget, so nothing has been removed yet.`);
-    else out.push("Watch the red entries on the right: each is a lookup the model had already done.");
-  }
-  return out.join(" ");
-}
-
-$("run").onchange = ev => open(ev.target.value, S.policy, S.r, 0);
-$("next").onclick = () => { S.pos++; render(); };
-$("back").onclick = () => { S.pos--; render(); };
-$("reset").onclick = () => open(null, S.policy, S.r, 0);
-$("auto").onclick = () => {
-  if (S.timer) { stop(); return; }
-  $("auto").classList.add("on");
-  S.timer = setInterval(() => { if (S.pos >= cur().messages.length) { stop(); return; } S.pos++; render(); }, 1400);
-};
-document.addEventListener("keydown", ev => {
-  if (ev.target.tagName === "SELECT") return;
-  if (ev.key === "ArrowRight") $("next").click();
-  if (ev.key === "ArrowLeft") $("back").click();
-});
-
-// Deep link: index.html#L1,0.3,30[,runIndex] -> policy, r, position, run (0 = first run). Bad values fall back.
-(function init() {
-  const h = decodeURIComponent(location.hash.slice(1)).split(",");
-  const runIdx = parseInt(h[3], 10);
-  if (DATA.runs[runIdx]) S.run = DATA.runs[runIdx];
-  normalize(POLICIES.includes(h[0]) ? h[0] : "L1", parseFloat(h[1]));
-  S.pos = parseInt(h[2], 10) || 0;
-  render();
-})();
-</script>
+<script src="app.js"></script>
 </body>
 </html>

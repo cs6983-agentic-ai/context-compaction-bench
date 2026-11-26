@@ -33,6 +33,40 @@ def clip(s):
     return s if len(s) <= CLIP else s[:CLIP] + f" … [{len(s) - CLIP} more chars]"
 
 
+def _scalar(v):
+    return v is not None and not isinstance(v, (dict, list))
+
+
+def brief(content) -> str | None:
+    """A one-line reading of a JSON tool output, made from its own values (nothing invented):
+    top-level scalars, then each list of records as its elements' scalars. None if not JSON."""
+    try:
+        obj = json.loads(content) if isinstance(content, str) else None
+    except (TypeError, ValueError):
+        return None
+    if obj is None or _scalar(obj):
+        return None
+
+    def rec(d):
+        return " ".join(str(v) for v in d.values() if _scalar(v))
+
+    if isinstance(obj, list):
+        items = [rec(x) if isinstance(x, dict) else str(x) for x in obj]
+        return f"{len(obj)} results: " + " · ".join(items[:4]) + (" · …" if len(items) > 4 else "")
+    parts = []
+    for k, v in obj.items():
+        if _scalar(v):
+            parts.append(f"{k} {v}")
+        elif isinstance(v, list) and v and all(isinstance(x, dict) for x in v):
+            parts.append(f"{k}: " + "; ".join(rec(x) for x in v))
+        elif isinstance(v, list):
+            parts.append(f"{k}: " + ", ".join(str(x) for x in v))
+        elif isinstance(v, dict):
+            parts.append(f"{k}: " + "; ".join(f"{kk} {rec(vv) if isinstance(vv, dict) else vv}"
+                                               for kk, vv in v.items()))
+    return " · ".join(parts)
+
+
 class Repo:
     """The harness modules of the checkout that wrote the traces."""
 
@@ -148,6 +182,9 @@ def load_episode(repo: Repo, trace_path: Path, run_label: str, facts: list) -> d
         e = {"role": h["role"], "text": clip(h.get("content"))}
         if h.get("role") == "tool":
             e["error"] = bool(h.get("_error"))
+            b = brief(h.get("content"))
+            if b:
+                e["brief"] = b[:700]
         calls_out = []
         for tc in h.get("tool_calls") or []:
             fn = tc.get("function", tc)
