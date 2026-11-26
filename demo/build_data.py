@@ -118,6 +118,33 @@ def task_facts(repo: Repo, domain: str, task: str):
     return facts, gold, repo.provenance.instructions_text(ctx.task)
 
 
+def _leaves(obj, path=""):
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            yield from _leaves(v, f"{path}.{k}" if path else k)
+    elif isinstance(obj, list):
+        for v in obj:
+            yield from _leaves(v, f"{path}[]")
+    else:
+        yield path, obj
+
+
+def unsupported_values(repo: Repo, args, earlier: list) -> list:
+    """Write arguments whose value occurs nowhere in the conversation before the write (no
+    earlier message's text, tool output or tool-call argument contains it). Low-information
+    values (enums, booleans, small integers; provenance.is_low_info) and numbers that could be
+    computed are skipped, so what remains is a value the model could not have copied."""
+    text = "\n".join(json.dumps(h.get("content"), ensure_ascii=False) + json.dumps(h.get("tool_calls") or [], ensure_ascii=False)
+                     for h in earlier)
+    out = []
+    for arg, v in _leaves(args or {}):
+        if v is None or isinstance(v, (bool, int, float)) or repo.provenance.is_low_info(arg, v):
+            continue
+        if str(v) not in text:
+            out.append({"arg": arg, "value": v})
+    return out
+
+
 def load_episode(repo: Repo, trace_path: Path, run_label: str, facts: list) -> dict:
     m = repo.measures
     recs = repo.read_trace(str(trace_path))
@@ -198,6 +225,10 @@ def load_episode(repo: Repo, trace_path: Path, run_label: str, facts: list) -> d
             if name in write_tools:
                 if res and res[1]:
                     writes.append(res[0])
+                if i >= preload:
+                    bad = unsupported_values(repo, args_obj, hist[:i])
+                    if bad:
+                        rec["unsupported"] = bad
             else:
                 key = (name, json.dumps(args_obj, sort_keys=True))
                 if key in seen and not str(cid).startswith("pre_"):
@@ -234,6 +265,7 @@ def load_episode(repo: Repo, trace_path: Path, run_label: str, facts: list) -> d
         "extra_writes": (result.get("writes") or {}).get("n_extra_writes", 0),
         "error_writes": (result.get("writes") or {}).get("n_error_writes", 0),
         "repeats": n, "repeats_hidden": n_hidden,
+        "invented": sum(len(t.get("unsupported", [])) for x in msgs for t in x.get("calls", [])),
         "messages": msgs, "calls": call_views, "summaries": summaries,
     }
 

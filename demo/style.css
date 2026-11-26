@@ -146,7 +146,7 @@ code, var { font-family: var(--mono); font-size: .86em; font-style: normal; }
   padding: 9px 0; border-top: 1px solid var(--paper-2); position: relative;
 }
 .line .no { font: 500 15px/1.6 var(--sc); color: var(--ink-3); text-align: right; font-variant-numeric: lining-nums tabular-nums; padding-top: 2px; }
-.line .who { font: 700 14px/1.2 var(--sc); letter-spacing: .07em; color: var(--ink-2); text-transform: lowercase; margin-bottom: 2px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.line .who { font: 700 14px/1.2 var(--sc); letter-spacing: .05em; color: var(--ink-2); text-transform: lowercase; margin-bottom: 2px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .line .who .tag { font: 500 13px/1 var(--sc); letter-spacing: .04em; color: var(--ink-3); }
 .line .body { white-space: pre-wrap; word-break: break-word; }
 .line.user .body { font-style: italic; }
@@ -171,7 +171,7 @@ code, var { font-family: var(--mono); font-size: .86em; font-style: normal; }
 .line.st-masked .body { color: var(--ochre); }
 .line.st-masked .body::before { content: "⟦ "; } .line.st-masked .body::after { content: " ⟧"; }
 .line.st-summarized .body, .line.st-summarized .call { color: var(--sum); opacity: .62; }
-.line .state { font: 700 12px/1 var(--sc); letter-spacing: .06em; padding: 3px 7px; border-radius: 4px; text-transform: lowercase; }
+.line .state { font: 700 12px/1 var(--sc); letter-spacing: .05em; padding: 3px 7px; border-radius: 4px; text-transform: lowercase; }
 .line.st-dropped .state { color: var(--pen); border: 1.5px solid var(--pen); }
 .line.st-masked .state { color: var(--ochre); border: 1.5px dashed var(--ochre); }
 .line.st-summarized .state { color: var(--sum); border: 3px double var(--sum); padding: 2px 6px; }
@@ -179,7 +179,7 @@ code, var { font-family: var(--mono); font-size: .86em; font-style: normal; }
 
 /* compaction rule, an editorial break across the column */
 .cut { list-style: none; margin: 14px 0 10px 66px; padding: 10px 0; border-top: 3px double var(--pen); border-bottom: 1px solid var(--pen); color: var(--pen); }
-.cut b { font: 700 15px/1.2 var(--sc); letter-spacing: .07em; text-transform: lowercase; display: block; }
+.cut b { font: 700 15px/1.2 var(--sc); letter-spacing: .05em; text-transform: lowercase; display: block; }
 .cut span { font-size: 16px; color: var(--ink-2); }
 .cut .tok { font-variant-numeric: lining-nums tabular-nums; color: var(--ink); font-weight: 700; }
 
@@ -189,6 +189,9 @@ code, var { font-family: var(--mono); font-size: .86em; font-style: normal; }
   padding: 2px 10px 2px 0; border-bottom: 1.5px solid var(--pen);
 }
 .margin-note.sample { margin: 0; }
+mark.invented { background: var(--pen-wash); color: var(--pen); font-weight: 700; text-decoration: underline wavy var(--pen); text-underline-offset: .2em; padding: 0 2px; border-radius: 2px; }
+.invented-note { font-weight: 700; }
+.w-table .inv { color: var(--pen); }
 mark.fact { background: linear-gradient(transparent 55%, var(--fact) 55%); color: inherit; padding: 0 1px; }
 .st-dropped mark.fact, .st-summarized mark.fact { background: linear-gradient(transparent 55%, rgba(242, 223, 148, .45) 55%); }
 
@@ -196,7 +199,7 @@ mark.fact { background: linear-gradient(transparent 55%, var(--fact) 55%); color
 .apparatus { position: sticky; top: var(--mast-h, 120px); padding: 22px 0 40px; max-height: calc(100vh - var(--mast-h, 120px)); overflow: auto; }
 .ap-block { padding: 16px 0 18px; border-top: 3px double var(--ink); }
 .ap-block + .ap-block { border-top: 1px solid var(--ink); }
-.ap-h { margin: 0 0 6px; font: 700 16px/1.2 var(--sc); letter-spacing: .07em; text-transform: lowercase; }
+.ap-h { margin: 0 0 6px; font: 700 16px/1.2 var(--sc); letter-spacing: .05em; text-transform: lowercase; }
 .ap-sub { margin: 0 0 10px; color: var(--ink-2); font-size: 15px; line-height: 1.4; }
 
 .gauge .bar { position: relative; height: 30px; background: var(--paper-2); border-radius: 4px; overflow: visible; margin: 22px 0 8px; }
@@ -252,7 +255,7 @@ mark.fact { background: linear-gradient(transparent 55%, var(--fact) 55%); color
 /* ---------- colophon ---------- */
 .colophon { padding: 40px var(--gutter) 56px; background: var(--cloth); color: var(--cloth-ink); }
 .colophon h2 { color: var(--cloth-ink); }
-.colophon h3 { font: 700 15px/1.2 var(--sc); letter-spacing: .07em; text-transform: lowercase; margin: 18px 0 6px; color: var(--cloth-ink); }
+.colophon h3 { font: 700 15px/1.2 var(--sc); letter-spacing: .05em; text-transform: lowercase; margin: 18px 0 6px; color: var(--cloth-ink); }
 .colophon p, .colophon li { color: var(--cloth-soft); font-size: 15.5px; line-height: 1.5; }
 .colophon code { color: var(--cloth-ink); }
 .col-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
@@ -272,12 +275,12 @@ mark.fact { background: linear-gradient(transparent 55%, var(--fact) 55%); color
 .pf-tabs button[aria-current="true"] { color: var(--ink); border-bottom-color: var(--pen); }
 .pf-page { animation: pageIn .5s var(--ease-out) both; }
 @keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.pf-series { font: 500 16px/1 var(--sc); letter-spacing: .08em; color: var(--pen); margin: 0 0 18px; text-transform: lowercase; }
+.pf-series { font: 500 16px/1 var(--sc); letter-spacing: .05em; color: var(--pen); margin: 0 0 18px; text-transform: lowercase; }
 .pf-title { font: 800 clamp(48px, 7vw, 92px)/.95 var(--serif); letter-spacing: -.025em; margin: 0 0 28px; color: var(--cloth); }
 .pf-lede { font-size: clamp(19px, 1.6vw, 23px); line-height: 1.5; max-width: 62ch; margin: 0 0 16px; }
 .pf-note { font-size: 15.5px; color: var(--ink-2); max-width: 70ch; margin-top: 28px; padding-top: 14px; border-top: 1px solid var(--rule); }
 .pf-h { font: 700 clamp(30px, 3.4vw, 44px)/1.1 var(--serif); margin: 0 0 14px; color: var(--cloth); letter-spacing: -.01em; }
-.pf-h3 { font: 700 17px/1.2 var(--sc); letter-spacing: .07em; text-transform: lowercase; margin: 26px 0 8px; }
+.pf-h3 { font: 700 17px/1.2 var(--sc); letter-spacing: .05em; text-transform: lowercase; margin: 26px 0 8px; }
 .pf-p { font-size: 19px; line-height: 1.5; max-width: 70ch; margin: 0 0 12px; }
 .pf-small { font-size: 16.5px; color: var(--ink-2); margin-top: 20px; }
 .pf-scenario { margin: 12px 0 0; padding: 14px 20px; border-left: 0; border: 1.5px solid var(--rule); border-radius: 6px; background: #fff; font-style: italic; white-space: pre-wrap; font-size: 18px; line-height: 1.5; max-width: 70ch; }

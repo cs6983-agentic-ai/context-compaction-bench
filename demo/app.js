@@ -62,7 +62,7 @@ function lineState(e, c, i) {
 }
 function stop() { if (S.timer) { clearInterval(S.timer); S.timer = null; } const b = $('[data-action="auto"]'); if (b) { b.setAttribute("aria-pressed", "false"); b.textContent = "Play"; } }
 function open(run, p, r, pos) {
-  stop(); if (run) S.run = run; normalize(p, r);
+  stop(); if (run) S.run = run; normalize(p, r); S.instant = true;
   const e = cur(); S.pos = pos ?? (e ? firstPos(e) : 0); render(true);
 }
 function events(e) {
@@ -152,7 +152,12 @@ function renderTranscript(e, c) {
       body = `<div class="body">${withFacts(m.text)}</div>`;
     }
     for (const t of (m.calls || [])) {
-      body += `<div class="call${t.write ? " write" : ""}"><span class="fn">${esc(t.name)}</span>(${withFacts(fmtArgs(t.args))})</div>`;
+      let argText = withFacts(fmtArgs(t.args));
+      for (const u of (t.unsupported || [])) argText = argText.split(esc(String(u.value))).join(`<mark class="invented">${esc(String(u.value))}</mark>`);
+      body += `<div class="call${t.write ? " write" : ""}"><span class="fn">${esc(t.name)}</span>(${argText})</div>`;
+      if (t.unsupported && t.unsupported.length) {
+        body += `<div class="margin-note invented-note">Invented: ${t.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(", ")} appear${t.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation. The model made ${t.unsupported.length === 1 ? "it" : "them"} up.</div>`;
+      }
       if (t.repeat) {
         body += `<div class="margin-note">Re-fetch: already read at §${t.prev}${t.prev_state ? `, but compaction ${STATE_WORD[t.prev_state]} that copy` : ", and that copy was still in view"}.</div>`;
       }
@@ -163,7 +168,15 @@ function renderTranscript(e, c) {
   }
   $("#transcript").innerHTML = out.join("");
   const newest = $("#m" + (S.pos - 1));
-  if (newest) newest.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+  if (newest && !S.noScroll) {
+    // put the newest line (and the compaction rule just before it) right under the pinned cue
+    const anchor = newest.previousElementSibling && newest.previousElementSibling.classList.contains("cut") ? newest.previousElementSibling : newest;
+    const mast = $(".mast"), cue = $(".cue");
+    const cover = (getComputedStyle(mast).position === "sticky" ? mast.offsetHeight : 0) + (getComputedStyle(cue).position === "sticky" ? cue.offsetHeight : 0);
+    const y = anchor.getBoundingClientRect().top + scrollY - cover - 14;
+    window.scrollTo({ top: Math.max(0, y), behavior: reduced || S.instant ? "auto" : "smooth" });
+  }
+  S.instant = false;
 }
 
 function renderSpine(e, c) {
@@ -247,7 +260,7 @@ function renderVerdict(e) {
   const gold = (DATA.gold || []).map((g, k) => `<li><code>${esc(g.name)}(${esc(Object.values(g.args || {}).filter((v) => typeof v !== "object").join(", "))})</code>: ${esc(e.labels[k] || "?")}</li>`).join("");
   $("#verdict").innerHTML = `<span class="res ${e.reward === 1 ? "pass" : "fail"}">${e.reward === 1 ? "Task passed" : "Task failed"}</span>`
     + `Ended because ${esc(TERMINATION[e.termination] || e.termination)}. ${e.repeats} re-fetch${e.repeats === 1 ? "" : "es"}, ${e.repeats_hidden} of them of something compaction had removed.`
-    + `<ul>${gold}${e.extra_writes ? `<li>${e.extra_writes} extra write${e.extra_writes > 1 ? "s" : ""} the task did not ask for</li>` : ""}${e.error_writes ? `<li>${e.error_writes} write${e.error_writes > 1 ? "s" : ""} rejected by the database</li>` : ""}</ul>`;
+    + `<ul>${gold}${e.invented ? `<li><b>${e.invented} invented value${e.invented > 1 ? "s" : ""}</b> written to the database (appearing nowhere earlier in the conversation)</li>` : ""}${e.extra_writes ? `<li>${e.extra_writes} extra write${e.extra_writes > 1 ? "s" : ""} the task did not ask for</li>` : ""}${e.error_writes ? `<li>${e.error_writes} write${e.error_writes > 1 ? "s" : ""} rejected by the database</li>` : ""}</ul>`;
 }
 
 function renderWitnesses(e) {
@@ -261,7 +274,7 @@ function renderWitnesses(e) {
       if (!x) { t += '<td class="none">not recorded</td>'; continue; }
       t += `<td class="cell${x === e ? " sel" : ""}" tabindex="0" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}">`
         + `<span class="res ${x.reward === 1 ? "pass" : "fail"}">${x.reward === 1 ? "passed" : "failed"}</span> · ${x.repeats} re-fetch${x.repeats === 1 ? "" : "es"} · ${x.agent_calls} replies`
-        + `<span class="meta">${esc(TERMINATION[x.termination] || x.termination)}; writes ${esc(x.labels.join(", ") || "none")}${x.extra_writes ? `, ${x.extra_writes} extra` : ""}</span></td>`;
+        + `<span class="meta">${esc(TERMINATION[x.termination] || x.termination)}; writes ${esc(x.labels.join(", ") || "none")}${x.extra_writes ? `, ${x.extra_writes} extra` : ""}${x.invented ? `; <b class="inv">${x.invented} invented value${x.invented > 1 ? "s" : ""}</b>` : ""}</span></td>`;
     }
     t += "</tr>";
   }
@@ -282,7 +295,9 @@ function narrate(e, c) {
   }
   const rep = (m.calls || []).find((t) => t.repeat);
   if (rep) parts.push(`<b class="pen">Re-fetch.</b> The agent asks for <code>${esc(fmtArgs(rep.args))}</code> again. It already had it at §${rep.prev}${rep.prev_state ? `, but compaction ${STATE_WORD[rep.prev_state]} that copy` : ""}.`);
-  const wr = (m.calls || []).find((t) => t.write);
+  const inv = (m.calls || []).find((t) => t.unsupported && t.unsupported.length);
+  if (inv) parts.push(`<b class="pen">Invented value.</b> The agent writes <code>${esc(inv.name)}</code> with ${inv.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(" and ")}, which appear${inv.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${lost ? ` The real value${lost > 1 ? "s were" : " was"} among the ${lost} the compaction had cut from view.` : ""}`);
+  const wr = inv ? null : (m.calls || []).find((t) => t.write);
   if (wr) parts.push(`<b>Database write:</b> <code>${esc(wr.name)}</code>${lost ? `, decided while ${lost} needed value${lost > 1 ? "s were" : " was"} out of view` : ""}.`);
   if (parts.length) return parts.join(" ");
   if (e.policy === "L0") return "L0 never compacts. The model sees everything; this is the control.";
@@ -400,8 +415,8 @@ document.addEventListener("keydown", (ev) => {
   else if (k === "ArrowLeft" && ev.shiftKey) jumpEvent(-1);
   else if (k === "ArrowRight" || (k === " " && !ev.target.closest("button"))) step(1);
   else if (k === "ArrowLeft") step(-1);
-  else if (k === "Home") { S.pos = 0; render(); }
-  else if (k === "End") { S.pos = 1e9; render(); }
+  else if (k === "Home") { S.pos = 0; S.instant = true; render(); }
+  else if (k === "End") { S.pos = 1e9; S.instant = true; render(); }
   else if (/^[1-5]$/.test(k)) { const p = POLICIES[+k - 1]; if (inRun(S.run).some((e) => e.policy === p)) open(null, p, S.r); }
   else if (k === "[") cycleR(-1);
   else if (k === "]") cycleR(1);
@@ -432,6 +447,8 @@ addEventListener("resize", syncMast);
   normalize(POLICIES.includes(h[0]) ? h[0] : "L1", parseFloat(h[1]));
   const e = cur();
   S.pos = parseInt(h[2], 10) || (e ? firstPos(e) : 0);
+  S.noScroll = h[4] === "top";   // capture aid: keep the document at its top
+  S.instant = true;
   render(true);
   syncMast();
   if (!POLICIES.includes(h[0])) showPreface(true);
