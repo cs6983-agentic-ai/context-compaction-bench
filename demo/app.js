@@ -1,37 +1,52 @@
 /* What the agent still remembers: replay of recorded episodes (data.js, built by build_data.py).
-   Every view, re-fetch and fact mark comes from the harness's own checks at build time. */
+   Every view, re-fetch and fact mark comes from the study's own checks at build time. */
 "use strict";
 
 const DATA = window.DEMO_DATA;
 const EPS = DATA ? DATA.episodes : [];
 const POLICIES = ["L0", "L1", "L2", "L3", "L4"];
 const POL = {
-  L0: { name: "keep all", long: "L0 · keep everything", how: "never compacts: the model always sees the whole history (the control)" },
+  L0: { name: "keep all", long: "L0 · keep all", how: "never compacts, so the model always sees the whole history (the control)" },
   L1: { name: "truncate", long: "L1 · truncate", how: "drops the oldest messages whole" },
-  L2: { name: "hide outputs", long: "L2 · hide tool outputs", how: "replaces old database results with “[output hidden]”, then truncates if that is not enough" },
-  L3: { name: "summarize", long: "L3 · summarize", how: "has the model fold the oldest messages into a running summary" },
-  L4: { name: "hide + summarize", long: "L4 · hide + summarize", how: "keeps customer and agent text, and folds old database results into a summary" },
+  L2: { name: "hide outputs", long: "L2 · hide tool outputs", how: "replaces old tool outputs with “[output hidden]”, then truncates if that is not enough",
+    prod: "Close to Anthropic’s context editing." },
+  L3: { name: "summarize", long: "L3 · summarize", how: "has the model fold the oldest messages into a running summary",
+    prod: "Close to the summary compaction Anthropic and OpenAI offer." },
+  L4: { name: "hide + summarize", long: "L4 · hide + summarize", how: "keeps customer and agent text, and folds old tool outputs into a summary" },
 };
 const STATE_WORD = { dropped: "dropped", masked: "hidden", summarized: "summarized" };
+const MARK = { dropped: "om.", masked: "hid.", summarized: "sum." };
 const TERMINATION = {
   user_stop: "the customer ended the conversation",
-  max_steps: "it ran out of steps before finishing",
+  max_steps: "the agent hit the step limit",
   agent_stop: "the agent ended the conversation",
 };
+const DOMAIN = {
+  airline: { party: "an airline", records: "profile and reservations" },
+  retail: { party: "an online shop", records: "profile and orders" },
+};
+const DW = (DATA && DOMAIN[DATA.domain]) || { party: `a ${DATA ? DATA.domain : ""} service`, records: "account records" };
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const nf = new Intl.NumberFormat("en-US");
+const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const fmtArgs = (a) => (a && typeof a === "object")
   ? Object.entries(a).map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v)}`).join(", ")
   : String(a ?? "");
+const shortArgs = (a) => Object.values(a || {}).filter((v) => typeof v !== "object").join(", ");
 
 /* ---------------- facts: what each value is for ---------------- */
 const ACTION = { update_reservation_flights: "upgrade", cancel_reservation: "cancel", book_reservation: "book",
-  update_reservation_baggages: "bags", update_reservation_passengers: "passengers", send_certificate: "certificate" };
-const ARGWORD = (a) => ({ reservation_id: "reservation", payment_id: "card to charge", user_id: "customer",
+  update_reservation_baggages: "bags", update_reservation_passengers: "passengers", send_certificate: "certificate",
+  exchange_delivered_order_items: "exchange", return_delivered_order_items: "return", cancel_pending_order: "cancel",
+  modify_pending_order_items: "modify", modify_pending_order_address: "address", modify_pending_order_payment: "payment" };
+const ARGWORD = (a) => ({ reservation_id: "reservation", payment_id: "card to charge", payment_method_id: "payment", user_id: "customer",
+  order_id: "order", item_ids: "item", new_item_ids: "new item",
   "flights[].flight_number": "flight", "flights[].date": "flight date", cabin: "cabin" }[a] || a.replace(/\[\]/g, "").split(".").pop().replace(/_/g, " "));
-const SOURCE = { both: "customer said it", user: "customer said it", tool: "only in records", derived: "computed" };
+const GROUP = { both: "user", user: "user", tool: "tool", derived: "derived" };
+const GROUP_HEAD = { user: "Said by the customer", tool: "Only in the database records", derived: "Computed from the records" };
 const FACTS = (DATA && DATA.facts) || [];
 const factRe = FACTS.length
   ? new RegExp("(" + FACTS.map((f) => String(f.value)).sort((a, b) => b.length - a.length)
@@ -39,11 +54,26 @@ const factRe = FACTS.length
   : null;
 const withFacts = (text) => { const t = esc(text); return factRe ? t.replace(factRe, '<mark class="fact">$1</mark>') : t; };
 
+/* ---------------- marks (drawn, one stroke weight) ---------------- */
+const svgMark = (inner, title) => `<svg class="mk-svg" width="18" height="18" viewBox="0 0 18 18" role="img" aria-label="${esc(title)}"><title>${esc(title)}</title>${inner}</svg>`;
+const DOT = '<circle cx="9" cy="9" r="5.5" class="m-ink"/>';
+const STRUCK = '<circle cx="9" cy="9" r="5.5" class="m-pen-ring"/><line x1="4" y1="14" x2="14" y2="4" class="m-pen-line"/>';
+const HOLLOW = '<circle cx="9" cy="9" r="5.5" class="m-ring"/>';
+const DASH = '<line x1="5" y1="9" x2="13" y2="9" class="m-dash"/>';
+const factMark = (v) => v === null ? svgMark(DASH, "no reply yet") : v ? svgMark(DOT, "in view") : svgMark(STRUCK, "out of view");
+const writeMark = (label, what) => {
+  const shape = label === "correct" ? DOT : label === "wrong-argument" ? STRUCK : label === "missing" ? HOLLOW : DASH;
+  return svgMark(shape, `${what}: ${label || "unknown"}`);
+};
+const goldName = (g) => `${ACTION[g.name] || g.name.replace(/_/g, " ")} ${shortArgs(g.args).split(", ")[0] || ""}`.trim();
+
 /* ---------------- state ---------------- */
 const inRun = (run) => EPS.filter((e) => e.run === run);
 const rsFor = (run, p) => [...new Set(inRun(run).filter((e) => e.policy === p).map((e) => e.r))].sort((a, b) => (a ?? 0) - (b ?? 0));
 const find = (run, p, r) => inRun(run).find((e) => e.policy === p && (p === "L0" || e.r === r));
-const S = { run: DATA ? DATA.runs[0] : null, policy: "L1", r: 0.3, pos: 0, timer: null, prev: new Map(), prevFacts: null, prevKey: "", open: new Set() };
+const S = { run: DATA ? DATA.runs[0] : null, policy: "L1", r: 0.3, pos: 0, timer: null, prev: new Map(), prevFacts: null,
+  prevKey: "", open: new Set(), unfold: new Set(), noScroll: false, keepScroll: false, instant: false };
+let foldTimer = null;
 
 function normalize(wantP, wantR) {
   const avail = POLICIES.filter((p) => inRun(S.run).some((e) => e.policy === p));
@@ -60,9 +90,13 @@ function lineState(e, c, i) {
   if (v) return v.shown !== undefined ? "masked" : "kept";
   return c.lost[i] || "dropped";
 }
-function stop() { if (S.timer) { clearInterval(S.timer); S.timer = null; } const b = $('[data-action="auto"]'); if (b) { b.setAttribute("aria-pressed", "false"); b.textContent = "Play"; } }
+function stop() {
+  if (S.timer) { clearInterval(S.timer); S.timer = null; }
+  const b = $('[data-action="auto"]'); if (b) { b.setAttribute("aria-pressed", "false"); b.textContent = "Play"; }
+}
 function open(run, p, r, pos) {
   stop(); if (run) S.run = run; normalize(p, r); S.instant = true;
+  S.open.clear(); S.unfold.clear();
   const e = cur(); S.pos = pos ?? (e ? firstPos(e) : 0); render(true);
 }
 function events(e) {
@@ -73,18 +107,41 @@ function events(e) {
   return [...out].sort((a, b) => a - b);
 }
 
+/* keep keyboard focus across innerHTML re-renders: find the new node with the same data-* attributes */
+function focusSig() {
+  const a = document.activeElement;
+  if (!a || a === document.body || !a.dataset || !Object.keys(a.dataset).length) return null;
+  return a.tagName.toLowerCase() + Object.entries(a.dataset)
+    .map(([k, v]) => `[data-${k.replace(/[A-Z]/g, (m) => "-" + m.toLowerCase())}="${CSS.escape(v)}"]`).join("");
+}
+function restoreFocus(sig) {
+  if (!sig) return;
+  const a = document.activeElement;
+  if (a && a !== document.body && a.isConnected) return;
+  const el = $(sig);
+  if (el) el.focus({ preventScroll: true });
+}
+
 /* ---------------- rendering ---------------- */
 function render(reset = false) {
   const e = cur();
-  if (!e) { $("#transcript").innerHTML = '<li class="line"><span></span><span class="body">No recorded episode for this choice.</span></li>'; return; }
-  const key = e.id;
-  if (reset || key !== S.prevKey) { S.prev = new Map(); S.prevFacts = null; S.prevKey = key; }
+  clearTimeout(foldTimer);
+  if (!e) { $("#transcript").innerHTML = '<li class="line"><span></span><span class="body">No recorded episode for this choice. Pick another policy or run above.</span></li>'; return; }
+  const sig = focusSig();
+  if (reset || e.id !== S.prevKey) { S.prev = new Map(); S.prevFacts = null; S.prevKey = e.id; }
   const lo = firstPos(e), hi = e.messages.length;
   S.pos = Math.min(Math.max(S.pos, lo), hi);
   const c = currentCall(e);
 
   renderMast(e);
-  renderTranscript(e, c);
+  const nar = $("#narration"), said = narrate(e, c);
+  nar.setAttribute("aria-live", S.timer ? "off" : "polite");
+  if (nar.innerHTML !== said) nar.innerHTML = said;
+  $("#step-pos").innerHTML = `Message <b>${S.pos}</b> of ${hi}`;
+  $('[data-action="back"]').disabled = S.pos <= lo;
+  $('[data-action="next"]').disabled = S.pos >= hi;
+  $('[data-action="event"]').disabled = S.pos >= hi;
+  const pending = renderTranscript(e, c);
   renderSpine(e, c);
   renderGauge(e, c);
   renderFacts(e, c);
@@ -92,24 +149,30 @@ function render(reset = false) {
   renderLedger(e);
   renderVerdict(e);
   renderWitnesses(e);
-  $("#narration").innerHTML = narrate(e, c);
-  $("#step-pos").textContent = `message ${S.pos} of ${hi}`;
-  $('[data-action="back"]').disabled = S.pos <= lo;
-  $('[data-action="next"]').disabled = S.pos >= hi;
-  $('[data-action="event"]').disabled = S.pos >= hi;
-  try { history.replaceState(null, "", `#${S.policy},${S.r ?? ""},${S.pos},${DATA.runs.indexOf(S.run)}`); } catch (_) { /* file:// in some browsers */ }
+  restoreFocus(sig);
+
+  if (!S.keepScroll) scrollToNewest(pending.length ? "bottom" : "top");
+  S.keepScroll = false;
+  S.instant = false;
+  if (pending.length) {
+    const n = $$(".line.in-fold").length;
+    foldTimer = setTimeout(() => fold(pending), 600 + Math.min(n, 30) * 25 + 500);
+  }
+  try {
+    history.replaceState(null, "", `#${S.policy},${S.r ?? ""},${S.pos},${DATA.runs.indexOf(S.run)}${S.noScroll ? ",top" : ""}`);
+  } catch (_) { /* file:// in some browsers */ }
 }
 
 function renderMast(e) {
-  $("#mast-sub").textContent = `τ²-bench ${DATA.domain} task ${DATA.task} · ${S.run} · ${POL[e.policy].long}${e.policy === "L0" ? "" : `, cut to r = ${e.r}`}`;
+  $("#mast-task").textContent = `τ²-bench ${DATA.domain} task ${DATA.task}`;
   $("#sigla").innerHTML = POLICIES.map((p, k) => {
     const has = inRun(S.run).some((x) => x.policy === p);
-    return `<button class="siglum" role="radio" aria-checked="${p === S.policy}" ${has ? "" : 'aria-disabled="true"'} data-p="${p}" title="${esc(POL[p].long)} (key ${k + 1})"><b>${p}</b><span>${esc(POL[p].name)}</span></button>`;
+    return `<button class="siglum" role="radio" aria-checked="${p === S.policy}" ${has ? "" : 'aria-disabled="true"'} tabindex="${p === S.policy ? 0 : -1}" data-p="${p}" title="${esc(POL[p].long)} (key ${k + 1})"><b>${p}</b> <span>${esc(POL[p].name)}</span></button>`;
   }).join("");
-  const rs = S.policy === "L0" ? [] : [...new Set([0.3, 0.5, 0.7, ...rsFor(S.run, S.policy)])].sort();
+  const rs = S.policy === "L0" ? [] : [...new Set([0.3, 0.5, 0.7, ...rsFor(S.run, S.policy)])].sort((a, b) => a - b);
   $("#rs").innerHTML = rs.length
-    ? rs.map((r) => `<button role="radio" aria-checked="${r === S.r}" ${find(S.run, S.policy, r) ? "" : 'aria-disabled="true"'} data-r="${r}"><span class="k">r</span>${r}</button>`).join("")
-    : '<button role="radio" aria-checked="true" aria-disabled="true"><span class="k">r</span>none</button>';
+    ? `<span class="sep" aria-hidden="true">· </span>cut to <i>r</i> = ` + rs.map((r) => `<button role="radio" aria-checked="${r === S.r}" ${find(S.run, S.policy, r) ? "" : 'aria-disabled="true"'} tabindex="${r === S.r ? 0 : -1}" data-r="${r}" title="Cut target r = ${r} ([ and ])">${r}</button>`).join('<span class="sep" aria-hidden="true"> · </span>')
+    : `<span class="sep" aria-hidden="true">· </span>never compacts`;
   const sel = $("#run");
   if (sel.options.length !== DATA.runs.length) sel.innerHTML = DATA.runs.map((x) => `<option>${esc(x)}</option>`).join("");
   sel.value = S.run;
@@ -119,74 +182,140 @@ function speaker(e, m, i) {
   if (m.role === "user") return ["customer", ""];
   if (m.role === "tool") return ["database", m.error ? "returned an error" : ""];
   const calls = m.calls || [];
-  if (i < e.preload) return ["agent", calls.length ? "lookup preloaded by the harness" : ""];
+  if (i < e.preload) return ["agent", calls.length ? "looked up in advance" : ""];
   if (calls.some((t) => t.write)) return ["agent", "writes to the database"];
   if (calls.length) return ["agent", "looks something up"];
   return ["agent", ""];
 }
 
+/* the compaction (its message index) at which each line was first dropped */
+function dropIndex(e, c) {
+  const at = new Map();
+  if (!c) return at;
+  for (const k of e.calls) {
+    if (!k.compaction || k.at > c.at) continue;
+    for (const [i, st] of Object.entries(k.lost || {})) if (st === "dropped" && !at.has(+i)) at.set(+i, k.at);
+  }
+  return at;
+}
+
+function lineHTML(e, i, st, o = {}) {
+  const m = e.messages[i];
+  const [who, tag] = speaker(e, m, i);
+  const cls = ["line", m.role, S.open.has(i) ? "full" : "", `st-${st}`, o.fresh ? "fresh" : "",
+    i === S.pos - 1 ? "newest" : "", m.error ? "err" : "", o.fold ? "in-fold" : ""].filter(Boolean).join(" ");
+  let body = "", notes = "";
+  if (m.role === "tool") {
+    const shown = m.brief || m.text;
+    const more = st === "dropped" || !o.live ? "" : `<button class="expand" data-raw="${i}" aria-expanded="${S.open.has(i)}">${S.open.has(i) ? "less" : "more"}</button>`;
+    body = `<div class="body"><span class="txt">${withFacts(shown)}</span>${more}${S.open.has(i) && m.brief ? `<span class="raw">${esc(m.text)}</span>` : ""}</div>`;
+  } else if (m.text) {
+    body = `<div class="body">${withFacts(m.text)}</div>`;
+  }
+  for (const t of (m.calls || [])) {
+    let argText = withFacts(fmtArgs(t.args));
+    for (const u of (t.unsupported || [])) argText = argText.split(esc(String(u.value))).join(`<mark class="invented">${esc(String(u.value))}</mark>`);
+    body += `<div class="call${t.write ? " write" : ""}"><span class="fn">${esc(t.name)}</span>(${argText})</div>`;
+    if (t.unsupported && t.unsupported.length) {
+      notes += `<div class="margin-note invented-note">Unsourced: ${t.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(", ")} appear${t.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${truthLine(t)}</div>`;
+    }
+    if (t.repeat) {
+      notes += `<div class="margin-note">Re-fetch: already read at §${t.prev}${t.prev_state ? `, but compaction ${STATE_WORD[t.prev_state]} that copy` : ", and that copy was still in view"}.</div>`;
+    }
+  }
+  const stateTag = st !== "kept" ? `<span class="sr"> (${STATE_WORD[st]})</span>` : "";
+  const mark = st !== "kept" ? `<span class="mk mk-${st}" title="${STATE_WORD[st]}" aria-hidden="true">${MARK[st]}</span>` : "";
+  const strike = o.fresh && st === "dropped" ? `<span class="strike" style="--d:${o.delay.toFixed(3)}s"></span>` : "";
+  return `<li class="${cls}" id="${o.idPrefix || "m"}${i}"${o.fold ? ` data-fold="${o.fold}"` : ""}><span class="no"><span class="n">${i}</span>${mark}</span>`
+    + `<div class="main"><div class="who"><span class="sp">${who}</span>${tag ? `<span class="tag">${esc(tag)}</span>` : ""}${stateTag}</div>${body}</div>`
+    + `${notes ? `<div class="notes">${notes}</div>` : ""}${strike}</li>`;
+}
+
+function cutHTML(e, i, k) {
+  const parts = [k.dropped && `${k.dropped} dropped`, k.masked && `${k.masked} hidden`, k.summarized && `${k.summarized} summarized`].filter(Boolean).join(", ");
+  return `<li class="cut" aria-label="Compaction"><b>Compaction</b> <span>The history reached <span class="tok">${nf.format(k.before)}</span> tokens, over the budget of ${nf.format(e.B)}, and was cut to <span class="tok">${nf.format(k.after)}</span>${parts ? ` (${parts} messages)` : ""} before the agent wrote §${i}.</span></li>`;
+}
+
+function lacunaHTML(a, b, at, key, openNow, hidden) {
+  const n = b - a + 1;
+  return `<li class="line lacuna${openNow ? " is-open" : ""}" data-lacuna="${key}"${hidden ? " hidden" : ""}><span class="no"><span class="n">${a}–${b}</span><span class="mk mk-dropped" aria-hidden="true">om.</span></span>`
+    + `<div class="main"><p class="lac">${n} messages dropped at the compaction before §${at} <button class="expand" data-fold="${key}" aria-expanded="${openNow}">${openNow ? "fold" : "show"}</button></p></div></li>`;
+}
+
 function renderTranscript(e, c) {
   const comp = new Map(e.calls.filter((x) => x.compaction).map((x) => [x.at, x]));
-  const out = [];
-  let freshIdx = 0;
+  const dropAt = dropIndex(e, c);
+  // pass 1: states, freshness, and the sequence of items
+  const items = [];
   for (let i = 0; i < S.pos; i++) {
-    const m = e.messages[i];
-    const cc = comp.get(i);
-    if (cc) {
-      const k = cc.compaction;
-      const parts = [k.dropped && `${k.dropped} dropped`, k.masked && `${k.masked} hidden`, k.summarized && `${k.summarized} summarized`].filter(Boolean).join(", ");
-      out.push(`<li class="cut" aria-label="Compaction"><b>compaction · ${esc(POL[e.policy].long)}</b><span>History reached <span class="tok">${nf.format(k.before)}</span> tokens, over the budget of ${nf.format(e.B)}; cut to <span class="tok">${nf.format(k.after)}</span>${parts ? ` (${parts} messages)` : ""} before the agent wrote §${i}.</span></li>`);
-    }
+    if (comp.has(i)) items.push({ cut: i });
     const st = lineState(e, c, i);
-    const pkey = i;
-    const was = S.prev.get(pkey);
+    const was = S.prev.get(i);
     const fresh = was !== undefined && was !== st && st !== "kept";
-    S.prev.set(pkey, st);
-    const [who, tag] = speaker(e, m, i);
-    const cls = ["line", m.role, S.open.has(i) ? "full" : "", i < e.preload ? "preload" : "", `st-${st}`, fresh ? "fresh" : "", i === S.pos - 1 ? "newest" : "", m.error ? "err" : ""].filter(Boolean).join(" ");
-    let body = "", notes = "";
-    if (m.role === "tool") {
-      const shown = m.brief || m.text;
-      body = `<div class="body"><span class="txt">${withFacts(shown)}</span><button class="expand" data-raw="${i}">${S.open.has(i) ? "less" : "more"}</button>${S.open.has(i) && m.brief ? `<span class="raw">${esc(m.text)}</span>` : ""}</div>`;
-    } else if (m.text) {
-      body = `<div class="body">${withFacts(m.text)}</div>`;
-    }
-    for (const t of (m.calls || [])) {
-      let argText = withFacts(fmtArgs(t.args));
-      for (const u of (t.unsupported || [])) argText = argText.split(esc(String(u.value))).join(`<mark class="invented">${esc(String(u.value))}</mark>`);
-      body += `<div class="call${t.write ? " write" : ""}"><span class="fn">${esc(t.name)}</span>(${argText})</div>`;
-      if (t.unsupported && t.unsupported.length) {
-        notes += `<div class="margin-note invented-note">Unsourced: ${t.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(", ")} appear${t.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${truthLine(t)}</div>`;
+    S.prev.set(i, st);
+    items.push({ i, st, fresh, at: st === "dropped" ? (dropAt.get(i) ?? -1) : null });
+  }
+  // pass 2: runs of three or more lines dropped at the same compaction fold into one lacuna
+  const out = [], pending = [];
+  let freshIdx = 0, k = 0;
+  while (k < items.length) {
+    const it = items[k];
+    if (it.cut !== undefined) { out.push(cutHTML(e, it.cut, comp.get(it.cut).compaction)); k++; continue; }
+    let j = k;
+    if (it.st === "dropped") while (j + 1 < items.length && items[j + 1].st === "dropped" && items[j + 1].at === it.at && items[j + 1].cut === undefined) j++;
+    if (it.st === "dropped" && j - k + 1 >= 3) {
+      const a = it.i, b = items[j].i, key = `${it.at}-${a}`;
+      const run = items.slice(k, j + 1);
+      const freshRun = run.some((x) => x.fresh) && !reduced;
+      const openNow = S.unfold.has(key);
+      if (openNow) {
+        out.push(lacunaHTML(a, b, it.at, key, true, false));
+        for (const x of run) out.push(lineHTML(e, x.i, x.st, { fresh: x.fresh && !reduced, delay: freshIdx++ * 0.025, live: true }));
+      } else if (freshRun) {
+        out.push(lacunaHTML(a, b, it.at, key, false, true));
+        for (const x of run) out.push(lineHTML(e, x.i, x.st, { fresh: true, delay: freshIdx++ * 0.025, fold: key, live: true }));
+        pending.push(key);
+      } else {
+        out.push(lacunaHTML(a, b, it.at, key, false, false));
       }
-      if (t.repeat) {
-        notes += `<div class="margin-note">Re-fetch: already read at §${t.prev}${t.prev_state ? `, but compaction ${STATE_WORD[t.prev_state]} that copy` : ", and that copy was still in view"}.</div>`;
-      }
+      k = j + 1; continue;
     }
-    const MARK = { dropped: "om.", masked: "⟦ ⟧", summarized: "‖" };
-    const stateTag = st !== "kept" ? `<span class="skip"> (${STATE_WORD[st]})</span>` : "";
-    const mark = st !== "kept" ? `<span class="mk-${st}" title="${STATE_WORD[st]}" aria-hidden="true">${MARK[st]}</span>` : "";
-    const strike = fresh && st === "dropped" ? `<span class="strike" style="--d:${(freshIdx++ * 0.025).toFixed(3)}s"></span>` : "";
-    out.push(`<li class="${cls}" id="m${i}"><span class="no">§${i}${mark}</span><div class="main"><div class="who">${who}${tag ? `<span class="tag">${esc(tag)}</span>` : ""}${stateTag}</div>${body}</div>${notes ? `<div class="notes">${notes}</div>` : ""}${strike}</li>`);
+    out.push(lineHTML(e, it.i, it.st, { fresh: it.fresh && !reduced, delay: freshIdx++ * 0.025, live: true }));
+    k++;
   }
   $("#transcript").innerHTML = out.join("");
-  const newest = $("#m" + (S.pos - 1));
-  if (newest && !S.noScroll) {
-    // put the newest line (and the compaction rule just before it) right under the pinned cue
-    const anchor = newest.previousElementSibling && newest.previousElementSibling.classList.contains("cut") ? newest.previousElementSibling : newest;
-    const mast = $(".mast"), cue = $(".cue");
-    const cover = (getComputedStyle(mast).position === "sticky" ? mast.offsetHeight : 0) + (getComputedStyle(cue).position === "sticky" ? cue.offsetHeight : 0);
-    const y = anchor.getBoundingClientRect().top + scrollY - cover - 14;
-    window.scrollTo({ top: Math.max(0, y), behavior: reduced || S.instant ? "auto" : "smooth" });
+  return pending;
+}
+
+/* after the pen has struck a freshly dropped run, fold it into its lacuna line */
+function fold(keys) {
+  for (const key of keys) {
+    $$(`.line.in-fold[data-fold="${key}"]`).forEach((el) => el.classList.add("folded"));
+    const lac = $(`.lacuna[data-lacuna="${key}"]`); if (lac) { lac.hidden = false; lac.classList.add("arrive"); }
   }
-  S.instant = false;
+  scrollToNewest("top", true);
+}
+
+/* put the newest line (and the compaction rule and lacuna just before it) right under the pinned cue */
+function scrollToNewest(mode, smooth) {
+  const newest = $("#m" + (S.pos - 1));
+  if (!newest || S.noScroll) return;
+  const prev = (el) => { let p = el.previousElementSibling; while (p && (p.hidden || p.classList.contains("folded"))) p = p.previousElementSibling; return p; };
+  let anchor = newest, p = prev(newest);
+  if (p && p.classList.contains("cut")) { anchor = p; p = prev(p); if (p && p.classList.contains("lacuna")) anchor = p; }
+  const mast = $(".mast"), cue = $(".cue");
+  const cover = (getComputedStyle(mast).position === "sticky" ? mast.offsetHeight : 0) + (getComputedStyle(cue).position === "sticky" ? cue.offsetHeight : 0);
+  let y = anchor.getBoundingClientRect().top + scrollY - cover - 14;
+  if (mode === "bottom") y = Math.min(y, newest.getBoundingClientRect().bottom + scrollY - innerHeight + 28);
+  window.scrollTo({ top: Math.max(0, y), behavior: reduced || (S.instant && !smooth) ? "auto" : "smooth" });
 }
 
 function truthLine(t) {
   const tr = t.truth || [];
   if (!tr.length) return "";
   const out = tr.filter((x) => !x.in_view).map((x) => x.value), inn = tr.filter((x) => x.in_view).map((x) => x.value);
-  if (out.length && !inn.length) return ` The task's real ${out.length > 1 ? "values" : "value"}, ${out.map((v) => `<code>${esc(v)}</code>`).join(" and ")}, ${out.length > 1 ? "were" : "was"} out of the model's view.`;
-  if (inn.length && !out.length) return ` The task's real ${inn.length > 1 ? "values" : "value"}, ${inn.map((v) => `<code>${esc(v)}</code>`).join(" and ")}, ${inn.length > 1 ? "were" : "was"} still in view.`;
+  if (out.length && !inn.length) return ` The task’s real ${out.length > 1 ? "values" : "value"}, ${out.map((v) => `<code>${esc(v)}</code>`).join(" and ")}, ${out.length > 1 ? "were" : "was"} out of the model’s view.`;
+  if (inn.length && !out.length) return ` The task’s real ${inn.length > 1 ? "values" : "value"}, ${inn.map((v) => `<code>${esc(v)}</code>`).join(" and ")}, ${inn.length > 1 ? "were" : "was"} still in view.`;
   return "";
 }
 
@@ -195,54 +324,57 @@ function renderSpine(e, c) {
   const h = top * 2 + (n - 1) * step;
   const comp = e.calls.filter((k) => k.compaction).map((k) => k.at);
   let s = `<svg viewBox="0 0 ${w} ${h}" height="${h}" role="presentation">`;
-  s += `<line x1="${x}" y1="${top}" x2="${x}" y2="${top + (n - 1) * step}" stroke="#c5c9c1" stroke-width="1.5"/>`;
-  for (const at of comp) { const y = top + (at - 0.5) * step; s += `<path d="M${x - 15} ${y} H${x + 15}" stroke="#b8321c" stroke-width="3" stroke-linecap="round"/><rect x="${x - 4}" y="${y - 4}" width="8" height="8" transform="rotate(45 ${x} ${y})" fill="#b8321c"/>`; }
+  s += `<line class="rail" x1="${x}" y1="${top}" x2="${x}" y2="${top + (n - 1) * step}"/>`;
+  for (const at of comp) { const y = top + (at - 0.5) * step; s += `<path class="knot" d="M${x - 15} ${y} H${x + 15}"/><rect class="knot-d" x="${x - 4}" y="${y - 4}" width="8" height="8" transform="rotate(45 ${x} ${y})"/>`; }
   for (let i = 0; i < n; i++) {
     const y = top + i * step, shown = i < S.pos, st = shown ? lineState(e, c, i) : "future";
     let bead;
-    if (st === "future") bead = `<circle class="bead" cx="${x}" cy="${y}" r="2.5" fill="#c5c9c1" stroke="none"/>`;
-    else if (st === "kept") bead = `<circle class="bead" cx="${x}" cy="${y}" r="4.5" fill="#16181d" stroke="#16181d" stroke-width="1.5"/>`;
-    else if (st === "masked") bead = `<circle class="bead" cx="${x}" cy="${y}" r="4.5" fill="#f7f8f6" stroke="#8a5a00" stroke-width="1.5" stroke-dasharray="2 1.6"/>`;
-    else if (st === "summarized") bead = `<circle class="bead" cx="${x}" cy="${y}" r="5" fill="#f7f8f6" stroke="#1b3358" stroke-width="1.2"/><circle cx="${x}" cy="${y}" r="2.6" fill="none" stroke="#1b3358" stroke-width="1.2"/>`;
-    else bead = `<circle class="bead" cx="${x}" cy="${y}" r="4.5" fill="#f7f8f6" stroke="#b8321c" stroke-width="1.5"/><line x1="${x - 4}" y1="${y + 4}" x2="${x + 4}" y2="${y - 4}" stroke="#b8321c" stroke-width="1.5"/>`;
-    const label = i % 10 === 0 ? `<text x="${x - 12}" y="${y + 4}" text-anchor="end" font-family="Alegreya SC, serif" font-size="11" fill="#6a7080">${i}</text>` : "";
-    const flag = i === S.pos - 1 ? `<path d="M${x + 9} ${y} l9 -6 v12 z" fill="#b8321c"/>` : "";
-    s += `<g class="lk" tabindex="${shown || i === S.pos ? 0 : -1}" data-go="${i + 1}" role="link" aria-label="Go to message ${i}">${label}<rect x="0" y="${y - step / 2}" width="${w}" height="${step}" fill="transparent"/>${bead}${flag}</g>`;
+    if (st === "future") bead = `<circle class="bead b-future" cx="${x}" cy="${y}" r="2.5"/>`;
+    else if (st === "kept") bead = `<circle class="bead b-kept" cx="${x}" cy="${y}" r="4.5"/>`;
+    else if (st === "masked") bead = `<circle class="bead b-masked" cx="${x}" cy="${y}" r="4.5"/>`;
+    else if (st === "summarized") bead = `<circle class="bead b-sum" cx="${x}" cy="${y}" r="5"/><circle class="b-sum-in" cx="${x}" cy="${y}" r="2.4"/>`;
+    else bead = `<circle class="bead b-drop" cx="${x}" cy="${y}" r="4.5"/><line class="b-drop-l" x1="${x - 4}" y1="${y + 4}" x2="${x + 4}" y2="${y - 4}"/>`;
+    const label = i % 10 === 0 ? `<text x="${x - 12}" y="${y + 4}" text-anchor="end">${i}</text>` : "";
+    const flag = i === S.pos - 1 ? `<path class="flag" d="M${x + 9} ${y} l9 -6 v12 z"/>` : "";
+    s += `<g class="lk" tabindex="${i === S.pos - 1 ? 0 : -1}" data-go="${i + 1}" role="link" aria-label="Go to message ${i}">${label}<rect x="0" y="${y - step / 2}" width="${w}" height="${step}" fill="transparent"/>${bead}${flag}</g>`;
   }
-  $("#spine").innerHTML = s + "</svg>";
+  const sp = $("#spine");
+  sp.innerHTML = s + "</svg>";
+  // keep the current position in sight on long episodes
+  const fy = top + (S.pos - 1) * step + 24;
+  if (sp.scrollHeight > sp.clientHeight) sp.scrollTop = Math.max(0, fy - sp.clientHeight / 2);
 }
 
 function renderGauge(e, c) {
   const g = $("#gauge");
-  if (!c) { g.innerHTML = `<p>The agent has not replied yet. Its memory holds the ${e.preload_lookups} preloaded lookups and the greeting.</p>`; return; }
+  if (!c) { g.innerHTML = `<p>The agent has not replied yet. Its view holds the ${plural(e.preload_lookups, "lookup")} made in advance and the greeting.</p>`; return; }
   const before = c.compaction ? c.compaction.before : null;
   const max = Math.max(e.B * 1.18, before || 0, c.view_tokens || 0);
   const pct = (v) => `${Math.min(100, (100 * v) / max).toFixed(2)}%`;
-  const near = (v) => (100 * v) / max > 78 ? " end" : "";   // keep the label inside the bar's box
-  const ticks = e.policy === "L0" ? "" : `<span class="tick${near(e.B)}" style="left:${pct(e.B)}"><span>budget B</span></span><span class="tick target${near(e.target)}" style="left:${pct(e.target)}"><span>cut to r·B</span></span>`;
+  const near = (v) => (100 * v) / max > 70 ? " end" : "";   // keep the label inside the bar's box
+  // budget label above the bar, cut target below it, so the two never collide
+  const ticks = e.policy === "L0"
+    ? `<span class="tick${near(e.B)}" style="left:${pct(e.B)}"><span>budget (not applied)</span></span>`
+    : `<span class="tick${near(e.B)}" style="left:${pct(e.B)}"><span>budget</span></span><span class="tick target${near(e.target)}" style="left:${pct(e.target)}"><span>cut target</span></span>`;
   const ghost = before ? `<span class="ghost" style="width:${pct(before)}"></span>` : "";
-  const over = e.policy === "L0" && c.view_tokens > e.B;
-  let txt = `The model's latest reply (§${c.at}) was written from <b>${nf.format(c.view_tokens)}</b> tokens of history${c.summary !== null ? ", including the summary" : ""}.`;
-  if (before) txt += ` A moment earlier it held <b>${nf.format(before)}</b>; compaction cut it.`;
-  else if (e.policy === "L0") txt += ` L0 never cuts, so the window only grows.`;
+  let txt = `The model’s latest reply (§${c.at}) was written from <b>${nf.format(c.view_tokens)}</b> tokens of history${c.summary !== null ? ", including its summary" : ""}.`;
+  if (before) txt += ` Before compaction it was <b>${nf.format(before)}</b>.`;
+  else if (e.policy === "L0") txt += " L0 never compacts, so the history only grows.";
   else txt += ` Compaction fires above <b>${nf.format(e.B)}</b> and cuts to <b>${nf.format(e.target)}</b>.`;
-  g.innerHTML = `<div class="bar">${ghost}<span class="fill${over ? " over" : ""}" style="width:${pct(c.view_tokens)}"></span>${ticks}</div><p>${txt}</p>`;
+  g.innerHTML = `<div class="bar">${ghost}<span class="fill" style="width:${pct(c.view_tokens)}"></span>${ticks}</div><p>${txt}</p>`;
 }
 
-const MARK_IN = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="#16181d"/></svg>';
-const MARK_OUT = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="6" fill="none" stroke="#b8321c" stroke-width="1.8"/><line x1="4" y1="14" x2="14" y2="4" stroke="#b8321c" stroke-width="1.8"/></svg>';
-const MARK_NA = '<svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><line x1="5" y1="9" x2="13" y2="9" stroke="#6a7080" stroke-width="1.8"/></svg>';
 function renderFacts(e, c) {
   const now = c ? c.facts : null;
-  $("#facts").innerHTML = "<tbody>" + FACTS.map((f, k) => {
-    const v = now ? now[k] : null;
-    const flip = S.prevFacts && now && S.prevFacts[k] !== now[k];
-    const mark = v === null ? MARK_NA : v ? MARK_IN : MARK_OUT;
-    const word = v === null ? "no reply yet" : v ? "in view" : "out of view";
-    return `<tr class="${v === 0 ? "lost" : ""}${flip ? " flip" : ""}"><td class="mk" title="${word}">${mark}<span class="skip">${word}</span></td>`
-      + `<td><div class="val">${esc(f.value)}</div><div class="for">${esc(ACTION[f.tool] || f.tool)} · ${esc(ARGWORD(f.arg))}</div></td>`
-      + `<td class="src">${esc(SOURCE[f.source] || f.source)}</td></tr>`;
-  }).join("") + "</tbody>";
+  const groups = {};
+  FACTS.forEach((f, k) => { const g = GROUP[f.source] || "derived"; (groups[g] = groups[g] || []).push(k); });
+  $("#facts").innerHTML = ["user", "tool", "derived"].filter((g) => groups[g]).map((g) =>
+    `<tbody><tr class="grp"><th colspan="2" scope="colgroup">${GROUP_HEAD[g]}</th></tr>` + groups[g].map((k) => {
+      const f = FACTS[k], v = now ? now[k] : null;
+      const flip = S.prevFacts && now && S.prevFacts[k] !== now[k];
+      return `<tr class="${v === 0 ? "lost" : ""}${flip ? " flip" : ""}"><td class="mk">${factMark(v)}</td>`
+        + `<td><span class="val">${esc(f.value)}</span> <span class="for">${esc(ACTION[f.tool] || f.tool.replace(/_/g, " "))}, ${esc(ARGWORD(f.arg))}</span></td></tr>`;
+    }).join("") + "</tbody>").join("");
   S.prevFacts = now;
 }
 
@@ -254,39 +386,53 @@ function renderEpitome(e, c) {
 
 function renderLedger(e) {
   const rows = new Map();
+  let reads = 0, reps = 0;
   for (let i = 0; i < S.pos; i++) for (const t of (e.messages[i].calls || [])) {
+    if (t.write) continue;
+    reads++; if (t.repeat) reps++;
     const k = t.name + "|" + JSON.stringify(t.args);
     const r = rows.get(k) || { t, n: 0, rep: false };
     r.n++; r.rep = r.rep || !!t.repeat; rows.set(k, r);
   }
-  const items = [...rows.values()];
-  $("#ledger").innerHTML = items.length
-    ? items.map((r) => `<li class="${r.rep ? "rep" : ""}"><span class="what">${r.t.write ? "write: " : ""}${esc(r.t.name)}(${esc(Object.values(r.t.args || {}).filter((v) => typeof v !== "object").join(", "))})</span><span class="n">×${r.n}</span></li>`).join("")
-    : '<li><span class="none">none yet</span></li>';
+  const items = [...rows.values()].filter((r) => r.rep);
+  const count = reads
+    ? `${plural(reads, "lookup")}, ${reps ? `${reps} of them ${reps === 1 ? "a re-fetch" : "re-fetches"}` : "no re-fetches yet"}.`
+    : "No lookups yet.";
+  $("#ledger").innerHTML = `<p class="count">${count}</p>` + (items.length
+    ? `<ul>${items.map((r) => `<li><span class="what">${esc(r.t.name)}(${esc(shortArgs(r.t.args))})</span><span class="n">×${r.n}</span></li>`).join("")}</ul>`
+    : "");
 }
 
 function renderVerdict(e) {
   const done = S.pos >= e.messages.length;
   $("#verdict-block").hidden = !done;
   if (!done) return;
-  const gold = (DATA.gold || []).map((g, k) => `<li><code>${esc(g.name)}(${esc(Object.values(g.args || {}).filter((v) => typeof v !== "object").join(", "))})</code>: ${esc(e.labels[k] || "?")}</li>`).join("");
+  const gold = (DATA.gold || []).map((g, k) => `<li>${writeMark(e.labels[k], goldName(g))}<span><code>${esc(g.name)}(${esc(shortArgs(g.args))})</code> <i>${esc(e.labels[k] || "unknown")}</i></span></li>`).join("");
   $("#verdict").innerHTML = `<span class="res ${e.reward === 1 ? "pass" : "fail"}">${e.reward === 1 ? "Task passed" : "Task failed"}</span>`
-    + `Ended because ${esc(TERMINATION[e.termination] || e.termination)}. ${e.repeats} re-fetch${e.repeats === 1 ? "" : "es"}, ${e.repeats_hidden} of them of something compaction had removed.`
-    + `<ul>${gold}${e.invented ? `<li><b>${e.invented} unsourced value${e.invented > 1 ? "s" : ""}</b> written to the database (appearing nowhere earlier in the conversation)</li>` : ""}${e.extra_writes ? `<li>${e.extra_writes} extra write${e.extra_writes > 1 ? "s" : ""} the task did not ask for</li>` : ""}${e.error_writes ? `<li>${e.error_writes} write${e.error_writes > 1 ? "s" : ""} rejected by the database</li>` : ""}</ul>`;
+    + `<p>It ended because ${esc(TERMINATION[e.termination] || e.termination)}. ${plural(e.repeats, "re-fetch", "re-fetches")}${e.repeats ? `, ${e.repeats_hidden} of them for lookups compaction had removed` : ""}.</p>`
+    + `<ul class="golds">${gold}</ul>`
+    + `${e.invented || e.extra_writes || e.error_writes ? `<ul class="extras">${e.invented ? `<li class="inv"><b>${plural(e.invented, "unsourced value")}</b> written to the database (appearing nowhere earlier in the conversation)</li>` : ""}${e.extra_writes ? `<li>${plural(e.extra_writes, "extra write")} the task did not ask for</li>` : ""}${e.error_writes ? `<li>${plural(e.error_writes, "write")} rejected by the database</li>` : ""}</ul>` : ""}`;
 }
 
 function renderWitnesses(e) {
   const conds = [];
   for (const p of POLICIES) [...new Set(EPS.filter((x) => x.policy === p).map((x) => x.r))].sort((a, b) => (a ?? 0) - (b ?? 0)).forEach((r) => conds.push([p, r]));
-  let t = `<thead><tr><th>Condition</th>${DATA.runs.map((r) => `<th>${esc(r)}</th>`).join("")}</tr></thead><tbody>`;
+  const sub = '<span class="w-res">result</span><span class="w-n">re-fetches</span><span class="w-marks">writes</span><span class="w-note">notes</span>';
+  let t = `<thead><tr><th scope="col" class="w-pol">Policy</th><th scope="col" class="w-r"><i>r</i></th>${DATA.runs.map((r) => `<th scope="col" class="w-run"><span class="w-runname">${esc(r)}</span><span class="w-grid w-sub">${sub}</span></th>`).join("")}</tr></thead><tbody>`;
+  let lastP = null;
   for (const [p, r] of conds) {
-    t += `<tr><td class="cond">${esc(POL[p].long)}${p === "L0" ? "" : ` · r ${r}`}</td>`;
+    const first = p !== lastP; lastP = p;
+    t += `<tr class="${first ? "first" : ""}"><th scope="row" class="w-pol">${first ? `<b>${p}</b> ${esc(POL[p].name)}` : `<span class="sr">${p}</span>`}</th><td class="w-r">${p === "L0" ? "–" : r}</td>`;
     for (const run of DATA.runs) {
       const x = find(run, p, r);
       if (!x) { t += '<td class="none">not recorded</td>'; continue; }
-      t += `<td class="cell${x === e ? " sel" : ""}" tabindex="0" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}">`
-        + `<span class="res ${x.reward === 1 ? "pass" : "fail"}">${x.reward === 1 ? "passed" : "failed"}</span> · ${x.repeats} re-fetch${x.repeats === 1 ? "" : "es"} · ${x.agent_calls} replies`
-        + `<span class="meta">${esc(TERMINATION[x.termination] || x.termination)}; writes ${esc(x.labels.join(", ") || "none")}${x.extra_writes ? `, ${x.extra_writes} extra` : ""}${x.invented ? `; <b class="inv">${x.invented} unsourced value${x.invented > 1 ? "s" : ""}</b>` : ""}</span></td>`;
+      const notes = [x.termination === "max_steps" ? "step limit" : x.termination === "user_stop" ? "" : (TERMINATION[x.termination] || x.termination),
+        x.extra_writes ? `${x.extra_writes} extra write${x.extra_writes > 1 ? "s" : ""}` : "",
+        x.invented ? `<b class="inv">${x.invented} unsourced</b>` : "",
+        x.error_writes ? `${x.error_writes} rejected` : ""].filter(Boolean).join(", ");
+      const marks = (DATA.gold || []).map((g, k) => writeMark(x.labels[k], goldName(g))).join("");
+      t += `<td class="cell${x === e ? " sel" : ""}"><button class="cell-btn" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}"${x === e ? ' aria-current="true"' : ""} title="${esc(POL[p].long)}${p === "L0" ? "" : `, r = ${r}`}: ${x.reward === 1 ? "passed" : "failed"}, ${x.agent_calls} replies. Open this run.">`
+        + `<span class="w-grid"><span class="w-res res ${x.reward === 1 ? "pass" : "fail"}">${x.reward === 1 ? "passed" : "failed"}</span><span class="w-n">${x.repeats}</span><span class="w-marks">${marks}</span><span class="w-note">${notes}</span></span></button></td>`;
     }
     t += "</tr>";
   }
@@ -297,84 +443,164 @@ function narrate(e, c) {
   const i = S.pos - 1, m = e.messages[i];
   const lost = c ? c.facts.filter((v) => !v).length : 0;
   if (S.pos === firstPos(e))
-    return `Before the customer says a word, the harness has already looked up the customer's profile and reservations for the agent (§0–§${e.preload - 2}). <b>Every value the correct actions need is now in the agent's memory.</b>`;
-  if (S.pos >= e.messages.length)
-    return `<b>${e.reward === 1 ? "The task passed." : "The task failed."}</b> It ended because ${esc(TERMINATION[e.termination] || e.termination)}, after ${e.repeats} re-fetch${e.repeats === 1 ? "" : "es"}. Compare this run with the other copies in the table below.`;
+    return `Before the customer says anything, the agent already has the customer’s ${DW.records}, looked up for it in advance (§0–§${e.preload - 2}). <b>Every value the correct actions need is now in the model’s view.</b>`;
   const parts = [];
   if (c && c.at === i && c.compaction) {
-    parts.push(`<b class="pen">Compaction.</b> The history hit ${nf.format(c.compaction.before)} tokens, so ${POL[e.policy].long} ${POL[e.policy].how}, down to ${nf.format(c.compaction.after)}.`);
-    parts.push(lost ? `<b>${lost} of the ${FACTS.length} values the task needs are now out of the model's view.</b>` : `All ${FACTS.length} values the task needs are still somewhere in view.`);
+    parts.push(`<b class="pen">Compaction.</b> The history reached ${nf.format(c.compaction.before)} tokens. ${POL[e.policy].long} cut it to ${nf.format(c.compaction.after)} (it ${POL[e.policy].how}).`);
+    parts.push(lost ? `<b>${lost} of the ${FACTS.length} values the correct actions need are now out of the model’s view.</b>` : `All ${FACTS.length} values the correct actions need are still somewhere in view.`);
   }
   const rep = (m.calls || []).find((t) => t.repeat);
-  if (rep) parts.push(`<b class="pen">Re-fetch.</b> The agent asks for <code>${esc(fmtArgs(rep.args))}</code> again. It already had it at §${rep.prev}${rep.prev_state ? `, but compaction ${STATE_WORD[rep.prev_state]} that copy` : ""}.`);
+  if (rep) parts.push(`<b class="pen">Re-fetch.</b> The agent asks for <code>${esc(fmtArgs(rep.args))}</code> again. It already had it at §${rep.prev}${rep.prev_state ? `, but compaction ${STATE_WORD[rep.prev_state]} that copy` : ", and that copy was still in view"}.`);
   const inv = (m.calls || []).find((t) => t.unsupported && t.unsupported.length);
   if (inv) parts.push(`<b class="pen">Unsourced value.</b> The agent writes <code>${esc(inv.name)}</code> with ${inv.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(" and ")}, which appear${inv.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${truthLine(inv)}`);
   const wr = inv ? null : (m.calls || []).find((t) => t.write);
-  if (wr) parts.push(`<b>Database write:</b> <code>${esc(wr.name)}</code>${lost ? `, decided while ${lost} needed value${lost > 1 ? "s were" : " was"} out of view` : ""}.`);
+  if (wr) parts.push(`<b>Write.</b> The agent calls <code>${esc(wr.name)}</code>${lost ? ` with ${lost} needed value${lost > 1 ? "s" : ""} out of view` : ""}.`);
+  if (S.pos >= e.messages.length) {
+    parts.push(`<b>${e.reward === 1 ? "The task passed." : "The task failed."}</b> It ended because ${esc(TERMINATION[e.termination] || e.termination)}, after ${plural(e.repeats, "re-fetch", "re-fetches")}. Compare this run with the other copies in the table below.`);
+  }
   if (parts.length) return parts.join(" ");
-  if (e.policy === "L0") return "L0 never compacts. The model sees everything; this is the control.";
+  if (e.policy === "L0") return "L0 never compacts, so the model sees the whole history. It is the control.";
   if (!e.calls.some((k) => k.compaction && k.at <= i)) return `Still under the ${nf.format(e.B)}-token budget, so nothing has been cut.`;
-  const kept = c ? c.view.filter((v) => v.i !== undefined).length : 0;
-  return `Since the last compaction the agent works from ${kept} of the ${c ? c.at : 0} earlier lines${c && c.summary !== null ? " plus its own summary" : ""}. Struck lines are what it can no longer see.`;
+  const full = c.view.filter((v) => v.i !== undefined && v.shown === undefined).length;
+  const hid = c.view.filter((v) => v.i !== undefined && v.shown !== undefined).length;
+  const present = new Set(); for (let j = 0; j < c.at; j++) present.add(lineState(e, c, j));
+  const marks = ["dropped", "masked", "summarized"].filter((s) => present.has(s)).map((s) => `<i>${MARK[s]}</i>`);
+  return `Since the last compaction, the model’s view holds ${full} of the ${c.at} earlier messages in full${hid ? `, ${hid} more only as “[output hidden]”` : ""}${c.summary !== null ? ", and its own summary of the rest" : ""}.`
+    + (marks.length ? ` Lines marked ${marks.join(" or ")} are ones it can no longer read.` : "");
 }
 
 /* ---------------- preface ---------------- */
 let page = 0;
 function renderPreface() {
-  const pages = [...document.querySelectorAll(".pf-page")];
+  const pages = $$(".pf-page");
   const names = ["Title", "The task", "Five policies", "How to read"];
-  $(".pf-tabs").innerHTML = names.map((n, k) => `<button data-page="${k}" aria-current="${k === page}">${n}</button>`).join("");
+  $(".pf-tabs").innerHTML = names.map((n, k) => `<button data-page="${k}" aria-current="${k === page ? "page" : "false"}">${n}</button>`).join("");
   pages.forEach((p, k) => { p.hidden = k !== page; });
-  $(".pf-count").textContent = `${page + 1} of ${pages.length}`;
-  $('[data-action="pf-prev"]').disabled = page === 0;
-  const nx = $('[data-action="pf-next"]');
-  nx.textContent = page === pages.length - 1 ? "Open the transcript" : "Next";
-  nx.dataset.action = "pf-next";
+  $('[data-action="pf-next"]').textContent = page === pages.length - 1 ? "Open the transcript" : "Next";
 }
 function buildPreface() {
-  document.querySelectorAll('[data-bind="task"]').forEach((el) => { el.textContent = DATA.task; });
-  $("#pf-scenario").textContent = DATA.scenario || "";
+  $$('[data-bind="task"]').forEach((el) => { el.textContent = DATA.task; });
+  $$('[data-bind="domain"]').forEach((el) => { el.textContent = DATA.domain; });
+  $$('[data-bind="party"]').forEach((el) => { el.textContent = DW.party; });
+  $("#pf-scenario").innerHTML = String(DATA.scenario || "").split(/\n\s*\n|\n/).filter((s) => s.trim()).map((s) => `<p>${esc(s.trim())}</p>`).join("");
   $("#pf-gold").innerHTML = (DATA.gold || []).map((g) => `<li><span class="fn">${esc(g.name)}</span>(${withFacts(fmtArgs(g.args))})</li>`).join("");
-  $("#pf-provenance").textContent = `Recorded runs: ${DATA.runs.join("; ")}. Each policy is its own recorded conversation: the simulated customer words things differently each time, so the transcripts differ from the start.`;
-  $("#pf-policies").innerHTML = POLICIES.map((p) => `<div class="pol"><div class="name"><b>${p}</b><span>${esc(POL[p].name)}</span><p>${esc(POL[p].how[0].toUpperCase() + POL[p].how.slice(1))}.</p></div>${policySvg(p)}</div>`).join("");
-  const keys = [["→ Space", "next message"], ["←", "previous message"], ["Shift →", "jump to the next event (compaction, re-fetch, write)"], ["Shift ←", "previous event"], ["1 – 5", "policy L0 – L4"], ["[ ]", "cut target r"], ["R", "switch recorded run"], ["A", "play / pause"], ["Home End", "start / end of the run"], ["P", "preface"], ["?", "this list"], ["F", "full screen"]];
-  const dl = keys.map(([k, d]) => `<dt>${k.split(" ").map((x) => `<kbd>${esc(x)}</kbd>`).join("")}</dt><dd>${esc(d)}</dd>`).join("");
-  $("#pf-keys").innerHTML = dl; $("#help-keys").innerHTML = dl;
-  $("#col-runs").textContent = `Runs shown: ${DATA.runs.join("; ")}. The Delta A40 seed-1 run is kept apart from the analysis (it is a hardware cross-check of the same episodes).`;
+  const said = FACTS.filter((f) => GROUP[f.source] === "user").length, rec = FACTS.filter((f) => GROUP[f.source] === "tool").length;
+  $("#pf-catch").innerHTML = rec
+    ? `Of the ${FACTS.length} values these writes need, the customer says ${said ? said : "none"}. ${said ? `The other ${rec}` : "All of them"} appear only in the database records looked up for the agent at the start, and those records are the first thing compaction removes.`
+    : "";
+  $("#pf-policies").innerHTML = POLICIES.map((p) => `<div class="pol"><div class="name"><b>${p}</b> <span>${esc(POL[p].name)}</span></div><div class="pol-fig">${policySvg(p)}<p>${esc(POL[p].how[0].toUpperCase() + POL[p].how.slice(1))}.${POL[p].prod ? ` <i>${esc(POL[p].prod)}</i>` : ""}</p></div></div>`).join("");
+  buildSpecimen();
+  buildLegend();
+  const keys = [[["→", "Space"], "next message"], [["←"], "previous message"], [["Shift →"], "next event (compaction, re-fetch, write)"], [["Shift ←"], "previous event"],
+    [["1", "–", "5"], "policy L0 to L4"], [["[", "]"], "cut target r"], [["R"], "switch recorded run"], [["A"], "play or pause"],
+    [["Home", "End"], "start or end of the run"], [["P"], "preface"], [["?"], "this list"], [["F"], "full screen"]];
+  $("#help-keys").innerHTML = keys.map(([ks, d]) => `<dt>${ks.map((x) => x === "–" ? '<span class="to">to</span>' : `<kbd>${esc(x)}</kbd>`).join("")}</dt><dd>${esc(d)}</dd>`).join("");
+  const xc = DATA.runs.filter((r) => /cross-check/i.test(r));
+  $("#col-runs").textContent = `Recorded runs: ${DATA.runs.join("; ")}. Each policy has its own recorded conversation. The simulated customer words things differently each time, so the transcripts differ from the start.`
+    + (xc.length ? ` The run${xc.length > 1 ? "s" : ""} marked “cross-check” ${xc.length > 1 ? "are hardware cross-checks" : "is a hardware cross-check"} of the same episodes and ${xc.length > 1 ? "are" : "is"} kept out of the analysis.` : "");
 }
+
+/* a real dropped-then-re-fetched passage, from the first recorded run that has one */
+function buildSpecimen() {
+  const box = $("#pf-specimen");
+  const order = [...EPS].sort((a, b) => (DATA.runs.indexOf(a.run) - DATA.runs.indexOf(b.run)) || (POLICIES.indexOf(a.policy) - POLICIES.indexOf(b.policy)) || ((a.r ?? 0) - (b.r ?? 0)));
+  for (const e of order) {
+    for (let ri = 0; ri < e.messages.length; ri++) {
+      const t = (e.messages[ri].calls || []).find((x) => x.repeat && x.prev_state === "dropped");
+      if (!t) continue;
+      const k = e.calls.find((c) => c.compaction && c.at <= ri && c.lost && c.lost[t.prev] === "dropped");
+      if (!k || t.prev < 1) continue;
+      const saved = S.pos; S.pos = -1;
+      const html = lineHTML(e, t.prev - 1, "dropped", { fresh: true, delay: 0.7, idPrefix: "sp" })
+        + lineHTML(e, t.prev, "dropped", { fresh: true, delay: 0.85, idPrefix: "sp" })
+        + cutHTML(e, k.at, k.compaction)
+        + lineHTML(e, ri, "kept", { idPrefix: "sp" });
+      S.pos = saved;
+      box.innerHTML = `<ol class="transcript specimen" aria-label="Excerpt from a recorded run">${html}</ol>`
+        + `<p class="caption">From the recording: ${esc(POL[e.policy].long)}${e.policy === "L0" ? "" : `, <i>r</i> = ${e.r}`}, ${esc(e.run)}. Lines §${t.prev - 1} and §${t.prev} were dropped; at §${ri} the agent asks for the same record again.</p>`;
+      return;
+    }
+  }
+  box.hidden = true;
+}
+
+/* legend samples taken from the data, not invented */
+function buildLegend() {
+  const e = find(DATA.runs[0], "L1", 0.3) || EPS[0];
+  let sample = "reservation";
+  if (e) {
+    const fact = FACTS.find((f) => GROUP[f.source] === "tool") || FACTS[0];
+    const tool = e.messages.find((m, i) => i < e.preload && m.role === "tool" && fact && (m.brief || m.text).includes(String(fact.value)))
+      || e.messages.find((m) => m.role === "tool");
+    if (tool) { const s = tool.brief || tool.text; sample = s.length > 46 ? s.slice(0, 44).replace(/\s\S*$/, "") + " …" : s; }
+  }
+  $$(".lg-text").forEach((el) => { el.textContent = sample; });
+  const fact = FACTS.find((f) => GROUP[f.source] === "tool") || FACTS[0];
+  if (fact) $("#lg-fact").textContent = fact.value;
+  let inv = null;
+  for (const x of EPS) { for (const m of x.messages) { const t = (m.calls || []).find((c) => c.unsupported && c.unsupported.length); if (t) { inv = t.unsupported[0]; break; } } if (inv) break; }
+  if (inv) $("#lg-inv").innerHTML = `${esc(inv.arg ? String(inv.arg).split(".").pop().replace(/\[\]/g, "") + "=" : "")}<mark class="invented">${esc(String(inv.value))}</mark>`;
+  else $("#lg-inv-row").hidden = true;
+}
+
 function policySvg(p) {
-  // twelve messages: four preloaded lookups (call + result), then a conversation
+  // twelve messages: four lookups made in advance (call + result), then a conversation
   const kinds = ["t", "t", "t", "t", "a", "u", "a", "t", "a", "u", "t", "a"];
-  const cut = 7, W = 56, G = 6, X0 = 100, H = 30, Y = 8;
-  let s = `<svg viewBox="0 0 ${X0 + kinds.length * (W + G)} 46" role="img" aria-label="${esc(POL[p].long)}: ${esc(POL[p].how)}">`;
-  if (p === "L3" || p === "L4") s += `<rect x="2" y="${Y}" width="88" height="${H}" rx="4" fill="#e3e9f2" stroke="#1b3358" stroke-width="3" stroke-dasharray="none"/><rect x="6" y="${Y + 4}" width="80" height="${H - 8}" rx="2" fill="none" stroke="#1b3358" stroke-width="1"/><text x="46" y="${Y + 20}" text-anchor="middle" font-family="Alegreya SC, serif" font-size="13" fill="#1b3358">summary</text>`;
+  const cut = 7, W = 58, G = 6, X0 = 108, H = 32;
+  const st = (k, i) => {
+    if (p === "L1" && i < cut) return "dropped";
+    if (p === "L2" && i < 9 && k === "t") return "masked";
+    if (p === "L3" && i < cut) return "summarized";
+    if (p === "L4" && i < 9 && k === "t") return "summarized";
+    return "kept";
+  };
+  const sumIdx = kinds.map((k, i) => st(k, i) === "summarized" ? i : -1).filter((i) => i >= 0);
+  const Y = sumIdx.length ? 18 : 3;   // room above the cells for the arrow into the summary
+  let s = `<svg viewBox="0 0 ${X0 + kinds.length * (W + G)} ${Y + H + 4}" role="img" aria-label="${esc(POL[p].long)}: ${esc(POL[p].how)}">`;
+  s += `<defs><pattern id="hatch-${p}" patternUnits="userSpaceOnUse" width="7" height="7" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="7" class="hatch"/></pattern>`
+    + `<marker id="ah-${p}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ah"/></marker></defs>`;
+  if (sumIdx.length) {
+    s += `<rect x="2" y="${Y}" width="92" height="${H}" rx="4" class="d-sumbox"/><text x="48" y="${Y + 22}" text-anchor="middle" class="d-sumtx">summary</text>`;
+    const x1 = X0 + sumIdx[0] * (W + G), x2 = X0 + sumIdx[sumIdx.length - 1] * (W + G) + W, mid = (x1 + x2) / 2;
+    s += `<path d="M${mid} ${Y - 3} C ${mid} 4, 70 4, 60 ${Y - 4}" class="d-arrow" marker-end="url(#ah-${p})"/>`;
+  }
   kinds.forEach((k, i) => {
-    const x = X0 + i * (W + G);
-    let st = "kept";
-    if (p === "L1" && i < cut) st = "dropped";
-    if (p === "L2" && i < 9 && k === "t") st = "masked";
-    if (p === "L3" && i < cut) st = "summarized";
-    if (p === "L4" && i < 9 && k === "t") st = "summarized";
-    const fill = st !== "kept" ? "#f7f8f6" : k === "u" ? "#1b3358" : k === "a" ? "#4a505c" : "#ffffff";
-    const stroke = st === "dropped" ? "#b8321c" : st === "masked" ? "#8a5a00" : st === "summarized" ? "#9aa8bf" : "#16181d";
-    const dash = st === "masked" ? ' stroke-dasharray="4 3"' : st === "dropped" ? ' stroke-dasharray="2 3"' : "";
-    s += `<rect x="${x}" y="${Y}" width="${W}" height="${H}" rx="4" fill="${fill}" stroke="${stroke}" stroke-width="1.6"${dash}/>`;
-    if (st === "dropped") s += `<line x1="${x + 4}" y1="${Y + H - 4}" x2="${x + W - 4}" y2="${Y + 4}" stroke="#b8321c" stroke-width="1.6"/>`;
-    if (st === "kept") s += `<text x="${x + W / 2}" y="${Y + 20}" text-anchor="middle" font-family="Alegreya SC, serif" font-size="13" fill="${k === "t" ? "#16181d" : "#fff"}">${k === "u" ? "cust." : k === "a" ? "agent" : "data"}</text>`;
-    if (st === "masked") s += `<text x="${x + W / 2}" y="${Y + 20}" text-anchor="middle" font-family="Alegreya SC, serif" font-size="13" fill="#8a5a00">hidden</text>`;
+    const x = X0 + i * (W + G), state = st(k, i);
+    s += `<rect x="${x}" y="${Y}" width="${W}" height="${H}" rx="4" class="d-cell d-${state} d-${k}"${state === "summarized" ? ` fill="url(#hatch-${p})"` : ""}/>`;
+    const tx = (cls, t) => `<text x="${x + W / 2}" y="${Y + 22}" text-anchor="middle" class="${cls}">${t}</text>`;
+    if (state === "dropped") s += tx("d-tx-om", "om.");
+    if (state === "kept") s += tx(`d-tx d-tx-${k}`, k === "u" ? "cust." : k === "a" ? "agent" : "data");
+    if (state === "masked") s += tx("d-tx-hid", "hid.");
   });
   return s + "</svg>";
 }
+
+/* ---------------- overlays: preface and keys ---------------- */
+let lastFocus = null;
 function showPreface(on) {
   $("#preface").hidden = !on;
   document.body.style.overflow = on ? "hidden" : "";
-  if (on) { stop(); renderPreface(); $(".pf-sheet").focus?.(); }
+  if (on) { stop(); renderPreface(); $(".pf-sheet").focus({ preventScroll: true }); }
+  else $("#text").focus({ preventScroll: true });
+}
+function showHelp(on) {
+  $("#help").hidden = !on;
+  if (on) { stop(); lastFocus = document.activeElement; $("#help .tb").focus(); }
+  else if (lastFocus && lastFocus.isConnected) lastFocus.focus({ preventScroll: true });
+}
+function trapTab(ev, root) {
+  const f = $$('button:not([disabled]), [href], select, [tabindex]:not([tabindex="-1"])', root).filter((x) => !x.closest("[hidden]"));
+  if (!f.length) return;
+  const first = f[0], last = f[f.length - 1];
+  if (ev.shiftKey && (document.activeElement === first || !root.contains(document.activeElement))) { last.focus(); ev.preventDefault(); }
+  else if (!ev.shiftKey && (document.activeElement === last || !root.contains(document.activeElement))) { first.focus(); ev.preventDefault(); }
 }
 
 /* ---------------- input ---------------- */
 function step(d) { S.pos += d; render(); }
 function jumpEvent(dir) {
-  const e = cur(), ev = events(e);
+  const e = cur(); if (!e) return;
+  const ev = events(e);
   const target = dir > 0 ? ev.find((p) => p > S.pos) : [...ev].reverse().find((p) => p < S.pos);
   if (target) { S.pos = target; render(); }
 }
@@ -382,7 +608,7 @@ function toggleAuto() {
   const b = $('[data-action="auto"]');
   if (S.timer) { stop(); return; }
   b.setAttribute("aria-pressed", "true"); b.textContent = "Pause";
-  S.timer = setInterval(() => { if (S.pos >= cur().messages.length) { stop(); return; } step(1); }, 1600);
+  S.timer = setInterval(() => { const e = cur(); if (!e || S.pos >= e.messages.length) { stop(); return; } step(1); }, 1600);
 }
 function cycleR(d) {
   if (S.policy === "L0") return;
@@ -391,13 +617,18 @@ function cycleR(d) {
 }
 
 document.addEventListener("click", (ev) => {
-  const t = ev.target.closest("button, [data-go], td.cell");
+  if (ev.target.id === "help") { showHelp(false); return; }
+  const t = ev.target.closest("button, [data-go]");
   if (!t) return;
   if (t.dataset.p && t.classList.contains("siglum")) { if (t.getAttribute("aria-disabled") !== "true") open(null, t.dataset.p, S.r); return; }
   if (t.dataset.r !== undefined && t.closest("#rs")) { if (t.getAttribute("aria-disabled") !== "true") open(null, S.policy, parseFloat(t.dataset.r)); return; }
   if (t.dataset.go) { S.pos = parseInt(t.dataset.go, 10); render(); return; }
-  if (t.classList.contains("cell")) { open(t.dataset.run, t.dataset.p, t.dataset.r === "" ? null : parseFloat(t.dataset.r)); window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); return; }
-  if (t.dataset.raw) { const i = +t.dataset.raw; S.open.has(i) ? S.open.delete(i) : S.open.add(i); render(); return; }
+  if (t.classList.contains("cell-btn")) {
+    open(t.dataset.run, t.dataset.p, t.dataset.r === "" ? null : parseFloat(t.dataset.r));
+    window.scrollTo({ top: 0, behavior: reduced ? "auto" : "smooth" }); $("#text").focus({ preventScroll: true }); return;
+  }
+  if (t.dataset.raw) { const i = +t.dataset.raw; S.open.has(i) ? S.open.delete(i) : S.open.add(i); S.keepScroll = true; render(); return; }
+  if (t.dataset.fold) { const k = t.dataset.fold; S.unfold.has(k) ? S.unfold.delete(k) : S.unfold.add(k); S.keepScroll = true; render(); return; }
   if (t.dataset.page !== undefined && t.closest(".pf-tabs")) { page = +t.dataset.page; renderPreface(); return; }
   switch (t.dataset.action) {
     case "next": step(1); break;
@@ -405,24 +636,33 @@ document.addEventListener("click", (ev) => {
     case "event": jumpEvent(1); break;
     case "auto": toggleAuto(); break;
     case "preface": page = 0; showPreface(true); break;
-    case "start": showPreface(false); break;
-    case "pf-prev": page = Math.max(0, page - 1); renderPreface(); break;
-    case "pf-next": if (page >= document.querySelectorAll(".pf-page").length - 1) showPreface(false); else { page++; renderPreface(); } break;
-    case "help": $("#help").hidden = true; break;
+    case "pf-next": if (page >= $$(".pf-page").length - 1) showPreface(false); else { page++; renderPreface(); } break;
+    case "help": showHelp(false); break;
   }
 });
 document.addEventListener("keydown", (ev) => {
+  const pf = !$("#preface").hidden, help = !$("#help").hidden;
+  if (ev.key === "Tab" && (help || pf)) { trapTab(ev, help ? $("#help") : $("#preface")); return; }
   if (ev.target.closest && ev.target.closest("select, input, textarea")) return;
   if (ev.metaKey || ev.ctrlKey || ev.altKey) return;
-  const pf = !$("#preface").hidden, help = !$("#help").hidden;
-  if (help) { if (ev.key === "Escape" || ev.key === "?") { $("#help").hidden = true; ev.preventDefault(); } return; }
+  if (help) { if (ev.key === "Escape" || ev.key === "?") { showHelp(false); ev.preventDefault(); } return; }
   if (pf) {
+    const onBtn = ev.target.closest && ev.target.closest("button");
     if (ev.key === "ArrowRight") { $('[data-action="pf-next"]').click(); ev.preventDefault(); }
-    else if (ev.key === "ArrowLeft") { $('[data-action="pf-prev"]').click(); ev.preventDefault(); }
-    else if (ev.key === "Enter" || ev.key === "Escape" || ev.key === "p" || ev.key === "P") { showPreface(false); ev.preventDefault(); }
+    else if (ev.key === "ArrowLeft") { page = Math.max(0, page - 1); renderPreface(); ev.preventDefault(); }
+    else if ((ev.key === "Enter" && !onBtn) || ev.key === "Escape" || ev.key === "p" || ev.key === "P") { showPreface(false); ev.preventDefault(); }
     return;
   }
   const k = ev.key;
+  const group = ev.target.closest && ev.target.closest('[role="radiogroup"]');
+  if (group && /^Arrow(Left|Right|Up|Down)$/.test(k) && !ev.shiftKey) {
+    const radios = $$('[role="radio"]', group).filter((b) => b.getAttribute("aria-disabled") !== "true");
+    const at = radios.indexOf(ev.target), d = k === "ArrowLeft" || k === "ArrowUp" ? -1 : 1;
+    const next = radios[(at + d + radios.length) % radios.length];
+    if (next && next !== ev.target) { next.focus(); next.click(); }
+    ev.preventDefault(); return;
+  }
+  if ((k === "Enter" || k === " ") && ev.target.matches && ev.target.matches(".spine .lk")) { ev.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); ev.preventDefault(); return; }
   if (k === "ArrowRight" && ev.shiftKey) jumpEvent(1);
   else if (k === "ArrowLeft" && ev.shiftKey) jumpEvent(-1);
   else if (k === "ArrowRight" || (k === " " && !ev.target.closest("button"))) step(1);
@@ -435,16 +675,33 @@ document.addEventListener("keydown", (ev) => {
   else if (k === "r" || k === "R") { const i = DATA.runs.indexOf(S.run); open(DATA.runs[(i + 1) % DATA.runs.length], S.policy, S.r); }
   else if (k === "a" || k === "A") toggleAuto();
   else if (k === "p" || k === "P") { page = 0; showPreface(true); }
-  else if (k === "?") $("#help").hidden = false;
+  else if (k === "?") showHelp(true);
   else if (k === "f" || k === "F") { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen?.(); }
   else return;
   ev.preventDefault();
 });
-$("#run").addEventListener("change", (ev) => open(ev.target.value, S.policy, S.r));
-document.addEventListener("keydown", (ev) => { if (ev.key === "Enter" && ev.target.matches?.("td.cell, .spine .lk")) ev.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+$("#run").addEventListener("change", (ev) => { open(ev.target.value, S.policy, S.r); ev.target.blur(); });
 
-function syncMast() { document.documentElement.style.setProperty("--mast-h", $(".mast").offsetHeight + "px"); }
+function syncMast() {
+  const m = $(".mast");
+  document.documentElement.style.setProperty("--mast-h", (getComputedStyle(m).position === "sticky" ? m.offsetHeight : 0) + "px");
+}
 addEventListener("resize", syncMast);
+if (window.ResizeObserver) new ResizeObserver(syncMast).observe($(".mast"));
+
+/* ---------------- deep links: #Policy,r,pos,runIdx[,top] ---------------- */
+function parseHash() {
+  let raw = location.hash.slice(1);
+  try { raw = decodeURIComponent(raw); } catch (_) { /* a stray % must not blank the page */ }
+  const h = raw.split(",");
+  return { p: h[0], r: parseFloat(h[1]), pos: parseInt(h[2], 10), run: parseInt(h[3], 10), top: h[4] === "top" };
+}
+addEventListener("hashchange", () => {
+  const h = parseHash();
+  if (!POLICIES.includes(h.p)) return;
+  S.noScroll = h.top;
+  open(DATA.runs[h.run] || S.run, h.p, h.r, Number.isFinite(h.pos) ? h.pos : undefined);
+});
 
 /* ---------------- start ---------------- */
 (function init() {
@@ -453,15 +710,14 @@ addEventListener("resize", syncMast);
     return;
   }
   buildPreface();
-  const h = decodeURIComponent(location.hash.slice(1)).split(",");
-  const runIdx = parseInt(h[3], 10);
-  if (DATA.runs[runIdx]) S.run = DATA.runs[runIdx];
-  normalize(POLICIES.includes(h[0]) ? h[0] : "L1", parseFloat(h[1]));
+  const h = parseHash();
+  if (DATA.runs[h.run]) S.run = DATA.runs[h.run];
+  normalize(POLICIES.includes(h.p) ? h.p : "L1", h.r);
   const e = cur();
-  S.pos = parseInt(h[2], 10) || (e ? firstPos(e) : 0);
-  S.noScroll = h[4] === "top";   // capture aid: keep the document at its top
+  S.pos = Number.isFinite(h.pos) ? h.pos : (e ? firstPos(e) : 0);
+  S.noScroll = h.top;   // capture aid: keep the document at its top
   S.instant = true;
-  render(true);
   syncMast();
-  if (!POLICIES.includes(h[0])) showPreface(true);
+  render(true);
+  if (!POLICIES.includes(h.p)) showPreface(true);
 })();
