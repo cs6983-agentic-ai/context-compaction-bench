@@ -10,10 +10,16 @@ related_targets: []
 Mode: Read (an interactive explainer the presenter steps through; audience understands).
 Audience: course professor and classmates on a projector or screen share; presenter drives
 by keyboard and narrates. Job: see what a context-compaction policy removed, what the model
-saw afterwards, and the consequence (re-fetches, wrong/extra writes, failure).
+saw afterwards, and the consequence (re-fetches, wrong/extra writes, a final database that
+does not match). Outcome words are database-match words ("Database matched" / "Database did
+not match"); the study's success also needs τ²'s communication check, and the page says so.
 Constraints: replay only; stay blind (no aggregates by condition); offline from file://;
 nothing staged (each view hash-checked by the harness). Each policy is its own recorded run:
-conversations diverge before the first compaction (LLM user simulator), so no fake fork.
+within each analysed run every policy's conversation opens the same way, down to the
+customer's first message, and they part between §16 and §26, some before any compaction,
+because neither model always replies the same way to the same conversation; so no fake fork.
+Three runs: DeltaAI GH200 seed 2 and seed 1 (analysed), and a Delta A40 cross-check of the
+same seed-1 episodes on a different GPU, kept apart from the analysis.
 
 Unresolved: venue; whether to add a live mode later (stage 2).
 

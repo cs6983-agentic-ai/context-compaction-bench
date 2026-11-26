@@ -1,8 +1,8 @@
 # Compaction replay demo (stage 1)
 
 A static page that replays **real recorded Qwen3.5-9B episodes** of one τ²-bench task under
-every compaction policy, side by side across runs (seeds). No model, GPU, server or network
-is needed to present it.
+every compaction policy, side by side across runs (two seeds, plus a hardware cross-check of
+seed 1). No model, GPU, server or network is needed to present it.
 
 Open `demo/index.html` in Chrome. It works offline from `file://`. The page opens on a
 four-page preface (title page with a real excerpt, the task, the five policies, how to read
@@ -29,21 +29,31 @@ The page is laid out like a critical edition:
   summarized, a small grey dot for messages not reached yet. A red bar with a diamond marks
   each compaction, a flag marks the newest message, and every tenth bead is numbered. Click a
   bead (from the greeting on) to jump there; the advance-lookup beads are not links.
-- **Apparatus** (right), top to bottom: "How the run ended" (at the last message: result,
-  re-fetch count, a mark per correct write, and any unsourced values or extra writes); "The
-  model's own summary" (L3/L4, once there is one); "Working memory" (tokens against the
-  budget and cut target); "Values the correct actions need", grouped under "Said by the
-  customer" and "Only in the database records", each marked in or out of the model's view;
-  "Lookups" (a count, and each re-fetched lookup with ×n).
-- **Every recorded copy.** All conditions × runs for this task. Each cell shows the result,
-  the re-fetch count, a mark for each of the three correct writes (filled dot correct, red
-  struck ring wrong argument, hollow ring missing) and notes (extra writes, unsourced values,
-  step limit, rejected writes). Click a cell to open that run.
+- **Apparatus** (right), top to bottom: "How the run ended" (at the last message: whether the
+  final database matched, a line saying the study counts success only when the communication
+  check also passes, the re-fetch count, a mark per correct write, and any unsourced values
+  or extra writes); "The model's own summary" (L3/L4, once there is one); "Working memory"
+  (tokens against the budget and cut target); "Values the correct actions need", grouped
+  under "Said by the customer" and "Only in the database records", each marked in or out of
+  the model's view; "Lookups" (a count, and each re-fetched lookup with ×n).
+- **Every recorded copy.** One row per condition and one column per run for this task. By
+  default only the current condition's row is shown (one cell for each of the three runs); a
+  toggle shows all 13 conditions. There are no totals. Each cell shows whether the final database matched
+  ("matched" or "no match"), the re-fetch count, a mark for each of the three correct writes
+  (filled dot correct, red struck ring wrong argument, hollow ring missing) and notes (extra
+  writes, unsourced values, step limit, rejected writes). Click a cell to open that run.
+
+Outcome wording: the page reports τ²'s reward, which is the database match only ("Database
+matched" / "Database did not match"). The study's success is the database match times τ²'s
+communication check (PREREG §3), and the page says so. Task 7's communication check fails in
+every recording on the page (fp4 DEVIATIONS D51).
 
 Keys: `→`/Space next, `←` back, `Shift →`/`Shift ←` next/previous event (compaction,
 re-fetch, write), `1`–`5` policy, `[` `]` r, `R` run, `A` play, `Home`/`End`, `P` preface,
-`?` opens the keys dialog, `F` full screen. Deep link: `index.html#L3,0.5,24,1` means
-policy, r, step (the n in "Message n of N"), run index.
+`?` opens the keys dialog, `F` full screen. `R` steps through the runs in build order and
+keeps the policy and r. Deep link: `index.html#L3,0.5,24,1` means policy, r, step (the n in
+"Message n of N"), run index, where 0, 1 and 2 are the three runs in build order (DeltaAI
+seed 2, DeltaAI seed 1, Delta A40 seed 1). Seed 2 is the default.
 
 Files: `index.html`, `style.css`, `app.js`, `fonts/` (Alegreya with a Greek subset for the τ,
 Alegreya SC, JetBrains Mono; SIL Open Font License, bundled for offline use), `data.js`
@@ -58,15 +68,18 @@ checkout's own evaluation code. The sweep runs currently live in the fp4 worktre
     W=.claude/worktrees/fp4
     $W/.venv/bin/python demo/build_data.py --repo $W \
       --run "$W/results/2026-11-25-core-qwen3.5-9b-seed2=DeltaAI GH200 · seed 2 · analysed" \
+      --run "$W/results/2026-11-25-core-qwen3.5-9b-seed1-dtai=DeltaAI GH200 · seed 1 · analysed" \
       --run "$W/results/2026-11-24-core-qwen3.5-9b=Delta A40 · seed 1 · cross-check, not pooled" \
       --domain airline --task 7
 
-Add the DeltaAI seed-1 run as another `--run` when it finishes. The build fails rather than
+The `--run` order is the page's run order (run index 0, 1, 2). The build fails rather than
 show something the study would not measure:
 - each model call's view is rebuilt with `measures.reconstruct_view` and must match the
   `view_sha256` logged during the run;
 - repeated reads must sum to `measures.relookups` (D33), including the after-write and
-  previously-hidden counts.
+  previously-hidden counts;
+- the outcome comes from `measures.task_success`, and its database match must equal the
+  result file's reward. Its communication check and the study's success are recorded too.
 
 It also records, per model call, which task facts (high-information gold-write values, from
 `provenance`) are in the view (`EpisodeMeasures.in_context`), and marks write values that
@@ -75,11 +88,11 @@ argument was in the model's view at that call (the page says so only when the ch
 
 ## Reading it honestly
 
-- These are recorded runs, replayed. One run is an anecdote: the same condition can pass in
-  one seed and fail in another, which the comparison table shows. The study's claims come
-  from the full sweep.
-- The A40 seed-1 run is kept apart and not pooled in the analysis (DEVIATIONS D54). The page
-  labels it as a cross-check.
+- These are recorded runs, replayed. One run is an anecdote: the database can match in one
+  run of a condition and not in another (L4 at r 0.3 matched in seed 2 and in neither seed-1
+  run), which the comparison table shows. The study's claims come from the full sweep.
+- The A40 seed-1 run is kept apart and not pooled in the analysis (DEVIATIONS D54); the
+  analysed seed 1 is the DeltaAI GH200 run. The page labels the A40 run as a cross-check.
 - A "repeated read" is the same read tool with the same arguments as an earlier successful
   read (D33). It is a lower bound.
 - The harness does not label hallucination. The page shows the model's own summaries and the

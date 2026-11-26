@@ -185,8 +185,8 @@ Density is a reference book's: numbered lines (cited as §n, printed bare in the
 A restrained palette: tinted neutrals, one cloth, one pen, one ochre.
 
 ### Primary
-- **Binding Blue** (binding-blue): masthead, preface ground, colophon; in the column, the ink of summarized lines, write calls and "passed" results. It is the book's cloth, not an accent. Binding Blue Deep is the tint of the masthead shadow and the dialog scrim.
-- **Editor's Vermilion** (editors-vermilion): strikes on dropped lines, *om.* marks, re-fetch and unsourced notes, compaction rules and spine knots, the dashed pre-compaction ghost in the memory bar, out-of-view fact marks, re-fetch counts, failure results, and the keyboard focus ring on paper. Vermilion Wash is the flash behind a line or fact that just changed, and the ground of an unsourced value.
+- **Binding Blue** (binding-blue): masthead, preface ground, colophon; in the column, the ink of summarized lines, write calls and the "Database matched" result in the apparatus. It is the book's cloth, not an accent. Binding Blue Deep is the tint of the masthead shadow and the dialog scrim.
+- **Editor's Vermilion** (editors-vermilion): strikes on dropped lines, *om.* marks, re-fetch and unsourced notes, compaction rules and spine knots, the dashed pre-compaction ghost in the memory bar, out-of-view fact marks, re-fetch counts, the "Database did not match" result in the apparatus, and the keyboard focus ring on paper. Vermilion Wash is the flash behind a line or fact that just changed, and the ground of an unsourced value.
 
 ### Secondary
 - **Hidden Ochre** (hidden-ochre): the *hid.* mark, the text of tool outputs the model saw only as "[output hidden]", and their dashed spine beads.
@@ -201,7 +201,7 @@ A restrained palette: tinted neutrals, one cloth, one pen, one ochre.
 - **Fact Highlight** (fact-highlight): a low marker-pen underlay on values the correct actions depend on, only while the line is still in view.
 
 ### Named Rules
-**The One Pen Rule.** Vermilion means "the editor marked this": a cut, a re-fetch, an unsourced value, a failure, or where the keyboard is. If an element is vermilion and is not one of those, it is wrong.
+**The One Pen Rule.** Vermilion means "the editor marked this": a cut, a re-fetch, an unsourced value, a database that did not match, or where the keyboard is. If an element is vermilion and is not one of those, it is wrong.
 
 **The Frame Not Column Rule.** Binding blue fills the frame regions; in the reading column it appears only as ink (summarized text, write calls, results), never as a fill behind running text.
 
@@ -286,7 +286,7 @@ Italic vermilion with a 1.5px vermilion underline ("Re-fetch: already read at §
 Sections opened by a double ink rule (single rules between visible sections), each under a small-caps head: how the run ended (at the end), the model's own summary (Summary Wash box), working memory (binding-blue fill on a Paper Well track, dashed vermilion ghost of the pre-compaction size, a solid budget tick labelled above and a dotted cut-target tick labelled below), the values the correct actions need (filled dot in view, struck vermilion ring out of view, grouped under italic heads by source, the value struck when lost), and the lookups ledger with re-fetch counts in vermilion.
 
 ### Witness table
-One row per condition, one column per run; each cell is a button showing the result (passed in binding blue, failed in vermilion), the re-fetch count, a drawn mark per correct write (filled dot, struck vermilion ring, hollow ring) and short italic notes. The open run's cell is tinted Summary Wash.
+One column per run (three), one row per condition, with no totals. The condition column (policy siglum and name, with *r* beneath) is sticky, so on narrow screens the runs scroll under it inside the table's own scroller and the page never scrolls sideways. By default only the current condition's row is shown; a toggle between the intro paragraph and the table (an italic underlined binding-blue word: "Show all thirteen conditions" / "Show only this condition") reveals every row. Each cell is a button showing the database result ("matched" in ink, "no match" in italic secondary ink), the re-fetch count, a drawn mark per correct write (filled dot, struck vermilion ring, hollow ring) and short italic notes. A key line under the table says the result is τ²'s database check and that the study's success also needs the communication check. The open run's cell is tinted Summary Wash.
 
 ## Do's and Don'ts
 

@@ -41,6 +41,10 @@ const nw = (t) => `<span class="nw">${t}</span>`;   // keeps "re-fetches" from b
 const counted = (n, one, many = one + "s") => `${word(n)} ${nw(n === 1 ? one : many)}`;
 const wbr = (html) => html.replace(/(=|, |\()(?![^<]*>)/g, "$1<wbr>")
   .replace(/(\d{4}-\d{2}-\d{2})(?![^<]*>)/g, '<span class="nw">$1</span>');   // a date never splits at its hyphens   // break IDs only at argument boundaries
+/* outcome words: τ²'s reward here is the final-database match only, not the study's success */
+const DB = { yes: "Database matched", no: "Database did not match", cellYes: "matched", cellNo: "no match" };
+const dbWord = (e) => e.reward === 1 ? DB.yes : DB.no;
+const ALL_COMM_FAIL = EPS.length > 0 && EPS.every((x) => x.communicate === 0);
 const STOP_TOKEN = /^\s*###[A-Z_-]+###\s*$/;
 const fmtArgs = (a) => (a && typeof a === "object")
   ? Object.entries(a).map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v).replace(/,(?=["{[])/g, ", ")}`).join(", ")
@@ -82,7 +86,7 @@ const inRun = (run) => EPS.filter((e) => e.run === run);
 const rsFor = (run, p) => [...new Set(inRun(run).filter((e) => e.policy === p).map((e) => e.r))].sort((a, b) => (a ?? 0) - (b ?? 0));
 const find = (run, p, r) => inRun(run).find((e) => e.policy === p && (p === "L0" || e.r === r));
 const S = { run: DATA ? DATA.runs[0] : null, policy: "L1", r: 0.3, pos: 0, timer: null, prev: new Map(), prevFacts: null,
-  prevKey: "", open: new Set(), unfold: new Set(), noScroll: false, keepScroll: false, instant: false };
+  prevKey: "", open: new Set(), unfold: new Set(), noScroll: false, keepScroll: false, instant: false, allConds: false };
 let foldTimer = null;
 
 function normalize(wantP, wantR) {
@@ -437,10 +441,20 @@ function renderVerdict(e) {
   $("#verdict-block").hidden = !done;
   if (!done) return;
   const gold = (DATA.gold || []).map((g, k) => `<li>${writeMark(e.labels[k], goldName(g))}<span><code>${esc(g.name)}(<wbr>${wbr(esc(shortArgs(g.args)))})</code> <i>${esc(e.labels[k] || "unknown")}</i></span></li>`).join("");
-  $("#verdict").innerHTML = `<span class="res ${e.reward === 1 ? "pass" : "fail"}">${e.reward === 1 ? "Task passed" : "Task failed"}</span>`
+  $("#verdict").innerHTML = `<span class="res ${e.reward === 1 ? "pass" : "fail"}">${dbWord(e)}</span>`
     + `<p>It ended because ${esc(TERMINATION[e.termination] || e.termination)}. ${refetchSentence(e)}</p>`
+    + `<p class="v-note">${successLine(e)}</p>`
     + `<ul class="golds">${gold}</ul>`
     + `${e.invented || e.extra_writes || e.error_writes ? `<ul class="extras">${e.invented ? `<li class="inv"><b>${cap(counted(e.invented, "unsourced value"))}</b> written to the database (appearing nowhere earlier in the conversation)</li>` : ""}${e.extra_writes ? `<li>${cap(counted(e.extra_writes, "extra write"))} the task did not ask for</li>` : ""}${e.error_writes ? `<li>${cap(counted(e.error_writes, "write"))} rejected by the database</li>` : ""}</ul>` : ""}`;
+}
+
+/* the study's own measure (PREREG §3): success = database match × communication check,
+   both computed per episode at build time by the harness's measures.task_success */
+function successLine(e) {
+  if (e.communicate === undefined) return "";
+  const comm = e.communicate ? "passed here" : `failed here${ALL_COMM_FAIL ? " and in every recording on this page" : ""}`;
+  const what = (DATA.communicate_info || []).length ? ` (telling the customer an expected ${DATA.communicate_info.every((v) => /^[\d.,]+$/.test(v)) ? "figure" : "value"})` : "";
+  return `The study counts a success only when the communication check${what} also passes; it ${comm}.`;
 }
 
 function refetchSentence(e) {
@@ -455,12 +469,18 @@ function refetchSentence(e) {
 function renderWitnesses(e) {
   const conds = [];
   for (const p of POLICIES) [...new Set(EPS.filter((x) => x.policy === p).map((x) => x.r))].sort((a, b) => (a ?? 0) - (b ?? 0)).forEach((r) => conds.push([p, r]));
-  const sub = '<span class="w-res">result</span><span class="w-n">re-fetches</span><span class="w-marks">writes</span><span class="w-note">notes</span>';
-  let t = `<thead><tr><th scope="col" class="w-pol">Policy</th><th scope="col" class="w-r"><i>r</i></th>${DATA.runs.map((r) => `<th scope="col" class="w-run"><span class="w-runname">${esc(r)}</span><span class="w-grid w-sub">${sub}</span></th>`).join("")}</tr></thead><tbody>`;
+  const isCur = ([p, r]) => p === S.policy && (p === "L0" || r === S.r);
+  const shown = S.allConds ? conds : conds.filter(isCur);
+  const tg = $("#w-toggle");
+  tg.setAttribute("aria-expanded", String(S.allConds));
+  tg.textContent = S.allConds ? "Show only this condition" : `Show all ${word(conds.length)} conditions`;
+  const sub = '<span class="w-res">database</span><span class="w-n">re-fetches</span><span class="w-marks">writes</span><span class="w-note">notes</span>';
+  let t = `<thead><tr><th scope="col" class="w-cond">Condition</th>${DATA.runs.map((r) => `<th scope="col" class="w-run"><span class="w-runname">${esc(r)}</span><span class="w-grid w-sub">${sub}</span></th>`).join("")}</tr></thead><tbody>`;
   let lastP = null;
-  for (const [p, r] of conds) {
+  for (const [p, r] of shown) {
     const first = p !== lastP; lastP = p;
-    t += `<tr class="${first ? "first" : ""}"><th scope="row" class="w-pol">${first ? `<b>${p}</b> ${esc(POL[p].name)}` : `<span class="sr">${p}</span>`}</th><td class="w-r">${p === "L0" ? "–" : r}</td>`;
+    t += `<tr class="${first ? "first" : ""}${isCur([p, r]) ? " cur" : ""}"><th scope="row" class="w-cond">${first || !S.allConds ? `<b>${p}</b> ${esc(POL[p].name)}` : `<span class="sr">${p} ${esc(POL[p].name)}</span>`}`
+      + `<span class="w-r">${p === "L0" ? "" : `<i>r</i> = ${r}`}</span></th>`;
     for (const run of DATA.runs) {
       const x = find(run, p, r);
       if (!x) { t += '<td class="none">not recorded</td>'; continue; }
@@ -469,8 +489,8 @@ function renderWitnesses(e) {
         x.invented ? `<b class="inv">${x.invented} unsourced</b>` : "",
         x.error_writes ? `${x.error_writes} rejected` : ""].filter(Boolean).join(", ");
       const marks = (DATA.gold || []).map((g, k) => writeMark(x.labels[k], goldName(g))).join("");
-      t += `<td class="cell${x === e ? " sel" : ""}"><button class="cell-btn" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}"${x === e ? ' aria-current="true"' : ""} title="${esc(POL[p].long)}${p === "L0" ? "" : `, r = ${r}`}: ${x.reward === 1 ? "passed" : "failed"}, ${x.agent_calls} replies. Open this run.">`
-        + `<span class="w-grid"><span class="w-res res ${x.reward === 1 ? "pass" : "fail"}">${x.reward === 1 ? "passed" : "failed"}</span><span class="w-n">${x.repeats}</span><span class="w-marks">${marks}</span><span class="w-note">${notes}</span></span></button></td>`;
+      t += `<td class="cell${x === e ? " sel" : ""}"><button class="cell-btn" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}"${x === e ? ' aria-current="true"' : ""} title="${esc(POL[p].long)}${p === "L0" ? "" : `, r = ${r}`}, ${esc(run)}: ${dbWord(x).toLowerCase()}, ${x.agent_calls} replies. Open this run.">`
+        + `<span class="w-grid"><span class="w-res res ${x.reward === 1 ? "pass" : "fail"}">${x.reward === 1 ? DB.cellYes : DB.cellNo}</span><span class="w-n">${x.repeats}</span><span class="w-marks">${marks}</span><span class="w-note">${notes}</span></span></button></td>`;
     }
     t += "</tr>";
   }
@@ -494,7 +514,7 @@ function narrate(e, c) {
   const wr = inv ? null : (m.calls || []).find((t) => t.write);
   if (wr) parts.push(`<b>Write.</b> The agent calls <code>${esc(wr.name)}</code>${lost ? ` with ${word(lost)} needed value${lost > 1 ? "s" : ""} out of view` : ""}.`);
   if (S.pos >= e.messages.length) {
-    parts.push(`<b>${e.reward === 1 ? "The task passed." : "The task failed."}</b> It ended because ${esc(TERMINATION[e.termination] || e.termination)}, after ${counted(e.repeats, "re-fetch", "re-fetches")}. Compare this run with the other copies in the table below.`);
+    parts.push(`<b>${dbWord(e)}.</b> It ended because ${esc(TERMINATION[e.termination] || e.termination)}, after ${counted(e.repeats, "re-fetch", "re-fetches")}. Compare this run with the other copies in the table below.`);
   }
   if (parts.length) return parts.join(" ");
   if (e.policy === "L0") return "L0 never compacts, so the model sees the whole history. It is the control.";
@@ -533,9 +553,42 @@ function buildPreface() {
     [["1", "–", "5"], "policy L0 to L4"], [["[", "]"], "cut target r"], [["R"], "switch recorded run"], [["A"], "play or pause"],
     [["Home", "End"], "start or end of the run"], [["P"], "preface"], [["?"], "this list"], [["F"], "full screen"]];
   $("#help-keys").innerHTML = keys.map(([ks, d]) => `<dt>${ks.map((x) => x === "–" ? '<span class="to">to</span>' : x === "+" ? '<span class="to">+</span>' : `<kbd>${esc(x)}</kbd>`).join("")}</dt><dd>${esc(d)}</dd>`).join("");
-  const xc = DATA.runs.filter((r) => /cross-check/i.test(r));
-  $("#col-runs").textContent = `Recorded runs: ${DATA.runs.join("; ")}. Each policy has its own recorded conversation. The simulated customer words things differently each time, so the transcripts differ from the start.`
-    + (xc.length ? ` The run${xc.length > 1 ? "s" : ""} marked “cross-check” ${xc.length > 1 ? "are hardware cross-checks" : "is a hardware cross-check"} of the same episodes and ${xc.length > 1 ? "are" : "is"} kept out of the analysis.` : "");
+  $("#col-runs").innerHTML = `Recorded runs: ${esc(DATA.runs.join("; "))}. Each policy has its own recorded conversation. ${divergence()}`;
+}
+
+/* where the recorded conversations actually part, measured on the data (no claim the data does not hold) */
+const opening = (e) => e.messages[e.greeting + 1];
+const sameMsg = (a, b) => a && b && a.role === b.role && a.text === b.text && JSON.stringify(a.calls || []) === JSON.stringify(b.calls || []);
+function partAt(a, b) { const n = Math.min(a.messages.length, b.messages.length); for (let i = 0; i < n; i++) if (!sameMsg(a.messages[i], b.messages[i])) return i; return n; }
+const firstCut = (e) => { const k = e.calls.find((c) => c.compaction); return k ? k.at : Infinity; };
+function divergence() {
+  const xc = DATA.runs.filter((r) => /cross-check/i.test(r)), main = DATA.runs.filter((r) => !xc.includes(r));
+  let out = "";
+  const pairs = [];
+  let allSameOpening = main.length > 0;
+  for (const run of main) {
+    const es = inRun(run);
+    if (new Set(es.map((e) => opening(e) && opening(e).text)).size !== 1) allSameOpening = false;
+    for (let a = 0; a < es.length; a++) for (let b = a + 1; b < es.length; b++) pairs.push([es[a], es[b]]);
+  }
+  if (allSameOpening && pairs.length) {
+    const at = pairs.map(([a, b]) => partAt(a, b));
+    const lo = Math.min(...at), hi = Math.max(...at);
+    const early = pairs.some(([a, b], k) => at[k] < Math.min(firstCut(a), firstCut(b)));
+    out += `Within ${main.length > 1 ? "each analysed run" : "the analysed run"}, every policy’s conversation opens the same way, down to the customer’s first message, and they part between §${lo} and §${hi}`
+      + (early ? ", some before any compaction: neither model always replies the same way to the same conversation." : ".");
+  }
+  for (const run of xc) {
+    const es = inRun(run), seeds = [...new Set(es.map((e) => e.seed))];
+    const twin = (e) => EPS.find((x) => main.includes(x.run) && x.seed === e.seed && x.policy === e.policy && (x.policy === "L0" || x.r === e.r));
+    const paired = es.filter(twin), differ = paired.filter((e) => !sameMsg(opening(e), opening(twin(e))));
+    const used = [...new Set(paired.map((e) => twin(e).run.split(" · ")[0]))];
+    out += ` The run marked “cross-check” ran the same seed-${seeds.join("/")} episodes on a different GPU${used.length ? `; the analysis uses the ${used.join(" and ")} run of seed ${seeds.join("/")}, so the cross-check is kept apart from it` : " and is kept apart from the analysis"}.`;
+    if (paired.length) out += differ.length
+      ? ` In the cross-check, the customer’s first message already differs from the analysed recording in ${word(differ.length)} of the ${word(paired.length)} episodes.`
+      : " Its customer’s first message matches the analysed recording in every episode.";
+  }
+  return out.trim();
 }
 
 /* a real dropped-then-re-fetched passage, from the first recorded run that has one */
@@ -665,6 +718,7 @@ document.addEventListener("click", (ev) => {
     open(t.dataset.run, t.dataset.p, t.dataset.r === "" ? null : parseFloat(t.dataset.r));
     $("#text").focus({ preventScroll: true }); return;
   }
+  if (t.id === "w-toggle") { S.allConds = !S.allConds; renderWitnesses(cur()); return; }
   if (t.dataset.raw) { const i = +t.dataset.raw; S.open.has(i) ? S.open.delete(i) : S.open.add(i); S.keepScroll = true; render(); return; }
   if (t.dataset.fold) { const k = t.dataset.fold; S.unfold.has(k) ? S.unfold.delete(k) : S.unfold.add(k); S.keepScroll = true; render(); return; }
   if (t.dataset.page !== undefined && t.closest(".pf-tabs")) { page = +t.dataset.page; renderPreface(); return; }

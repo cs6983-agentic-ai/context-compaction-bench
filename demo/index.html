@@ -122,8 +122,10 @@
 
 <section class="witnesses" aria-labelledby="w-h">
   <h2 id="w-h">Every recorded copy of this task</h2>
-  <p class="w-sub">Each cell is one recorded run; click one to open it. The same condition can end differently in another run, because the simulated customer (an LLM) words things differently each time. A single run is an example, not a result; the study’s conclusions come from the full sweep.</p>
+  <p class="w-sub">Each cell is one recorded run; click one to open it. The same condition can end differently in another run: another seed gives the simulated customer (an LLM) a different opening, and even with the same seed neither model always replies the same way to the same conversation. A single run is an example, not a result; the study’s conclusions come from the full sweep.</p>
+  <p class="w-tools"><button class="linklike w-toggle" id="w-toggle" aria-expanded="false" aria-controls="witness-table">Show all thirteen conditions</button></p>
   <div class="w-scroll"><table class="w-table" id="witness-table"></table></div>
+  <p class="w-key"><span class="w-key-i">Database: whether τ²’s check of the final database matched. The study’s success also needs the communication check.</span></p>
   <p class="w-key">Writes, in the order the task needs them:
     <span class="w-key-i"><svg class="mk-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" class="m-ink"/></svg>correct</span>
     <span class="w-key-i"><svg class="mk-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" class="m-pen-ring"/><line x1="4" y1="14" x2="14" y2="4" class="m-pen-line"/></svg>wrong argument</span>

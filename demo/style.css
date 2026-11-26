@@ -306,35 +306,46 @@ mark.invented { background: var(--pen-wash); color: var(--pen); font-weight: 700
 .verdict .golds i { color: var(--ink-2); }
 .verdict .extras { margin-top: 8px; }
 .verdict .extras li { padding: 3px 0; }
+.verdict .v-note { font-size: 15.5px; color: var(--ink-2); }
 .verdict .inv, .w-table .inv { color: var(--pen); }
 
 /* ---------- witnesses: every recorded copy ---------- */
 .witnesses { padding: 52px var(--gutter) 36px; border-top: 3px double var(--ink); margin-top: 24px; }
 .witnesses h2, .colophon h2 { margin: 0 0 8px; font: 700 30px/1.15 var(--serif); }
 .w-sub { margin: 0 0 22px; color: var(--ink-2); max-width: 72ch; }
+.w-tools { margin: -8px 0 14px; }
+.w-toggle { color: var(--cloth); font-style: italic; text-decoration: underline 1px; text-underline-offset: .2em; text-decoration-color: var(--rule-2); }
+.w-toggle:hover { text-decoration-color: currentColor; }
 .w-scroll { overflow-x: auto; }
-.w-table { border-collapse: collapse; min-width: 900px; width: 100%; font-size: 17px; }
-.w-table thead th { text-align: left; vertical-align: bottom; font: italic 400 15.5px/1.3 var(--serif); color: var(--ink-2); padding: 8px 12px 8px; border-bottom: 1.5px solid var(--ink); }
-.w-table .w-runname { display: block; font: 600 17px/1.3 var(--serif); font-style: normal; color: var(--ink); margin-bottom: 6px; }
-.w-grid { display: grid; grid-template-columns: 74px 92px 80px minmax(100px, 1fr); gap: 0 14px; align-items: center; }
+/* separate borders, so the sticky condition column keeps its rules while the runs scroll under it */
+.w-table { border-collapse: separate; border-spacing: 0; min-width: 900px; width: 100%; font-size: 16.5px; }
+.w-table thead th { text-align: left; vertical-align: bottom; font: italic 400 15px/1.3 var(--serif); color: var(--ink-2); padding: 8px 10px; border-bottom: 1.5px solid var(--ink); }
+.w-table thead .w-run { width: 33%; }   /* the runs share the width evenly, whichever rows are shown */
+.w-table .w-runname { display: block; font: 600 16.5px/1.3 var(--serif); font-style: normal; color: var(--ink); margin-bottom: 6px; }
+.w-grid { display: grid; grid-template-columns: 4.7em 4.4em 62px minmax(5.5em, 1fr); gap: 0 10px; align-items: center; }
 .w-sub.w-grid { margin: 0; color: var(--ink-2); max-width: none; }
 .w-n { text-align: right; font-variant-numeric: tabular-nums; }
 .w-marks { display: flex; gap: 4px; }
-.w-note { font-size: 15.5px; color: var(--ink-2); }
-.w-table tbody th, .w-table td { padding: 9px 12px; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; }
+.w-note { font-size: 15px; line-height: 1.3; color: var(--ink-2); }
+.w-table tbody th, .w-table td { padding: 8px 10px; border-bottom: 1px solid var(--rule); text-align: left; font-weight: 400; }
 .w-table tr.first > * { border-top: 1px solid var(--ink-3); }
-.w-table .w-pol { white-space: nowrap; width: 1%; }
-.w-table .w-pol b { font-weight: 700; }
-.w-table .w-r { width: 1%; font-variant-numeric: tabular-nums; color: var(--ink-2); }
+.w-table .w-cond { position: sticky; left: 0; z-index: 1; background: var(--paper); white-space: nowrap; width: 1%; box-shadow: inset -1px 0 var(--rule); }
+.w-table thead .w-cond { z-index: 2; }
+.w-table tr.cur .w-cond { box-shadow: inset 3px 0 var(--cloth), inset -1px 0 var(--rule); }
+.w-table .w-cond b { font-weight: 700; }
+.w-table .w-r { display: block; font-variant-numeric: tabular-nums; color: var(--ink-2); font-size: 15px; }
+.w-table .w-r:empty { display: none; }
 .w-table td.cell { padding: 0; }
-.cell-btn { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 9px 12px; cursor: pointer; transition: background .2s var(--ease-out); }
+.cell-btn { all: unset; box-sizing: border-box; display: block; width: 100%; padding: 8px 10px; cursor: pointer; transition: background .2s var(--ease-out); }
 .cell-btn:hover { background: var(--paper-2); }
 .cell-btn:focus-visible { outline: 3px solid var(--pen); outline-offset: -3px; border-radius: 0; }
 .w-table td.sel { background: var(--sum-wash); }
-.w-table .res { font-weight: 700; } .w-table .res.pass { color: var(--cloth); } .w-table .res.fail { color: var(--pen); }
+/* the outcome is read as words, not as a heatmap: both in ink, a miss only set in italic */
+.w-table .res { color: var(--ink); } .w-table .res.fail { font-style: italic; color: var(--ink-2); }
 .w-table .none { color: var(--ink-3); font-style: italic; }
 .w-key { margin: 14px 0 0; color: var(--ink-2); font-size: 16px; display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; }
 .w-key-i { display: inline-flex; gap: 6px; align-items: center; }
+.w-key + .w-key { margin-top: 6px; }
 
 /* ---------- colophon ---------- */
 .colophon { padding: 40px var(--gutter) 56px; background: var(--cloth); color: var(--cloth-ink); }

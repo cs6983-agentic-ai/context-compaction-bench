@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Build demo/data.js from recorded sweep episodes (stage 1: replay-only demo).
 
-    <repo>/.venv/bin/python demo/build_data.py --repo <repo> \
-        --run <repo>/results/2026-11-25-core-qwen3.5-9b-seed2="DeltaAI GH200 (analysed)" \
-        --run <repo>/results/2026-11-24-core-qwen3.5-9b="Delta A40 (cross-check, not pooled)" \
-        --domain airline --task 7
+    W=.claude/worktrees/fp4
+    $W/.venv/bin/python demo/build_data.py --repo $W \
+      --run "$W/results/2026-11-25-core-qwen3.5-9b-seed2=DeltaAI GH200 · seed 2 · analysed" \
+      --run "$W/results/2026-11-25-core-qwen3.5-9b-seed1-dtai=DeltaAI GH200 · seed 1 · analysed" \
+      --run "$W/results/2026-11-24-core-qwen3.5-9b=Delta A40 · seed 1 · cross-check, not pooled" \
+      --domain airline --task 7
+
+The first --run is the page's default (the preface excerpt and legend come from it).
 
 `--repo` is the checkout whose harness wrote the traces (today: the fp4 worktree). The
 episodes are read through that checkout's own evaluation code, so the demo shows exactly
@@ -16,6 +20,9 @@ what the study measures:
     per-call flags must sum to `relookups()`'s counts (the build fails otherwise);
   * what happened to each history message (dropped / masked / summarized) comes from the
     compaction events' own index lists, applied in order.
+  * the outcome is `measures.task_success`: `db_reward` (τ²'s database match, which must equal
+    the result file's reward), `communicate_reward` (τ²'s COMMUNICATE string check) and the
+    study's `success` (db × communicate for airline, db for retail; PREREG §3).
 Nothing here calls a model. The output is a plain <script> file so index.html works from
 file:// (browsers block fetch() of local files).
 """
@@ -115,7 +122,7 @@ def task_facts(repo: Repo, domain: str, task: str):
             "source": row["label"],
         })
     gold = [{"name": g["name"], "args": g.get("arguments", g.get("kwargs"))} for g in ctx.gold]
-    return facts, gold, repo.provenance.instructions_text(ctx.task)
+    return facts, gold, repo.provenance.instructions_text(ctx.task), ctx.task
 
 
 def _leaves(obj, path=""):
@@ -145,7 +152,7 @@ def unsupported_values(repo: Repo, args, earlier: list) -> list:
     return out
 
 
-def load_episode(repo: Repo, trace_path: Path, run_label: str, facts: list) -> dict:
+def load_episode(repo: Repo, trace_path: Path, run_label: str, facts: list, task) -> dict:
     m = repo.measures
     recs = repo.read_trace(str(trace_path))
     meta = recs[0]
@@ -262,13 +269,20 @@ def load_episode(repo: Repo, trace_path: Path, run_label: str, facts: list) -> d
                          f"with measures.relookups {official}")
 
     end = next((r for r in recs if r.get("kind") == "end"), {})
+    # the study's success measure (PREREG §3), from the harness, not from the result file alone
+    ts = m.task_success(cfg["domain"], task, sim)
+    reward = result.get("reward", end.get("reward"))
+    if float(ts["db_reward"]) != float(reward or 0):
+        raise SystemExit(f"{meta['episode_id']}: task_success db_reward {ts['db_reward']} "
+                         f"disagrees with the result reward {reward}")
     return {
         "id": meta["episode_id"], "run": run_label, "seed": int(cfg["seed"]),
         "domain": cfg["domain"], "task": str(cfg["task_id"]), "policy": cfg["policy"],
         "r": None if cfg["policy"] == "L0" else float(cfg["r"]),
         "B": meta["B"], "target": meta["target"], "preload": preload, "greeting": greeting,
         "preload_lookups": sum(len(h.get("tool_calls") or []) for h in hist[:preload]),
-        "reward": result.get("reward", end.get("reward")),
+        "reward": reward,   # τ²'s reward = the database match only
+        "communicate": int(ts["communicate_reward"] == 1.0), "success": ts["success"],
         "termination": result.get("termination", end.get("termination")),
         "labels": result.get("labels", []), "agent_calls": len(calls),
         "extra_writes": (result.get("writes") or {}).get("n_extra_writes", 0),
@@ -294,7 +308,7 @@ def main():
         logger.remove()
     except ImportError:
         pass
-    facts, gold, scenario = task_facts(repo, a.domain, a.task)
+    facts, gold, scenario, task = task_facts(repo, a.domain, a.task)
     pat = re.compile(rf"^{re.escape(a.domain)}_{re.escape(a.task)}_L\d_r[\d.]+_s\d+\.trace\.jsonl\.gz$")
     eps, runs = [], []
     for spec in a.run:
@@ -309,16 +323,18 @@ def main():
             if not repo.is_complete(str(tp)):
                 skipped += 1
                 continue
-            eps.append(load_episode(repo, tp, label, facts))
+            eps.append(load_episode(repo, tp, label, facts, task))
             found += 1
         print(f"{label}: {found} episodes" + (f", {skipped} incomplete skipped" if skipped else ""))
     if not eps:
         raise SystemExit("no episodes matched")
+    crit = getattr(task, "evaluation_criteria", None)
     data = {"runs": runs, "domain": a.domain, "task": a.task, "facts": facts, "gold": gold,
-            "scenario": scenario, "episodes": eps}
+            "scenario": scenario, "communicate_info": [str(v) for v in (getattr(crit, "communicate_info", None) or [])],
+            "episodes": eps}
     a.out.write_text("window.DEMO_DATA = " + json.dumps(data, ensure_ascii=False, separators=(",", ":")) + ";\n")
     print(f"{len(eps)} episodes -> {a.out} ({a.out.stat().st_size // 1024} KB); "
-          "every view hash and repeat count checked against the harness")
+          "every view hash, repeat count and database-match reward checked against the harness")
 
 
 if __name__ == "__main__":
