@@ -28,7 +28,7 @@ The page is laid out like a critical edition:
   ring struck through for dropped, a dashed ochre ring for hidden, a blue double ring for
   summarized, a small grey dot for messages not reached yet. A red bar with a diamond marks
   each compaction, a flag marks the newest message, and every tenth bead is numbered. Click a
-  bead to jump there.
+  bead (from the greeting on) to jump there; the advance-lookup beads are not links.
 - **Apparatus** (right), top to bottom: "How the run ended" (at the last message: result,
   re-fetch count, a mark per correct write, and any unsourced values or extra writes); "The
   model's own summary" (L3/L4, once there is one); "Working memory" (tokens against the

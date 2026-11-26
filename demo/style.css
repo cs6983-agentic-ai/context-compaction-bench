@@ -236,7 +236,7 @@ var { font-family: var(--serif); font-style: italic; }
 @keyframes arrive { from { background: var(--pen-wash); } to { background: transparent; } }
 
 /* yellow means "still in view": no underlay on lines the model can no longer read */
-mark.fact { background: linear-gradient(transparent 58%, var(--fact) 58%); color: inherit; padding: 0 1px; }
+mark.fact { background: linear-gradient(transparent 58%, var(--fact) 58%); color: inherit; padding: 0 1px; white-space: nowrap; }
 .line:not(.st-kept) mark.fact { background: none; padding: 0; }
 
 /* compaction rule, an editorial break across the column */

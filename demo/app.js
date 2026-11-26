@@ -34,14 +34,16 @@ const nf = new Intl.NumberFormat("en-US");
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 const WORDS = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
   "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen", "twenty"];
-const word = (n) => (n >= 0 && n < WORDS.length ? WORDS[n] : String(n));
+const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
+const word = (n) => n >= 0 && n < 20 ? WORDS[n] : n < 100 ? TENS[Math.floor(n / 10)] + (n % 10 ? "-" + WORDS[n % 10] : "") : String(n);
 const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 const nw = (t) => `<span class="nw">${t}</span>`;   // keeps "re-fetches" from breaking at its hyphen
 const counted = (n, one, many = one + "s") => `${word(n)} ${nw(n === 1 ? one : many)}`;
-const wbr = (html) => html.replace(/(=|, )(?![^<]*>)/g, "$1<wbr>");   // break IDs only at argument boundaries
+const wbr = (html) => html.replace(/(=|, |\()(?![^<]*>)/g, "$1<wbr>")
+  .replace(/(\d{4}-\d{2}-\d{2})(?![^<]*>)/g, '<span class="nw">$1</span>');   // a date never splits at its hyphens   // break IDs only at argument boundaries
 const STOP_TOKEN = /^\s*###[A-Z_-]+###\s*$/;
 const fmtArgs = (a) => (a && typeof a === "object")
-  ? Object.entries(a).map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v)}`).join(", ")
+  ? Object.entries(a).map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v).replace(/,(?=["{[])/g, ", ")}`).join(", ")
   : String(a ?? "");
 const shortArgs = (a) => Object.values(a || {}).filter((v) => typeof v !== "object").join(", ");
 
@@ -228,7 +230,7 @@ function lineHTML(e, i, st, o = {}) {
   for (const t of (m.calls || [])) {
     let argText = withFacts(fmtArgs(t.args));
     for (const u of (t.unsupported || [])) argText = argText.split(esc(String(u.value))).join(`<mark class="invented">${esc(String(u.value))}</mark>`);
-    body += `<div class="call${t.write ? " write" : ""}"><span class="fn">${esc(t.name)}</span>(${wbr(argText)})</div>`;
+    body += `<div class="call${t.write ? " write" : ""}"><span class="fn">${esc(t.name)}</span>(<wbr>${wbr(argText)})</div>`;
     if (t.unsupported && t.unsupported.length) {
       notes += `<div class="margin-note invented-note">Unsourced: ${t.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(", ")} appear${t.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${truthLine(t)}</div>`;
     }
@@ -434,7 +436,7 @@ function renderVerdict(e) {
   const done = S.pos >= e.messages.length;
   $("#verdict-block").hidden = !done;
   if (!done) return;
-  const gold = (DATA.gold || []).map((g, k) => `<li>${writeMark(e.labels[k], goldName(g))}<span><code>${esc(g.name)}(${wbr(esc(shortArgs(g.args)))})</code> <i>${esc(e.labels[k] || "unknown")}</i></span></li>`).join("");
+  const gold = (DATA.gold || []).map((g, k) => `<li>${writeMark(e.labels[k], goldName(g))}<span><code>${esc(g.name)}(<wbr>${wbr(esc(shortArgs(g.args)))})</code> <i>${esc(e.labels[k] || "unknown")}</i></span></li>`).join("");
   $("#verdict").innerHTML = `<span class="res ${e.reward === 1 ? "pass" : "fail"}">${e.reward === 1 ? "Task passed" : "Task failed"}</span>`
     + `<p>It ended because ${esc(TERMINATION[e.termination] || e.termination)}. ${refetchSentence(e)}</p>`
     + `<ul class="golds">${gold}</ul>`
@@ -519,7 +521,7 @@ function buildPreface() {
   $$('[data-bind="domain"]').forEach((el) => { el.textContent = DATA.domain; });
   $$('[data-bind="party"]').forEach((el) => { el.textContent = DW.party; });
   $("#pf-scenario").innerHTML = String(DATA.scenario || "").split(/\n\s*\n|\n/).filter((s) => s.trim()).map((s) => `<p>${esc(s.trim())}</p>`).join("");
-  $("#pf-gold").innerHTML = (DATA.gold || []).map((g) => `<li><span class="fn">${esc(g.name)}</span>(${wbr(withFacts(fmtArgs(g.args)))})</li>`).join("");
+  $("#pf-gold").innerHTML = (DATA.gold || []).map((g) => `<li><span class="fn">${esc(g.name)}</span>(<wbr>${wbr(withFacts(fmtArgs(g.args)))})</li>`).join("");
   const said = FACTS.filter((f) => GROUP[f.source] === "user").length, rec = FACTS.filter((f) => GROUP[f.source] === "tool").length;
   $("#pf-catch").innerHTML = rec
     ? `Of the ${FACTS.length} values these writes need, the customer says ${said ? said : "none"}. ${said ? `The other ${rec}` : "All of them"} appear only in the database records looked up for the agent at the start, and those records are the first thing compaction removes.`
