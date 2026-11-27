@@ -1,5 +1,5 @@
-"""Pre-registered exclusions (PREREG §11 rules 1, 3 and 4; U14, U17), read by run_eval and by
-python -m analysis.study. Pure Python: no τ², no pandas at import.
+"""Pre-registered exclusions (PREREG §11 rules 1, 3 and 4; U14, U17; amendment A2), read by
+run_eval and by python -m analysis.study. Pure Python: no τ², no pandas at import.
 
 analysis/study/exclusions.json = {"exclusions": [entry, ...]} (an empty list today). Entry:
   domain     "airline" | "retail"
@@ -7,15 +7,22 @@ analysis/study/exclusions.json = {"exclusions": [entry, ...]} (an empty list tod
   rule       "preflight"  §11.1: the task failed a preflight check
              "U17"        §11.3: a gold defect confirmed by the two-person task-packet review
              "U14"        §11.4: infrastructure failures after 3 attempts
+             "A2"         amendment A2 (zero-call blocks): in at least one condition of the
+                          (task, seed) block, the user simulator's first message (its reply to
+                          the fixed greeting, before any agent turn) is a τ² stop message
+                          (UserSimulator.is_stop). Entries are generated, never hand-written:
+                          python -m analysis.study.first_turn --run <run> ... --write
   scope      "task"        the whole task, every seed (rules preflight, U17)
              "gold_write"  only the task's gold writes of `tool` leave the effective gold (U17)
-             "block"       one (task, seed) block (U14)
+             "block"       one (task, seed) block (U14, A2)
   tool       write tool, scope "gold_write" only
   seed       int, scope "block" only
   reason     evidence (str, required); date "YYYY-MM-DD" (required); deviation "D<n>" (optional)
 No entry names a policy or r: every exclusion applies to every condition (PREREG §11.3).
 
-run_eval drops excluded episodes before evaluation, removes gold_write exclusions from the
+Rules in ANALYSIS_ONLY (A2) are not applied by run_eval: their episodes are evaluated, and
+python -m analysis.study drops them (primary analysis) or keeps them (--keep-a2, the
+sensitivity analysis). run_eval drops the other excluded episodes before evaluation, removes gold_write exclusions from the
 effective gold, prints the counts and records them in <run>/eval/exclusions.json. The analysis
 re-applies the episode-level entries to the CSVs (a no-op when run_eval applied them) and
 refuses CSVs evaluated under different gold_write entries (they need make eval again).
@@ -31,7 +38,8 @@ from pathlib import Path
 
 DEFAULT_PATH = Path(__file__).with_name("exclusions.json")
 ROOT = Path(__file__).resolve().parents[2]
-RULES = {"preflight": {"task"}, "U17": {"task", "gold_write"}, "U14": {"block"}}
+RULES = {"preflight": {"task"}, "U17": {"task", "gold_write"}, "U14": {"block"}, "A2": {"block"}}
+ANALYSIS_ONLY = frozenset({"A2"})   # applied by the analysis (primary) or not (sensitivity)
 DOMAINS = {"airline", "retail"}
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
@@ -56,6 +64,19 @@ class Exclusions:
         """Write tools whose gold writes in this task are excluded (scope gold_write)."""
         return frozenset(e["tool"] for e in self._match(domain, task)
                          if e["scope"] == "gold_write")
+
+    def without(self, rules) -> "Exclusions":
+        """The same file minus the entries of `rules` (e.g. ANALYSIS_ONLY for run_eval, or
+        {"A2"} for the sensitivity analysis). path and sha256 still name the whole file."""
+        rules = set(rules)
+        return Exclusions(tuple(e for e in self.entries if e["rule"] not in rules), self.path,
+                          self.sha256)
+
+    def blocks(self) -> frozenset:
+        """(domain, task, seed) of every scope-"block" entry (U14, A2), for
+        stats.weights(excluded=)."""
+        return frozenset((e["domain"], e["task"], e["seed"]) for e in self.entries
+                         if e["scope"] == "block")
 
     @property
     def gold_write_entries(self) -> list:

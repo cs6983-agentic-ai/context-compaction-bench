@@ -165,11 +165,36 @@ def test_complete_seeds(df, W):
 
 
 def test_block_excluded_task_seed_still_pairs(df, W):
-    """U14: a (task, seed) block dropped from every condition keeps the rest paired."""
+    """U14: a (task, seed) block excluded from every condition keeps the seed complete."""
     d = _drop(df, domain="retail", task="7", seed=2)
-    assert stats.complete_seeds(d, [("L2", 0.5), ("L1", 0.3)]) == [1, 2]
+    excluded = {("retail", "7", 2)}
+    assert stats.complete_seeds(d, [("L2", 0.5), ("L1", 0.3)], excluded=excluded) == [1, 2]
     c = stats.contrast(d, "accuracy", ("L3", 0.5), ("L2", 0.5), W)
     assert np.isfinite(c.dist).all()
+
+
+def test_partial_seed_is_incomplete(df):
+    """Review B2: a seed that never ran some tasks (in any condition) is not complete, even for
+    conditions that cover every task the seed has; completeness is judged on the global task set."""
+    d = df[~((df.seed == 2) & df.task.isin(["a1", "a2", "50"]))]
+    assert stats.complete_seeds(d, [("L2", 0.5), "L0"]) == [1]
+    assert stats.complete_seeds(d[d.seed == 2], [("L2", 0.5), "L0"]) == [2]   # alone: global = own
+
+
+def test_excluded_block_only_covers_its_own_seed(df):
+    d = _drop(df, domain="retail", task="7")             # task absent from both seeds
+    assert stats.complete_seeds(d, [("L2", 0.5), "L0"]) == [1, 2]
+    d = _drop(df, domain="retail", task="7", seed=2)
+    assert 2 not in stats.complete_seeds(d, ["L0"], excluded={("retail", "7", 1)})
+    assert stats.complete_seeds(d, ["L0"], excluded={("retail", "7", 2)}) == [1, 2]
+
+
+def test_weights_carry_excluded_blocks():
+    W = stats.weights(TBD, n_boot=10, seed=1, excluded=[("retail", 7, 2)])
+    assert W.excluded == frozenset({("retail", "7", 2)})
+    assert W.subset(["retail"]).excluded == W.excluded
+    assert stats.weights(TBD, n_boot=10, seed=1).excluded == frozenset()
+    assert W.key == stats.weights(TBD, n_boot=10, seed=1).key      # same replicates
 
 
 # --- Task 3: contrasts, CI, p-values, TOST ----------------------------------------------------
@@ -407,3 +432,42 @@ def test_weights_subset_for_per_domain_reporting(df):
         stats.boot_mean(da, "accuracy", ("L2", 0.5), W)
     with pytest.raises(ValueError):
         W.subset(["nope"])
+
+
+def _all_conds():
+    return ["L0"] + [(p, r) for p in ("L1", "L2", "L3", "L4") for r in RS]
+
+
+def test_global_task_set_comes_from_the_manifest():
+    """Review B2: with the manifest's task set, a task no seed has run makes every seed
+    incomplete; a block excluded in a seed (U14, A2) does not."""
+    d = make_df(seeds=(1, 2))
+    manifest = {(dom, str(t)) for dom, ts in TBD.items() for t in ts}
+    conds = [("L2", 0.5), "L0"]
+    assert stats.complete_seeds(d, conds, expected=manifest) == [1, 2]
+    gone = _drop(d, domain="retail", task="7")                   # not run in any seed
+    assert stats.complete_seeds(gone, conds) == [1, 2]           # data-derived set misses it
+    assert stats.complete_seeds(gone, conds, expected=manifest) == []
+    blocks = {("retail", "7", 1), ("retail", "7", 2)}
+    assert stats.complete_seeds(gone, conds, blocks, manifest) == [1, 2]
+    assert stats.complete_seeds(gone, conds, {("retail", "7", 1)}, manifest) == [1]
+    W = stats.weights(TBD, n_boot=10, seed=1, excluded=blocks, expected=manifest)
+    assert W.expected == frozenset(manifest)
+    assert W.subset(["airline"]).expected == {t for t in manifest if t[0] == "airline"}
+
+
+def test_partial_seed_3_is_dropped_as_a_whole():
+    """Amendment A2: a seed enters only if complete as a whole. A partly run seed 3 that has
+    some conditions for every task (so the L0-vs-L2 contrast alone would accept it) is still
+    dropped, while complete seeds 1 and 2 stay."""
+    d = make_df(seeds=(1, 2, 3))
+    d = d[~((d.seed == 3) & d.policy.isin(["L3", "L4"]))]          # seed 3 half done
+    d = _drop(d, seed=3, domain="retail", task="9")
+    manifest = {(dom, str(t)) for dom, ts in TBD.items() for t in ts}
+    assert stats.complete_seeds(d, [("L2", 0.5), "L0"], expected=manifest) == [1, 2]
+    d2 = _drop(make_df(seeds=(1, 2, 3)), seed=3, policy="L4")
+    assert stats.complete_seeds(d2, [("L2", 0.5), "L0"], expected=manifest) == [1, 2, 3]
+    keep, dropped = stats.whole_seeds(d2, _all_conds(), expected=manifest)
+    assert keep == [1, 2] and dropped == {3: 3 * 129}              # 3 L4 conditions x 129 tasks
+    keep, dropped = stats.whole_seeds(d2[d2.seed != 3], _all_conds(), expected=manifest)
+    assert keep == [1, 2] and dropped == {}

@@ -10,7 +10,9 @@ from the logged trace and trajectory (measures.EpisodeMeasures), never from re-s
 Tokens-since-visible uses the L0 trace's tokenizer (meta "tokenizer"), or --tokenizer.
 
 Exclusions (PREREG §11, U14/U17; analysis/study/exclusions.py): episodes of an excluded task
-or (task, seed) block are not evaluated, in every condition; a gold_write exclusion removes that
+or (task, seed) block are not evaluated, in every condition, except blocks of the analysis-only
+rule A2 (exclusions.ANALYSIS_ONLY), which are evaluated so that the analysis can report the
+primary (A2 applied) and sensitivity (A2 blocks kept) results; a gold_write exclusion removes that
 tool's writes from the task's effective gold. The counts are printed and, with the entries,
 written to results/<run>/eval/exclusions.json.
 
@@ -343,11 +345,13 @@ def evaluate_run(run: str, tokenizer: str = None, exclusions=None) -> dict:
     from harness.tau2_adapter import load_simulation
 
     ex = exclusions if exclusions is not None else excl_mod.load()
+    # A2 blocks are evaluated: the analysis drops them (primary) or keeps them (sensitivity)
+    drops = ex.without(excl_mod.ANALYSIS_ONLY)
     loaded, dropped = [], []
     for sp, tp in complete_episodes(run):
         records = read_trace(tp)
         ident = _identity(records[0])
-        if ex.drops_episode(ident["domain"], ident["task"], ident["seed"]):
+        if drops.drops_episode(ident["domain"], ident["task"], ident["seed"]):
             dropped.append(ident["episode_id"])
         else:
             loaded.append((records, sp))
