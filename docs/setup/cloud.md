@@ -152,6 +152,8 @@ shard that stopped at `HOURS`, or one that failed. Episodes with a complete trac
 
 ## 7. Bring results back and shut down
 
+Note (2026-11-26): the cloud route was not used; the study's committed runs are in dated folders such as `results/2026-11-25-core-qwen3.5-9b-seed2/`, not `results/sweep/` (list in `results/README.md`).
+
 On the Mac:
 ```bash
 rsync -a fp4cloud:fp4/results/sweep/ results/sweep/

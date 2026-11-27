@@ -261,6 +261,8 @@ the stop, so a partial run's projected cost is on the high side.
 
 ## 8. Bring results back (Mac)
 
+Note (2026-11-26): the study's committed runs are not in `results/sweep/`; they are in dated folders such as `results/2026-11-25-core-qwen3.5-9b-seed2/` (list in `results/README.md`).
+
 ```bash
 cd /Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4
 rsync -av delta:ccb-results/smoke/ results/smoke/
