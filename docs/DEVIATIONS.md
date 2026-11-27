@@ -453,6 +453,7 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 
 ## D41 (2026-11-23): One 40/48 GB GPU per job, not an 80 GB H100
 
+- **Superseded for the sweep by D53 and D54 (noted 2026-11-26):** every analysed sweep episode ran on one DeltaAI GH200 (H100 96 GB) per job. This entry still covers the smoke, pilot and canary, and the 113 A40 seed-1 episodes that are kept apart (D54).
 - **FP2 §2.3, App. A:** both models on one 80 GB H100, served by vLLM 0.29.0 behind LiteLLM 1.81.11.
 - **Done:** each job runs one vLLM 0.34.0 server on a single Delta A100 40 GB or A40 48 GB, behind LiteLLM 1.82.6. Exact packages: `cloud/vllm-lock.txt`, `uv.lock`.
 - **Why:** Delta has no H100. With one model per job (D42), one server per GPU suffices.
@@ -495,6 +496,7 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 
 ## D47 (2026-11-24): Pilot ran on interactive A40; the sweep runs on interactive A40 only
 
+- **Superseded by D52, then D53 and D54 (noted 2026-11-26):** the "A40 only" sweep rule became A40 + A100 (D52), then the sweep moved to DeltaAI GH200 in 2 h jobs (D53 seed 2, D54 seed 1). Only job 24488165 (113 seed-1 episodes, kept apart) ran under this rule. The pilot part of this entry stands.
 - **Spec says (§10, §11):** the pilot and the core sweep are batch jobs; the sweep is split into 10 shards per seed (`slurm/sweep.sbatch`, `--array=0-9`, 6 h each). D46 moved the pilot to interactive A100.
 - **Done:** the A100 interactive pilot (job 24433234) had not started after about 8 h, so the user decided to also submit the same pilot + canary on `gpuA40x4-interactive` (job 24442904, same commit `b82e1a8`, same output folder, `STOP_AFTER=3600`). The per-episode locks and skip-finished rule kept the two jobs from writing the same episode. The A40 job finished all 33 episodes (20 pilot + 13 canary) in 24 min, and the A100 job was cancelled before it started. On 2026-11-24 the user decided that the core sweep also runs only as 1 h jobs on `gpuA40x4-interactive`: one job at a time (the interactive QOS allows one running job), one shard per seed (`N_SHARDS=1`), resubmitted until the seed is done, with no new episode started in the last 10 min of each job (`STOP_AFTER=3000`). There is no SU floor: the sweep may use the whole balance.
 - **Why:** the batch queue never started a job in about 40 h, and the deadline is 7 Dec.
@@ -557,6 +559,7 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Done (user decision 2026-11-25):** the user's ACCESS allocation CIS261787 added 100 GPU-hours on NCSA DeltaAI (account `bjff-dtai-gh`). Seed 1 keeps running on Delta (A40 + A100, D52). **All of seed 2** runs on DeltaAI's `ghx4` nodes: one GH200 per job, i.e. an H100 with 96 GB HBM3 next to a 72-core Grace CPU (aarch64). The same commit (`5792e68`), manifest, conditions, checkpoint, revision, vLLM flags and pinned package versions (`cloud/vllm-lock.txt`, `uv.lock`) are used; because the CPU is ARM, both Python environments are rebuilt from those locks on DeltaAI. The weights are read from the same files on the shared `/work/hdd`. DeltaAI keeps its own copies of everything else under `/work/{hdd,nvme}/bjff/ssura1/dtai/`, apart from Delta's x86 environments.
 - **No shared work between the two machines:** Delta jobs run only seed 1 and DeltaAI jobs only seed 2, and each writes its own output folder (separate home directories). The lock takeover in `harness/sweep.py` asks the local `squeue` whether the lock's job is alive, which would be wrong across clusters; splitting by seed means no episode is ever claimed on both machines.
 - **Effect on results:** within a seed, every condition and its L0 reference run on the same hardware class (seed 2: H100 only; seed 1: A40 and A100, D52), so the paired per-(task, seed) comparisons are unaffected. Differences between seeds now include the GPU and CPU type as well as sampling. Greedy decoding is not bit-exact across GPU architectures (D41). The GPU of every seed-2 episode is the GH200 (hosts `gh*`). Cost: interactive GH200 bills 2 SU per GPU-hour, batch 1 SU, against the separate DeltaAI balance.
+- **Addendum (2026-11-26, blind review m5):** seed 2 ran as one Slurm job, 3678714, on `ghx4-interactive` (2 h limit), with `STOP_AFTER=6600` (no new episode after 6,600 s), on GPU `NVIDIA GH200 120GB` (host gh095), for 3.51 SU (`results/2026-11-25-core-qwen3.5-9b-seed2/runs/*/run.json`). The seed-1 part of this entry was replaced by D54.
 
 ## D54 (2026-11-25): All of seed 1 re-runs on DeltaAI; the 113 A40 seed-1 episodes are kept apart
 
