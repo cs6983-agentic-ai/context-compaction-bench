@@ -14,8 +14,8 @@ Besides the required F1, F3, F5 and F7 figures and the tables, the analysis writ
   - P6: H2 detail
 - **`presentation.json`**: the numbers behind P1–P6.
 - **`report.pdf`** (`analysis/study/report.py`): a cover page plus one page per figure, with
-  bullets. The report says "interim" while a seed listed in `--planned-seeds` (default 1,2) is
-  missing.
+  bullets. The report says "interim" while a seed listed in `--planned-seeds` (default 1,2,3)
+  is missing.
 
 ## Style
 
@@ -44,11 +44,17 @@ bootstrap (seed 20261207) is the one that counts.
 
 ## Merging seeds
 
-Seed 1 will land in its own results folder. Rebuild with:
+Each seed lands in its own results folder (seed 1: DeltaAI re-run, seed 2, later seed 3). Grade
+each folder once, then analyse them together, primary and sensitivity:
 
 ```
-make analysis RUN="results/<seed2-run> results/<seed1-run>" ANALYSIS_OUT=results/<merged>/analysis
+make eval RUN=results/<seed1-run>        # likewise seed 2 and seed 3
+make analysis RUN="results/<seed1-run> results/<seed2-run> results/<seed3-run>" \
+     ANALYSIS_OUT=results/<merged>/analysis
+make analysis RUN="..." ANALYSIS_OUT=results/<merged>/analysis-keepA2 KEEP_A2=1
 ```
+
+(`python -m analysis.study --run A --run B --run C --out O [--keep-a2]`.)
 
 - **Duplicates.** Episodes from all folders are concatenated. An episode id, or a
   (domain, task, seed, policy, r) cell, that appears twice is an error. This catches the 113
@@ -56,17 +62,27 @@ make analysis RUN="results/<seed2-run> results/<seed1-run>" ANALYSIS_OUT=results
 - **Leaves.** `leaves.csv` is used only if every folder has one.
 - **Gold-write exclusions.** Each folder's gold-write exclusion record must match the
   exclusions file.
-- **Seed completeness (review B2).** A seed counts as complete only when it has every task of
-  the global task set. The global set is every (domain, task) seen in any seed, minus (task,
-  seed) blocks excluded by rule U14, which reach `stats` through `W.excluded`. A partial seed 1
-  is therefore left out of figures, T1 and verdicts until it is complete. Rehearsed with a fake
-  seed 1 on 2026-11-26: partial → "Seed 2 only; seed 1 pending"; complete → "Seeds 1 and 2".
-
-On seed 2 alone, `hypotheses.json`, T1, T9, `numbers.tex` and the F-figure CSVs are
-byte-identical before and after these changes.
+- **Global task set (review B2).** The study manifest named in each folder's
+  `runs/*/run.json` (or `--manifest`) gives the tasks every seed must cover, minus whole-task
+  exclusions; the folders' manifests must agree. Without a manifest (test fixtures) the set is
+  every task seen in any seed, and the output says so.
+- **Whole seeds (amendment A2).** A seed enters the analysis only if it is complete as a
+  whole: every manifest task, minus its excluded (task, seed) blocks (U14, A2), in every study
+  condition. A partly run seed is dropped from everything and the output prints
+  `seed N dropped as incomplete: ...`; `scope.json` lists the seeds used and dropped. Each
+  contrast then uses the seeds in which its conditions are complete (U15).
+- **Rule A2 (zero-call blocks).** `python -m analysis.study.first_turn --run ... --write`
+  (`make a2 RUN="..."`) regenerates the A2 entries of the scanned seeds in
+  `analysis/study/exclusions.json` (re-run it with the seed-3 folder when seed 3 is in).
+  run_eval evaluates A2 blocks; the analysis drops them (primary) or keeps them (`--keep-a2`,
+  sensitivity). The sensitivity output goes to its own folder (default `<run>/analysis-keepA2`),
+  its `numbers.tex` macros are prefixed `KeepAtwo`, its figure notes and report say
+  "Sensitivity: A2 blocks kept", and `scope.json` records the variant. One output folder holds
+  one variant.
 
 ## Still open (not part of this change)
 
-- GEE still receives every row rather than complete seeds only (review m7).
+- GEE receives every row of the complete seeds (incomplete seeds are dropped first), not only
+  each contrast's seeds (review m7).
 - The PREREG §8 analyses (M3).
 - Amendments B1, seed-3 rule, M1 and M2. These must now state that seed-2 outcomes were seen.

@@ -443,29 +443,45 @@ def from_table(df, W, rules=None):
 _UNSET = object()
 
 
-def exclusion_numbers(entries: int, tasks: int, episodes: int, gold_writes: int) -> dict:
-    """Exclusion macros (PREREG §11, U14/U17): entries in exclusions.json, whole tasks excluded,
-    episodes excluded (all conditions) and gold writes removed from evaluated episodes."""
+def exclusion_numbers(entries: int, tasks: int, episodes: int, gold_writes: int,
+                      blocks: int = 0, a2_blocks: int = 0, a2_episodes: int = 0,
+                      variant: str = "primary") -> dict:
+    """Exclusion macros (PREREG §11, U14/U17, amendment A2): entries applied from
+    exclusions.json, whole tasks excluded, (task, seed) blocks excluded, episodes excluded (all
+    conditions), gold writes removed from evaluated episodes, the A2 blocks and episodes, and
+    which analysis this is (variant: "primary" = A2 applied, or the sensitivity analysis)."""
     sec = "Exclusions (PREREG 11; analysis/study/exclusions.json)"
     out: dict = {}
-    for name, v, doc in [("ExclusionEntries", entries, "entries in exclusions.json"),
+    for name, v, doc in [("ExclusionEntries", entries, "entries applied from exclusions.json"),
                          ("ExcludedTasks", tasks, "tasks excluded from every condition and seed"),
+                         ("ExcludedBlocks", blocks,
+                          "(task, seed) blocks excluded from every condition (U14, A2)"),
                          ("ExcludedEpisodes", episodes, "episodes excluded, all conditions"),
                          ("ExcludedGoldWrites", gold_writes,
-                          "gold writes removed from evaluated episodes (U17)")]:
+                          "gold writes removed from evaluated episodes (U17)"),
+                         ("ExcludedBlocksAtwo", a2_blocks,
+                          "zero-call blocks excluded by rule A2 (0 when A2 blocks are kept)"),
+                         ("ExcludedEpisodesAtwo", a2_episodes,
+                          "episodes in those A2 blocks, all conditions")]:
         _add(out, name, count(v), doc, sec)
+    _add(out, "AnalysisVariant", variant, "primary (A2 applied) or sensitivity (A2 kept)", sec)
     return out
 
 
-def write_run_numbers(df, W, path, root=ROOT, ev=_UNSET, exclusions: dict | None = None) -> Path:
+def write_run_numbers(df, W, path, root=ROOT, ev=_UNSET, exclusions: dict | None = None,
+                      prefix: str = "") -> Path:
     """numbers.tex for a run: design macros + results of hypotheses.evaluate (or \\NA).
     ev: an Evaluation already computed from (df, W), or None (results \\NA).
-    exclusions: exclusion_numbers(...) keyword values (macros \\NA if None)."""
+    exclusions: exclusion_numbers(...) keyword values (macros \\NA if None).
+    prefix: prepended to every macro name (letters only), so that a sensitivity analysis'
+    numbers.tex can be \\input next to the primary one (e.g. KeepAtwo → \\KeepAtwoAOnePoint)."""
+    if prefix and not _VALID.match(prefix):
+        raise ValueError(f"invalid macro prefix {prefix!r}")
     ev = from_table(df, W) if ev is _UNSET else ev
     ex = (exclusion_numbers(**exclusions) if exclusions is not None else
           {k: Macro(NA, m.doc, m.section) for k, m in exclusion_numbers(0, 0, 0, 0).items()})
-    return write(merge(design_numbers(root), evaluation_numbers(ev, boot=(W.n_boot, W.seed)),
-                       ex), path)
+    out = merge(design_numbers(root), evaluation_numbers(ev, boot=(W.n_boot, W.seed)), ex)
+    return write({prefix + k: m for k, m in out.items()}, path)
 
 
 def main(argv=None) -> int:

@@ -39,7 +39,7 @@ C = stats.Cond
 POLICIES = fg.POLICIES
 ALL = ("L0", *POLICIES)
 COLORS, MARKERS, SHORT = fg.COLORS, fg.MARKERS, fg.SHORT
-PLANNED_SEEDS = (1, 2)            # spec §2: the core sweep runs seeds 1 and 2
+PLANNED_SEEDS = (1, 2, 3)         # spec §2 seeds 1 and 2, plus seed 3 (amendment A2)
 INK, MUTED, ZONE = "#1d1d1f", "#666666", "#1E8449"
 RC = {**fg.RC, "font.size": 11, "axes.titlesize": 11, "axes.titleweight": "bold",
       "axes.titlelocation": "left", "axes.labelsize": 10.5, "xtick.labelsize": 10,
@@ -105,7 +105,7 @@ def seed_note(seeds, planned=PLANNED_SEEDS) -> str:
 # --- numbers -----------------------------------------------------------------------------------
 
 def _frame(df, W):
-    return fg.figure_frame(df, W.excluded)
+    return fg.figure_frame(df, W.excluded, W.expected)
 
 
 def vs_full(df: pd.DataFrame, W: stats.BootWeights, metric: str, by_r: bool = False):
@@ -571,14 +571,19 @@ def _rows_dict(est) -> dict:
 
 
 def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame | None = None,
-             verdicts=None, planned=PLANNED_SEEDS, rules: hy.Rules = hy.DEFAULT_RULES) -> dict:
+             verdicts=None, planned=PLANNED_SEEDS, rules: hy.Rules = hy.DEFAULT_RULES,
+             variant: str | None = None) -> dict:
     """Write P1–P4 (always), P5 (needs T1 and verdicts) and P6 (needs leaves and verdicts) to
-    out_dir; return the facts the interim report uses (strict-JSON-safe)."""
+    out_dir; return the facts the interim report uses (strict-JSON-safe). variant: a label
+    added to every figure note and the report (e.g. the sensitivity analysis), None for the
+    primary analysis."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     d = _frame(df, W)
     seeds = sorted(int(s) for s in d["seed"].unique())
     note = seed_note(seeds, planned)
+    if variant:
+        note = f"{note} {variant.rstrip('.')}."
     rs = fg.r_values(d)
     tasks = {dom: int(n) for dom, n in
              d[["domain", "task"]].drop_duplicates()["domain"].value_counts().sort_index().items()}
@@ -604,6 +609,7 @@ def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame |
     draw_failures(mix, tasks, titles["P4"], note, out)
 
     facts = {"seeds": seeds, "planned_seeds": list(planned), "seed_note": note,
+             "variant": variant,
              "n_episodes": len(d), "tasks": tasks, "rs": list(rs), "l0_accuracy": l0_acc,
              "loss": _rows_dict(loss), "accuracy": _by_policy(acc), "tps": _by_policy(tps),
              "tps_diff": _rows_dict(tps_diff), "by_r_narrows": narrows(by_r),
