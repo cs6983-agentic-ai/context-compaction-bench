@@ -55,6 +55,9 @@ class BootWeights:
     tasks: tuple[tuple[str, object], ...]
     seed: int
     n_boot: int
+    # (domain, task, seed) blocks removed by a PREREG §11 exclusion (U14): complete_seeds does
+    # not count them as missing. Not part of `key`: the replicates do not depend on it.
+    excluded: frozenset = frozenset()
     index: dict = field(init=False, repr=False)
 
     def __post_init__(self):
@@ -76,7 +79,7 @@ class BootWeights:
         if not cols or domains - {d for d, _ in self.tasks}:
             raise ValueError(f"unknown domain(s) in {sorted(domains)}")
         return BootWeights(self.matrix[:, cols].copy(), tuple(self.tasks[j] for j in cols),
-                           self.seed, self.n_boot)
+                           self.seed, self.n_boot, self.excluded)
 
 
 def tasks_by_domain(df) -> dict[str, list]:
@@ -85,7 +88,7 @@ def tasks_by_domain(df) -> dict[str, list]:
 
 
 def weights(tasks_by_domain: Mapping[str, Sequence], n_boot: int = DEFAULT_N_BOOT,
-            seed: int = DEFAULT_SEED) -> BootWeights:
+            seed: int = DEFAULT_SEED, excluded=()) -> BootWeights:
     """Domain-stratified multinomial cluster weights, shape [n_boot, n_tasks].
 
     Domains are taken in sorted order and tasks in sorted order within each; one
@@ -108,7 +111,12 @@ def weights(tasks_by_domain: Mapping[str, Sequence], n_boot: int = DEFAULT_N_BOO
         np.add.at(counts, (np.arange(n_boot)[:, None], draws), 1)
         blocks.append(counts)
         keys.extend((dom, t) for t in tasks)
-    return BootWeights(np.hstack(blocks), tuple(keys), seed, n_boot)
+    return BootWeights(np.hstack(blocks), tuple(keys), seed, n_boot, as_blocks(excluded))
+
+
+def as_blocks(blocks) -> frozenset:
+    """{(domain, task as str, seed as int)} from any iterable of (domain, task, seed)."""
+    return frozenset((str(d), str(t), int(s)) for d, t, s in blocks)
 
 
 # --- conditions and per-task sums ---------------------------------------------------------------
@@ -218,18 +226,23 @@ def check_paired(df, conds) -> frozenset:
     return sets[0]
 
 
-def complete_seeds(df, conds) -> list:
-    """Seeds in which every condition has every (domain, task) that has any episode in that seed.
+def complete_seeds(df, conds, excluded=()) -> list:
+    """Seeds in which every condition has every expected (domain, task) block.
 
     PREREG U15: each contrast uses every seed in which all of its conditions are complete.
-    A (task, seed) block excluded from all conditions does not make the seed incomplete.
+    Expected blocks of a seed = every (domain, task) with an episode in ANY seed of `df` (the
+    global task set, review B2: a seed that never ran a task is incomplete), minus the
+    (domain, task, seed) blocks in `excluded` (PREREG §11 U14 exclusions, e.g. W.excluded).
+    A task excluded from every seed is simply absent from the global set.
     """
+    tasks = set(zip(df["domain"], df["task"].astype(str)))
+    excluded = as_blocks(excluded)
     out = []
     for seed in sorted(df["seed"].unique()):
         sub = df[df["seed"] == seed]
-        ref = set(zip(sub["domain"], sub["task"]))
+        ref = {(d, t) for d, t in tasks if (d, t, int(seed)) not in excluded}
         try:
-            ok = all({(d, t) for d, t, _ in _cond_rows(sub, c)[1]} == ref for c in conds)
+            ok = all({(d, str(t)) for d, t, _ in _cond_rows(sub, c)[1]} == ref for c in conds)
         except PairingError:
             ok = False
         if ok:

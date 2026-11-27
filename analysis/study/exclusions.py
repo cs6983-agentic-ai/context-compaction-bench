@@ -57,6 +57,11 @@ class Exclusions:
         return frozenset(e["tool"] for e in self._match(domain, task)
                          if e["scope"] == "gold_write")
 
+    def blocks(self) -> frozenset:
+        """(domain, task, seed) of every scope-"block" entry (U14), for stats.weights(excluded=)."""
+        return frozenset((e["domain"], e["task"], e["seed"]) for e in self.entries
+                         if e["scope"] == "block")
+
     @property
     def gold_write_entries(self) -> list:
         return [e for e in self.entries if e["scope"] == "gold_write"]
