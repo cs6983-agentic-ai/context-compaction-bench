@@ -125,5 +125,14 @@ def test_numbers_tex_fills_every_computable_macro(run):
     # design and exclusion macros come from committed files: none is \NA
     design = nb.merge(nb.design_numbers(), nb.exclusion_numbers(0, 0, 0, 0))
     assert [k for k in design if m[k] == NA] == []
-    na = sorted(k for k, v in m.items() if v == NA)
-    assert len(na) < len(m) // 10, na
+    # PREREG §8 macros (secondary.py): the same as in process with the same W; every analysis
+    # runs on the full grid, so \NA only where a value is undefined (e.g. no dependence write)
+    from analysis.study import secondary as sec
+    res = sec.compute(df, lv, W)
+    assert res["skipped"] == {}
+    for t in ("h2", "refetch", "dependence"):
+        assert not (res[t]["note"] == "not run").any(), t
+    smac = sec.macros(res)
+    assert {k: m[k] for k in smac} == {k: v.value for k, v in smac.items()}
+    na = sorted(k for k, v in m.items() if v == NA and k not in smac)
+    assert len(na) < (len(m) - len(smac)) // 10, na
