@@ -62,6 +62,10 @@ def test_analysis_merges_seed_folders_and_runs_the_a2_sensitivity():
     out = make("-n", "analysis", "RUN=a b", "ANALYSIS_OUT=o", "KEEP_A2=1",
                "PLANNED_SEEDS=1,2,3").stdout
     assert "--keep-a2" in out and "--planned-seeds 1,2,3" in out
+    for off in ("KEEP_A2=0", "KEEP_A2=", "KEEP_A2=no"):
+        assert "--keep-a2" not in make("-n", "analysis", "RUN=a", off).stdout, off
+    out = make("-n", "analysis", "RUN=a", "KEEP_A2=1", "COMPARE_WITH=p/analysis").stdout
+    assert "--keep-a2 --compare-with p/analysis" in out
     out = make("-n", "a2", "RUN=results/s1 results/s2").stdout
     assert "analysis.study.first_turn --run results/s1 --run results/s2 --write" in out
 
