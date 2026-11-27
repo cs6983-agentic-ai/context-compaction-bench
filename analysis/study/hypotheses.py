@@ -398,10 +398,10 @@ class Evaluation:
     seeds: dict[str, tuple]
 
 
-def _seeded(df, excluded, conds):
+def _seeded(df, W, conds):
     """The rows of the seeds in which every condition is complete (U15), or None (not run).
-    `excluded`: the U14 blocks that do not count as missing (W.excluded)."""
-    seeds = stats.complete_seeds(df, conds, excluded)
+    W.excluded: the U14/A2 blocks that do not count as missing; W.expected: the global task set."""
+    seeds = stats.complete_seeds(df, conds, W.excluded, W.expected)
     if not seeds:
         return None, ()
     return df[df["seed"].isin(seeds)], tuple(int(s) for s in seeds)
@@ -436,7 +436,7 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
 
     # A1–A3: Acc(L3) − Acc(L2) at each r; at h1a_r also ρ = TPS(L2) / TPS(L3).
     for k, r in enumerate(rules.rs, start=1):
-        sub, used = _seeded(df, W.excluded, [C(SUMM, r), C(MASK, r)])
+        sub, used = _seeded(df, W, [C(SUMM, r), C(MASK, r)])
         b = None if sub is None else stats.contrast(sub, acc, C(SUMM, r), C(MASK, r), W)
         put(f"A{k}", b, None if b is None else b.p_two_sided(), used)
         if r == rules.h1a_r:
@@ -449,18 +449,18 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
         return stats.boot_means(sub, acc, [C(p, r) for p in rules.compacting_policies], W)
 
     for k, r in enumerate(rules.rs, start=4):
-        sub, used = _seeded(df, W.excluded, [C(p, r) for p in rules.compacting_policies])
+        sub, used = _seeded(df, W, [C(p, r) for p in rules.compacting_policies])
         bs = None if sub is None else gap_boots(sub, r)
         put(f"A{k}", None if bs is None else stats.gap(bs),
             None if bs is None else stats.range_test_p(bs), used)
-    sub, used = _seeded(df, W.excluded, [C(p, r) for p in rules.compacting_policies
+    sub, used = _seeded(df, W, [C(p, r) for p in rules.compacting_policies
                              for r in (rules.h1b_r_lo, rules.h1b_r_hi)])
     b = None if sub is None else (stats.gap(gap_boots(sub, rules.h1b_r_lo))
                                   - stats.gap(gap_boots(sub, rules.h1b_r_hi)))
     put("A7", b, None if b is None else b.p_two_sided(), used)
 
     # A8 / S, E2, ρ₄, κ: hybrid vs best single, r-pooled, best re-selected per replicate.
-    sub, used = _seeded(df, W.excluded, [C(p, pooled) for p in rules.compacting_policies])
+    sub, used = _seeded(df, W, [C(p, pooled) for p in rules.compacting_policies])
     if sub is None:
         for key in ("A8", "S", "E2", "rho4", "kappa"):
             put(key, None, None, used)
@@ -476,7 +476,7 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
         put("kappa", t4 / tps(sub, C(MASK, pooled)), None, used)
 
     # A9: H2 interaction from stratum error rates (ratios of sums), r-pooled, L2 vs L3.
-    sub, used = _seeded(df, W.excluded, [C(MASK, pooled), C(SUMM, pooled)])
+    sub, used = _seeded(df, W, [C(MASK, pooled), C(SUMM, pooled)])
     if sub is None:
         for key in ("e_rec", "e_dia", "A9"):
             put(key, None, None, used)
@@ -497,16 +497,16 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
     for key, num, den, a, bpol in rq3:
         ca = C(a, pooled) if a != FULL else C(FULL)
         cb = C(bpol, pooled) if bpol != FULL else C(FULL)
-        sub, used = _seeded(df, W.excluded, [ca, cb])
+        sub, used = _seeded(df, W, [ca, cb])
         b = None if sub is None else stats.contrast(sub, num, ca, cb, W, den=den)
         put(key, b, None if b is None else b.p_two_sided(), used)
 
     # Precondition: Π1 = Acc(L0) − Acc(L1 at pi1_r); Π2 = Σ under pressure ÷ Σ gold, L1–L4 pooled.
-    sub, used = _seeded(df, W.excluded, [C(FULL), C(TRUNC, rules.pi1_r)])
+    sub, used = _seeded(df, W, [C(FULL), C(TRUNC, rules.pi1_r)])
     put("pi1", None if sub is None else stats.contrast(sub, acc, C(FULL), C(TRUNC, rules.pi1_r), W),
         None, used)
     pconds = [C(p, pooled) for p in rules.compacting_policies]
-    sub, used = _seeded(df, W.excluded, pconds)
+    sub, used = _seeded(df, W, pconds)
     if sub is None:
         put("pi2", None, None, used)
     else:

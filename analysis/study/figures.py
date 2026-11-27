@@ -224,10 +224,11 @@ def conditions(df: pd.DataFrame) -> list[stats.Cond]:
                   if (p, round(r, 9)) in present]
 
 
-def figure_frame(df: pd.DataFrame, excluded=()) -> pd.DataFrame:
+def figure_frame(df: pd.DataFrame, excluded=(), expected=None) -> pd.DataFrame:
     """The episodes of the seeds in which every condition present is complete (paired points);
-    `excluded` (W.excluded) are the U14 blocks that do not count as missing."""
-    seeds = stats.complete_seeds(df, conditions(df), excluded)
+    `excluded` (W.excluded) are the U14/A2 blocks that do not count as missing, `expected`
+    (W.expected) the global task set (stats.complete_seeds)."""
+    seeds = stats.complete_seeds(df, conditions(df), excluded, expected)
     if not seeds:
         raise stats.PairingError("no seed has every condition complete")
     return df[df["seed"].isin(seeds)]
@@ -349,7 +350,7 @@ def _legend(fig, ax):
 
 
 def _by_scope_figure(df, W, out_dir, metric, name, scale, ylabel, sharey):
-    df = figure_frame(df, W.excluded)
+    df = figure_frame(df, W.excluded, W.expected)
     scopes = _scopes(df)
     est = condition_estimates(df, W, metric, scopes=scopes)
     fig, axes = new_figure(len(scopes), sharey=sharey, height=2.7)
@@ -383,7 +384,7 @@ def fig_tokens_per_success(df, W, out_dir) -> pd.DataFrame:
 def fig_failures(df, W, out_dir) -> pd.DataFrame:
     """F5: failure types vs r per policy (all tasks): wrong-argument and missing shares of gold
     writes (ratios of sums) and the same-customer confusion rate (share of episodes)."""
-    df = figure_frame(df, W.excluded)
+    df = figure_frame(df, W.excluded, W.expected)
     panels = {"wrong_argument_share": "Wrong-argument writes\n(% of gold writes)",
               "missing_share": "Missing writes\n(% of gold writes)",
               "confusion_rate": "Same-customer confusion\n(% of episodes)"}
@@ -410,7 +411,7 @@ def fig_provenance(df, W, out_dir) -> pd.DataFrame:
     """F3: provenance crossover. Leaf error rate (ratio of sums, high-information leaves, missing
     writes' leaves wrong) by L0-run stratum for L2 and L3, with L0 for reference; panels r-pooled
     and each r. Lines that cross between strata are the H2 crossover."""
-    df = figure_frame(df, W.excluded)
+    df = figure_frame(df, W.excluded, W.expected)
     rs = r_values(df)
     panels = [("r-pooled", rs)] + [(f"r = {r:g}", r) for r in rs]
     rows = []
@@ -561,7 +562,7 @@ def contrast_table(df: pd.DataFrame, W: stats.BootWeights,
             row["note"] = "needs leaves.csv (low_info, provenance_l0)"
             rows.append(row)
             continue
-        seeds = stats.complete_seeds(df, conds, W.excluded)
+        seeds = stats.complete_seeds(df, conds, W.excluded, W.expected)
         if not seeds:
             row["note"] = "not run"
             rows.append(row)
