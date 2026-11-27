@@ -23,9 +23,9 @@ n_leaves_rec, n_wrong_rec, n_leaves_dia, n_wrong_dia over high-information leave
 right_primary, so leaves of missing writes are wrong: primary scoring).
 
 Figures use the seeds in which all 13 conditions are complete; each T1 contrast uses the seeds in
-which its own conditions are complete (PREREG U15). Colours: reference categorical slots 1–4,
-validated for CVD; each policy also has its own marker and line style, so the figures read in
-grayscale. Rendering is deterministic (Agg, fixed rcParams, no dates in file metadata).
+which its own conditions are complete (PREREG U15). Colours: Okabe-Ito (COLORS), validated for
+CVD; each policy also has its own marker (MARKERS) and line style, so the figures read in
+grayscale. The presentation figures (present.py) use the same COLORS, MARKERS and SHORT names. Rendering is deterministic (Agg, fixed rcParams, no dates in file metadata).
 """
 
 from __future__ import annotations
@@ -47,11 +47,15 @@ from analysis.study import stats  # noqa: E402
 POLICIES = ("L1", "L2", "L3", "L4")
 NAMES = {"L0": "Full history (L0)", "L1": "Truncation (L1)", "L2": "Masking (L2)",
          "L3": "Summarization (L3)", "L4": "Hybrid (L4)"}
-_STYLE = {  # reference palette slots 1–4 + marker + line style (identity never by colour alone)
-    "L1": ("#2a78d6", "o", "-"), "L2": ("#eb6834", "s", "--"),
-    "L3": ("#1baf7a", "^", ":"), "L4": ("#eda100", "D", "-."),
-}
-L0_COLOR = "#52514e"
+SHORT = {"L0": "Full history", "L1": "Truncation", "L2": "Masking", "L3": "Summarization",
+         "L4": "Hybrid"}
+# Okabe-Ito colours (CVD-safe; dataviz validator: all checks pass, worst adjacent deutan ΔE 7.6,
+# legal with the secondary encoding below) + one marker per policy, shared by every figure.
+COLORS = {"L0": "#595959", "L1": "#D55E00", "L2": "#0072B2", "L3": "#009E73", "L4": "#CC79A7"}
+MARKERS = {"L0": "s", "L1": "o", "L2": "^", "L3": "D", "L4": "v"}
+_LINES = {"L1": "-", "L2": "--", "L3": ":", "L4": "-."}
+_STYLE = {p: (COLORS[p], MARKERS[p], _LINES[p]) for p in _LINES}  # identity never colour alone
+L0_COLOR = COLORS["L0"]
 L0_FILL = "#d9d8d4"
 INK, MUTED = "#0b0b0b", "#6b6a66"
 RC = {
@@ -82,13 +86,15 @@ def new_figure(n_panels: int, sharey: bool = True, height: float = 2.6):
     return fig, list(axes)
 
 
-def save_figure(fig: Figure, out_dir, name: str) -> list[Path]:
-    """Write <name>.png and <name>.pdf with no timestamps or software strings in the metadata."""
+def save_figure(fig: Figure, out_dir, name: str, tight: bool = False) -> list[Path]:
+    """Write <name>.png and <name>.pdf with no timestamps or software strings in the metadata.
+    tight=True crops to the drawn content (figures that place text with fig.text)."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     png, pdf = out / f"{name}.png", out / f"{name}.pdf"
-    fig.savefig(png, metadata={"Software": None})
-    fig.savefig(pdf, metadata={"Creator": None, "Producer": None, "CreationDate": None})
+    kw = {"bbox_inches": "tight", "pad_inches": 0.12} if tight else {}
+    fig.savefig(png, metadata={"Software": None}, **kw)
+    fig.savefig(pdf, metadata={"Creator": None, "Producer": None, "CreationDate": None}, **kw)
     return [png, pdf]
 
 
@@ -218,9 +224,10 @@ def conditions(df: pd.DataFrame) -> list[stats.Cond]:
                   if (p, round(r, 9)) in present]
 
 
-def figure_frame(df: pd.DataFrame) -> pd.DataFrame:
-    """The episodes of the seeds in which every condition present is complete (paired points)."""
-    seeds = stats.complete_seeds(df, conditions(df))
+def figure_frame(df: pd.DataFrame, excluded=()) -> pd.DataFrame:
+    """The episodes of the seeds in which every condition present is complete (paired points);
+    `excluded` (W.excluded) are the U14 blocks that do not count as missing."""
+    seeds = stats.complete_seeds(df, conditions(df), excluded)
     if not seeds:
         raise stats.PairingError("no seed has every condition complete")
     return df[df["seed"].isin(seeds)]
@@ -342,7 +349,7 @@ def _legend(fig, ax):
 
 
 def _by_scope_figure(df, W, out_dir, metric, name, scale, ylabel, sharey):
-    df = figure_frame(df)
+    df = figure_frame(df, W.excluded)
     scopes = _scopes(df)
     est = condition_estimates(df, W, metric, scopes=scopes)
     fig, axes = new_figure(len(scopes), sharey=sharey, height=2.7)
@@ -376,7 +383,7 @@ def fig_tokens_per_success(df, W, out_dir) -> pd.DataFrame:
 def fig_failures(df, W, out_dir) -> pd.DataFrame:
     """F5: failure types vs r per policy (all tasks): wrong-argument and missing shares of gold
     writes (ratios of sums) and the same-customer confusion rate (share of episodes)."""
-    df = figure_frame(df)
+    df = figure_frame(df, W.excluded)
     panels = {"wrong_argument_share": "Wrong-argument writes\n(% of gold writes)",
               "missing_share": "Missing writes\n(% of gold writes)",
               "confusion_rate": "Same-customer confusion\n(% of episodes)"}
@@ -403,7 +410,7 @@ def fig_provenance(df, W, out_dir) -> pd.DataFrame:
     """F3: provenance crossover. Leaf error rate (ratio of sums, high-information leaves, missing
     writes' leaves wrong) by L0-run stratum for L2 and L3, with L0 for reference; panels r-pooled
     and each r. Lines that cross between strata are the H2 crossover."""
-    df = figure_frame(df)
+    df = figure_frame(df, W.excluded)
     rs = r_values(df)
     panels = [("r-pooled", rs)] + [(f"r = {r:g}", r) for r in rs]
     rows = []
@@ -554,7 +561,7 @@ def contrast_table(df: pd.DataFrame, W: stats.BootWeights,
             row["note"] = "needs leaves.csv (low_info, provenance_l0)"
             rows.append(row)
             continue
-        seeds = stats.complete_seeds(df, conds)
+        seeds = stats.complete_seeds(df, conds, W.excluded)
         if not seeds:
             row["note"] = "not run"
             rows.append(row)

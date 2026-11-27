@@ -95,3 +95,26 @@ def test_study_cli_applies_and_reports_exclusions(tmp_path, capsys):
     with pytest.raises(SystemExit, match="make eval"):
         main(["--run", str(run_dir), "--out", str(out), "--n-boot", "50",
               "--exclusions", str(write(tmp_path, [GOLD]))])
+
+
+def test_blocks_lists_block_scope_entries(tmp_path):
+    e = ex.load(write(tmp_path, [TASK, GOLD, BLOCK]))
+    assert e.blocks() == frozenset({("retail", "20", 1)})
+    assert ex.load(write(tmp_path, [TASK])).blocks() == frozenset()
+
+
+def test_study_cli_block_exclusion_keeps_the_seed_complete(tmp_path, capsys):
+    """Review B2 + U14: a (task, seed) block excluded by rule U14 must not make its seed
+    incomplete, so T1, hypotheses.json and the figures still use both seeds."""
+    from analysis.study.__main__ import main
+    from tests.test_figures import _write_run
+    run_dir = _write_run(tmp_path)
+    block = {**BLOCK, "task": "40", "seed": 1}
+    out = tmp_path / "out"
+    assert main(["--run", str(run_dir), "--out", str(out), "--n-boot", "50",
+                 "--exclusions", str(write(tmp_path, [block]))]) == 0
+    t1 = pd.read_csv(out / "tables" / "T1_contrasts.csv", dtype={"seeds": str}).set_index("id")
+    assert t1.loc["A2", "seeds"] == "1,2"
+    f1 = pd.read_csv(out / "figures" / "F1_accuracy_vs_r.csv")
+    l0 = f1[(f1["scope"] == "all") & (f1["policy"] == "L0")]
+    assert l0["n_episodes"].item() == 7 * 2 - 1

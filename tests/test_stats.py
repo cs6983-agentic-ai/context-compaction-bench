@@ -165,11 +165,36 @@ def test_complete_seeds(df, W):
 
 
 def test_block_excluded_task_seed_still_pairs(df, W):
-    """U14: a (task, seed) block dropped from every condition keeps the rest paired."""
+    """U14: a (task, seed) block excluded from every condition keeps the seed complete."""
     d = _drop(df, domain="retail", task="7", seed=2)
-    assert stats.complete_seeds(d, [("L2", 0.5), ("L1", 0.3)]) == [1, 2]
+    excluded = {("retail", "7", 2)}
+    assert stats.complete_seeds(d, [("L2", 0.5), ("L1", 0.3)], excluded=excluded) == [1, 2]
     c = stats.contrast(d, "accuracy", ("L3", 0.5), ("L2", 0.5), W)
     assert np.isfinite(c.dist).all()
+
+
+def test_partial_seed_is_incomplete(df):
+    """Review B2: a seed that never ran some tasks (in any condition) is not complete, even for
+    conditions that cover every task the seed has; completeness is judged on the global task set."""
+    d = df[~((df.seed == 2) & df.task.isin(["a1", "a2", "50"]))]
+    assert stats.complete_seeds(d, [("L2", 0.5), "L0"]) == [1]
+    assert stats.complete_seeds(d[d.seed == 2], [("L2", 0.5), "L0"]) == [2]   # alone: global = own
+
+
+def test_excluded_block_only_covers_its_own_seed(df):
+    d = _drop(df, domain="retail", task="7")             # task absent from both seeds
+    assert stats.complete_seeds(d, [("L2", 0.5), "L0"]) == [1, 2]
+    d = _drop(df, domain="retail", task="7", seed=2)
+    assert 2 not in stats.complete_seeds(d, ["L0"], excluded={("retail", "7", 1)})
+    assert stats.complete_seeds(d, ["L0"], excluded={("retail", "7", 2)}) == [1, 2]
+
+
+def test_weights_carry_excluded_blocks():
+    W = stats.weights(TBD, n_boot=10, seed=1, excluded=[("retail", 7, 2)])
+    assert W.excluded == frozenset({("retail", "7", 2)})
+    assert W.subset(["retail"]).excluded == W.excluded
+    assert stats.weights(TBD, n_boot=10, seed=1).excluded == frozenset()
+    assert W.key == stats.weights(TBD, n_boot=10, seed=1).key      # same replicates
 
 
 # --- Task 3: contrasts, CI, p-values, TOST ----------------------------------------------------

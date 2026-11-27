@@ -71,6 +71,20 @@ def test_policy_styles_distinct_without_colour():
     assert len({s["color"] for s in styles}) == 4
 
 
+def test_palette_is_okabe_ito_with_one_marker_per_policy():
+    """One colour + marker per policy across every figure (validated for CVD with the
+    dataviz checker; identity also carried by marker and direct label)."""
+    assert fg.COLORS == {"L0": "#595959", "L1": "#D55E00", "L2": "#0072B2", "L3": "#009E73",
+                         "L4": "#CC79A7"}
+    assert fg.MARKERS == {"L0": "s", "L1": "o", "L2": "^", "L3": "D", "L4": "v"}
+    assert fg.SHORT == {"L0": "Full history", "L1": "Truncation", "L2": "Masking",
+                        "L3": "Summarization", "L4": "Hybrid"}
+    for p in fg.POLICIES:
+        st = fg.policy_style(p)
+        assert (st["color"], st["marker"]) == (fg.COLORS[p], fg.MARKERS[p])
+    assert fg.L0_COLOR == fg.COLORS["L0"]
+
+
 # --- synthetic run fixture ---------------------------------------------------------------------
 
 DOMAINS = {"airline": ["0", "3", "7"], "retail": ["12", "40", "57", "88"]}
@@ -529,6 +543,85 @@ def test_cli_missing_episodes_is_an_error(tmp_path):
     from analysis.study.__main__ import main
     with pytest.raises(SystemExit):
         main(["--run", str(tmp_path / "nope")])
+
+
+def _write_split_runs(tmp_path, seeds_a=(1,), seeds_b=(2,), leaves_b=True):
+    """Two run folders, one per seed (how seed 1 and seed 2 land in results/)."""
+    episodes, leaves = make_run()
+    dirs = []
+    for name, seeds, with_leaves in (("run_a", seeds_a, True), ("run_b", seeds_b, leaves_b)):
+        ev = tmp_path / name / "eval"
+        ev.mkdir(parents=True)
+        part = episodes[episodes["seed"].isin(seeds)]
+        part.to_csv(ev / "episodes.csv", index=False)
+        if with_leaves:
+            leaves[leaves["episode_id"].isin(part["episode_id"])].to_csv(ev / "leaves.csv",
+                                                                         index=False)
+        dirs.append(tmp_path / name)
+    return dirs
+
+
+def test_cli_merges_seeds_from_several_run_folders(tmp_path, capsys):
+    """--run may repeat: seeds from several results/ folders give the same numbers as one folder
+    holding every seed (spec §7, review m7)."""
+    from analysis.study.__main__ import main
+    a, b = _write_split_runs(tmp_path)
+    one = _write_run(tmp_path)
+    assert main(["--run", str(a), "--run", str(b), "--out", str(tmp_path / "merged"),
+                 "--n-boot", "100"]) == 0
+    assert "2 run folders" in capsys.readouterr().out
+    assert main(["--run", str(one), "--n-boot", "100"]) == 0
+    for rel in ("tables/T1_contrasts.csv", "figures/F1_accuracy_vs_r.csv",
+                "figures/F3_provenance_crossover.csv"):
+        got = pd.read_csv(tmp_path / "merged" / rel)
+        want = pd.read_csv(one / "analysis" / rel)
+        pd.testing.assert_frame_equal(got, want)
+
+
+def test_cli_several_runs_need_out(tmp_path):
+    from analysis.study.__main__ import main
+    a, b = _write_split_runs(tmp_path)
+    with pytest.raises(SystemExit, match="--out"):
+        main(["--run", str(a), "--run", str(b)])
+
+
+def test_cli_rejects_an_episode_in_two_run_folders(tmp_path):
+    from analysis.study.__main__ import main
+    a, b = _write_split_runs(tmp_path, seeds_a=(1, 2), seeds_b=(2,))
+    with pytest.raises(SystemExit, match="in more than one run folder"):
+        main(["--run", str(a), "--run", str(b), "--out", str(tmp_path / "o")])
+
+
+def test_cli_rejects_a_condition_cell_run_twice_under_other_ids(tmp_path):
+    """The same (domain, task, seed, policy, r) from two folders (e.g. the A40 seed-1 episodes
+    next to the DeltaAI re-run, D54) is an error even when the episode ids differ."""
+    from analysis.study.__main__ import main
+    a, b = _write_split_runs(tmp_path, seeds_a=(1, 2), seeds_b=(2,))
+    ep = pd.read_csv(b / "eval" / "episodes.csv", dtype={"task": str})
+    ep.assign(episode_id=ep["episode_id"] + "_rerun").to_csv(b / "eval" / "episodes.csv",
+                                                             index=False)
+    (b / "eval" / "leaves.csv").unlink()
+    with pytest.raises(SystemExit, match="more than once"):
+        main(["--run", str(a), "--run", str(b), "--out", str(tmp_path / "o")])
+
+
+def test_cli_leaves_need_every_run_folder(tmp_path, capsys):
+    from analysis.study.__main__ import main
+    a, b = _write_split_runs(tmp_path, leaves_b=False)
+    assert main(["--run", str(a), "--run", str(b), "--out", str(tmp_path / "o"),
+                 "--n-boot", "50"]) == 0
+    assert "skip F3" in capsys.readouterr().out
+
+
+def test_cli_checks_gold_write_record_of_every_run_folder(tmp_path):
+    import json
+    from analysis.study.__main__ import main
+    a, b = _write_split_runs(tmp_path)
+    gold = {"domain": "airline", "task": "7", "rule": "U17", "scope": "gold_write",
+            "tool": "cancel_reservation", "reason": "x", "date": "2026-11-20"}
+    (b / "eval" / "exclusions.json").write_text(json.dumps({"exclusions": [gold]}))
+    with pytest.raises(SystemExit, match="make eval"):
+        main(["--run", str(a), "--run", str(b), "--out", str(tmp_path / "o")])
 
 
 def test_t12_length_cuts_per_condition(tmp_path):
