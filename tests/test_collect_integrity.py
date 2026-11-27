@@ -123,15 +123,26 @@ def test_bad_set_aside_trace_is_checked_too(tmp_path, capsys):
     assert code == 1 and f"infra/{eid()}.a1.trace.jsonl.gz: 0 end records" in err
 
 
-def test_duplicate_done_rows_fail_loudly(tmp_path, capsys):
+@pytest.mark.parametrize("second", ["done", "timeout"])
+@pytest.mark.parametrize("first", ["done", "timeout"])
+def test_two_terminal_rows_fail_loudly(tmp_path, capsys, first, second):
     good_trace(tmp_path, eid("5"))
-    attempts(tmp_path, "k1", [(eid("5"), "done"), (eid("6"), "timeout")])
-    attempts(tmp_path, "k2", [(eid("5"), "done"), (eid("6"), "timeout")])   # 2 timeouts: ok
+    attempts(tmp_path, "k1", [(eid("5"), first), (eid("6"), "retryable")])
+    attempts(tmp_path, "k2", [(eid("5"), second), (eid("6"), "retryable"), (eid("6"), "done")])
     code, _, err = collect(tmp_path, capsys)
     assert code == 1
-    assert f"integrity: attempts.csv: {eid('5')} has 2 `done` rows (expected at most 1)" in err
-    assert eid("6") not in err
+    assert (f"integrity: attempts.csv: {eid('5')} has 2 terminal (`done`/`timeout`) rows "
+            "(expected at most 1)") in err
+    assert eid("6") not in err        # retryable rows and one terminal row are fine
     assert not (tmp_path / "run.json").exists()
+
+
+def test_one_timeout_row_per_episode_passes(tmp_path, capsys):
+    attempts(tmp_path, "k1", [(eid("5"), "timeout"), (eid("6"), "done"), (eid("7"), "exception")])
+    attempts(tmp_path, "k2", [(eid("7"), "timeout")])
+    code, out, err = collect(tmp_path, capsys)
+    assert code == 0, err
+    assert "no episode has two terminal (done/timeout) rows" in out
 
 
 def test_long_problem_lists_are_cut(tmp_path, capsys):

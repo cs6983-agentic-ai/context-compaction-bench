@@ -191,3 +191,45 @@ def test_committed_prompts_match_their_manifest(folder):
     assert set(m["files_sha256"]) == on_disk
     for name, digest in m["files_sha256"].items():
         assert sha((folder / name).read_text(encoding="utf-8")) == digest, name
+
+
+# --------------------------------------------------------------------------- #
+# Replacing an existing --out folder
+# --------------------------------------------------------------------------- #
+def test_replaces_its_own_folder(dumped, tmp_path):
+    out = tmp_path / "prompts"
+    dp.write(dumped, out)
+    (out / "stale.txt").write_text("from an older dump")
+    dp.write(dumped, out)
+    assert {p.name for p in out.iterdir()} == set(dumped)
+
+
+@pytest.mark.parametrize("manifest", [None, "{not json", json.dumps({"what": "something else",
+                                                                    "files_sha256": {}})])
+def test_refuses_to_replace_a_foreign_folder(dumped, tmp_path, manifest):
+    out = tmp_path / "prompts"
+    out.mkdir()
+    (out / "notes.txt").write_text("keep me")
+    if manifest is not None:
+        (out / "manifest.json").write_text(manifest)
+    with pytest.raises(dp.OutputError, match="refusing to replace"):
+        dp.write(dumped, out)
+    assert (out / "notes.txt").read_text() == "keep me"
+    assert not list(tmp_path.glob(".prompts.*"))       # no temp folder left behind
+
+
+def test_refuses_to_replace_a_file(dumped, tmp_path):
+    out = tmp_path / "prompts"
+    out.write_text("a file")
+    with pytest.raises(dp.OutputError):
+        dp.write(dumped, out)
+    assert out.read_text() == "a file"
+
+
+def test_cli_refusal_exits_1(small_run, tmp_path, capsys):
+    out = tmp_path / "other"
+    out.mkdir()
+    (out / "x.txt").write_text("keep me")
+    assert dp.main(["--run", str(small_run), "--out", str(out)]) == 1
+    assert "refusing to replace" in capsys.readouterr().err
+    assert (out / "x.txt").exists() and not (out / "manifest.json").exists()

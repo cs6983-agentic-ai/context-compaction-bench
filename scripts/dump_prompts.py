@@ -6,7 +6,8 @@ Every file is rendered by the code the episodes ran, not copied by hand:
                                    SYSTEM_PROMPT = AGENT_INSTRUCTION + the domain policy)
   agent_tools.<domain>.json        the tool schemas sent with every agent request (the string
                                    whose sha256 is the trace meta's prompt_sha256.tools)
-  greeting.txt                     the fixed agent greeting (no trailing newline) that ends every preload
+  greeting.txt                     the fixed agent greeting (no trailing newline) that ends
+                                   every preload
                                    (harness.episode.GREETING); the simulator's first input
   user_simulator_system.template.txt
                                    τ²'s user-simulator system prompt, from build_user exactly
@@ -367,9 +368,29 @@ def build(run, commit: str | None = None) -> dict[str, str]:
     return files
 
 
+MANIFEST_MARK = "rendered by scripts/dump_prompts.py"   # in manifest.json "what"
+
+
+class OutputError(Exception):
+    pass
+
+
+def ours(folder: pathlib.Path) -> bool:
+    """True iff `folder` holds a manifest.json written by this tool (safe to replace)."""
+    try:
+        m = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return False
+    return isinstance(m, dict) and MANIFEST_MARK in str(m.get("what")) and "files_sha256" in m
+
+
 def write(files: dict[str, str], out) -> None:
-    """Replace `out` with exactly these files (written to a temp dir first)."""
+    """Replace `out` with exactly these files (written to a temp dir first). An existing
+    `out` is removed only if it is a folder this tool wrote (its manifest.json)."""
     out = pathlib.Path(out)
+    if out.exists() and not (out.is_dir() and ours(out)):
+        raise OutputError(f"{out} exists and has no manifest.json from scripts/dump_prompts.py; "
+                          "refusing to replace it (remove it yourself or pick another --out)")
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = pathlib.Path(tempfile.mkdtemp(prefix=".prompts.", dir=out.parent))
     tmp.chmod(0o755)
@@ -395,7 +416,11 @@ def main(argv=None) -> int:
         print(f"dump_prompts FAILED: {e}", file=sys.stderr)
         return 1
     out = a.out or str(pathlib.Path(a.run) / "prompts")
-    write(files, out)
+    try:
+        write(files, out)
+    except OutputError as e:
+        print(f"dump_prompts FAILED: {e}", file=sys.stderr)
+        return 1
     m = json.loads(files["manifest.json"])
     print(f"{out}: {len(files)} files; prompts from {m['run_commit'][:7]} (sources identical), "
           f"τ² {m['tau2_sha'][:7]}; {m['trace_meta_check']['traces']} trace metas match")
