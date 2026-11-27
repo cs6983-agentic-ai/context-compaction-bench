@@ -30,8 +30,9 @@ Readings chosen where PREREG §8 is not explicit:
     n_rec_own … wrong_dia_own). The primary row (L0-run label, primary scoring: episodes.csv
     n_rec … wrong_dia, as hypotheses.json) is shown beside them as the reference.
  2. Item 4's share is a ratio of sums over the L0 episodes of the analysed seeds:
-    Σ high-information gold-write leaves with dependence_l0 ÷ Σ high-information gold-write
-    leaves (derived leaves included: the item names only the high-information restriction).
+    Σ high-information, non-derived gold-write leaves with dependence_l0 ÷ Σ high-information,
+    non-derived gold-write leaves (derived by the L0-run label, provenance_l0): PREREG §3 drops
+    derived leaves from leaf metrics, so the share follows the same rule.
     The framing rule reads the point estimate (§8 states no CI condition; like U10, a check, not
     a claim); its 95% CI is reported. Per-domain shares are descriptive. The pilot value (an
     "early warning only") is not part of the sweep data and is not computed here.
@@ -112,9 +113,10 @@ def prepare(df: pd.DataFrame, leaves: pd.DataFrame | None) -> tuple[pd.DataFrame
     that cannot run. Leaves of episodes not in df are ignored.
 
     Added: wrong/n_{rec,dia}_matched (high-information matched leaves by L0-run stratum, wrong =
-    not right_matched); n_hi_leaves, n_dep_leaves (high-information leaves, those with
-    dependence_l0); n_dep_writes (gold writes with a high-information dependence leaf),
-    acc_dep (correct ones ÷ n_dep_writes, 0 if none) and has_dep (n_dep_writes > 0)."""
+    not right_matched); n_hi_leaves, n_dep_leaves (high-information leaves that are not
+    derived by the L0-run label, and those with dependence_l0); n_dep_writes (gold writes
+    with a high-information dependence leaf), acc_dep (correct ones ÷ n_dep_writes, 0 if
+    none) and has_dep (n_dep_writes > 0)."""
     out = df.copy()
     skipped = {}
     own = H2_VARIANTS[2][4]
@@ -152,8 +154,11 @@ def prepare(df: pd.DataFrame, leaves: pd.DataFrame | None) -> tuple[pd.DataFrame
         out[f"wrong_{suf}_matched"] = _per_episode(out, wrong).astype(int)
 
     # §8 item 4: high-information gold-write leaves, and those in the dependence subset
-    out["n_hi_leaves"] = _per_episode(out, hi.groupby("episode_id").size()).astype(int)
-    out["n_dep_leaves"] = _per_episode(out, dep.groupby(hi["episode_id"]).sum()).astype(int)
+    # (not derived, PREREG §3; derived by the L0-run label as in the H2 strata)
+    nd = (hi["provenance_l0"] != "derived").to_numpy()
+    out["n_hi_leaves"] = _per_episode(out, hi[nd].groupby("episode_id").size()).astype(int)
+    out["n_dep_leaves"] = _per_episode(out, dep[nd].groupby(hi["episode_id"][nd]).sum()) \
+        .astype(int)
 
     # §8 item 5: gold writes with a high-information dependence leaf (FP2 §2.5)
     w = pd.DataFrame({"episode_id": hi["episode_id"], "gold_index": hi["gold_index"],
@@ -256,8 +261,9 @@ def framing(share: float) -> str:
 
 
 def refetch_table(df: pd.DataFrame, W: stats.BootWeights) -> pd.DataFrame:
-    """Share of high-information gold-write leaves in the dependence subset, sweep L0 episodes
-    (ratio of sums), all tasks (decides the framing) and per domain (descriptive)."""
+    """Share of high-information, non-derived gold-write leaves in the dependence subset,
+    sweep L0 episodes (ratio of sums), all tasks (decides the framing) and per domain
+    (descriptive)."""
     rows = []
     for scope in _scopes(df):
         sub, Ws = _scope(df, W, scope)
@@ -407,10 +413,10 @@ def write_tables(tables: dict, out_dir, label: str = "") -> None:
             "Framing": t["framing"], "Seeds": t["seeds"]})
         fg.write_table(t, out_dir, "T15_refetch_framing", display=shown,
                        caption="Re-fetch framing (PREREG §8 item 4, U12): share of "
-                               "high-information gold-write leaves in the dependence subset "
-                               "(last visible > 4k tokens before the write) in sweep L0 "
-                               "episodes; below 5% (point estimate, all tasks) the study is "
-                               "reported as one about the cost of recovering compacted state."
+                               "high-information, non-derived gold-write leaves in the "
+                               "dependence subset (last visible > 4k tokens before the "
+                               "write) in sweep L0 episodes; below 5% (point estimate, all "
+                               "tasks) the study is reported as one about the cost of recovering compacted state."
                                + tail)
     t = tables.get("dependence")
     if t is not None:
@@ -517,13 +523,13 @@ def macros(res: dict | None, rs=None) -> dict:
 
     rf = res.get("refetch")
     row = find(rf, scope="all")
-    est("RefetchShare", row, "PREREG 8.4: share of high-information gold-write leaves in the "
-                             "dependence subset, sweep L0, %", p_doc=None)
+    est("RefetchShare", row, "PREREG 8.4: share of high-information non-derived gold-write "
+                             "leaves in the dependence subset, sweep L0, %", p_doc=None)
     ok = row is not None and row.get("note") != "not run"
     add("RefetchFraming", row["framing"] if ok else nb.NA,
         "PREREG 8.4 framing: lost memory / cost of recovering compacted state")
     add("RefetchLeaves", nb.count(row["n_hi_leaves"]) if ok else nb.NA,
-        "PREREG 8.4: high-information gold-write leaves, sweep L0")
+        "PREREG 8.4: high-information non-derived gold-write leaves, sweep L0")
     add("RefetchDependenceLeaves", nb.count(row["n_dep_leaves"]) if ok else nb.NA,
         "PREREG 8.4: of them in the dependence subset")
     add("RefetchThreshold", nb.pct(DEPENDENCE_SHARE_MIN), "PREREG 8.4 [U12] threshold, %")

@@ -33,7 +33,9 @@ def make_sec_run(seed: int = 0):
     """make_run plus every column the §8 analyses read: leaves.csv matched, right_matched,
     provenance (own), dependence_l0; episodes.csv n_/wrong_{rec,dia}[_own] as run_eval counts
     them. Dependence: leaf 0 (record-only, high-info) of gold write g in (task, seed) when
-    task + seed + g is even; the low-information leaf 3 is always flagged (must not count)."""
+    task + seed + g is even, and the derived leaf 4 of the same writes (it puts no extra write
+    in the subset, but must not count in the §8.4 share); the low-information leaf 3 is always
+    flagged (must not count)."""
     eps, lv = make_run(seed)
     lv = lv.copy()
     meta = eps.set_index("episode_id")[["domain", "task", "seed", "policy"]]
@@ -42,7 +44,7 @@ def make_sec_run(seed: int = 0):
     lv["right_matched"] = lv["right_primary"].where(lv["matched"], None)
     lv["provenance"] = [_own_label(p, q, k) for p, q, k in
                         zip(lv["policy"], lv["provenance_l0"], lv["leaf_index"])]
-    lv["dependence_l0"] = [(k == 0 and (int(t) + s + g) % 2 == 0) or k == 3
+    lv["dependence_l0"] = [(k in (0, 4) and (int(t) + s + g) % 2 == 0) or k == 3
                            for k, t, s, g in zip(lv["leaf_index"], lv["task"], lv["seed"],
                                                  lv["gold_index"])]
     hi = lv[~lv["low_info"]]
@@ -106,10 +108,11 @@ def test_prepare_matched_only_drops_missing_writes_low_info_and_derived(data):
 def test_prepare_dependence_writes_and_leaves(data):
     df, lv, _ = data
     d, _ = sec.prepare(df, lv)
-    # only leaf 0 (high-info) puts a write in the subset; leaf 3 is low-information
+    # leaves 0 and 4 (high-info; 4 is derived) put a write in the subset; 3 is low-information
     hi = lv[~lv["low_info"]]
     dep = hi[hi["dependence_l0"]]
-    assert set(dep["leaf_index"]) == {0}
+    assert set(dep["leaf_index"]) == {0, 4}
+    assert set(dep.loc[dep["provenance_l0"] == "derived", "leaf_index"]) == {4}
     writes = dep[["episode_id", "gold_index", "write_label"]].drop_duplicates()
     got = d.set_index("episode_id")
     n = writes.groupby("episode_id").size().reindex(got.index).fillna(0)
@@ -119,8 +122,11 @@ def test_prepare_dependence_writes_and_leaves(data):
     assert np.allclose(got["acc_dep"], np.where(n > 0, c / n.clip(lower=1), 0.0))
     assert (got["has_dep"] == (n > 0)).all()
     assert 0 < got["has_dep"].mean() < 1          # some episodes have no dependence write
-    assert (got["n_hi_leaves"] == hi.groupby("episode_id").size().reindex(got.index)).all()
-    assert (got["n_dep_leaves"] == n).all()       # one dependence leaf per dependence write
+    # §8.4 counts: derived leaves (PREREG §3) are dropped from both sums
+    nd = hi[hi["provenance_l0"] != "derived"]
+    assert len(nd) < len(hi)
+    assert (got["n_hi_leaves"] == nd.groupby("episode_id").size().reindex(got.index)).all()
+    assert (got["n_dep_leaves"] == n).all()       # one non-derived dependence leaf per write
 
 
 def test_prepare_reads_csv_booleans_and_empty_cells(data, tmp_path):
@@ -226,6 +232,13 @@ def test_refetch_share_is_a_ratio_of_sums_over_l0(data, result):
     l0 = d[d["policy"] == "L0"]
     assert t.loc["all", "point"] == pytest.approx(l0["n_dep_leaves"].sum()
                                                   / l0["n_hi_leaves"].sum())
+    # by hand from the leaves: L0 runs, high-information, not derived
+    raw = lv[lv["episode_id"].isin(l0["episode_id"]) & ~lv["low_info"]]
+    nd = raw[raw["provenance_l0"] != "derived"]
+    assert t.loc["all", "point"] == pytest.approx(nd["dependence_l0"].mean())
+    assert t.loc["all", "n_hi_leaves"] == len(nd)
+    assert t.loc["all", "n_dep_leaves"] == nd["dependence_l0"].sum()
+    assert t.loc["all", "point"] != pytest.approx(raw["dependence_l0"].mean())  # derived out
     assert t.loc["all", "n_episodes"] == len(l0)
     assert t.loc["all", "ci_lo"] <= t.loc["all", "point"] <= t.loc["all", "ci_hi"]
     assert t.loc["all", "framing"] == sec.framing(t.loc["all", "point"])
@@ -356,7 +369,8 @@ def test_cli_writes_t14_t16_in_both_variants_and_respects_a2(tmp_path, capsys):
                 for o in (prim, sens))
     assert rs_.loc["all", "n_episodes"] - rp_.loc["all", "n_episodes"] == 1
     blk = eps[(eps.domain == "retail") & (eps.task == "40") & (eps.seed == 2)]
-    hi = lv[lv.episode_id.isin(blk.loc[blk.policy == "L0", "episode_id"]) & ~lv.low_info]
+    hi = lv[lv.episode_id.isin(blk.loc[blk.policy == "L0", "episode_id"]) & ~lv.low_info
+            & (lv.provenance_l0 != "derived")]
     assert rs_.loc["all", "n_hi_leaves"] - rp_.loc["all", "n_hi_leaves"] == len(hi)
     hp, hs = (pd.read_csv(o / "tables" / "T14_h2_sensitivity.csv") for o in (prim, sens))
     key = (hp["scope"] == "all") & (hp["r"] == "pooled") & (hp["statistic"] == "I")
