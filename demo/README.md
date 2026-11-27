@@ -51,9 +51,10 @@ every recording on the page (fp4 DEVIATIONS D51).
 Keys: `→`/Space next, `←` back, `Shift →`/`Shift ←` next/previous event (compaction,
 re-fetch, write), `1`–`5` policy, `[` `]` r, `R` run, `A` play, `Home`/`End`, `P` preface,
 `?` opens the keys dialog, `F` full screen. `R` steps through the runs in build order and
-keeps the policy and r. Deep link: `index.html#L3,0.5,24,1` means policy, r, step (the n in
+keeps the policy and r. Deep link: `index.html#L3,0.3,21,0` means policy, r, step (the n in
 "Message n of N"), run index, where 0, 1 and 2 are the three runs in build order (DeltaAI
-seed 2, DeltaAI seed 1, Delta A40 seed 1). Seed 2 is the default.
+seed 1, DeltaAI seed 2, Delta A40 seed 1). Seed 1 is the default. The example opens seed 1's
+L3 run at r 0.3 at the compaction before §20.
 
 Files: `index.html`, `style.css`, `app.js`, `fonts/` (Alegreya with a Greek subset for the τ,
 Alegreya SC, JetBrains Mono; SIL Open Font License, bundled for offline use), `data.js`
@@ -67,13 +68,13 @@ checkout's own evaluation code. The sweep runs currently live in the fp4 worktre
 
     W=.claude/worktrees/fp4
     $W/.venv/bin/python demo/build_data.py --repo $W \
-      --run "$W/results/2026-11-25-core-qwen3.5-9b-seed2=DeltaAI GH200 · seed 2 · analysed" \
       --run "$W/results/2026-11-25-core-qwen3.5-9b-seed1-dtai=DeltaAI GH200 · seed 1 · analysed" \
+      --run "$W/results/2026-11-25-core-qwen3.5-9b-seed2=DeltaAI GH200 · seed 2 · analysed" \
       --run "$W/results/2026-11-24-core-qwen3.5-9b=Delta A40 · seed 1 · cross-check, not pooled" \
       --domain airline --task 7
 
-The `--run` order is the page's run order (run index 0, 1, 2). The build fails rather than
-show something the study would not measure:
+The `--run` order is the page's run order (run index 0, 1, 2), and the first run is the
+default. The build fails rather than show something the study would not measure:
 - each model call's view is rebuilt with `measures.reconstruct_view` and must match the
   `view_sha256` logged during the run;
 - repeated reads must sum to `measures.relookups` (D33), including the after-write and

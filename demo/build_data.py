@@ -3,8 +3,8 @@
 
     W=.claude/worktrees/fp4
     $W/.venv/bin/python demo/build_data.py --repo $W \
-      --run "$W/results/2026-11-25-core-qwen3.5-9b-seed2=DeltaAI GH200 · seed 2 · analysed" \
       --run "$W/results/2026-11-25-core-qwen3.5-9b-seed1-dtai=DeltaAI GH200 · seed 1 · analysed" \
+      --run "$W/results/2026-11-25-core-qwen3.5-9b-seed2=DeltaAI GH200 · seed 2 · analysed" \
       --run "$W/results/2026-11-24-core-qwen3.5-9b=Delta A40 · seed 1 · cross-check, not pooled" \
       --domain airline --task 7
 

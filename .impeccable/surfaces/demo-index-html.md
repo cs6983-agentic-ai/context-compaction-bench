@@ -18,7 +18,7 @@ nothing staged (each view hash-checked by the harness). Each policy is its own r
 within each analysed run every policy's conversation opens the same way, down to the
 customer's first message, and they part between §16 and §26, some before any compaction,
 because neither model always replies the same way to the same conversation; so no fake fork.
-Three runs: DeltaAI GH200 seed 2 and seed 1 (analysed), and a Delta A40 cross-check of the
+Three runs: DeltaAI GH200 seed 1 and seed 2 (analysed), and a Delta A40 cross-check of the
 same seed-1 episodes on a different GPU, kept apart from the analysis.
 
 Unresolved: venue; whether to add a live mode later (stage 2).

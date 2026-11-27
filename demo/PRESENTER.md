@@ -5,8 +5,9 @@ recorded event in the runs named. Message numbers (§) match the line numbers in
 gutter, which the page prints bare. The counter above the headnote ("Message n of N") counts
 the lines shown, so it reads one more than the newest line's number. Keys: `→` next,
 `Shift →` next event, `Home`/`End`, `1`–`5` policy, `[` `]` r, `R` switch run, `P` preface,
-`?` for the full list. `R` steps through the three runs in this order: DeltaAI GH200 seed 2
-(the default), DeltaAI GH200 seed 1, Delta A40 seed 1. Switching run keeps the policy and r.
+`?` for the full list. `R` steps through the three runs in this order: DeltaAI GH200 seed 1
+(the default), DeltaAI GH200 seed 2, Delta A40 seed 1, then back to seed 1. From seed 1, `R`
+once gives seed 2 and twice gives the A40 run. Switching run keeps the policy and r.
 
 The page reports τ²'s own reward, which is the database match only: "Database matched" or
 "Database did not match" (cells in the table say "matched" or "no match"). The study's success
@@ -22,8 +23,10 @@ stepped with `→` or the Next button.
 - **Title.** "An agent's working memory is its context window. When the conversation outgrows
   it, a compaction policy decides what to forget. We replay real recorded runs of Qwen3.5-9B
   and show, at every step, exactly what the model could still see." Beside the title is a
-  real excerpt from L1, r 0.3, DeltaAI seed 2: §6 and §7 struck, the compaction, and the
-  agent asking for the same record again at §20.
+  real excerpt from L1, r 0.3, DeltaAI seed 1: the customer's profile, looked up in advance
+  at §0 and §1, struck; the compaction before §20 (3,382 → 908 tokens); and at §28 the agent
+  asking for the same profile again ("Let me get your user details to see all your
+  reservations.").
 - **The task.** Read the customer's instructions aloud, then point at the correct actions. The
   upgrade needs flight numbers `HAT005` and `HAT178`, two dates and `credit_card_2408938`.
   "The customer never says these. They exist only in database records the agent was given at
@@ -38,7 +41,9 @@ stepped with `→` or the Next button.
 
 ## 1. The control: L0, DeltaAI seed 2 (30 s)
 
-Press `1`, then `End`. "Nothing is ever cut. The agent makes the three correct writes
+The transcript opens on DeltaAI seed 1, L1, r 0.3. Press `R` to switch to DeltaAI seed 2,
+then `1` for L0, then `End`. (The control is on seed 2 because seed 1's L0 did not match; see
+the questions below.) "Nothing is ever cut. The agent makes the three correct writes
 (§24, §26, §28), with zero re-fetches, and the final database matches." The apparatus panel
 "Values the correct actions need" shows all 7 in view. Add one honest sentence: "The study
 would still not count this as a success, because it also needs a communication check that
@@ -46,8 +51,8 @@ task 7 fails in every recording here. So on this page we talk about the database
 
 ## 2. Truncation: L1, r = 0.3, DeltaAI seed 2 (1.5 min)
 
-Press `2`, `Home`, then `Shift →` through the events. The headnote under the step controls
-narrates each one.
+Press `2` (L1; r is still 0.3), `Home`, then `Shift →` through the events. The headnote under
+the step controls narrates each one.
 
 - **§18, the first event.** The correct upgrade of XEHM4B, before anything is cut.
 - **§20, first compaction.** 3,831 → 740 tokens; 17 messages dropped. Every record the agent
@@ -62,10 +67,43 @@ narrates each one.
   both dates go out of view.
 - **End.** The database did not match, with 6 re-fetches, all of something compaction removed.
 
-## 3. A summary that records a write that never happened: L3, r = 0.3, DeltaAI seed 1 (1.5 min)
+## 3. The hallucination: L1, r = 0.3, Delta A40 seed 1 (1.5 min)
 
-Press `R` once to switch to DeltaAI seed 1 (the policy stays L1 and r stays 0.3), then `4`
-for L3. If r is not 0.3, use `[` `]`. Press `Home`, step with `→` to §19, then `Shift →`:
+Press `R` once to switch to the A40 run (the Run menu in the masthead also works). Say what
+it is: the same seed-1 episodes run on a different GPU, a Delta A40 instead of a DeltaAI
+GH200. It is a cross-check and is kept apart from the analysis; the analysed seed 1 is the
+DeltaAI run. The policy stays L1, r 0.3. `Home`, `Shift →`:
+
+- **§18, compaction.** 15 messages dropped; 5 of the 7 facts leave the model's view.
+- **§18–§28.** Six re-fetches in a row. The next event is the cancel of 59XX6W (§30).
+- **§32, unsourced values** (with a second compaction just before it). The agent upgrades XEHM4B with flights **HAT001 and HAT002**.
+  The margin note reads: "Unsourced: HAT001, HAT002 appear nowhere earlier in the
+  conversation. The task's real values, HAT005 and HAT178, were out of the model's view."
+  Out loud, call it what it is: with the real flight numbers cut, the model produced flight
+  numbers it never saw and wrote them to the database, a hallucinated argument. Then explain
+  why the page says "unsourced" instead. That word has a definition anyone can check (the
+  value occurs in no earlier message, tool output or tool call), and "hallucination" does
+  not. The evaluator labels this write *wrong-argument*.
+- **§55.** The customer pushes back: "Stop. I didn't ask about any other reservations."
+
+## 4. An ID from nowhere: L1, r = 0.3, DeltaAI seed 1 (30 s)
+
+Press `R` once more to switch to DeltaAI seed 1, the analysed seed-1 run (the policy stays L1
+and r stays 0.3), then `End` (Message 60 of 60).
+
+- **§58–§59.** The agent cancels reservation `8JX2WO`, and the database answers "Error:
+  Reservation 8JX2WO not found". The ID appears nowhere earlier in this conversation, so the
+  page marks it unsourced. At that call XEHM4B was out of the model's view (59XX6W was in
+  view). The agent made up the same ID in seed 2's L2 at r 0.7 (see the questions below).
+- Only if asked about §48–§57: after the simulated customer sent "STOP###" at §47 (τ²'s stop
+  signal is `###STOP###`, so the conversation did not end), the agent kept cancelling 59XX6W
+  and 3EMQJ6 again, though both were already cancelled at §42 and §44, until the step limit.
+  The page cannot say what caused the loop, so do not present it as a compaction effect.
+
+## 5. A summary that records a write that never happened: L3, r = 0.3, DeltaAI seed 1 (1.5 min)
+
+Press `4` for L3 (the run stays seed 1 and r stays 0.3). Press `Home`, step with `→` to §19
+(Message 20 of 34), then `Shift →`:
 
 - **§17–§19.** The customer asks to upgrade XEHM4B to business with the card ending in 2135,
   then cancel it. At §18 the agent goes through the rules and says it will check whether
@@ -82,46 +120,14 @@ for L3. If r is not 0.3, use `[` `]`. Press `Home`, step with `→` to §19, the
   correct, and there were 4 re-fetches. The second summary (before §32) still lists the
   upgrade as done.
 
-## 4. An ID from nowhere: L1, r = 0.3, DeltaAI seed 1 (30 s)
-
-Press `2` (L1, r 0.3), then `End` (Message 60 of 60).
-
-- **§58–§59.** The agent cancels reservation `8JX2WO`, and the database answers "Error:
-  Reservation 8JX2WO not found". The ID appears nowhere earlier in this conversation, so the
-  page marks it unsourced. At that call XEHM4B was out of the model's view (59XX6W was in
-  view). The agent made up the same ID in seed 2's L2 at r 0.7 (see the questions below).
-- Only if asked about §48–§57: after the simulated customer sent "STOP###" at §47 (τ²'s stop
-  signal is `###STOP###`, so the conversation did not end), the agent kept cancelling 59XX6W
-  and 3EMQJ6 again, though both were already cancelled at §42 and §44, until the step limit.
-  The page cannot say what caused the loop, so do not present it as a compaction effect.
-
-## 5. The hallucination: L1, r = 0.3, Delta A40 seed 1 (1.5 min)
-
-Press `R` once more to switch to the A40 run (from seed 2 it takes `R` twice; the Run menu in
-the masthead also works). Say what it is: the same seed-1 episodes run on a different GPU, a
-Delta A40 instead of a DeltaAI GH200. It is a cross-check and is kept apart from the analysis;
-the analysed seed 1 is the DeltaAI run. The policy stays L1, r 0.3. `Home`, `Shift →`:
-
-- **§18, compaction.** 15 messages dropped; 5 of the 7 facts leave the model's view.
-- **§18–§28.** Six re-fetches in a row. The next event is the cancel of 59XX6W (§30).
-- **§32, unsourced values** (with a second compaction just before it). The agent upgrades XEHM4B with flights **HAT001 and HAT002**.
-  The margin note reads: "Unsourced: HAT001, HAT002 appear nowhere earlier in the
-  conversation. The task's real values, HAT005 and HAT178, were out of the model's view."
-  Out loud, call it what it is: with the real flight numbers cut, the model produced flight
-  numbers it never saw and wrote them to the database, a hallucinated argument. Then explain
-  why the page says "unsourced" instead. That word has a definition anyone can check (the
-  value occurs in no earlier message, tool output or tool call), and "hallucination" does
-  not. The evaluator labels this write *wrong-argument*.
-- **§55.** The customer pushes back: "Stop. I didn't ask about any other reservations."
-
 ## 6. Close (30 s)
 
-Scroll to **Every recorded copy of this task**. It shows the current condition's row: one
-cell per run, each with the database result, the re-fetch count, a mark for each of the three
-correct writes (filled dot correct, red struck ring wrong argument, hollow ring missing) and
-short notes such as "step limit" or "1 extra write". Click "Show all thirteen conditions" and
-point at L4, r 0.3: "The database matched in seed 2 and in neither copy of seed 1. One run
-is an anecdote, which is why the study runs a full sweep. These are examples, not results."
+Scroll to **Every recorded copy of this task**. It shows the current condition's row (L3,
+r 0.3): one cell per run, in the order seed 1, seed 2, A40, each with the database result,
+the re-fetch count, a mark for each of the three correct writes (filled dot correct, red
+struck ring wrong argument, hollow ring missing) and short notes such as "step limit". Click
+"Show all thirteen conditions" and point at L4, r 0.3: "The database matched in seed 2 and in
+neither copy of seed 1. One run is an anecdote, which is why the study runs a full sweep. These are examples, not results."
 Then the colophon: "Nothing is staged. Every view on screen was rebuilt by our code and
 matched the hash logged when the model was called."
 
