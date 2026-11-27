@@ -16,7 +16,8 @@ Records (every record has "kind"; field table: the P2 plan, "Trace schema v1 (FR
   model_call       {call, history_len, view_len, view_tokens, prompt_tokens, ...,
                    retry_usage: [{prompt_tokens, completion_tokens}] of discarded empty replies}
   early_end        the agent or an endpoint ended the episode with an exception
-  end              last record: outcome and counts (rounds = compacting rounds only;
+  end              last record (exactly one meta and one end: `structure_problems`, checked
+                   by `harness.sweep collect`): outcome and counts (rounds = compacting rounds only;
                    noop_rounds, cut_rounds: see harness/context_manager.py; summarizer_usage
                    counts failures and infra_failures); agent_usage =
                    agent-call tokens summed over model_call records, retry_usage included
@@ -85,6 +86,28 @@ def read_trace(path: str) -> list[dict]:
     """All records of a trace (gzipped or plain JSONL, final or .partial)."""
     with _open_text(path) as f:
         return [json.loads(line) for line in f if line.strip()]
+
+
+def record_kinds(trace_path: str) -> list:
+    """The `kind` of every record of a trace, in order. Raises like `read_trace` on a file
+    that does not read cleanly."""
+    return [r.get("kind") for r in read_trace(trace_path)]
+
+
+def structure_problems(kinds: list) -> list[str]:
+    """What is wrong with a trace's record sequence (D52): it must hold exactly one `meta`
+    record, first, and exactly one `end` record, last. [] when it is well formed."""
+    problems = []
+    n_meta, n_end = kinds.count("meta"), kinds.count("end")
+    if n_meta != 1:
+        problems.append(f"{n_meta} meta records (expected 1)")
+    elif kinds[0] != "meta":
+        problems.append("meta is not the first record")
+    if n_end != 1:
+        problems.append(f"{n_end} end records (expected 1)")
+    elif kinds[-1] != "end":
+        problems.append("end is not the last record")
+    return problems
 
 
 def is_complete(trace_path: str) -> bool:

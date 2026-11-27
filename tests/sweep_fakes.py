@@ -20,9 +20,15 @@ def is_complete(path):
     return p.exists() and p.read_text().endswith("end\n")
 
 
+def record_kinds(path):
+    """The fake trace holds one record kind per line ("meta", "end")."""
+    return pathlib.Path(path).read_text().split()
+
+
 def patch_trace(monkeypatch):
     monkeypatch.setattr(sweep.trace, "episode_paths", episode_paths, raising=False)
     monkeypatch.setattr(sweep.trace, "is_complete", is_complete, raising=False)
+    monkeypatch.setattr(sweep.trace, "record_kinds", record_kinds, raising=False)
 
 
 class FakeRunOne:
