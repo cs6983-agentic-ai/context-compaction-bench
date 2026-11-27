@@ -344,3 +344,29 @@ def test_model_name_comes_from_run_json(tmp_path):
             {"models": {"agent": {"hf_repo": "Org/Some-Model-7B"}}}))
     from analysis.study.__main__ import _model_name
     assert _model_name(runs) == "Some-Model-7B"
+
+
+def test_compare_with_needs_the_same_runs_seeds_exclusions_and_bootstrap(tmp_path):
+    """The two variants may differ only in rule A2."""
+    run, df = _hyp_run(tmp_path)
+    x = _xfile(tmp_path, [])
+    p = tmp_path / "p"
+    assert _run([run], p, exclusions=x) == 0
+    with pytest.raises(SystemExit, match="bootstrap"):            # other n_boot
+        main(["--run", str(run), "--out", str(tmp_path / "s1"), "--n-boot", "60",
+              "--exclusions", str(x), "--keep-a2", "--compare-with", str(p)])
+    (tmp_path / "x2").mkdir()
+    other_x = _xfile(tmp_path / "x2", [{**A2_BLOCK, "domain": df.domain.iloc[0],
+                                        "task": str(df.task.iloc[0]),
+                                        "seed": int(df.seed.iloc[0])}])
+    with pytest.raises(SystemExit, match="exclusions sha256"):
+        _run([run], tmp_path / "s2", "--keep-a2", "--compare-with", str(p), exclusions=other_x)
+    copy = _folder(tmp_path / "run2", df)
+    with pytest.raises(SystemExit, match="run folders"):
+        _run([copy], tmp_path / "s3", "--keep-a2", "--compare-with", str(p), exclusions=x)
+    scope = json.loads((p / "scope.json").read_text())
+    (p / "scope.json").write_text(json.dumps({**scope, "seeds_used": [1]}))
+    with pytest.raises(SystemExit, match="seeds used"):
+        _run([run], tmp_path / "s4", "--keep-a2", "--compare-with", str(p), exclusions=x)
+    (p / "scope.json").write_text(json.dumps(scope))
+    assert _run([run], tmp_path / "s5", "--keep-a2", "--compare-with", str(p), exclusions=x) == 0

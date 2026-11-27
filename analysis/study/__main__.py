@@ -390,6 +390,24 @@ def _other_variant(path: Path, variant: str, what: str) -> dict | None:
     return doc
 
 
+def _same_design(other: dict, mine: dict, where: Path) -> None:
+    """--compare-with: both variants must differ only in A2, i.e. share the run folders, the
+    seeds used, the exclusions file and the bootstrap."""
+    def runs(doc):
+        return sorted(str(Path(r).resolve()) for r in doc.get("runs", []))
+    checks = {"run folders": (runs(other), runs(mine)),
+              "seeds used": (other.get("seeds_used"), mine["seeds_used"]),
+              "exclusions sha256": ((other.get("exclusions") or {}).get("sha256"),
+                                    mine["exclusions"]["sha256"]),
+              "bootstrap (n_boot, seed)": (
+                  [(other.get("bootstrap") or {}).get(k) for k in ("n_boot", "seed")],
+                  [mine["bootstrap"][k] for k in ("n_boot", "seed")])}
+    bad = [k for k, (x, y) in checks.items() if x != y]
+    if bad:
+        sys.exit(f"error: --compare-with {where} differs from this run in {', '.join(bad)}; "
+                 f"the two variants must differ only in rule A2")
+
+
 def main(argv=None) -> int:
     a = _args(argv)
     if len(a.run) > 1 and a.out is None:
@@ -435,6 +453,8 @@ def main(argv=None) -> int:
         "bootstrap": {"n_boot": W.n_boot, "n_clusters": len(W.tasks), "seed": W.seed},
         "seeds_used": seeds, "seeds_excluded_incomplete": {str(s): g for s, g in dropped.items()},
         "planned_seeds": list(a.planned_seeds), "n_episodes": len(df)}
+    if other is not None:
+        _same_design(other, scope, a.compare_with)
     scope_path.write_text(json.dumps(scope, indent=2) + "\n")
 
     fg.fig_accuracy(df, W, figs)
