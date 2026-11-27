@@ -5,8 +5,8 @@
 The FP3 deadline moved to 2026-11-30, so this submission carries all of the FP4 harness work.
 The harness, runner, evaluator and analysis are built and tested. The Qwen3.5-9B smoke test ran
 on Delta on 2026-11-23 and passed gate G1; the pilot and canary ran on 2026-11-24 and passed
-gate G2. Seeds 1 and 2 of the core sweep finished on DeltaAI on 2026-11-25 and 2026-11-26; seed 3
-is running. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D56), and
+gate G2. Core sweep seed 2 finished on DeltaAI on 2026-11-25 and seed 1 on 2026-11-26; seed 3
+is running. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D57), and
 PREREG has three amendments (A1–A3, `analysis/study/PREREG.md` §14).
 
 ## Done
@@ -71,8 +71,8 @@ PREREG has three amendments (A1–A3, `analysis/study/PREREG.md` §14).
   1,677/1,677 episodes, one 2 h job (3679358) on a DeltaAI GH200, 3.38 SU (D54). The 113
   seed-1 episodes first run on a Delta A40 (`results/2026-11-24-core-qwen3.5-9b/`) are kept
   apart as a cross-check.
-- **Core sweep seed 3: running** (D56, PREREG A2), to go to
-  `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/`.
+- **Core sweep seed 3: running** (D56, PREREG A2). Its folder will be
+  `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/` (planned name).
 - **PREREG amendments**: A1 (one summarizer request per round, D49), A2 (zero-call blocks
   excluded, a third seed, seed order and gate G3, D56), A3 (request-lexicon hand-check recorded).
 - **Saved run records**: the serve check, replay, smoke test, pilot, canary and the core sweep

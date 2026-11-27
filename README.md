@@ -95,7 +95,7 @@ episodes per seed. Each run folder has its own README.
 |---|---|
 | [`results/2026-11-25-core-qwen3.5-9b-seed1-dtai/`](results/2026-11-25-core-qwen3.5-9b-seed1-dtai/) | Seed 1, all 1,677 episodes, DeltaAI GH200 (D54) |
 | [`results/2026-11-25-core-qwen3.5-9b-seed2/`](results/2026-11-25-core-qwen3.5-9b-seed2/) | Seed 2, all 1,677 episodes, DeltaAI GH200 (D53) |
-| `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/` | Seed 3, DeltaAI GH200 (D56, PREREG A2): running, not committed yet |
+| `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/` (planned name) | Seed 3, DeltaAI GH200 (D56, PREREG A2): running; the folder will be added when it is done |
 | [`results/2026-11-24-core-qwen3.5-9b/`](results/2026-11-24-core-qwen3.5-9b/) | 113 seed-1 episodes on a Delta A40: a cross-check, not analysed (D54) |
 | [`results/2026-11-23-smoke-qwen3.5-9b/`](results/2026-11-23-smoke-qwen3.5-9b/) | Smoke test, gate G1 |
 | [`results/2026-11-24-pilot-qwen3.5-9b/`](results/2026-11-24-pilot-qwen3.5-9b/) | Pilot and canary, gate G2 |
