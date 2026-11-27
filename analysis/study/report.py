@@ -360,6 +360,28 @@ def headings(f, fig_dir=None) -> list[str]:
     return [f"{i}. {SECTIONS[k]}" for i, k in enumerate(_pages(f, fig_dir), 1)]
 
 
+SECONDARY = "Secondary analyses (PREREG §8)"
+SECONDARY_BULLETS = (
+    "Pre-registered secondary and sensitivity analyses (PREREG §8 items 1, 2, 4, 5): "
+    "no verdict rests on them; p-values are unadjusted",
+    "H2 rows: e_rec = masking minus summarization error on record-only facts, e_dia = "
+    "summarization minus masking on dialogue facts, I = their mean (PREREG §7.3); matched-only "
+    "drops the facts of writes never made, own-trace labels each fact from the policy's own run",
+    "Dependence subset: writes with a fact last seen more than 4k tokens earlier in the full-"
+    "history run; all tasks here, per domain and per r in tables T14-T16",
+)
+SECONDARY_HEAD = ("Analysis", "Statistic", "Estimate", "95% range", "Seeds")
+
+
+def secondary_page(f) -> tuple[str, list[str], list[list[str]]] | None:
+    """(heading text, bullets, table rows) of the PREREG §8 page, or None without its facts."""
+    sec = f.get("secondary")
+    if not sec or not sec.get("rows"):
+        return None
+    bullets = list(SECONDARY_BULLETS) + [f"Not run: {x}" for x in sec.get("skipped", [])]
+    return SECONDARY, bullets, [list(map(str, r)) for r in sec["rows"]]
+
+
 def all_text(f) -> list[str]:
     """Every string the PDF shows (for the font check)."""
     cv = cover(f)
@@ -369,6 +391,9 @@ def all_text(f) -> list[str]:
         out += bullets
     if f.get("verdicts"):
         out += [x for row in hypothesis_table(f) for x in row]
+    page = secondary_page(f)
+    if page:
+        out += [page[0], *page[1], *SECONDARY_HEAD, *(x for row in page[2] for x in row)]
     return out
 
 
@@ -428,6 +453,20 @@ def build(pdf_path, fig_dir, facts) -> Path:
             story += [_fig(png, 4.6 * inch if key == "P6" else 5.0 * inch), Spacer(1, 8),
                       _bullets(bullets[key])]
         story.append(PageBreak())
+    page = secondary_page(facts)
+    if page:
+        heading, items, rows = page
+        story += [Paragraph(ascii_safe(f"{len(_pages(facts, fig_dir)) + 1}. {heading}"), H2),
+                  _bullets(items), Spacer(1, 8)]
+        data = [[Paragraph(ascii_safe(c), CELLB) for c in SECONDARY_HEAD]]
+        data += [[Paragraph(ascii_safe(c), CELL) for c in r] for r in rows]
+        t = Table(data, colWidths=[2.3 * inch, 3.5 * inch, 1.0 * inch, 1.6 * inch, 0.9 * inch],
+                  repeatRows=1)
+        t.setStyle(TableStyle([
+            ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#DDDDDD")),
+            ("LINEBELOW", (0, 0), (-1, 0), 0.9, INK), ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
+        story += [t, PageBreak()]
     if isinstance(story[-1], PageBreak):
         story.pop()
     footer = ascii_safe(_footer_text(facts))

@@ -35,7 +35,9 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         (.png, .pdf, .csv), <out>/presentation.json (the facts behind P1–P6) and
         <out>/report.pdf (analysis/study/report.py; "interim" while --planned-seeds are
         pending), <out>/tables/T1_contrasts, T9_verdicts
-        (.csv, .tex, .md), the GEE robustness tables T10_gee, T10_gee_models, T11_gee_contrasts
+        (.csv, .tex, .md), the PREREG §8 items 1, 2, 4, 5 tables T14_h2_sensitivity,
+        T15_refetch_framing, T16_dependence_subset (analysis/study/secondary.py; no verdicts;
+        skipped with a printed reason when their columns are absent), the GEE robustness tables T10_gee, T10_gee_models, T11_gee_contrasts
         (analysis/study/gee.py; outcomes whose columns are absent are skipped), T12_length_cuts
         (agent replies cut at the completion cap per condition, D48) and
         <out>/numbers.tex (analysis/study/numbers.py), <out>/scope.json (variant, exclusions
@@ -72,6 +74,7 @@ from analysis.study import hypotheses as hy
 from analysis.study import numbers as nb
 from analysis.study import present as pr
 from analysis.study import report as rp
+from analysis.study import secondary as sec
 from analysis.study import stats
 
 PRIMARY, SENSITIVITY = "primary", "sensitivity"
@@ -499,17 +502,23 @@ def main(argv=None) -> int:
         print(f"A2 sensitivity: compared with {a.compare_with}; "
               f"{cmp.n_differ(comparison)} verdict(s) differ (tables/T13_a2_sensitivity)")
 
+    # PREREG §8 items 1, 2, 4, 5 (no verdicts): T14–T16, macros and a report page
+    secondary = sec.run(df, leaves, W, tabs, label=LABELS[variant])
+    scope["secondary"] = sec.status(secondary)
+    scope_path.write_text(json.dumps(scope, indent=2) + "\n")
+
     facts = pr.make_all(df, W, figs, t1=t1, verdicts=verdicts, planned=a.planned_seeds,
                         variant=LABELS[variant], dropped=sorted(dropped))
     facts.update(model=model, excluded_blocks=excl_record["blocks_by_rule"],
                  a2_kept=excl_record["a2_blocks_kept"],
-                 a2_compare=None if comparison is None else cmp.report_line(comparison))
+                 a2_compare=None if comparison is None else cmp.report_line(comparison),
+                 secondary=sec.report_facts(secondary))
     (out / "presentation.json").write_text(json.dumps(facts, indent=2, allow_nan=False) + "\n")
     print(rp.build(out / "report.pdf", figs, facts))
     gee.run(df, tabs)
     print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex', ev=ev, exclusions=excluded,
                                   prefix=SENSITIVITY_PREFIX if a.keep_a2 else '',
-                                  extra=compare_macros)}")
+                                  extra=compare_macros, secondary=sec.macros(secondary))}")
     for d in (figs, tabs):
         print(f"{d}: {', '.join(sorted(p.name for p in d.iterdir()))}")
     return 0
