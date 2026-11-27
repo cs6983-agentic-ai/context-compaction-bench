@@ -16,7 +16,8 @@ def make(*args):
 
 @pytest.mark.parametrize("target", ["help", "setup", "test", "test-integration", "preflight",
                                     "budgets", "replay", "reproduce", "sweep-local", "sweep",
-                                    "smoke", "collect", "eval", "analysis", "a2"])
+                                    "smoke", "collect", "prompts", "eval", "analysis",
+                                    "a2"])
 def test_target_exists(target):
     r = make("-n", target, "RUN=results/sweep/x")
     assert r.returncode == 0, r.stderr
@@ -36,7 +37,7 @@ def test_sweep_local_is_a_tiny_run():
     assert "--limit 2" in out and "--model hosted_vllm/m" in out and "--out out/sweep-local" in out
 
 
-@pytest.mark.parametrize("target", ["eval", "analysis", "a2"])
+@pytest.mark.parametrize("target", ["eval", "analysis", "a2", "prompts"])
 def test_eval_and_analysis_need_run(target):
     r = make(target)
     assert r.returncode != 0 and f"make {target} RUN=" in r.stderr
@@ -100,3 +101,9 @@ def test_sweep_submits_n_shards_with_the_pinned_commit():
     out = make("-n", "sweep", "N_SHARDS=12", "SEEDS=1").stdout
     assert "sbatch --array=0-11 --time=06:00:00 --export=ALL," in out
     assert f"EXPECT_SHA={_head()}," in out and "SEEDS=1,N_SHARDS=12,N_WORKERS=10" in out
+
+
+def test_prompts_command():
+    out = make("-n", "prompts", "RUN=results/x").stdout
+    assert "scripts/dump_prompts.py --run results/x" in out and "--commit" not in out
+    assert "--commit abc1234" in make("-n", "prompts", "RUN=results/x", "COMMIT=abc1234").stdout

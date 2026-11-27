@@ -26,7 +26,7 @@ PY := uv run python
 R := $(OUT)/reproduce
 
 .PHONY: help setup test test-integration preflight budgets replay reproduce sweep-local \
-        pilot sweep smoke collect eval analysis a2
+        pilot sweep smoke collect prompts eval analysis a2
 
 help: ## list the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## /{printf "%-17s %s\n", $$1, $$2}' Makefile
@@ -88,6 +88,10 @@ smoke: ## Delta login node: the spec §10 smoke job
 collect: ## merge a sweep run (RUN=results/sweep/<name>) into run.json + attempts.csv; progress, SU; fails on a trace without exactly one meta/end or a duplicate done row (D52)
 	@test -n "$(RUN)" || { echo "usage: make collect RUN=results/sweep/<name> [MODEL=...]" >&2; exit 2; }
 	$(PY) -m harness.sweep collect --out $(RUN) --manifest $(MANIFEST)
+
+prompts: ## render the run's prompts -> <run>/prompts/ (spec §8), checked against its trace meta [COMMIT= if no traces yet]
+	@test -n "$(RUN)" || { echo "usage: make prompts RUN=results/<run> [COMMIT=<sha>]" >&2; exit 2; }
+	$(PY) scripts/dump_prompts.py --run $(RUN) $(if $(COMMIT),--commit $(COMMIT))
 
 eval: ## grade a run (RUN=results/<run>) -> <run>/eval/*.csv; no GPU, no LLM [TOKENIZER= EXCLUSIONS=]
 	@test -n "$(RUN)" || { echo "usage: make eval RUN=results/<run> [TOKENIZER=...] [EXCLUSIONS=...]" >&2; exit 2; }
