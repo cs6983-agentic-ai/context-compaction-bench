@@ -289,7 +289,8 @@ def test_cli_writes_presentation_figures_and_report(tmp_path):
     figs = {p.name for p in (out / "figures").iterdir()}
     assert {f"{n}.png" for n in NAMES} <= figs
     facts = json.loads((out / "presentation.json").read_text())
-    assert facts["seeds"] == [1, 2] and facts["seed_note"] == "Seeds 1 and 2."
+    assert facts["seeds"] == [1, 2] and facts["planned_seeds"] == [1, 2, 3]
+    assert facts["seed_note"] == "Seeds 1 and 2 only; seed 3 pending."     # PLANNED_SEEDS
     assert facts["cost_ratios"] == {"rho": 1.05, "rho4": 1.08}
     assert (out / "report.pdf").read_bytes().startswith(b"%PDF")
 

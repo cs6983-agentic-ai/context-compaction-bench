@@ -26,7 +26,7 @@ PY := uv run python
 R := $(OUT)/reproduce
 
 .PHONY: help setup test test-integration preflight budgets replay reproduce sweep-local \
-        pilot sweep smoke collect eval analysis
+        pilot sweep smoke collect eval analysis a2
 
 help: ## list the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## /{printf "%-17s %s\n", $$1, $$2}' Makefile
@@ -93,6 +93,10 @@ eval: ## grade a run (RUN=results/<run>) -> <run>/eval/*.csv; no GPU, no LLM [TO
 	@test -n "$(RUN)" || { echo "usage: make eval RUN=results/<run> [TOKENIZER=...] [EXCLUSIONS=...]" >&2; exit 2; }
 	$(PY) -m harness.evaluation.run_eval --run $(RUN) $(if $(TOKENIZER),--tokenizer $(TOKENIZER)) $(if $(EXCLUSIONS),--exclusions $(EXCLUSIONS))
 
-analysis: ## figures, tables, hypotheses.json, numbers.tex from <run>/eval -> <run>/analysis [N_BOOT=]
-	@test -n "$(RUN)" || { echo "usage: make analysis RUN=results/<run> [N_BOOT=...] [EXCLUSIONS=...]" >&2; exit 2; }
-	$(PY) -m analysis.study --run $(RUN) $(if $(N_BOOT),--n-boot $(N_BOOT)) $(if $(EXCLUSIONS),--exclusions $(EXCLUSIONS))
+analysis: ## figures, tables, numbers.tex, report from <run>/eval; RUN="a b c" merges seed folders; KEEP_A2=1 = sensitivity [ANALYSIS_OUT= N_BOOT=]
+	@test -n "$(RUN)" || { echo "usage: make analysis RUN=\"results/<run> [results/<run2> ...]\" [ANALYSIS_OUT=...] [KEEP_A2=1] [N_BOOT=...] [EXCLUSIONS=...] [PLANNED_SEEDS=1,2,3]" >&2; exit 2; }
+	$(PY) -m analysis.study $(foreach r,$(RUN),--run $(r)) $(if $(ANALYSIS_OUT),--out $(ANALYSIS_OUT)) $(if $(KEEP_A2),--keep-a2) $(if $(N_BOOT),--n-boot $(N_BOOT)) $(if $(EXCLUSIONS),--exclusions $(EXCLUSIONS)) $(if $(PLANNED_SEEDS),--planned-seeds $(PLANNED_SEEDS))
+
+a2: ## regenerate exclusion rule A2 (zero-call blocks) from RUN="<run> ..." -> analysis/study/exclusions.json
+	@test -n "$(RUN)" || { echo "usage: make a2 RUN=\"results/<run> [results/<run2> ...]\"" >&2; exit 2; }
+	$(PY) -m analysis.study.first_turn $(foreach r,$(RUN),--run $(r)) --write
