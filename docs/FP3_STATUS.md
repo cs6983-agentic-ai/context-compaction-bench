@@ -1,11 +1,13 @@
 # FP3 status: done and pending
 
-*Group 3, CS 6983. Written 2026-11-23, at FP3 submission.*
+*Group 3, CS 6983. Written 2026-11-23, at FP3 submission; status updated 2026-11-26.*
 
 The FP3 deadline moved to 2026-11-30, so this submission carries all of the FP4 harness work.
 The harness, runner, evaluator and analysis are built and tested. The Qwen3.5-9B smoke test ran
 on Delta on 2026-11-23 and passed gate G1; the pilot and canary ran on 2026-11-24 and passed
-gate G2. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D56).
+gate G2. Core sweep seed 2 finished on DeltaAI on 2026-11-25 and seed 1 on 2026-11-26; seed 3
+is running. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D57), and
+PREREG has three amendments (A1–A3, `analysis/study/PREREG.md` §14).
 
 ## Done
 
@@ -53,7 +55,8 @@ gate G2. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) 
   The batch job waited about 40 h, so it ran on the interactive partition (D46).
 - **Gate G1: passed** (`gates/g1.md` in that folder): agent model Qwen3.5-9B, also the user
   simulator (D42, D45). Qwen3-8B was not smoke-tested.
-- **Queue vs rented GPU**: we decide by 2026-11-26. The rented-GPU route is scripted (`cloud/`, `docs/setup/cloud.md`).
+- **Queue vs rented GPU: decided.** Neither: the sweep moved to NCSA DeltaAI (GH200), on a
+  separate allocation (D53, D54). The rented-GPU route stays scripted but unused (`cloud/`).
 - **Pilot + canary: done 2026-11-24** ([`results/2026-11-24-pilot-qwen3.5-9b/`](../results/2026-11-24-pilot-qwen3.5-9b/)).
   20 L0 episodes (10 airline + 10 retail, seed 0): 20/20 complete, L0 accuracy 75% (airline 80%,
   retail 70%), 0 crashes, overflows or timeouts. Canary (airline task 7 under all 13 conditions,
@@ -62,15 +65,28 @@ gate G2. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) 
   after D49 changed the summarizer (`canary-d49/` in that folder; outcome in D49).
 - **Gate G2: passed** (`gates/g2.md` in that folder): firing rate 100%, request before first
   fire 100%, projected sweep about 31 SU at the interactive A40 rate (39 SU with margin).
-- **Saved run records**: the serve check, replay, smoke test, pilot and canary.
-- **Human checks**: annotation + κ (needs teammates), the 30-row request-lexicon hand-check
-  (`results/replay/qwen3.5-9b.handcheck.md`), and hand-grading one episode against the code.
-- **Open decisions**: summary cap C = min(512, 0.25·r·B) may be too small for airline; check
-  summarizer `finish_reason=length` on vLLM.
+- **Core sweep seed 2: done 2026-11-25** ([`results/2026-11-25-core-qwen3.5-9b-seed2/`](../results/2026-11-25-core-qwen3.5-9b-seed2/)).
+  1,677/1,677 episodes, one 2 h job (3678714) on a DeltaAI GH200, 3.51 SU (D53).
+- **Core sweep seed 1: done 2026-11-26** ([`results/2026-11-25-core-qwen3.5-9b-seed1-dtai/`](../results/2026-11-25-core-qwen3.5-9b-seed1-dtai/)).
+  1,677/1,677 episodes, one 2 h job (3679358) on a DeltaAI GH200, 3.38 SU (D54). The 113
+  seed-1 episodes first run on a Delta A40 (`results/2026-11-24-core-qwen3.5-9b/`) are kept
+  apart as a cross-check.
+- **Core sweep seed 3: running** (D56, PREREG A2). Its folder will be
+  `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/` (planned name).
+- **PREREG amendments**: A1 (one summarizer request per round, D49), A2 (zero-call blocks
+  excluded, a third seed, seed order and gate G3, D56), A3 (request-lexicon hand-check recorded).
+- **Saved run records**: the serve check, replay, smoke test, pilot, canary and the core sweep
+  folders above.
+- **Human checks**: the 30-row request-lexicon hand-check is done (A3). Still pending: annotation
+  + κ (needs teammates) and hand-grading one episode against the code.
+- **Summary cap**: settled by D49 / A1. The cap C = min(512, 0.25·r·B) is unchanged; one
+  summarizer request per round, and summaries cut at C are counted (`summary_length_cuts`).
 
 ## Plan for FP4
 
-- Core sweep: 13 conditions × 129 tasks × 2 seeds = 3,354 episodes, on the model gate G1 picks.
-- Runs as 1 h interactive A40 jobs, one at a time (D47); about 31 SU projected from the pilot.
-  Gate G3 checks there is enough SU for seed 2.
-- Then evaluation, analysis and the paper (FP4 deadline 2026-12-07).
+- Core sweep: 13 conditions × 129 tasks × 3 seeds = 5,031 episodes on Qwen3.5-9B (seed 3 added
+  by PREREG A2). Seeds 1 and 2 are done; seed 3 is running.
+- Runs as 2 h interactive jobs on one DeltaAI GH200 each (D53, D54, D56), not the 1 h A40 jobs
+  first planned (D47). Gate G3 no longer applies (A2).
+- Then evaluation, analysis (`make eval`, `make analysis`; see the README) and the paper (FP4
+  deadline 2026-12-07).

@@ -8,7 +8,10 @@ row in a CSV. Every function and file named here exists in the repo at the time 
 
 The design behind it is `docs/superpowers/specs/2026-11-19-fp4-design.md` (cited "spec §n").
 The method it implements is `paper/fp2/method.md` (cited "FP2 §n"). Every place where the code
-departs from either one is listed in `docs/DEVIATIONS.md` (cited "D1"–"D26").
+departs from either one is listed in `docs/DEVIATIONS.md` (cited "D1"–"D56").
+
+*Update 2026-11-26:* the state table in §2 and the run and seed lines below are current as of
+commit `0014cfe`. Other sections still describe the code at `6879b64`.
 
 Contents
 
@@ -101,18 +104,18 @@ the gold writes from it (spec §7).
 | Trace format v1 + exact view reconstruction | MUST | built |
 | Resumable sweep, `run.json`, `attempts.csv`, SLURM scripts | MUST | built |
 | Offline firing replay + `make reproduce` for budgets and replay | MUST | built; `results/replay/` committed |
-| Smoke test runner (`harness/smoke.py`, `slurm/smoke.sbatch`) | MUST | built; no smoke run is committed under `results/` yet |
-| Pilot and sweep runs | MUST | **not run yet** (no `results/sweep/` directory) |
+| Smoke test runner (`harness/smoke.py`, `slurm/smoke.sbatch`) | MUST | built; run in `results/2026-11-23-smoke-qwen3.5-9b/` (gate G1) |
+| Pilot and sweep runs | MUST | pilot + canary in `results/2026-11-24-pilot-qwen3.5-9b/` (gate G2); sweep seeds 1 and 2 done (`results/2026-11-25-core-qwen3.5-9b-seed1-dtai/`, `-seed2/`); seed 3 running (D56) |
 | Evaluator: matching, labels, leaf scoring | MUST | built (`matching.py`) |
 | Evaluator: instruction-level provenance, `CustomerIndex` | MUST | built (`provenance.py`) |
-| Evaluator: per-episode provenance label (H2's primary stratifier) | MUST | **not built**: `provenance.episode_labels` raises `NotImplementedError` |
-| Evaluator: value-in-context, under-pressure, tokens-since-visible, confusion rates, success, tokens | MUST | **not built**: `measures.py` holds only view reconstruction |
-| `run_eval.py` CLI writing `eval/*.csv` | MUST | **in progress** (separate branch at the time of writing) |
+| Evaluator: per-episode provenance label (H2's primary stratifier) | MUST | built (`provenance.episode_labels`) |
+| Evaluator: value-in-context, under-pressure, tokens-since-visible, confusion rates, success, tokens | MUST | built (`measures.py`, `run_eval.py`) |
+| `run_eval.py` CLI writing `eval/*.csv` | MUST | built (`make eval`) |
 | Statistics core, hypothesis verdicts, F1/F3/F5/F7/T1/T9 | MUST | built; verdict thresholds follow the approved `PREREG.md` |
 | `analysis/study/PREREG.md` (approved, frozen) | MUST | done: approved 2026-11-20, frozen before the pilot (commit `ee1160d`) |
 | Viewer showing the context before/after each compaction | SHOULD | minimal FP3 table viewer; the full viewer is in progress |
-| Annotation tooling (`analysis/annotate/`) | SHOULD | **not built** |
-| `numbers.tex`, remaining figures, GEE | SHOULD | **not built** |
+| Annotation tooling (`analysis/annotate/`) | SHOULD | built; labelling not done yet (needs teammates) |
+| `numbers.tex`, remaining figures, GEE | SHOULD | built (`numbers.py`, `present.py`, `gee.py`) |
 
 ---
 
@@ -513,7 +516,7 @@ and how often compaction fires (spec §6.3). L0 is the flat line: it never fires
   simulator, so the seed goes with every agent and simulator request.
 - Empty-reply retries use seed + k (`agent.py:105`).
 - `LiteLLMSummarizer` uses the episode seed (`config.summarizer_args`).
-- Smoke and pilot use seed 0, the sweep seeds 1 and 2 (manifest `seeds`).
+- Smoke and pilot use seed 0, the sweep seeds 1, 2 and 3 (manifest `seeds`; seed 3 added by PREREG A2).
 - The bootstrap uses `stats.DEFAULT_SEED` = 20261207.
 - vLLM is not bitwise-deterministic, so results are reproduced by replaying the logged
   traces, not by re-running the model (spec §8).
@@ -573,12 +576,12 @@ integration` adds the tokenizer calibration and the all-129-task checks.
 | τ²-bench version | `harness/config.py: TAU2_SHA`, `scripts/setup_tau2.sh` | D1 |
 | Budgets per task + step cap | `budgets/qwen3-8b.json`, `budgets/qwen3.5-9b.json` | commit `cb6a00e`; sha256 pinned in each manifest |
 | Preflight reports (all 129 tasks, `ok`) | `preflight/qwen3-8b.json`, `preflight/qwen3.5-9b.json` | commit `8eacae5`; the sweep refuses to start without them |
-| Manifests (3,354 episodes each) | `manifests/core-qwen3-8b.json`, `manifests/core-qwen3.5-9b.json` | model ids and HF revisions, budgets sha256 |
-| Firing replay | `results/replay/<model>.json`, `.first_fire.csv`; hand-check `results/replay/qwen3.5-9b.handcheck.md` (pending, user) | `make reproduce` |
+| Manifests (`core-qwen3-8b`: 3,354 episodes; `core-qwen3.5-9b`: 5,031; seed 3 reached fp4 in `0014cfe`, same content as `7a71618` on `sweep-seed3`) | `manifests/core-qwen3-8b.json`, `manifests/core-qwen3.5-9b.json` | model ids and HF revisions, budgets sha256 |
+| Firing replay | `results/replay/<model>.json`, `.first_fire.csv`; hand-check `results/replay/qwen3.5-9b.handcheck.md` (done, PREREG A3) | `make reproduce` |
 | Summarizer prompts | `harness/prompts/summarize_L3.txt`, `summarize_L4.txt` | hash in every trace's meta |
 | vLLM flags | `slurm/serve_vllm.sh`, `slurm/models/*.env` | recorded per job in `logs/.../server.json` |
 | Pre-registration | `analysis/study/PREREG.md` (approved 2026-11-20, frozen) | spec §9 |
-| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D26 |
+| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D56 |
 | Runs | `results/<run>/` (see `results/README.md`) | immutable once committed |
 
 ---

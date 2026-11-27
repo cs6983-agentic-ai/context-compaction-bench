@@ -11,7 +11,7 @@ compaction policies, then label each expected write **correct**, **wrong-argumen
 
 Start here:
 
-- [`docs/FP3_STATUS.md`](docs/FP3_STATUS.md): what is done and what is pending at FP3.
+- [`docs/FP3_STATUS.md`](docs/FP3_STATUS.md): what is done and what is pending (updated 2026-11-26).
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): a guided tour of the code, one episode end
   to end, and which test proves what.
 - [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md): every departure from the FP2 method and the FP4
@@ -74,13 +74,31 @@ The study, step by step (`MODEL` is `qwen3-8b` or `qwen3.5-9b`):
 | First few sweep episodes against a server | `make sweep-local API_BASE=http://127.0.0.1:8000/v1 LIMIT=2` | laptop + server |
 | Smoke test | `make smoke` | Delta login node |
 | Sweep, one seed per submission | `make sweep MODEL=qwen3-8b SEEDS=1` | Delta login node |
-| Merge a sweep's logs | `make collect RUN=results/sweep/core-qwen3-8b` | anywhere |
-| Evaluate a run → `eval/*.csv` (applies `analysis/study/exclusions.json`) | `make eval RUN=results/sweep/core-qwen3-8b` | laptop |
-| Figures, tables, `hypotheses.json`, `numbers.tex` from `eval/*.csv` → `<run>/analysis/` | `make analysis RUN=results/sweep/core-qwen3-8b` | laptop |
-| Rebuild eval and analysis of a committed run as well | `make reproduce RUN=results/sweep/core-qwen3-8b` | laptop |
+| Merge a sweep's logs | `make collect RUN=results/2026-11-25-core-qwen3.5-9b-seed2 MODEL=qwen3.5-9b` | anywhere |
+| Evaluate one seed folder → `eval/*.csv` (applies `analysis/study/exclusions.json`) | `make eval RUN=results/2026-11-25-core-qwen3.5-9b-seed2` | laptop |
+| Figures, tables, `hypotheses.json`, `numbers.tex` from the seed folders' `eval/*.csv` (primary: A2 zero-call blocks excluded) | `make analysis RUN="results/2026-11-25-core-qwen3.5-9b-seed1-dtai results/2026-11-25-core-qwen3.5-9b-seed2" ANALYSIS_OUT=results/<merged>/analysis` | laptop |
+| Same with the A2 blocks kept (sensitivity), listing verdicts that differ | add `KEEP_A2=1 ANALYSIS_OUT=results/<merged>/analysis-keepA2 COMPARE_WITH=results/<merged>/analysis` | laptop |
+| Rebuild eval and analysis of one committed run as well | `make reproduce RUN=results/2026-11-25-core-qwen3.5-9b-seed2` | laptop |
+
+Run `make eval` on each seed folder before `make analysis`. With more than one folder,
+`ANALYSIS_OUT` is required.
 
 Episode specs and shards can be listed without running anything:
 `uv run python -m harness.sweep list --manifest manifests/core-qwen3-8b.json --shard 0/10`.
+
+## Runs
+
+The study runs Qwen3.5-9B (agent and user simulator) on 129 tasks × 13 conditions = 1,677
+episodes per seed. Each run folder has its own README.
+
+| Folder | What |
+|---|---|
+| [`results/2026-11-25-core-qwen3.5-9b-seed1-dtai/`](results/2026-11-25-core-qwen3.5-9b-seed1-dtai/) | Seed 1, all 1,677 episodes, DeltaAI GH200 (D54) |
+| [`results/2026-11-25-core-qwen3.5-9b-seed2/`](results/2026-11-25-core-qwen3.5-9b-seed2/) | Seed 2, all 1,677 episodes, DeltaAI GH200 (D53) |
+| `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/` (planned name) | Seed 3, DeltaAI GH200 (D56, PREREG A2): running; the folder will be added when it is done |
+| [`results/2026-11-24-core-qwen3.5-9b/`](results/2026-11-24-core-qwen3.5-9b/) | 113 seed-1 episodes on a Delta A40: a cross-check, not analysed (D54) |
+| [`results/2026-11-23-smoke-qwen3.5-9b/`](results/2026-11-23-smoke-qwen3.5-9b/) | Smoke test, gate G1 |
+| [`results/2026-11-24-pilot-qwen3.5-9b/`](results/2026-11-24-pilot-qwen3.5-9b/) | Pilot and canary, gate G2 |
 
 ## Layout
 
