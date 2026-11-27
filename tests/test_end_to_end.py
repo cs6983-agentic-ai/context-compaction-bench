@@ -118,7 +118,9 @@ def test_numbers_tex_fills_every_computable_macro(run):
         assert m[nb.macro_name(h, "Reason")] != NA
     assert m["PreconditionMet"] in ("met", "not met") and m["PreconditionReason"] != NA
     assert (m["BootReplicates"], m["BootSeed"]) == (str(N_BOOT), str(stats.DEFAULT_SEED))
-    assert (m["ExclusionEntries"], m["ExcludedEpisodes"]) == ("0", "0")
+    from analysis.study import exclusions as ex      # the committed file (A2 entries; none
+    assert (m["ExclusionEntries"], m["ExcludedEpisodes"]) == (   # hits the grid's tasks)
+        str(len(ex.load().entries)), "0")
     # design and exclusion macros come from committed files: none is \NA
     design = nb.merge(nb.design_numbers(), nb.exclusion_numbers(0, 0, 0, 0))
     assert [k for k in design if m[k] == NA] == []
