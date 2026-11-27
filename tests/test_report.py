@@ -55,60 +55,60 @@ def test_cover_numbers_come_from_facts(built):
 
 def test_key_findings_claims_follow_the_data(built):
     f = _seed2(built[0])
-    _loss(f, [-0.126, -0.131, -0.096, -0.084], [-0.05, -0.06, -0.02, -0.01])
-    f["tps_diff"] = {p: {"point": 3e4, "lo": -1e3, "hi": 6e4} for p in fg.POLICIES}
-    f["verdicts"] = {"H1a": "inconclusive", "H1b": "inconclusive", "H2": "disconfirmed",
+    _loss(f, [-0.100, -0.200, -0.050, -0.150], [-0.02, -0.03, -0.01, -0.04])
+    f["tps_diff"] = {p: {"point": 2e4, "lo": -1e3, "hi": 5e4} for p in fg.POLICIES}
+    f["verdicts"] = {"H1a": "inconclusive", "H1b": "disconfirmed", "H2": "inconclusive",
                      "H3a": "inconclusive", "H3b": "inconclusive", "H4": "inconclusive"}
     got = rp.key_findings(f)
-    assert got == ["Exploratory: every policy loses <b>8 to 13 points</b> of accuracy compared "
+    assert got == ["Exploratory: every policy loses <b>5 to 20 points</b> of accuracy compared "
                    "with full history (unadjusted 95% ranges)",
                    "Exploratory: shrinking memory <b>does not save tokens</b> per solved task",
-                   "Hypotheses: <b>one disconfirmed (H2)</b>, five not yet decided"]
-    _loss(f, [-0.126, -0.131, -0.096, 0.01], [-0.05, -0.06, -0.02, 0.05])
-    f["tps_diff"]["L2"] = {"point": -3e4, "lo": -5e4, "hi": -1e4}
+                   "Hypotheses: <b>one disconfirmed (H1b)</b>, five not yet decided"]
+    _loss(f, [-0.100, -0.200, -0.050, 0.01], [-0.02, -0.03, -0.01, 0.05])
+    f["tps_diff"]["L1"] = {"point": -2e4, "lo": -4e4, "hi": -1e4}
     got = rp.key_findings(f)
-    assert got[0] == "Exploratory: change in accuracy vs full history: truncation -12.6, " \
-                     "masking -13.1, summarization -9.6, hybrid +1.0 points"
+    assert got[0] == "Exploratory: change in accuracy vs full history: truncation -10.0, " \
+                     "masking -20.0, summarization -5.0, hybrid +1.0 points"
     assert not any("matters much less" in g for g in got)       # point estimates only (§4.3)
-    assert "Exploratory: masking costs fewer tokens per solved task than full history" in got
+    assert "Exploratory: truncation costs fewer tokens per solved task than full history" in got
 
 
 # --- figure pages ------------------------------------------------------------------------------
 
 def test_loss_bullets(built):
     f = copy.deepcopy(built[0])
-    f["l0_accuracy"] = 0.665
-    _loss(f, [-0.126, -0.131, -0.096, -0.084], [-0.05, -0.06, -0.02, -0.01])
+    f["l0_accuracy"] = 0.500
+    _loss(f, [-0.100, -0.200, -0.050, -0.150], [-0.02, -0.03, -0.01, -0.04])
     b = rp.page_bullets(f)["P1"]
     assert b.pop(0) == rp.EXPLORATORY_BULLET
-    assert b[0] == "Change vs full history (66.5%): truncation -12.6, masking -13.1, " \
-                   "summarization -9.6, hybrid -8.4 points"
+    assert b[0] == "Change vs full history (50.0%): truncation -10.0, masking -20.0, " \
+                   "summarization -5.0, hybrid -15.0 points"
     assert b[1] == "All four losses are clear (95% ranges exclude zero); the four ranges overlap"
-    _loss(f, [-0.126, -0.131, -0.096, -0.01], [-0.05, -0.06, -0.02, 0.02])
+    _loss(f, [-0.100, -0.200, -0.050, -0.01], [-0.02, -0.03, -0.01, 0.02])
     assert rp.page_bullets(f)["P1"][2] == "3 of 4 losses are clear (95% range excludes zero)"
 
 
 def test_cost_bullets(built):
     f = copy.deepcopy(built[0])
-    f["tps"] = {"L0": 195e3, "L1": 245e3, "L2": 240e3, "L3": 226e3, "L4": 231e3}
-    f["tps_diff"] = {p: {"point": 3e4, "lo": -1e3 if p == "L3" else 1e3, "hi": 6e4}
+    f["tps"] = {"L0": 100e3, "L1": 110e3, "L2": 120e3, "L3": 130e3, "L4": 140e3}
+    f["tps_diff"] = {p: {"point": 2e4, "lo": -1e3 if p == "L1" else 1e3, "hi": 5e4}
                      for p in fg.POLICIES}
     b = rp.page_bullets(f)["P2"]
     assert b.pop(0) == rp.EXPLORATORY_BULLET
-    assert b[0] == "Tokens per solved task: full history 195k; the four policies 226k to 245k"
+    assert b[0] == "Tokens per solved task: full history 100k; the four policies 110k to 140k"
     assert b[1] == "Every policy uses more tokens per solved task than full history " \
-                   "(not yet clear for summarization)"
+                   "(not yet clear for truncation)"
 
 
 def test_by_r_bullets(built):
     f = copy.deepcopy(built[0])
     f.update(by_r_narrows=True, rs=[0.3, 0.5, 0.7])
-    f["by_r"] = [{"policy": "L4", "r": 0.7, "point": -0.035, "lo": -0.08, "hi": 0.01}]
-    f["by_r_close"] = ["hybrid at 70%"]
+    f["by_r"] = [{"policy": "L1", "r": 0.7, "point": -0.020, "lo": -0.06, "hi": 0.02}]
+    f["by_r_close"] = ["truncation at 70%"]
     b = rp.page_bullets(f)["P3"]
     assert b.pop(0) == rp.EXPLORATORY_BULLET
     assert b == ["Every policy does better at 70% kept than at 30%",
-                 "Closest to full history: hybrid at 70% (-3.5 points; range includes zero)"]
+                 "Closest to full history: truncation at 70% (-2.0 points; range includes zero)"]
     f.update(by_r_narrows=False, by_r_close=[])
     assert rp.page_bullets(f)["P3"][1:] == [
         "Not every policy does better at 70% kept than at 30%",
@@ -117,19 +117,19 @@ def test_by_r_bullets(built):
 
 def test_failure_bullets(built):
     f = copy.deepcopy(built[0])
-    f["missing_diff"] = dict(zip(fg.POLICIES, [0.12, 0.10, 0.06, 0.05]))
-    f["wrong_diff"] = dict(zip(fg.POLICIES, [0.02, 0.04, 0.03, -0.01]))
+    f["missing_diff"] = dict(zip(fg.POLICIES, [0.20, 0.15, 0.10, 0.25]))
+    f["wrong_diff"] = dict(zip(fg.POLICIES, [0.05, 0.02, 0.01, -0.01]))
     f["mix"] = [{"scope": d, "policy": p, "correct": c}
-                for d, cs in (("airline", [0.73, 0.46, 0.47, 0.49, 0.48]),
-                              ("retail", [0.65, 0.58, 0.57, 0.6, 0.61]))
+                for d, cs in (("airline", [0.50, 0.30, 0.35, 0.40, 0.45]),
+                              ("retail", [0.60, 0.55, 0.50, 0.58, 0.52]))
                 for p, c in zip(("L0", *fg.POLICIES), cs)]
     b = rp.page_bullets(f)["P4"]
     assert b.pop(0) == rp.EXPLORATORY_BULLET
-    assert b[0] == '"Never done" changes by +5 to +12 points; "wrong details" by -1 to +4'
-    assert b[1] == "Airline is hit hardest: done right falls from 73% to 46-49%"
+    assert b[0] == '"Never done" changes by +10 to +25 points; "wrong details" by -1 to +5'
+    assert b[1] == "Airline is hit hardest: done right falls from 50% to 30-45%"
     f["wrong_diff"]["L4"] = 0.01
-    assert rp.page_bullets(f)["P4"][1] == '"Never done" grows by 5 to 12 points; ' \
-                                          '"wrong details" by 1 to 4'
+    assert rp.page_bullets(f)["P4"][1] == '"Never done" grows by 10 to 25 points; ' \
+                                          '"wrong details" by 1 to 5'
 
 
 def test_hypothesis_table(built):
@@ -142,19 +142,19 @@ def test_hypothesis_table(built):
     assert h2[2] == f"Crossover {i:+.1f} points (needed 5+)"
     assert h2[3] == "Disconfirmed"
     h1a = dict((r[0], r) for r in rows)["H1a"]
-    assert "masking 5% more expensive" in h1a[2]          # rho = 1.05 from the verdict doc
+    assert "masking 50% more expensive" in h1a[2]         # rho = 1.50 from the verdict doc
 
 
 def test_h2_bullets(built):
     f = copy.deepcopy(built[0])
     f["h2"]["strata"] = [
-        {"policy": "L2", "stratum": "dialogue", "point": 0.41},
-        {"policy": "L2", "stratum": "record-only", "point": 0.30},
-        {"policy": "L3", "stratum": "dialogue", "point": 0.37},
-        {"policy": "L3", "stratum": "record-only", "point": 0.26}]
+        {"policy": "L2", "stratum": "dialogue", "point": 0.50},
+        {"policy": "L2", "stratum": "record-only", "point": 0.40},
+        {"policy": "L3", "stratum": "dialogue", "point": 0.30},
+        {"policy": "L3", "stratum": "record-only", "point": 0.20}]
     b = rp.page_bullets(f)["P6"]
     assert b[1] == "Found: masking errs more on <b>both</b> kinds of fact"
-    f["h2"]["strata"][2]["point"] = 0.45
+    f["h2"]["strata"][2]["point"] = 0.60
     assert rp.page_bullets(f)["P6"][1] == "Found: the two policies err on different kinds of fact"
 
 
@@ -199,11 +199,11 @@ def test_unbounded_ranges_are_never_clear(built):
     """A range with no finite bound (e.g. tokens per success when a replicate has no success)
     is stored as null in the strict-JSON facts; it must count as 'not clear', not crash."""
     f = copy.deepcopy(built[0])
-    _loss(f, [-0.126, -0.131, -0.096, -0.084], [-0.05, -0.06, -0.02, -0.01])
+    _loss(f, [-0.100, -0.200, -0.050, -0.150], [-0.02, -0.03, -0.01, -0.04])
     f["loss"]["L4"]["hi"] = None
-    f["tps_diff"] = {p: {"point": 3e4, "lo": None, "hi": None} for p in fg.POLICIES}
+    f["tps_diff"] = {p: {"point": 2e4, "lo": None, "hi": None} for p in fg.POLICIES}
     f["tps_diff"]["L2"]["point"] = None
-    f["by_r"] = [{"policy": "L4", "r": 0.7, "point": -0.035, "lo": None, "hi": None}]
+    f["by_r"] = [{"policy": "L1", "r": 0.7, "point": -0.020, "lo": None, "hi": None}]
     got = rp.key_findings(f)
     assert got[0].startswith("Exploratory: change in accuracy vs full history")
     assert not any("tokens" in g for g in got)

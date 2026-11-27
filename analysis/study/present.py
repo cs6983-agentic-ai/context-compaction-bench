@@ -213,7 +213,7 @@ def title_cost(acc: pd.DataFrame, tps: pd.DataFrame) -> str:
 
 
 def close_settings(est: pd.DataFrame) -> list[str]:
-    """(policy, r) settings whose 95% range reaches zero, e.g. ['hybrid at 70%']."""
+    """(policy, r) settings whose 95% range reaches zero, e.g. ['truncation at 70%']."""
     out = []
     for p in POLICIES:
         part = est[(est["policy"] == p) & (est["hi"] >= 0)].sort_values("r")

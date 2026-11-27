@@ -116,30 +116,30 @@ def _rows(points, los=None, his=None, r=None):
 
 
 def test_title_loss_claims_only_when_every_range_excludes_zero():
-    clear = _rows([-0.126, -0.131, -0.096, -0.084])
+    clear = _rows([-0.100, -0.200, -0.050, -0.150])
     assert pr.title_loss(clear) == ("Every policy loses accuracy vs keeping full history "
-                                    "(8 to 13 points)")
-    below = _rows([-0.126, -0.131, -0.096, -0.01])
+                                    "(5 to 20 points)")
+    below = _rows([-0.100, -0.200, -0.050, -0.01])
     assert pr.title_loss(below) == ("Every policy scores below full history; "
                                     "not every gap is clear yet")
-    mixed = _rows([-0.126, 0.02, -0.096, -0.01])
+    mixed = _rows([-0.100, 0.02, -0.050, -0.01])
     assert pr.title_loss(mixed) == "Change in accuracy vs full history"
 
 
 def test_title_cost():
-    acc = _rows([-0.12, -0.13, -0.1, -0.08])
-    dearer = _rows([31e3, 45e3, 40e3, 50e3], los=[-5e3, 2e3, -1e3, 4e3],
-                   his=[60e3, 80e3, 70e3, 90e3])
+    acc = _rows([-0.10, -0.20, -0.05, -0.15])
+    dearer = _rows([10e3, 20e3, 30e3, 40e3], los=[-5e3, 2e3, -1e3, 4e3],
+                   his=[50e3, 60e3, 70e3, 80e3])
     assert pr.title_cost(acc, dearer) == ("Full history is the most accurate, "
                                           "and no policy is cheaper per solved task")
-    assert pr.title_cost(_rows([-0.12, 0.01, -0.1, -0.08]), dearer) == \
+    assert pr.title_cost(_rows([-0.10, 0.01, -0.05, -0.15]), dearer) == \
         "No policy is cheaper per solved task than full history"
-    cheaper = _rows([31e3, -20e3, 40e3, -30e3], los=[-5e3, -35e3, -1e3, -50e3],
-                    his=[60e3, -5e3, 70e3, -10e3])
-    assert pr.title_cost(acc, cheaper) == ("Masking and hybrid cost fewer tokens per solved "
+    cheaper = _rows([-20e3, 10e3, -30e3, 40e3], los=[-35e3, -5e3, -50e3, -1e3],
+                    his=[-5e3, 50e3, -10e3, 70e3])
+    assert pr.title_cost(acc, cheaper) == ("Truncation and summarization cost fewer tokens per solved "
                                            "task than full history")
-    unclear = _rows([31e3, -2e3, 40e3, 5e3], los=[-5e3, -35e3, -1e3, -50e3],
-                    his=[60e3, 20e3, 70e3, 10e3])
+    unclear = _rows([10e3, -2e3, 30e3, 5e3], los=[-5e3, -35e3, -1e3, -50e3],
+                    his=[50e3, 20e3, 70e3, 10e3])
     assert pr.title_cost(acc, unclear) == "Accuracy vs tokens per solved task"
 
 
@@ -153,36 +153,36 @@ def _by_r(points_by_policy, his_by_policy=None):
 
 
 def test_title_by_r():
-    grow = {"L1": [-0.2, -0.12, -0.08], "L2": [-0.18, -0.13, -0.1], "L3": [-0.14, -0.1, -0.07],
-            "L4": [-0.12, -0.1, -0.035]}
-    near = {"L4": [-0.09, -0.07, 0.01]}
+    grow = {"L1": [-0.30, -0.20, -0.10], "L2": [-0.25, -0.15, -0.05],
+            "L3": [-0.35, -0.25, -0.15], "L4": [-0.40, -0.30, -0.20]}
+    near = {"L1": [-0.20, -0.10, 0.01]}
     assert pr.title_by_r(_by_r(grow, near)) == ("Keeping more memory narrows the loss; "
-                                                "only hybrid at 70% comes close to full history")
+                                                "only truncation at 70% comes close to full history")
     assert pr.title_by_r(_by_r(grow)) == ("Keeping more memory narrows the loss; "
                                           "no setting comes close to full history")
-    two = {"L4": [-0.09, -0.07, 0.01], "L3": [-0.2, -0.1, 0.0]}
+    two = {"L1": [-0.20, -0.10, 0.01], "L2": [-0.2, -0.1, 0.0]}
     assert pr.title_by_r(_by_r(grow, two)) == (
-        "Keeping more memory narrows the loss; only summarization at 70% and hybrid at 70% "
+        "Keeping more memory narrows the loss; only truncation at 70% and masking at 70% "
         "come close to full history")
-    flat = dict(grow, L2=[-0.1, -0.13, -0.12])
+    flat = dict(grow, L2=[-0.10, -0.20, -0.15])
     many = {p: [0.0, 0.0, 0.0] for p in grow}
     assert pr.title_by_r(_by_r(flat, many)) == ("Change in accuracy vs full history by memory "
                                                 "kept; 12 of 12 settings come close")
 
 
 def test_title_failures():
-    m = _rows([0.12, 0.10, 0.06, 0.05])
-    w = _rows([0.02, 0.04, 0.03, 0.02])
+    m = _rows([0.20, 0.15, 0.10, 0.25])
+    w = _rows([0.05, 0.02, 0.01, 0.03])
     assert pr.title_failures(m, w) == ("Most of the lost accuracy is actions never done, "
                                        "not wrong details")
     assert pr.title_failures(w, m) == ("Most of the lost accuracy is wrong details, "
                                        "not actions never done")
-    assert pr.title_failures(_rows([0.12, 0.01, 0.06, 0.05]), w) == \
+    assert pr.title_failures(_rows([0.20, 0.01, 0.10, 0.25]), w) == \
         "What happened to each required database change"
 
 
 def test_title_scorecard():
-    v = {"H1a": "inconclusive", "H1b": "inconclusive", "H2": "disconfirmed",
+    v = {"H1a": "inconclusive", "H1b": "disconfirmed", "H2": "inconclusive",
          "H3a": "inconclusive", "H3b": "inconclusive", "H4": "inconclusive"}
     assert pr.title_scorecard(v) == ("Pre-registered hypotheses: one disconfirmed, "
                                      "five not yet decided")
@@ -240,10 +240,10 @@ def test_scorecard_row_not_run(t1):
 
 VERDICTS = {"hypotheses": [
     {"hypothesis": h, "verdict": v} for h, v in (
-        ("H1a", "inconclusive"), ("H1b", "inconclusive"), ("H2", "disconfirmed"),
+        ("H1a", "inconclusive"), ("H1b", "disconfirmed"), ("H2", "inconclusive"),
         ("H3a", "inconclusive"), ("H3b", "inconclusive"), ("H4", "inconclusive"))],
-    "contrasts": {"rho": {"point": 1.05, "lo": 0.86, "hi": 1.3},
-                  "rho4": {"point": 1.08, "lo": 0.97, "hi": 1.24}}}
+    "contrasts": {"rho": {"point": 1.50, "lo": 1.10, "hi": 1.90},   # synthetic
+                  "rho4": {"point": 0.60, "lo": 0.40, "hi": 0.80}}}
 NAMES = ("P1_loss_vs_full", "P2_cost_map", "P3_loss_by_r", "P4_failure_mix", "P5_hypotheses",
          "P6_h2_crossover")
 
@@ -262,7 +262,7 @@ def test_make_all_writes_every_figure_and_facts(run, t1, tmp_path):
     assert facts["titles"]["P5"].startswith("Pre-registered hypotheses: one disconfirmed")
     assert facts["l0_accuracy"] == pytest.approx(
         stats.boot_mean(df, "accuracy", C("L0"), W).point)
-    assert facts["cost_ratios"] == {"rho": 1.05, "rho4": 1.08}
+    assert facts["cost_ratios"] == {"rho": 1.5, "rho4": 0.6}
     json.dumps(facts, allow_nan=False)                     # strict JSON for the report
 
 
@@ -302,7 +302,7 @@ def test_cli_writes_presentation_figures_and_report(tmp_path):
     assert facts["seeds"] == [1, 2] and facts["planned_seeds"] == [1, 2, 3]
     assert facts["seed_note"] == ("Seeds 1 and 2 only; seed 3 pending. "     # PLANNED_SEEDS
                                   "Primary (A2 applied).")
-    assert facts["cost_ratios"] == {"rho": 1.05, "rho4": 1.08}
+    assert facts["cost_ratios"] == {"rho": 1.5, "rho4": 0.6}
     assert (out / "report.pdf").read_bytes().startswith(b"%PDF")
 
 

@@ -1,7 +1,7 @@
 """The results PDF (interim while planned seeds are pending): figures P1–P6 plus short bullets.
 
 Built from the facts present.make_all returns and the P*.png it writes, so every number and
-claim regenerates with the data: a sentence that states a claim (e.g. "every policy loses …")
+claim regenerates with the data: a sentence that states a claim
 is written only when the same kind of rule as the figure titles finds the data support it.
 Layout follows the interim report sent on 2026-11-25: landscape letter, one figure per page,
 bullets only. Output is deterministic (reportlab invariant mode). Helvetica only, so text is
