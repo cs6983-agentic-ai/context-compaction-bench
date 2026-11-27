@@ -534,3 +534,76 @@ sections above.
   only if its trace is complete in the sweep's own `--out` directory (`harness/sweep.py`:586–588).
   So the sweep runs that cell fresh and does not reuse the canary episodes.
 - No hypothesis, threshold, contrast or exclusion rule changes.
+
+### A2 (2026-11-26): Zero-call blocks excluded; a third seed; seed order and gate G3 (DEVIATIONS D56)
+
+- **Change 1: zero-call blocks are excluded (new §11 rule 8; review B1).**
+  - For each (domain, task, seed) block, take the user simulator's first message in each of the
+    13 conditions: its reply to the fixed agent greeting (`harness/episode.py`:29), sent before
+    the agent has generated anything.
+  - If that message is a stop message in **any** of the 13 conditions, the whole block is
+    excluded from every condition (block scope, as in U14). A stop message is one that τ²'s
+    `UserSimulator.is_stop` accepts: it contains `###STOP###`, `###TRANSFER###` or
+    `###OUT-OF-SCOPE###` (`tau2bench/src/tau2/user/user_simulator.py`:183–196).
+  - Only the first simulator message is checked. A stop token later in the conversation is an
+    outcome and stays (§11 rule 5).
+  - The rule applies to seeds 1, 2 and 3. Excluded blocks are listed in DEVIATIONS D56 with their
+    token and the conditions it appeared in.
+  - The primary analysis uses this rule. New §8 item 8: every verdict statistic is also reported
+    with these blocks kept, and any verdict that differs is stated.
+- **Change 2: a third seed (replaces "No third seed" in §1 and the resolution of §13 item 1).**
+  - Seed 3 runs all 1,677 episodes of manifest `core-qwen3.5-9b` (129 tasks × 13 conditions),
+    with the settings of seeds 1–2: the code of `5792e68` plus one manifest-only change that adds
+    seed 3; same checkpoint, revision, vLLM flags, budgets and step cap. One DeltaAI GH200 per job
+    (`ghx4-interactive`, 2 h jobs, new episodes start until 6,900 s, as for seed 1 under D54).
+    Expected cost about 3.5–4 SU.
+  - §4.6 now reads: *seeds 1, 2 and 3 are pooled; the analysis uses complete paired task blocks
+    only.* The G3 core-cell clause no longer applies (Change 3).
+  - Seed 3 enters the primary analysis only if it is complete when the final analysis runs: every
+    block of all 13 conditions present, apart from excluded blocks, judged against the global task
+    set (review B2). Otherwise seed 3 is left out of the primary analysis entirely; no contrast
+    uses part of it.
+- **Change 3: seed order and gate G3 (review M1).**
+  - Seed 2 ran before seed 1 (both on DeltaAI; D53, D54), against spec §6.8 and D24. So gate G3
+    (§9.4, "before seed 2") was never run.
+  - G3 does not apply now. It protected the shared Delta balance so that seed 2 could fall back
+    to the core cells. Seeds 1 and 2 ran on a separate DeltaAI allocation, and all 13 conditions
+    ran in both. Actual cost: seed 2 3.51 SU (job 3678714), seed 1 3.38 SU (job 3679358).
+  - The order does not change outcomes: each seed's sampling depends on its seed number, not on
+    when it ran.
+  - Instead of G3: before each seed-3 submission, `accounts` is checked and the DeltaAI balance is
+    recorded.
+- **Reasons.**
+  - Rule 8: the first simulator message comes before any agent action, and the simulator's input
+    (task, prompt, greeting, seed) is the same in all 13 conditions; only sampling noise differs.
+    So it carries no information about the context policy. τ²'s guidelines allow `###STOP###` only
+    when the goal is met and `###OUT-OF-SCOPE###` only when the scenario lacks the information to
+    go on (`tau2bench/data/tau2/user_simulator/simulation_guidelines.md`:14, 16); neither can hold
+    at the greeting, so these are simulator errors. τ² issue #517 and open PR #548 note that such
+    runs are recorded as a normal `USER_STOP`.
+  - Seed 3: precision (an earlier power estimate gives about 12% narrower CIs for H1a and H1b),
+    and it recovers tasks lost to rule 8 (retail 5 is excluded in both seeds 1 and 2).
+- **Data seen when the change was made.**
+  - Rule 8 was proposed in the blind review of 2026-11-25 (14:14,
+    `docs/notes/2026-11-25-blind-review.md`, B1) from process data only: termination reasons,
+    turn counts, the simulator's first messages of seeds 1 and 2, and file and integrity checks.
+    It is a process-only rule: it reads nothing the agent did. The D54 first-turn replay
+    (job 3679358) and the seed-1 first messages, also process data, came later.
+  - Seed 3 was proposed in the direction review of 2026-11-25 (15:50,
+    `docs/notes/2026-11-25-seed2-direction-review.md`). That review computed seed-2 outcome levels
+    pooled over all 13 conditions and bootstrap standard deviations of the contrasts (the source
+    of the ~12% figure), but no outcome by condition.
+  - Before the user approved this amendment on 2026-11-26, the user and/or the team saw seed-2
+    accuracy by condition with CIs: the interim report of 2026-11-25 (23:39,
+    `docs/notes/interim-results.pdf`) and figures P1–P6
+    (`docs/notes/2026-11-26-figures-and-seed-merge.md`). The approved rules match the earlier
+    proposals, except that seed 3 no longer waits for seed 1 to finish by 2026-11-30 (it had
+    finished) and the partial-seed rule was added. Seed 3 has not run, so both rules are fully
+    prospective for it.
+  - Slips by agents, none used: two reviewer agents each printed one score field of one zero-call
+    episode (`n_correct` of retail_18 L0 seed 2; the trace `end` record, with reward, of retail_55
+    L0 seed 2), values forced by the agent never acting, with no condition compared. The agent
+    that drafted this amendment saw, while searching the notes, one line of pooled seed-2 outcome
+    levels and one sentence about a by-condition CI bound.
+- No hypothesis, threshold, margin, contrast or Holm family changes, and no other exclusion rule
+  changes.
