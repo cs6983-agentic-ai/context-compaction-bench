@@ -20,5 +20,5 @@
   {"policy": "L4", "r": [0.3, 0.5, 0.7]}
  ],
  "domains": {"airline": "all", "retail": "all"},
- "seeds": [1, 2]
+ "seeds": [1, 2, 3]
 }
