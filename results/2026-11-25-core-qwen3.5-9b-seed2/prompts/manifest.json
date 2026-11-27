@@ -1,0 +1,68 @@
+{
+ "files_sha256": {
+  "agent_system.airline.txt": "54c8a8153c0f9fe4d2bc4d57a3698221d09388d84245afdcc253378ee4238cb2",
+  "agent_system.retail.txt": "4cf6e44236a35dda69511c196e882c7465b547e942bd9d26984ab6eb4d28ef83",
+  "agent_tools.airline.json": "97b6e0ba49340d3180d0ecea0a04c3fa99469ef0a12ee17167067af9a5e80788",
+  "agent_tools.retail.json": "a8e48e8fb0ffa276346429216d1df8d441e6b05ea4f4fc36ce74bfdf6153341d",
+  "fixed_strings.json": "3a88fcea16e807401bc16d0b5d51dcebe078f7ce1a664304f8fab00847833e77",
+  "greeting.txt": "7eefbf253f51cbfc9d756ad25d5ca4d07e2d029d549007cfb031f60e06ca2732",
+  "summarize_L3.txt": "9e35c46ca6d6e535d7236869d17817dbad998292d89801d288d5f10689b775fa",
+  "summarize_L4.txt": "ba3a685b6410cb87bd888cd581b9ae883f9152f8337021c3626062b49a86e639",
+  "summarizer_system.L3.txt": "c8f77e41090fe1b090992b7c929c2341de1d7847d2cf9c66a0448c1b88a9a7aa",
+  "summarizer_system.L4.txt": "a18964ba5aa75471400ffb3424fd4e8780d8491fa6cfa29013079d2322ce3cb1",
+  "summarizer_user.format.txt": "eb643e75e4d50a38407de8163c931c70f3811b46f413d87498ab1826bd9cbfe0",
+  "user_simulator_system.example.airline_7.txt": "5078303dd6f11de5b0ce76a3aca98a5ca2f0d5d7840beac4edcebfc7d80bcc4d",
+  "user_simulator_system.example.retail_0.txt": "4cd0c91d5866dc92c70b54557b97c85fafff3f95bec5663a231ba6121876f1ab",
+  "user_simulator_system.template.txt": "26a66ed6045f0e22174f6cd24b61c802a49970058151fc131fdea92ac08a7946"
+ },
+ "harness_sources_identical_to_run_commit": true,
+ "harness_sources_sha256": {
+  "harness/agent.py": "19a083c2d55ff6e6ccfabd2f4c73e43c6c13fa53495156701f1ea55ca2057c7b",
+  "harness/config.py": "64c45ca390902475a3c8af8aacca88bfee3c6f4638837aa2c14dae1b0bd15f96",
+  "harness/context_manager.py": "d254db99c1c88093439c325fe6acd1b7196d7c0fea5012409b4aafd812b988b8",
+  "harness/episode.py": "eed63fc68ea1548a61aced893b63e79695c6791c83fc3b4306d7cc26373e725a",
+  "harness/prompts/summarize_L3.txt": "9e35c46ca6d6e535d7236869d17817dbad998292d89801d288d5f10689b775fa",
+  "harness/prompts/summarize_L4.txt": "ba3a685b6410cb87bd888cd581b9ae883f9152f8337021c3626062b49a86e639",
+  "harness/summarizer.py": "0d1457df7b4e6e895a384b63dd3eef41b8daafd30bb6798492688641fb422b78",
+  "harness/tau2_adapter.py": "c6494b653b51dbbf3d6af8412d1c822c5283e050c10727d5efa8ac38d7411a46"
+ },
+ "run_commit": "5792e68a702909141edf1c022acadf81649cf455",
+ "tau2_clone_clean_at_tau2_sha": true,
+ "tau2_sha": "96a3ef92329baf908ffe9dfe188cea34e8701d2a",
+ "tau2_sources_sha256": {
+  "data/tau2/domains/airline/policy.md": "10dc0525421521208be39cee235bba84a16e2bcba9899eb93d92cd81d2f62fc4",
+  "data/tau2/domains/airline/tasks.json": "ccd8ba737b4cc371415af70151187788f728d6108d0916e73bb4317b40542052",
+  "data/tau2/domains/retail/policy.md": "2c9652afbce57d6e087768d37cda64d31c53d50b3e3225cfdb791bac66466467",
+  "data/tau2/domains/retail/tasks.json": "8e03ebce7901bd6218e7a7dc3105faa9324091a68058f7fe61c65262868812e8",
+  "data/tau2/user_simulator/simulation_guidelines.md": "740a29dfa64d7bc08eea3bf7493575b914a63f744acbaf7f199ee07eddaf72d3",
+  "src/tau2/agent/llm_agent.py": "d13412ff502859f0ef0492af0128f1b2666be32640057ba8e076d2602af084d8",
+  "src/tau2/data_model/persona.py": "e012387070438f51673aed61291288541c7270bce310b9851fde89493fac8e19",
+  "src/tau2/data_model/tasks.py": "0243a6454b2e9c8a14b8364c38ff95dc1dd7512105b69fada9bf9295fc8170fa",
+  "src/tau2/domains/airline/tools.py": "3987f21c286314cb48764f97052934ff4fd60e27a0b2e4a43423911adf8eaa26",
+  "src/tau2/domains/retail/tools.py": "34f4fe9702d36f0dd4697700fbcd63d0cf5386e6eb8e7499aaa336243bad8750",
+  "src/tau2/runner/build.py": "8f6d0819b91e208cd0f17e44e46cd19e86239697dd6656c1a01019343e79ccc8",
+  "src/tau2/user/user_simulator.py": "bfe1defe73bce25450b2be697c249d6cec2f3ba25a70e32e2452ba75a53a630c",
+  "src/tau2/user/user_simulator_base.py": "e6c4bae08fb7ae6fa6ee5ee29624bc35e0dd6c6fe8ffeab065592c7b51fa32f2"
+ },
+ "trace_meta_check": {
+  "agent_system_tools_summarizer_preload_sha256_match": true,
+  "tasks": 129,
+  "traces": 1677
+ },
+ "user_simulator": {
+  "examples": {
+   "user_simulator_system.example.airline_7.txt": "airline task 7: the first study task of the domain",
+   "user_simulator_system.example.retail_0.txt": "retail task 0: the first study task of the domain"
+  },
+  "first_input": "greeting.txt (role-flipped: the simulator sees it as the user turn)",
+  "identical_across_domains": true,
+  "scenario": "str(task.user_scenario) of the τ² task (tau2.runner.build.build_user)",
+  "scenario_slot": "{instructions}",
+  "study_tasks_checked": {
+   "airline": 26,
+   "retail": 103
+  },
+  "template": "user_simulator_system.template.txt"
+ },
+ "what": "Prompts and fixed texts of this run, rendered by scripts/dump_prompts.py from the code the episodes ran (spec §8). See that script's docstring for each file."
+}
