@@ -24,7 +24,7 @@ from analysis.study import hypotheses as hy
 from analysis.study import present as pr
 
 POLICIES = pr.POLICIES
-MODEL = "Qwen3.5-9B"
+MODEL = "the agent model"   # fallback; the name comes from run.json (facts["model"])
 HYPOTHESES = ("H1a", "H1b", "H2", "H3a", "H3b", "H4")
 PREDICTED = {   # PREREG §2, in plain words
     "H1a": "Masking about as accurate as summarization, and at least 25% cheaper",
@@ -65,7 +65,13 @@ def ascii_safe(s: str) -> str:
 
 
 def _pending(f) -> list[int]:
-    return [s for s in f["planned_seeds"] if s not in f["seeds"]]
+    """Planned seeds not analysed yet; a seed excluded as incomplete is not pending."""
+    gone = set(f.get("dropped_seeds") or ())
+    return [s for s in f["planned_seeds"] if s not in f["seeds"] and s not in gone]
+
+
+def _model(f) -> str:
+    return f.get("model") or MODEL
 
 
 # Facts are strict JSON: an infinite or undefined number is null. A null bound is unbounded
@@ -111,19 +117,18 @@ def key_findings(f) -> list[str]:
     if clear:
         small, big = round(-max(pts) * 100), round(-min(pts) * 100)
         span = f"{small} points" if small == big else f"{small} to {big} points"
-        out.append(f"Every policy loses <b>{span}</b> of accuracy compared with full history")
-        if max(pts) - min(pts) < -max(pts):
-            out.append("Which policy is used matters much less than whether memory is shrunk")
+        out.append(f"Exploratory: every policy loses <b>{span}</b> of accuracy compared with "
+                   f"full history (unadjusted 95% ranges)")
     else:
-        out.append(f"Change in accuracy vs full history: {_list(loss)}")
+        out.append(f"Exploratory: change in accuracy vs full history: {_list(loss)}")
     tps = f["tps_diff"]
     cheaper = [p for p in POLICIES if p in tps and _hi(tps[p]) < 0]
     if cheaper:
         verb = "costs" if len(cheaper) == 1 else "cost"
-        out.append(f"{pr._cap(pr._join(_name(p) for p in cheaper))} {verb} fewer tokens per "
-                   f"solved task than full history")
+        out.append(f"Exploratory: {pr._join(_name(p) for p in cheaper)} {verb} fewer tokens "
+                   f"per solved task than full history")
     elif all(x >= 0 for x in _pts(tps)):
-        out.append("Shrinking memory <b>does not save tokens</b> per solved task")
+        out.append("Exploratory: shrinking memory <b>does not save tokens</b> per solved task")
     if f.get("verdicts"):
         v = f["verdicts"]
         parts = []
@@ -142,26 +147,43 @@ def cover(f) -> dict:
     rs = [f"{pr._pct(r)}" for r in f["rs"]]
     kept = rs[0] if len(rs) == 1 else ", ".join(rs[:-1]) + " or " + rs[-1]
     tasks = " + ".join(f"{n} {dom}" for dom, n in f["tasks"].items())
+    dropped = list(f.get("dropped_seeds") or ())
+    status = []
     if pending:
         verb = "it is" if len(pending) == 1 else "they are"
         head = f"Seed {pending[0]}" if len(pending) == 1 else f"Seeds {pr._join(pending)}"
-        status = [f"{head} still to come; ranges will narrow once {verb} in"]
-    else:
-        status = ["All planned seeds are in"]
+        status.append(f"{head} still to come; ranges will narrow once {verb} in")
+    if dropped:
+        head = f"Seed {dropped[0]}" if len(dropped) == 1 else f"Seeds {pr._join(dropped)}"
+        status.append(f"{head} excluded (incomplete): not every block ran, so no contrast uses "
+                      f"it (amendment A2)")
+    if not pending:
+        status.append("All planned seeds are analysed" if not dropped
+                      else "Every other planned seed is analysed")
+    blocks = f.get("excluded_blocks") or {}
+    if blocks:
+        status.append("Excluded (task, seed) blocks, all conditions: " + ", ".join(
+            f"{n} by rule {rule}" + (" (zero-call)" if rule == "A2" else "")
+            for rule, n in sorted(blocks.items())))
+    if f.get("a2_kept"):
+        status.append(f"{f['a2_kept']} zero-call (A2) blocks kept in this sensitivity analysis")
+    if f.get("a2_compare"):
+        status.append(f["a2_compare"])
     status.append("All figures and numbers regenerate from code when seeds are added")
     return {
         "title": "Memory compaction for LLM agents: " + ("interim results" if pending
                                                          else "results"),
         "subtitle": f"{f['seed_note'].rstrip('.')} · {f['n_episodes']:,} conversations",
         "setup": [
-            f"Agent: {MODEL} as a customer-service agent on tau2-bench ({tasks} tasks)",
+            f"Agent: {_model(f)} as a customer-service agent on tau2-bench ({tasks} tasks)",
             "When the conversation outgrows its memory budget, one of four policies shrinks it: "
             "<b>truncation</b>, <b>masking</b>, <b>summarization</b>, <b>hybrid</b> "
             "(mask + summarize)",
             f"Each policy keeps {kept} of the budget; all are compared with keeping "
             f"<b>full history</b>",
             "Score: % of required database changes done exactly right",
-            "Predictions and analysis rules were fixed before any run",
+            "Predictions and analysis rules were pre-registered (PREREG.md) before the sweep; "
+            "amendments A1-A3 were made after data were seen and are reported with it",
         ],
         "findings": key_findings(f),
         "status": status,
@@ -269,11 +291,17 @@ def _p6(f, rules=hy.DEFAULT_RULES):
     return ["Predicted: masking errs on facts only in the database; summarization errs on facts "
             "the customer said",
             found, cross,
-            f'"Inconclusive" elsewhere means the range is still too wide to decide{tail}']
+            f'"Inconclusive" means the PREREG §7 rule (Holm-adjusted p, margin and cost arms, '
+            f'precondition) did not decide{tail}']
+
+
+EXPLORATORY_BULLET = ("Exploratory (PREREG §12): vs full history with unadjusted 95% ranges; "
+                      "no verdict rests on it")
 
 
 def page_bullets(f) -> dict:
-    out = {"P1": _p1(f), "P2": _p2(f), "P3": _p3(f), "P4": _p4(f)}
+    out = {k: [EXPLORATORY_BULLET, *b] for k, b in
+           (("P1", _p1(f)), ("P2", _p2(f)), ("P3", _p3(f)), ("P4", _p4(f)))}
     if f.get("h2"):
         out["P6"] = _p6(f)
     return out
@@ -348,7 +376,7 @@ def all_text(f) -> list[str]:
 
 def _footer_text(f) -> str:
     kind = "interim results" if _pending(f) else "results"
-    return f"Context compaction study - {kind} ({f['seed_note'].rstrip('.')}) - {MODEL} on " \
+    return f"Context compaction study - {kind} ({f['seed_note'].rstrip('.')}) - {_model(f)} on " \
            f"tau2-bench"
 
 

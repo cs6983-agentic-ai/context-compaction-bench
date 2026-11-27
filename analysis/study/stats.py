@@ -210,8 +210,15 @@ def _task_sums(rows: pd.DataFrame, num: str, den: str | None, W: BootWeights):
     n = len(W.tasks)
     present = np.bincount(idx, minlength=n) > 0
     if not present.all():
-        gone = [W.tasks[j] for j in np.flatnonzero(~present)[:5]]
-        raise PairingError(f"condition misses {int((~present).sum())} task(s), e.g. {gone}")
+        # A cluster of W may hold no rows only when every block of it in these rows' seeds is
+        # excluded (U14, A2), e.g. a task excluded in every seed while W keeps the manifest's
+        # fixed task set (PREREG §4.1): it contributes 0 to the sums.
+        seeds = {int(s) for s in rows["seed"].unique()}
+        gone = [W.tasks[j] for j in np.flatnonzero(~present)
+                if not seeds or not all((W.tasks[j][0], str(W.tasks[j][1]), s) in W.excluded
+                                        for s in seeds)]
+        if gone:
+            raise PairingError(f"condition misses {len(gone)} task(s), e.g. {gone[:5]}")
     num_t = np.bincount(idx, weights=rows[num].to_numpy(dtype=float), minlength=n)
     den_w = None if den is None else rows[den].to_numpy(dtype=float)
     den_t = np.bincount(idx, weights=den_w, minlength=n).astype(float)

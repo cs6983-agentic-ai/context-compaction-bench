@@ -91,15 +91,30 @@ def _clean(x):
     return x
 
 
-def seed_note(seeds, planned=PLANNED_SEEDS) -> str:
-    """'Seed 2 only; seed 1 pending.' / 'Seeds 1 and 2.' from the seeds analysed."""
+def _seeds_word(seeds) -> str:
+    return f"seed {seeds[0]}" if len(seeds) == 1 else f"seeds {_join(seeds)}"
+
+
+def seed_note(seeds, planned=PLANNED_SEEDS, dropped=()) -> str:
+    """'Seed 2 only; seed 1 pending.' / 'Seeds 1 and 2.' / 'Seeds 1 and 2 only; seed 3 excluded
+    (incomplete).' from the seeds analysed; `dropped`: seeds excluded as incomplete (A2)."""
     seeds = sorted(int(s) for s in seeds)
-    pending = [s for s in planned if s not in seeds]
+    dropped = sorted(int(s) for s in dropped)
+    pending = [s for s in planned if s not in seeds and s not in dropped]
     head = f"Seed {seeds[0]}" if len(seeds) == 1 else f"Seeds {_join(seeds)}"
-    if not pending:
+    tails = ([f"{_seeds_word(dropped)} excluded (incomplete)"] if dropped else []) + \
+        ([f"{_seeds_word(pending)} pending"] if pending else [])
+    if not tails:
         return f"{head}."
-    tail = f"seed {pending[0]}" if len(pending) == 1 else f"seeds {_join(pending)}"
-    return f"{head} only; {tail} pending."
+    return f"{head} only; {'; '.join(tails)}."
+
+
+# PREREG §12 / §5.4: policy-vs-full-history contrasts are in no Holm family and decide nothing.
+EXPLORATORY = "Exploratory (PREREG §12): unadjusted 95% ranges vs full history, no verdict."
+
+
+def exploratory(title: str) -> str:
+    return f"{title} (exploratory)"
 
 
 # --- numbers -----------------------------------------------------------------------------------
@@ -272,7 +287,9 @@ def scorecard_spec(rules: hy.Rules = hy.DEFAULT_RULES) -> list[tuple]:
         ("H2", "A9", "Crossover size (masking vs summ.)", ("above", rules.h2_partial_min)),
         ("H3a", "B1", "Truncation − Masking: forgotten actions", ("above", 0.0)),
         ("H3a", "B2", "Summarization − Masking: forgotten actions", ("above", 0.0)),
+        ("H3b", "B3", "Summarization − Truncation: record mix-ups", ("above", 0.0)),
         ("H3b", "B4", "Summarization − Masking: record mix-ups", ("above", 0.0)),
+        ("H3b", "B5", "Summarization − Hybrid: record mix-ups", ("above", 0.0)),
         ("H4", "A8", "Hybrid − best single policy", ("above", -rules.h4_shortfall_max)),
     ]
 
@@ -351,10 +368,10 @@ def draw_loss(est, l0_acc, title, note, out_dir, name="P1_loss_vs_full"):
         ax.set_xlim(lo, hi + 2)
         ax.set_xlabel("Change in accuracy vs full history (percentage points)")
         ax.set_title(title)
-        _footnote(fig, "Dot = measured change. Thick bar = middle 50% of likely values, thin line "
-                       f"= 95% range (paired bootstrap over tasks). {note}")
+        _footnote(fig, f"{EXPLORATORY} Dot = measured change. Thick bar = middle 50% of likely "
+                       f"values, thin line = 95% range (paired bootstrap over tasks). {note}")
         fg.save_figure(fig, out_dir, name, tight=True)
-    est.to_csv(Path(out_dir) / f"{name}.csv", index=False)
+    est.assign(analysis="exploratory").to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
 
 _LABEL_AT = {"L0": (9, 6, "left"), "L1": (10, -16, "left"), "L2": (-10, -16, "right"),
@@ -382,8 +399,8 @@ def draw_cost(acc, tps, title, note, rs, out_dir, name="P2_cost_map"):
         ax.set_xlabel("Tokens per solved task (thousands)  ← cheaper")
         ax.set_ylabel("Accuracy (%)  ↑ better")
         ax.set_title(title)
-        _footnote(fig, f"Lines = 95% range in each direction. Averaged over r = "
-                       f"{', '.join(f'{r:g}' for r in rs)}. {note}")
+        _footnote(fig, f"Descriptive (PREREG §5.4): levels with unadjusted 95% ranges in each "
+                       f"direction. Averaged over r = {', '.join(f'{r:g}' for r in rs)}. {note}")
         fg.save_figure(fig, out_dir, name, tight=True)
     pd.concat([acc, tps], ignore_index=True).to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
@@ -412,10 +429,11 @@ def draw_by_r(est, title, note, out_dir, name="P3_loss_by_r"):
         axes[0].set_ylabel("Change vs full history (points)")
         fig.text(0.5, -0.03, "Memory kept after compaction (r)", fontsize=10.5, ha="center")
         _suptitle(fig, title, y=1.06)
-        _footnote(fig, "Grey lines = the other three policies. Bars = 50% and 95% ranges; "
-                       f"per-setting ranges are wider than pooled ones. {note}", y=-0.1)
+        _footnote(fig, f"{EXPLORATORY} Grey lines = the other three policies. Bars = 50% and "
+                       f"95% ranges; per-setting ranges are wider than pooled ones. {note}",
+                  y=-0.1)
         fg.save_figure(fig, out_dir, name, tight=True)
-    est.to_csv(Path(out_dir) / f"{name}.csv", index=False)
+    est.assign(analysis="exploratory").to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
 
 SEGMENTS = (("correct", "Done right", "#DDDDDD"), ("wrong_argument", "Wrong details", "#E69F00"),
@@ -446,9 +464,15 @@ def draw_failures(mix, tasks, title, note, out_dir, name="P4_failure_mix"):
         fig.legend(handles=[Patch(color=c, label=lab) for _, lab, c in SEGMENTS],
                    loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=3, frameon=False)
         _suptitle(fig, title, y=1.04)
-        _footnote(fig, f"Averaged over every kept fraction r. {note}", y=-0.2)
+        _footnote(fig, f"Descriptive: shares of required database changes, no verdict. "
+                       f"Averaged over every kept fraction r. {note}", y=-0.2)
         fg.save_figure(fig, out_dir, name, tight=True)
     mix.to_csv(Path(out_dir) / f"{name}.csv", index=False)
+
+
+VERDICT_RULE = ("Verdicts follow PREREG §7, not the dot and range alone: Holm-adjusted p within "
+                "family A and RQ3, the margin tests E1/E2, the cost arms of H1a and H4, and "
+                "the precondition (H1a, H4 inconclusive if it fails).")
 
 
 def _cost_line(ratios, rules):
@@ -505,9 +529,8 @@ def draw_scorecard(rows, title, note, ratios, out_dir, rules=hy.DEFAULT_RULES,
         fig.text(0.01, 0.97, title, fontsize=12, fontweight="bold")
         fig.text(0.72, 0.92, "estimate [95% range]", fontsize=8.5, color=MUTED)
         fig.text(0.865, 0.92, "verdict", fontsize=8.5, color=MUTED)
-        fig.text(0.01, -0.02, f"{_cost_line(ratios, rules)}A range that overlaps the zone edge "
-                              f"means 'not yet decided'. {note}", fontsize=8.5, color=MUTED,
-                 va="top", linespacing=1.5)
+        fig.text(0.01, -0.02, f"{_cost_line(ratios, rules)}{VERDICT_RULE} {note}",
+                 fontsize=8.5, color=MUTED, va="top", linespacing=1.5)
         fg.save_figure(fig, out_dir, name, tight=True)
     table = pd.DataFrame([{**{k: v for k, v in r.items() if k != "zone"},
                            "zone_side": r["zone"][0], "zone_edge": r["zone"][1]} for r in rows])
@@ -572,16 +595,16 @@ def _rows_dict(est) -> dict:
 
 def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame | None = None,
              verdicts=None, planned=PLANNED_SEEDS, rules: hy.Rules = hy.DEFAULT_RULES,
-             variant: str | None = None) -> dict:
+             variant: str | None = None, dropped=()) -> dict:
     """Write P1–P4 (always), P5 (needs T1 and verdicts) and P6 (needs leaves and verdicts) to
     out_dir; return the facts the interim report uses (strict-JSON-safe). variant: a label
     added to every figure note and the report (e.g. the sensitivity analysis), None for the
-    primary analysis."""
+    primary analysis. dropped: seeds excluded as incomplete (named in the notes)."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     d = _frame(df, W)
     seeds = sorted(int(s) for s in d["seed"].unique())
-    note = seed_note(seeds, planned)
+    note = seed_note(seeds, planned, dropped)
     if variant:
         note = f"{note} {variant.rstrip('.')}."
     rs = fg.r_values(d)
@@ -592,24 +615,24 @@ def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame |
     loss = vs_full(d, W, "accuracy")
     acc, tps = levels(d, W, "accuracy"), levels(d, W, "tps")
     l0_acc = acc.loc[acc["policy"] == "L0", "point"].item()
-    titles["P1"] = title_loss(loss)
+    titles["P1"] = exploratory(title_loss(loss))
     draw_loss(loss, l0_acc, titles["P1"], note, out)
 
     tps_diff = vs_full(d, W, "tps")
-    titles["P2"] = title_cost(loss, tps_diff)
+    titles["P2"] = exploratory(title_cost(loss, tps_diff))
     draw_cost(acc, tps, titles["P2"], note, rs, out)
 
     by_r = vs_full(d, W, "accuracy", by_r=True)
-    titles["P3"] = title_by_r(by_r)
+    titles["P3"] = exploratory(title_by_r(by_r))
     draw_by_r(by_r, titles["P3"], note, out)
 
     mix = failure_mix(d, W)
     d_missing, d_wrong = vs_full(d, W, "missing_share"), vs_full(d, W, "wrong_argument_share")
-    titles["P4"] = title_failures(d_missing, d_wrong)
+    titles["P4"] = exploratory(title_failures(d_missing, d_wrong))
     draw_failures(mix, tasks, titles["P4"], note, out)
 
     facts = {"seeds": seeds, "planned_seeds": list(planned), "seed_note": note,
-             "variant": variant,
+             "variant": variant, "dropped_seeds": sorted(int(s) for s in dropped),
              "n_episodes": len(d), "tasks": tasks, "rs": list(rs), "l0_accuracy": l0_acc,
              "loss": _rows_dict(loss), "accuracy": _by_policy(acc), "tps": _by_policy(tps),
              "tps_diff": _rows_dict(tps_diff), "by_r_narrows": narrows(by_r),

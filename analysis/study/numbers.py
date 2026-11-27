@@ -469,19 +469,20 @@ def exclusion_numbers(entries: int, tasks: int, episodes: int, gold_writes: int,
 
 
 def write_run_numbers(df, W, path, root=ROOT, ev=_UNSET, exclusions: dict | None = None,
-                      prefix: str = "") -> Path:
+                      prefix: str = "", extra: dict | None = None) -> Path:
     """numbers.tex for a run: design macros + results of hypotheses.evaluate (or \\NA).
     ev: an Evaluation already computed from (df, W), or None (results \\NA).
     exclusions: exclusion_numbers(...) keyword values (macros \\NA if None).
     prefix: prepended to every macro name (letters only), so that a sensitivity analysis'
-    numbers.tex can be \\input next to the primary one (e.g. KeepAtwo → \\KeepAtwoAOnePoint)."""
+    numbers.tex can be \\input next to the primary one (e.g. KeepAtwo → \\KeepAtwoAOnePoint).
+    extra: further macros (e.g. compare.macros), appended without the prefix."""
     if prefix and not _VALID.match(prefix):
         raise ValueError(f"invalid macro prefix {prefix!r}")
     ev = from_table(df, W) if ev is _UNSET else ev
     ex = (exclusion_numbers(**exclusions) if exclusions is not None else
           {k: Macro(NA, m.doc, m.section) for k, m in exclusion_numbers(0, 0, 0, 0).items()})
     out = merge(design_numbers(root), evaluation_numbers(ev, boot=(W.n_boot, W.seed)), ex)
-    return write({prefix + k: m for k, m in out.items()}, path)
+    return write(merge({prefix + k: m for k, m in out.items()}, extra or {}), path)
 
 
 def main(argv=None) -> int:

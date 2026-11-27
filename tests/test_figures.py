@@ -600,14 +600,20 @@ def test_cli_rejects_a_condition_cell_run_twice_under_other_ids(tmp_path):
     ep = pd.read_csv(b / "eval" / "episodes.csv", dtype={"task": str})
     ep.assign(episode_id=ep["episode_id"] + "_rerun").to_csv(b / "eval" / "episodes.csv",
                                                              index=False)
-    (b / "eval" / "leaves.csv").unlink()
+    for d in (a, b):
+        (d / "eval" / "leaves.csv").unlink()
     with pytest.raises(SystemExit, match="more than once"):
         main(["--run", str(a), "--run", str(b), "--out", str(tmp_path / "o")])
 
 
 def test_cli_leaves_need_every_run_folder(tmp_path, capsys):
+    """A merge where one folder lacks leaves.csv fails loudly (it would silently drop F3, P6
+    and H2); with no folder holding leaves the analysis runs without them."""
     from analysis.study.__main__ import main
     a, b = _write_split_runs(tmp_path, leaves_b=False)
+    with pytest.raises(SystemExit, match="leaves.csv is missing in .*run_b"):
+        main(["--run", str(a), "--run", str(b), "--out", str(tmp_path / "o"), "--n-boot", "50"])
+    (a / "eval" / "leaves.csv").unlink()
     assert main(["--run", str(a), "--run", str(b), "--out", str(tmp_path / "o"),
                  "--n-boot", "50"]) == 0
     assert "skip F3" in capsys.readouterr().out

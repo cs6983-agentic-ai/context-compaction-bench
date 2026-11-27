@@ -44,7 +44,10 @@ def test_cover_numbers_come_from_facts(built):
     assert cover["subtitle"] == f"Seeds 1 and 2 · {facts['n_episodes']:,} conversations"
     setup = " ".join(cover["setup"])
     assert "3 airline + 4 retail tasks" in setup and "30%, 50% or 70%" in setup
-    assert cover["status"][0] == "All planned seeds are in"
+    assert cover["status"][0] == "All planned seeds are analysed"
+    assert "the agent model as a customer-service agent" in setup        # no run.json model
+    assert "amendments A1-A3 were made after data were seen" in setup
+    assert rp.cover({**facts, "model": "Qwen3.5-9B"})["setup"][0].startswith("Agent: Qwen3.5-9B")
     s2 = rp.cover(_seed2(facts))
     assert s2["title"].endswith("interim results")
     assert s2["status"][0] == "Seed 1 still to come; ranges will narrow once it is in"
@@ -57,18 +60,17 @@ def test_key_findings_claims_follow_the_data(built):
     f["verdicts"] = {"H1a": "inconclusive", "H1b": "inconclusive", "H2": "disconfirmed",
                      "H3a": "inconclusive", "H3b": "inconclusive", "H4": "inconclusive"}
     got = rp.key_findings(f)
-    assert got == ["Every policy loses <b>8 to 13 points</b> of accuracy compared with full "
-                   "history",
-                   "Which policy is used matters much less than whether memory is shrunk",
-                   "Shrinking memory <b>does not save tokens</b> per solved task",
+    assert got == ["Exploratory: every policy loses <b>8 to 13 points</b> of accuracy compared "
+                   "with full history (unadjusted 95% ranges)",
+                   "Exploratory: shrinking memory <b>does not save tokens</b> per solved task",
                    "Hypotheses: <b>one disconfirmed (H2)</b>, five not yet decided"]
     _loss(f, [-0.126, -0.131, -0.096, 0.01], [-0.05, -0.06, -0.02, 0.05])
     f["tps_diff"]["L2"] = {"point": -3e4, "lo": -5e4, "hi": -1e4}
     got = rp.key_findings(f)
-    assert got[0] == "Change in accuracy vs full history: truncation -12.6, masking -13.1, " \
-                     "summarization -9.6, hybrid +1.0 points"
-    assert not any("matters much less" in g for g in got)
-    assert "Masking costs fewer tokens per solved task than full history" in got
+    assert got[0] == "Exploratory: change in accuracy vs full history: truncation -12.6, " \
+                     "masking -13.1, summarization -9.6, hybrid +1.0 points"
+    assert not any("matters much less" in g for g in got)       # point estimates only (§4.3)
+    assert "Exploratory: masking costs fewer tokens per solved task than full history" in got
 
 
 # --- figure pages ------------------------------------------------------------------------------
@@ -78,11 +80,12 @@ def test_loss_bullets(built):
     f["l0_accuracy"] = 0.665
     _loss(f, [-0.126, -0.131, -0.096, -0.084], [-0.05, -0.06, -0.02, -0.01])
     b = rp.page_bullets(f)["P1"]
+    assert b.pop(0) == rp.EXPLORATORY_BULLET
     assert b[0] == "Change vs full history (66.5%): truncation -12.6, masking -13.1, " \
                    "summarization -9.6, hybrid -8.4 points"
     assert b[1] == "All four losses are clear (95% ranges exclude zero); the four ranges overlap"
     _loss(f, [-0.126, -0.131, -0.096, -0.01], [-0.05, -0.06, -0.02, 0.02])
-    assert rp.page_bullets(f)["P1"][1] == "3 of 4 losses are clear (95% range excludes zero)"
+    assert rp.page_bullets(f)["P1"][2] == "3 of 4 losses are clear (95% range excludes zero)"
 
 
 def test_cost_bullets(built):
@@ -91,6 +94,7 @@ def test_cost_bullets(built):
     f["tps_diff"] = {p: {"point": 3e4, "lo": -1e3 if p == "L3" else 1e3, "hi": 6e4}
                      for p in fg.POLICIES}
     b = rp.page_bullets(f)["P2"]
+    assert b.pop(0) == rp.EXPLORATORY_BULLET
     assert b[0] == "Tokens per solved task: full history 195k; the four policies 226k to 245k"
     assert b[1] == "Every policy uses more tokens per solved task than full history " \
                    "(not yet clear for summarization)"
@@ -102,10 +106,11 @@ def test_by_r_bullets(built):
     f["by_r"] = [{"policy": "L4", "r": 0.7, "point": -0.035, "lo": -0.08, "hi": 0.01}]
     f["by_r_close"] = ["hybrid at 70%"]
     b = rp.page_bullets(f)["P3"]
+    assert b.pop(0) == rp.EXPLORATORY_BULLET
     assert b == ["Every policy does better at 70% kept than at 30%",
                  "Closest to full history: hybrid at 70% (-3.5 points; range includes zero)"]
     f.update(by_r_narrows=False, by_r_close=[])
-    assert rp.page_bullets(f)["P3"] == [
+    assert rp.page_bullets(f)["P3"][1:] == [
         "Not every policy does better at 70% kept than at 30%",
         "No setting comes close to full history (every range is below zero)"]
 
@@ -119,10 +124,11 @@ def test_failure_bullets(built):
                               ("retail", [0.65, 0.58, 0.57, 0.6, 0.61]))
                 for p, c in zip(("L0", *fg.POLICIES), cs)]
     b = rp.page_bullets(f)["P4"]
+    assert b.pop(0) == rp.EXPLORATORY_BULLET
     assert b[0] == '"Never done" changes by +5 to +12 points; "wrong details" by -1 to +4'
     assert b[1] == "Airline is hit hardest: done right falls from 73% to 46-49%"
     f["wrong_diff"]["L4"] = 0.01
-    assert rp.page_bullets(f)["P4"][0] == '"Never done" grows by 5 to 12 points; ' \
+    assert rp.page_bullets(f)["P4"][1] == '"Never done" grows by 5 to 12 points; ' \
                                           '"wrong details" by 1 to 4'
 
 
@@ -199,11 +205,11 @@ def test_unbounded_ranges_are_never_clear(built):
     f["tps_diff"]["L2"]["point"] = None
     f["by_r"] = [{"policy": "L4", "r": 0.7, "point": -0.035, "lo": None, "hi": None}]
     got = rp.key_findings(f)
-    assert got[0].startswith("Change in accuracy vs full history")
+    assert got[0].startswith("Exploratory: change in accuracy vs full history")
     assert not any("tokens" in g for g in got)
     b = rp.page_bullets(f)
-    assert b["P1"][1] == "3 of 4 losses are clear (95% range excludes zero)"
-    assert b["P2"][1] == "No clear difference in tokens per solved task from full history"
+    assert b["P1"][2] == "3 of 4 losses are clear (95% range excludes zero)"
+    assert b["P2"][2] == "No clear difference in tokens per solved task from full history"
     for s in rp.all_text(f):
         rp.ascii_safe(s).encode("cp1252")
 

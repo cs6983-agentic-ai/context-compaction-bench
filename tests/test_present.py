@@ -40,6 +40,14 @@ def test_seed_note(seeds, planned, want):
     assert pr.seed_note(seeds, planned) == want
 
 
+def test_seed_note_names_seeds_excluded_as_incomplete():
+    """Amendment A2: a seed left out as incomplete is 'excluded (incomplete)', not pending."""
+    assert pr.seed_note([1, 2], (1, 2, 3), dropped=[3]) == \
+        "Seeds 1 and 2 only; seed 3 excluded (incomplete)."
+    assert pr.seed_note([1, 2], (1, 2, 3, 4), dropped=[3]) == \
+        "Seeds 1 and 2 only; seed 3 excluded (incomplete); seed 4 pending."
+
+
 # --- numbers -----------------------------------------------------------------------------------
 
 def test_vs_full_pooled_equals_paired_contrast(run):
@@ -206,7 +214,8 @@ def t1(run):
 def test_scorecard_rows_zones_follow_prereg_rules(t1):
     rows = pr.scorecard_rows(t1, {"H1a": "inconclusive", "H2": "disconfirmed"})
     by = {(r["hypothesis"], r["id"]): r for r in rows}
-    assert [r["id"] for r in rows] == ["A2", "A7", "A9", "B1", "B2", "B4", "A8"]
+    assert [r["id"] for r in rows] == ["A2", "A7", "A9", "B1", "B2", "B3", "B4", "B5", "A8"]
+    assert [r["id"] for r in rows if r["hypothesis"] == "H3b"] == ["B3", "B4", "B5"]   # §7.5
     rules = hy.DEFAULT_RULES
     assert by[("H1a", "A2")]["zone"] == ("below", rules.margin)
     assert by[("H2", "A9")]["zone"] == ("above", rules.h2_partial_min)
@@ -248,7 +257,8 @@ def test_make_all_writes_every_figure_and_facts(run, t1, tmp_path):
     assert facts["seeds"] == [1, 2] and facts["seed_note"] == "Seeds 1 and 2."
     assert facts["n_episodes"] == len(df)
     assert facts["tasks"] == {"airline": 3, "retail": 4}
-    assert facts["titles"]["P1"] == pr.title_loss(pr.vs_full(df, W, "accuracy"))
+    assert facts["titles"]["P1"] == pr.exploratory(pr.title_loss(pr.vs_full(df, W, "accuracy")))
+    assert all(facts["titles"][k].endswith("(exploratory)") for k in ("P1", "P2", "P3", "P4"))
     assert facts["titles"]["P5"].startswith("Pre-registered hypotheses: one disconfirmed")
     assert facts["l0_accuracy"] == pytest.approx(
         stats.boot_mean(df, "accuracy", C("L0"), W).point)
@@ -290,7 +300,8 @@ def test_cli_writes_presentation_figures_and_report(tmp_path):
     assert {f"{n}.png" for n in NAMES} <= figs
     facts = json.loads((out / "presentation.json").read_text())
     assert facts["seeds"] == [1, 2] and facts["planned_seeds"] == [1, 2, 3]
-    assert facts["seed_note"] == "Seeds 1 and 2 only; seed 3 pending."     # PLANNED_SEEDS
+    assert facts["seed_note"] == ("Seeds 1 and 2 only; seed 3 pending. "     # PLANNED_SEEDS
+                                  "Primary (A2 applied).")
     assert facts["cost_ratios"] == {"rho": 1.05, "rho4": 1.08}
     assert (out / "report.pdf").read_bytes().startswith(b"%PDF")
 
@@ -303,7 +314,7 @@ def test_cli_planned_seeds_and_no_verdicts(tmp_path):
     assert main(["--run", str(run_dir), "--out", str(out), "--n-boot", "50",
                  "--planned-seeds", "1,2,3"]) == 0
     facts = json.loads((out / "presentation.json").read_text())
-    assert facts["seed_note"] == "Seeds 1 and 2 only; seed 3 pending."
+    assert facts["seed_note"] == "Seeds 1 and 2 only; seed 3 pending. Primary (A2 applied)."
     figs = {p.name for p in (out / "figures").iterdir()}
     assert "P4_failure_mix.png" in figs and "P5_hypotheses.png" not in figs
     assert (out / "report.pdf").exists()

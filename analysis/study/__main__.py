@@ -5,21 +5,30 @@ Spec §5 (layer 3 reads only CSVs), §6.11 (MUST figures and tables), §7 (data 
 Reads   <run>/eval/episodes.csv (required) and <run>/eval/leaves.csv (optional; F3, P6 and A9
         need it) of every --run folder: seeds may sit in separate folders (one per sweep) and are
         merged; an episode id or (domain, task, seed, policy, r) cell found twice is an error,
-        and leaves are used only when every folder has them. Several --run folders need --out.
+        and leaves.csv must be in every folder or in none. Several --run folders need --out.
         Also the exclusions file (analysis/study/exclusions.py: episode-level entries are applied
         to the CSVs, gold_write entries must match each <run>/eval/exclusions.json, block
         entries are passed to stats via W.excluded so they do not make a seed incomplete),
         the study manifest named in each <run>/runs/*/run.json (or --manifest): its tasks minus
-        whole-task exclusions are the global task set every seed must cover (review B2),
-        and, with --verdicts, a verdict file for T9 and P5 instead of this run's hypotheses.json.
+        whole-task exclusions are the global task set every seed must cover (review B2) and the
+        bootstrap clusters (PREREG §4.1: W is [2000, 129] for the core manifest). The manifest's
+        sha256 must match the one run.json recorded, or differ only in its "seeds" from the
+        manifest at the run's git commit (seed 3 was added by 7a71618 after seeds 1–2 ran).
+        The agent model's name comes from run.json. With --verdicts, a verdict file for T9 and
+        P5 instead of this run's hypotheses.json (refused if a scope.json beside it names the
+        other variant); with --compare-with, the other variant's output folder.
 Seeds   A seed enters the analysis only if it is complete AS A WHOLE (amendment A2): every
         manifest task, minus excluded blocks, in every study condition. An incomplete seed (e.g.
-        a partly run seed 3) is dropped from everything, and the output says so. Each contrast
+        a partly run seed 3) is excluded from everything, and the output says so. Each contrast
         then uses the seeds in which its conditions are complete (PREREG U15).
-Variants The PRIMARY analysis applies every exclusion, rule A2 (zero-call blocks) included.
-        --keep-a2 runs the SENSITIVITY analysis with the A2 blocks kept; its default <out> is
-        <run>/analysis-keepA2, its numbers.tex macros are prefixed KeepAtwo, its figure notes and
-        report say "Sensitivity: A2 blocks kept", and <out>/scope.json records the variant.
+Variants The PRIMARY analysis applies every exclusion, rule A2 (zero-call blocks) included; its
+        figures and report are labelled "Primary (A2 applied)". --keep-a2 runs the SENSITIVITY
+        analysis with the A2 blocks kept (PREREG §8 item 8); its default <out> is
+        <run>/analysis-keepA2, its numbers.tex macros are prefixed KeepAtwo, its figures and
+        report say "Sensitivity: A2 blocks kept". <out>/scope.json records the variant.
+        --compare-with <other out> (either variant, run second) diffs the two hypotheses.json:
+        tables/T13_a2_sensitivity, macros AtwoVerdictsDiffer / AtwoVerdictChanges and a report
+        line stating every verdict that differs.
 Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only when episodes.csv
         has every hypotheses.Columns column), <out>/figures/F1_accuracy_vs_r, F3_provenance_crossover, F5_failure_types,
         F7_tokens_per_success and the presentation figures P1–P6 (analysis/study/present.py)
@@ -30,12 +39,14 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         (analysis/study/gee.py; outcomes whose columns are absent are skipped), T12_length_cuts
         (agent replies cut at the completion cap per condition, D48) and
         <out>/numbers.tex (analysis/study/numbers.py), <out>/scope.json (variant, exclusions
-        applied, seeds used and dropped, task set); <out> defaults to <run>/analysis.
-        Everything is regenerated on each run.
-Merging seeds: pass one --run per sweep folder, e.g. for seeds 1, 2 and 3
-    python -m analysis.study --run results/<seed1> --run results/<seed2> --run results/<seed3> \
+        applied to the analysed seeds, seeds used and excluded, task set); <out> defaults to
+        <run>/analysis. Everything is regenerated on each run.
+Merging seeds: pass one --run per sweep folder (grade each with make eval first), e.g.
+    python -m analysis.study --run results/<seed1> --run results/<seed2> --run results/<seed3> \\
         --out results/<merged>/analysis            (make analysis RUN="a b c" ANALYSIS_OUT=...)
-    and the same with --keep-a2 --out results/<merged>/analysis-keepA2 for the sensitivity run.
+    python -m analysis.study --run ... --keep-a2 --out results/<merged>/analysis-keepA2 \\
+        --compare-with results/<merged>/analysis   (make analysis ... KEEP_A2=1 COMPARE_WITH=...)
+    The A2 entries of a new seed come from python -m analysis.study.first_turn (make a2).
 One bootstrap weight matrix (stats.weights, default 2000 replicates, seed 20261207) serves every
 figure and table, so all numbers are paired. Figures and contrasts use the seeds in which their
 conditions are complete against the global task set (PREREG U15, review B2).
@@ -44,13 +55,16 @@ conditions are complete against the global task set (PREREG U15, review B2).
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import re
+import subprocess
 import sys
 from pathlib import Path
 
 import pandas as pd
 
+from analysis.study import compare as cmp
 from analysis.study import exclusions as ex
 from analysis.study import figures as fg
 from analysis.study import gee
@@ -60,6 +74,17 @@ from analysis.study import present as pr
 from analysis.study import report as rp
 from analysis.study import stats
 
+PRIMARY, SENSITIVITY = "primary", "sensitivity"
+LABELS = {PRIMARY: "Primary (A2 applied)", SENSITIVITY: "Sensitivity: A2 blocks kept"}
+SENSITIVITY_PREFIX = "KeepAtwo"
+# Manifests that differ from the current file only in "seeds", accepted when the run's git
+# commit is not available to check that (path, recorded sha256) -> why.
+KNOWN_MANIFESTS = {
+    ("manifests/core-qwen3.5-9b.json",
+     "c3a2b215a251237734c7e79606555b81940da4fa636f7071c802906583156ef5"):
+        "seeds [1, 2] at 5792e68; 7a71618 only adds seed 3",
+}
+
 
 def _args(argv):
     ap = argparse.ArgumentParser(prog="python -m analysis.study",
@@ -67,7 +92,8 @@ def _args(argv):
     ap.add_argument("--run", required=True, type=Path, action="append",
                     help="results/<run> (holds eval/*.csv); repeat to merge seeds from several "
                          "folders (then --out is required)")
-    ap.add_argument("--out", type=Path, help="output directory (default <run>/analysis for one "
+    ap.add_argument("--out", type=Path, help="output directory (default <run>/analysis, or "
+                                             "<run>/analysis-keepA2 with --keep-a2, for one "
                                              "--run)")
     ap.add_argument("--n-boot", type=int, default=stats.DEFAULT_N_BOOT)
     ap.add_argument("--seed", type=int, default=stats.DEFAULT_SEED, help="bootstrap seed")
@@ -82,15 +108,13 @@ def _args(argv):
     ap.add_argument("--keep-a2", action="store_true",
                     help="sensitivity analysis: keep the blocks of exclusion rule A2 (zero-call "
                          "blocks); default <out> <run>/analysis-keepA2, macros prefixed KeepAtwo")
+    ap.add_argument("--compare-with", type=Path,
+                    help="output folder of the other variant (A2 applied / kept): state every "
+                         "verdict that differs (PREREG §8 item 8)")
     ap.add_argument("--manifest", type=Path,
                     help="study manifest whose tasks every seed must cover (default: the one "
                          "named in each <run>/runs/*/run.json)")
     return ap.parse_args(argv)
-
-
-PRIMARY, SENSITIVITY = "primary", "sensitivity"
-SENSITIVITY_LABEL = "Sensitivity: A2 blocks kept"
-SENSITIVITY_PREFIX = "KeepAtwo"
 
 
 def _seed_list(text: str) -> tuple[int, ...]:
@@ -107,8 +131,8 @@ def _load(runs: list[Path]):
     """Episodes and leaves of every run folder, concatenated, and each folder's eval record.
 
     Seeds may be spread over folders (spec §7: one results/ folder per sweep); an episode id or
-    a (domain, task, seed, policy, r) cell found twice is an error. leaves.csv is used only if
-    every folder has one."""
+    a (domain, task, seed, policy, r) cell found twice is an error. leaves.csv must be in every
+    folder or in none (a merge without some seed's leaves would silently drop F3, P6 and H2)."""
     eps, lvs, recs = [], [], []
     for run in runs:
         evdir = run / "eval"
@@ -118,6 +142,10 @@ def _load(runs: list[Path]):
         lvs.append(pd.read_csv(evdir / "leaves.csv") if (evdir / "leaves.csv").exists() else None)
         rec_path = evdir / "exclusions.json"
         recs.append(json.loads(rec_path.read_text()) if rec_path.exists() else None)
+    missing = [str(r) for r, lv in zip(runs, lvs) if lv is None]
+    if missing and len(missing) < len(runs):
+        sys.exit(f"error: eval/leaves.csv is missing in {', '.join(missing)} but present in the "
+                 f"other run folders: run make eval again there")
     episodes = pd.concat(eps, ignore_index=True)
     twice = episodes["episode_id"][episodes["episode_id"].duplicated()]
     if len(twice):
@@ -128,7 +156,7 @@ def _load(runs: list[Path]):
         first = cells[cells.duplicated()].iloc[0].tolist()
         sys.exit(f"error: condition cell {first} (domain, task, seed, policy, r) appears more "
                  f"than once across the run folders")
-    leaves = None if any(lv is None for lv in lvs) else pd.concat(lvs, ignore_index=True)
+    leaves = None if missing else pd.concat(lvs, ignore_index=True)
     if len(runs) > 1:
         print(f"{len(runs)} run folders: seeds {sorted(episodes['seed'].unique().tolist())}")
     return episodes, leaves, recs
@@ -137,12 +165,14 @@ def _load(runs: list[Path]):
 _EID = re.compile(r"^(?P<domain>[a-z]+)_(?P<task>.+)_L\d_r[0-9.]+_s(?P<seed>\d+)$")
 
 
-def _exclude(recs: list, path, episodes, leaves, keep_a2: bool = False):
-    """Apply the pre-registered exclusions (PREREG §11) to the CSVs: episode-level entries are
-    re-applied (a no-op after run_eval, except rule A2, which only the analysis applies),
-    gold_write entries must match each run folder's eval/exclusions.json (`recs`). keep_a2:
-    the sensitivity analysis, A2 entries are not applied. Returns (episodes, leaves,
-    Exclusions applied, exclusion_numbers kwargs, {rule: blocks}) and prints the counts."""
+def _parse_eid(eid: str):
+    m = _EID.match(eid)
+    return None if m is None else (m["domain"], m["task"], int(m["seed"]))
+
+
+def _exclusions(recs: list, path, keep_a2: bool):
+    """(file, entries applied) for this variant; checks gold_write entries against each eval
+    record and, for the sensitivity, that no evaluator dropped an A2 block."""
     full = ex.load(path)
     excl = full.without({"A2"}) if keep_a2 else full
     try:
@@ -152,51 +182,113 @@ def _exclude(recs: list, path, episodes, leaves, keep_a2: bool = False):
         sys.exit(f"error: {e}")
     if keep_a2:     # CSVs from an evaluator that dropped A2 blocks cannot give the sensitivity
         a2_ids = [i for rec in recs for i in (rec or {}).get("excluded_episodes", [])
-                  if (m := _EID.match(i)) and full.drops_episode(
-                      m["domain"], m["task"], m["seed"]) and not excl.drops_episode(
-                      m["domain"], m["task"], m["seed"])]
+                  if (k := _parse_eid(i)) and full.drops_episode(*k)
+                  and not excl.drops_episode(*k)]
         if a2_ids:
             sys.exit(f"error: eval/ dropped {len(a2_ids)} episodes of A2 blocks (e.g. "
                      f"{a2_ids[0]}): run make eval again to evaluate them")
-    rules = [None if (e := excl.drops_episode(d, t, s)) is None else e["rule"]
-             for d, t, s in zip(episodes["domain"], episodes["task"], episodes["seed"])]
-    a2_here = sum(r == "A2" for r in rules)
-    episodes, dropped = ex.filter_episodes(episodes, excl)
-    if leaves is not None and dropped:
-        leaves = leaves[~leaves["episode_id"].isin(dropped)]
-    by_eval = sum((rec or {}).get("n_excluded_episodes", 0) for rec in recs)
+    return full, excl
+
+
+def _drop_excluded(excl, episodes, leaves):
+    """Episode-level entries applied to the CSVs: (episodes, leaves, [(rule, seed)] dropped)."""
+    hits = [excl.drops_episode(d, t, s)
+            for d, t, s in zip(episodes["domain"], episodes["task"], episodes["seed"])]
+    dropped = [(e["rule"], int(s)) for e, s in zip(hits, episodes["seed"]) if e is not None]
+    episodes, ids = ex.filter_episodes(episodes, excl)
+    if leaves is not None and ids:
+        leaves = leaves[~leaves["episode_id"].isin(ids)]
+    return episodes, leaves, dropped
+
+
+def _exclusion_counts(full, excl, recs, dropped, seeds, keep_a2):
+    """exclusion_numbers kwargs and the scope.json record, counting only what touches the
+    analysed `seeds` (a block of a seed that is not analysed is not an exclusion of this
+    analysis)."""
+    seeds = set(seeds)
+    blocks = [e for e in excl.entries if e["scope"] == "block" and e["seed"] in seeds]
+    by_rule: dict = {}
+    for e in blocks:
+        by_rule[e["rule"]] = by_rule.get(e["rule"], 0) + 1
+    applied = [e for e in excl.entries if e["scope"] != "block" or e["seed"] in seeds]
+    by_eval = sum(1 for rec in recs for i in (rec or {}).get("excluded_episodes", [])
+                  if (k := _parse_eid(i)) is None or k[2] in seeds)
+    here = [(r, s) for r, s in dropped if s in seeds]
+    a2_eps = sum(r == "A2" for r, _ in here)
     gold = sum((rec or {}).get("n_excluded_gold_writes", 0) for rec in recs)
-    blocks: dict = {}
-    for e in excl.entries:
-        if e["scope"] == "block":
-            blocks[e["rule"]] = blocks.get(e["rule"], 0) + 1
-    a2_kept = sum(e["rule"] == "A2" for e in full.entries) if keep_a2 else 0
-    print(f"exclusions ({len(excl.entries)} entries applied from {excl.path}): "
-          f"{by_eval + len(dropped)} episodes excluded ({by_eval} by run_eval, {len(dropped)} "
-          f"here), {gold} gold writes removed; blocks by rule {blocks or 'none'}")
-    print(f"rule A2: {blocks.get('A2', 0)} blocks, {a2_here} episodes excluded" if not keep_a2
-          else f"rule A2: {a2_kept} blocks KEPT ({SENSITIVITY_LABEL.lower()})")
+    a2_kept = sum(e["rule"] == "A2" and e["seed"] in seeds for e in full.entries) if keep_a2 else 0
     tasks = len({(e["domain"], e["task"]) for e in excl.entries if e["scope"] == "task"})
-    return episodes, leaves, excl, {
-        "entries": len(excl.entries), "tasks": tasks, "blocks": len(excl.blocks()),
-        "episodes": by_eval + len(dropped), "gold_writes": gold,
-        "a2_blocks": blocks.get("A2", 0), "a2_episodes": a2_here,
-        "variant": SENSITIVITY if keep_a2 else PRIMARY}, {"blocks": blocks, "a2_kept": a2_kept}
+    numbers = {"entries": len(applied), "tasks": tasks, "blocks": len(blocks),
+               "episodes": by_eval + len(here), "gold_writes": gold,
+               "a2_blocks": by_rule.get("A2", 0), "a2_episodes": a2_eps,
+               "variant": SENSITIVITY if keep_a2 else PRIMARY}
+    record = {"file": excl.path, "sha256": excl.sha256, "entries_applied": len(applied),
+              "blocks_by_rule": by_rule, "a2_blocks_kept": a2_kept,
+              "episodes_excluded": by_eval + len(here), "a2_episodes_excluded": a2_eps,
+              "gold_writes_removed": gold}
+    print(f"exclusions ({len(applied)} entries applied from {excl.path} to seeds "
+          f"{sorted(seeds)}): {by_eval + len(here)} episodes excluded ({by_eval} by run_eval, "
+          f"{len(here)} here), {gold} gold writes removed; blocks by rule {by_rule or 'none'}")
+    print(f"rule A2: {by_rule.get('A2', 0)} blocks, {a2_eps} episodes excluded" if not keep_a2
+          else f"rule A2: {a2_kept} blocks KEPT ({LABELS[SENSITIVITY].lower()})")
+    return numbers, record
 
 
-def _manifests(runs: list[Path], given: Path | None) -> list[Path]:
-    """The study manifest(s): --manifest, else every manifest.path in <run>/runs/*/run.json
-    (relative to the repo root)."""
-    if given is not None:
-        return [given]
-    paths = []
-    for run in runs:
-        for rj in sorted(run.glob("runs/*/run.json")):
-            mp = Path(json.loads(rj.read_text())["manifest"]["path"])
-            mp = mp if mp.is_absolute() else ex.ROOT / mp
-            if mp not in paths:
-                paths.append(mp)
-    return paths
+# --- run.json: manifest and model --------------------------------------------------------------
+
+def _run_jsons(runs: list[Path]) -> list[tuple[Path, dict]]:
+    return [(rj, json.loads(rj.read_text())) for run in runs
+            for rj in sorted(run.glob("runs/*/run.json"))]
+
+
+def _repo_path(p: str | Path) -> Path:
+    p = Path(p)
+    return p if p.is_absolute() else ex.ROOT / p
+
+
+def _sha(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _git_show(commit: str, path: str) -> bytes | None:
+    try:
+        r = subprocess.run(["git", "-C", str(ex.ROOT), "show", f"{commit}:{path}"],
+                           capture_output=True, timeout=30)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return r.stdout if r.returncode == 0 else None
+
+
+def check_manifest(rec: dict, path: Path, where: str) -> str:
+    """Check the manifest a run recorded (run.json "manifest": path, sha256; "git": sha) against
+    the file read now. Returns a note; exits on a mismatch other than an added seed."""
+    want = (rec.get("manifest") or {}).get("sha256")
+    data = path.read_bytes()
+    if want is None:
+        print(f"WARNING: {where} records no manifest sha256; {path} is used unchecked")
+        return "unchecked"
+    if _sha(data) == want:
+        return "sha256 matches"
+    rel = (rec.get("manifest") or {}).get("path", str(path))
+    commit = (rec.get("git") or {}).get("sha")
+    old = _git_show(commit, rel) if commit else None
+    if old is not None and _sha(old) == want:
+        a, b = json.loads(old), json.loads(data)
+        same = {k: v for k, v in a.items() if k != "seeds"} == \
+            {k: v for k, v in b.items() if k != "seeds"}
+        if same and set(a["seeds"]) <= set(b["seeds"]):
+            note = (f"{rel} differs from the run's ({commit[:7]}) only in seeds "
+                    f"{a['seeds']} -> {b['seeds']}")
+            print(f"manifest: {note}")
+            return note
+        sys.exit(f"error: {where}: manifest {rel} changed since the run (git {commit[:7]}) in "
+                 f"more than its seeds")
+    known = KNOWN_MANIFESTS.get((rel, want))
+    if known:
+        print(f"manifest: {rel} sha256 differs from {where}; accepted: {known}")
+        return f"accepted: {known}"
+    sys.exit(f"error: {where}: manifest {rel} sha256 {_sha(data)[:12]} differs from the "
+             f"recorded {want[:12]} (git {str(commit)[:7]} not available to compare)")
 
 
 def _study_design(runs: list[Path], given: Path | None, excl: ex.Exclusions):
@@ -206,7 +298,20 @@ def _study_design(runs: list[Path], given: Path | None, excl: ex.Exclusions):
     folders must agree on tasks and conditions."""
     from harness import sweep    # τ² (task ids) is needed only here
 
-    paths = _manifests(runs, given)
+    if given is not None:
+        paths = [given]
+        for rj, rec in _run_jsons(runs):
+            check_manifest(rec, given, str(rj))
+    else:
+        paths = []
+        for rj, rec in _run_jsons(runs):
+            if not (rec.get("manifest") or {}).get("path"):
+                print(f"WARNING: {rj} names no manifest")
+                continue
+            mp = _repo_path(rec["manifest"]["path"])
+            check_manifest(rec, mp, str(rj))
+            if mp not in paths:
+                paths.append(mp)
     if not paths:
         return None, None, "no manifest found: global task set = tasks with episodes in any seed"
     designs = set()
@@ -225,6 +330,21 @@ def _study_design(runs: list[Path], given: Path | None, excl: ex.Exclusions):
     return frozenset(tasks - whole), list(conds), f"manifest {shown}"
 
 
+def _model_name(runs: list[Path]) -> str | None:
+    """The agent model's short name (hf_repo without the owner) from every run.json."""
+    names = set()
+    for _, rec in _run_jsons(runs):
+        agent = (rec.get("models") or {}).get("agent") or {}
+        name = agent.get("hf_repo") or agent.get("model")
+        if name:
+            names.add(name.rsplit("/", 1)[-1])
+    if len(names) > 1:
+        sys.exit(f"error: the run folders used different agent models {sorted(names)}")
+    return names.pop() if names else None
+
+
+# --- seeds -------------------------------------------------------------------------------------
+
 def _whole_seeds(df, leaves, expected, conds, excl):
     """Keep only the seeds complete as a whole (amendment A2); print and return the dropped."""
     if expected is not None:
@@ -235,7 +355,7 @@ def _whole_seeds(df, leaves, expected, conds, excl):
     conds = conds or fg.conditions(df)
     keep, dropped = stats.whole_seeds(df, conds, excl.blocks(), expected)
     for s, gaps in dropped.items():
-        print(f"seed {s} dropped as incomplete: {gaps} (domain, task, condition) cells missing "
+        print(f"seed {s} excluded (incomplete): {gaps} (domain, task, condition) cells missing "
               f"of the study design ({len(conds)} conditions)")
     if not keep:
         sys.exit("error: no seed is complete (every study task, minus excluded blocks, in every "
@@ -248,6 +368,28 @@ def _whole_seeds(df, leaves, expected, conds, excl):
     return df, leaves, keep, dropped
 
 
+def _clusters(expected, df) -> dict:
+    """Bootstrap clusters: the manifest's task set (PREREG §4.1's fixed W, the same for both
+    variants), else the tasks in the data."""
+    if expected is None:
+        return stats.tasks_by_domain(df)
+    out: dict = {}
+    for d, t in expected:
+        out.setdefault(d, []).append(t)
+    return {d: sorted(ts) for d, ts in out.items()}
+
+
+def _other_variant(path: Path, variant: str, what: str) -> dict | None:
+    scope = path / "scope.json"
+    if not scope.exists():
+        return None
+    doc = json.loads(scope.read_text())
+    if doc.get("variant") != variant:
+        sys.exit(f"error: {what} is from the {doc.get('variant')} analysis, this run is the "
+                 f"{variant} one")
+    return doc
+
+
 def main(argv=None) -> int:
     a = _args(argv)
     if len(a.run) > 1 and a.out is None:
@@ -258,33 +400,42 @@ def main(argv=None) -> int:
     scope_path = out / "scope.json"
     if scope_path.exists() and json.loads(scope_path.read_text()).get("variant") != variant:
         sys.exit(f"error: {out} holds the other analysis variant; pass another --out")
+    if a.verdicts is not None:
+        _other_variant(a.verdicts.parent, variant, f"--verdicts {a.verdicts}")
+    other = None
+    if a.compare_with is not None:
+        other_scope = a.compare_with / "scope.json"
+        if not (other_scope.exists() and (a.compare_with / "hypotheses.json").exists()):
+            sys.exit(f"error: --compare-with {a.compare_with} has no scope.json and "
+                     f"hypotheses.json (run that variant first)")
+        other = json.loads(other_scope.read_text())
+        if other.get("variant") == variant:
+            sys.exit(f"error: --compare-with {a.compare_with} is the same ({variant}) variant")
     out.mkdir(parents=True, exist_ok=True)
     figs, tabs = out / "figures", out / "tables"
-    print(f"analysis variant: {variant}" + (f" ({SENSITIVITY_LABEL})" if a.keep_a2 else
-                                            " (every exclusion applied, A2 included)"))
+    print(f"analysis variant: {variant} ({LABELS[variant]})")
 
-    episodes, leaves, excl, excluded, by_rule = _exclude(recs, a.exclusions, episodes, leaves,
-                                                         keep_a2=a.keep_a2)
+    full, excl = _exclusions(recs, a.exclusions, a.keep_a2)
     expected, design_conds, task_source = _study_design(a.run, a.manifest, excl)
     print(f"global task set: {task_source}" + ("" if expected is None else
                                                f" ({len(expected)} tasks)"))
+    model = _model_name(a.run)
+    episodes, leaves, dropped_eps = _drop_excluded(excl, episodes, leaves)
     df = fg.prepare(episodes, leaves)
     df, leaves, seeds, dropped = _whole_seeds(df, leaves, expected, design_conds, excl)
-    W = stats.weights(stats.tasks_by_domain(df), n_boot=a.n_boot, seed=a.seed,
+    excluded, excl_record = _exclusion_counts(full, excl, recs, dropped_eps, seeds, a.keep_a2)
+    W = stats.weights(_clusters(expected, df), n_boot=a.n_boot, seed=a.seed,
                       excluded=excl.blocks(), expected=expected)
-    print(f"{len(df)} episodes, {len(W.tasks)} tasks, seeds {seeds}, {W.n_boot} bootstrap "
-          f"replicates (seed {W.seed})")
-    scope_path.write_text(json.dumps({
-        "variant": variant, "label": SENSITIVITY_LABEL if a.keep_a2 else "Primary analysis",
-        "a2": "kept" if a.keep_a2 else "applied", "runs": [str(r) for r in a.run],
-        "exclusions": {"file": excl.path, "sha256": excl.sha256,
-                       "entries_applied": len(excl.entries), "blocks_by_rule": by_rule["blocks"],
-                       "a2_blocks_kept": by_rule["a2_kept"],
-                       "episodes_excluded": excluded["episodes"],
-                       "a2_episodes_excluded": excluded["a2_episodes"]},
+    print(f"{len(df)} episodes, seeds {seeds}; bootstrap W [{W.n_boot}, {len(W.tasks)}] "
+          f"(seed {W.seed})")
+    scope = {
+        "variant": variant, "label": LABELS[variant], "a2": "kept" if a.keep_a2 else "applied",
+        "runs": [str(r) for r in a.run], "model": model, "exclusions": excl_record,
         "task_set": task_source, "n_tasks_expected": None if expected is None else len(expected),
-        "seeds_used": seeds, "seeds_dropped_incomplete": {str(s): g for s, g in dropped.items()},
-        "planned_seeds": list(a.planned_seeds), "n_episodes": len(df)}, indent=2) + "\n")
+        "bootstrap": {"n_boot": W.n_boot, "n_clusters": len(W.tasks), "seed": W.seed},
+        "seeds_used": seeds, "seeds_excluded_incomplete": {str(s): g for s, g in dropped.items()},
+        "planned_seeds": list(a.planned_seeds), "n_episodes": len(df)}
+    scope_path.write_text(json.dumps(scope, indent=2) + "\n")
 
     fg.fig_accuracy(df, W, figs)
     if leaves is not None:
@@ -313,13 +464,32 @@ def main(argv=None) -> int:
     else:
         print(f"skip T9, P5, P6: no verdicts "
               f"({vpath or 'the episode table lacks hypothesis columns'})")
+
+    comparison, compare_macros = None, None
+    if other is not None:
+        if verdicts is None:
+            sys.exit("error: --compare-with needs this run's verdicts")
+        mine = cmp.side(variant, verdicts)
+        theirs = cmp.side(other["variant"],
+                          json.loads((a.compare_with / "hypotheses.json").read_text()))
+        primary, sens = (mine, theirs) if variant == PRIMARY else (theirs, mine)
+        comparison = cmp.compare(primary, sens)
+        cmp.write_table(comparison, tabs)
+        compare_macros = cmp.macros(comparison)
+        print(f"A2 sensitivity: compared with {a.compare_with}; "
+              f"{cmp.n_differ(comparison)} verdict(s) differ (tables/T13_a2_sensitivity)")
+
     facts = pr.make_all(df, W, figs, t1=t1, verdicts=verdicts, planned=a.planned_seeds,
-                        variant=SENSITIVITY_LABEL if a.keep_a2 else None)
+                        variant=LABELS[variant], dropped=sorted(dropped))
+    facts.update(model=model, excluded_blocks=excl_record["blocks_by_rule"],
+                 a2_kept=excl_record["a2_blocks_kept"],
+                 a2_compare=None if comparison is None else cmp.report_line(comparison))
     (out / "presentation.json").write_text(json.dumps(facts, indent=2, allow_nan=False) + "\n")
     print(rp.build(out / "report.pdf", figs, facts))
     gee.run(df, tabs)
     print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex', ev=ev, exclusions=excluded,
-                                  prefix=SENSITIVITY_PREFIX if a.keep_a2 else '')}")
+                                  prefix=SENSITIVITY_PREFIX if a.keep_a2 else '',
+                                  extra=compare_macros)}")
     for d in (figs, tabs):
         print(f"{d}: {', '.join(sorted(p.name for p in d.iterdir()))}")
     return 0
