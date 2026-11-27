@@ -607,3 +607,13 @@ sections above.
     levels and one sentence about a by-condition CI bound.
 - No hypothesis, threshold, margin, contrast or Holm family changes, and no other exclusion rule
   changes.
+
+### A3 (2026-11-26): Request-lexicon hand-check recorded
+
+- **Record.** The user hand-checked the 30 rows of `results/replay/qwen3.5-9b.handcheck.md`
+  (§9.3 [U11]): request-any **30/30** hand-agreed. The threshold is ≥ 27/30, so the request
+  lexicon (`REQUEST_TERMS`, `harness/replay.py`) stands unchanged.
+- **Late, not changed.** §9.3 asked for this check before approval; it was done after the sweep
+  (blind review M2). The rows are τ² reference trajectories (gpt-4.1), not study episodes, so no
+  study outcome informed it.
+- No hypothesis, threshold, gate, exclusion rule or analysis changes.
