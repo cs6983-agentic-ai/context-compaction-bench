@@ -270,6 +270,36 @@ def test_exclusions_apply_to_every_condition(run, tmp_path, capsys):
     assert rec["n_excluded_gold_writes"] == 6        # 2 cancels x 3 airline-7 episodes
 
 
+def test_gold_index_excludes_one_write_of_a_tool(run, tmp_path, capsys):
+    """fp4-35k.21: a gold_write entry with gold_index removes that one write (airline 7's
+    second cancel, effective gold index 2); the other cancel stays."""
+    copy = tmp_path / "run"
+    shutil.copytree(run / "episodes", copy / "episodes")
+    entries = [{"domain": "airline", "task": "7", "rule": "U17", "scope": "gold_write",
+                "tool": "cancel_reservation", "gold_index": 2, "reason": "test",
+                "date": "2026-11-27"}]
+    xfile = tmp_path / "exclusions.json"
+    xfile.write_text(json.dumps({"exclusions": entries}))
+    run_eval._TASKS.clear()
+    try:
+        assert run_eval.main(["--run", str(copy), "--exclusions", str(xfile)]) == 0
+    finally:
+        run_eval._TASKS.clear()
+        tokens.reset()
+    assert "3 gold writes removed" in capsys.readouterr().out     # 1 cancel x 3 episodes
+    rows = by_id(read(copy, "episodes"))
+    assert {rows[A7(p)]["n_gold_writes"] for p in ("L0", "L1", "L2")} == {"2"}
+    full = [(g["gold_index"], g["tool"], g["primary_key"]) for g in read(run, "gold_writes")
+            if g["episode_id"] == A7("L0")]
+    got = [(g["gold_index"], g["tool"], g["primary_key"]) for g in read(copy, "gold_writes")
+           if g["episode_id"] == A7("L0")]
+    assert [x[1] for x in full] == ["update_reservation_flights", "cancel_reservation",
+                                    "cancel_reservation"]
+    assert got == full[:2]
+    rec = json.loads((copy / "eval" / "exclusions.json").read_text())
+    assert rec["exclusions"] == entries and rec["n_excluded_gold_writes"] == 3
+
+
 def test_default_exclusions_are_recorded(run):
     rec = json.loads((run / "eval" / "exclusions.json").read_text())
     assert {e["rule"] for e in rec["exclusions"]} <= {"A2"}       # analysis/study/exclusions.json

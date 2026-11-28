@@ -1,7 +1,8 @@
 """Pre-registered exclusions (PREREG §11 rules 1, 3 and 4; U14, U17; amendment A2), read by
 run_eval and by python -m analysis.study. Pure Python: no τ², no pandas at import.
 
-analysis/study/exclusions.json = {"exclusions": [entry, ...]} (an empty list today). Entry:
+analysis/study/exclusions.json = {"exclusions": [entry, ...]} (12 rule-A2 blocks as of
+2026-11-27: 4 in seed 1, 8 in seed 2; no U17 entry, DEVIATIONS D61). Entry:
   domain     "airline" | "retail"
   task       τ² task id (str)
   rule       "preflight"  §11.1: the task failed a preflight check
@@ -16,6 +17,15 @@ analysis/study/exclusions.json = {"exclusions": [entry, ...]} (an empty list tod
              "gold_write"  only the task's gold writes of `tool` leave the effective gold (U17)
              "block"       one (task, seed) block (U14, A2)
   tool       write tool, scope "gold_write" only
+  gold_index optional, scope "gold_write" only: int >= 0, one write to exclude instead of every
+             write of `tool` (for a task with two writes of one tool, e.g. airline 7's two
+             cancel_reservation calls). It is the write's position in the task's effective gold
+             (harness.episode.effective_gold_writes: gold writes in gold order minus
+             EXCLUDED_GOLD), i.e. its gold_writes.csv gold_index in an eval without gold_write
+             exclusions; that write must be a call of `tool` (apply_gold_drops raises
+             otherwise). The kept writes are renumbered 0.. in gold_writes.csv. Without
+             gold_index every write of `tool` leaves the gold (an entry without it wins over
+             one with it).
   seed       int, scope "block" only
   reason     evidence (str, required); date "YYYY-MM-DD" (required); deviation "D<n>" (optional)
 No entry names a policy or r: every exclusion applies to every condition (PREREG §11.3).
@@ -67,9 +77,10 @@ class Exclusions:
                 return e
         return None
 
-    def gold_tools(self, domain: str, task) -> frozenset:
-        """Write tools whose gold writes in this task are excluded (scope gold_write)."""
-        return frozenset(e["tool"] for e in self._match(domain, task)
+    def gold_drops(self, domain: str, task) -> frozenset:
+        """(tool, gold_index or None) of this task's scope-gold_write entries; None = every
+        gold write of the tool. Apply with apply_gold_drops."""
+        return frozenset((e["tool"], e.get("gold_index")) for e in self._match(domain, task)
                          if e["scope"] == "gold_write")
 
     def without(self, rules) -> "Exclusions":
@@ -112,6 +123,12 @@ def _validate(i: int, e: dict) -> dict:
         raise ValueError(f"{where}: date must be YYYY-MM-DD")
     if (e["scope"] == "gold_write") != bool(e.get("tool")):
         raise ValueError(f"{where}: 'tool' is required for scope gold_write and only there")
+    if "gold_index" in e:
+        if e["scope"] != "gold_write":
+            raise ValueError(f"{where}: 'gold_index' is allowed for scope gold_write only")
+        gi = e["gold_index"]
+        if not isinstance(gi, int) or isinstance(gi, bool) or gi < 0:
+            raise ValueError(f"{where}: 'gold_index' must be an int >= 0, got {gi!r}")
     if (e["scope"] == "block") != (e.get("seed") is not None):
         raise ValueError(f"{where}: 'seed' is required for scope block and only there")
     if "policy" in e or "r" in e:
@@ -189,6 +206,25 @@ def check_gold_writes(excl: Exclusions, record: dict | None) -> None:
     if had != excl.gold_write_entries:
         raise ValueError(f"eval/ was built with gold_write exclusions {had}, but {excl.path} "
                          f"lists {excl.gold_write_entries}: run make eval again")
+
+
+def apply_gold_drops(effective: list, drops: frozenset, where: str = "task") -> list:
+    """The effective gold writes ([{"name", ...}], gold order) minus Exclusions.gold_drops:
+    (tool, None) removes every write of tool, (tool, i) the write at position i, which must be
+    a call of tool. `where` names the task in errors."""
+    whole = {tool for tool, i in drops if i is None}
+    one = {}
+    for tool, i in drops:
+        if i is None:
+            continue
+        if i >= len(effective):
+            raise ValueError(f"gold_write exclusion of {tool} at gold_index {i}: {where} has "
+                             f"{len(effective)} effective gold writes")
+        if effective[i]["name"] != tool:
+            raise ValueError(f"gold_write exclusion at gold_index {i}: gold write {i} of {where} "
+                             f"is {effective[i]['name']}, not {tool}")
+        one[i] = tool
+    return [w for i, w in enumerate(effective) if w["name"] not in whole and i not in one]
 
 
 def filter_episodes(df, excl: Exclusions):

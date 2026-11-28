@@ -12,8 +12,13 @@ from the logged trace and trajectory, never by re-simulation. Code: `harness/eva
 `analysis/study/exclusions.json` (schema in `analysis/study/exclusions.py`) lists excluded tasks
 (`scope: task`: preflight failures, gold defects confirmed by the two-person review), (task,
 seed) blocks (`scope: block`: U14, and A2 zero-call blocks) and single gold-write tools
-(`scope: gold_write`, U17). As of 2026-11-27 it holds 12 entries, all A2 blocks (4 in seed 1,
-8 in seed 2; commit `0014cfe`). Every entry applies to every condition. `run_eval` skips the
+(`scope: gold_write`, U17). A `gold_write` entry removes every gold write of its `tool`; with
+the optional `gold_index` (an int, the write's position in the task's effective gold, i.e. its
+`gold_writes.gold_index` in an eval without gold_write exclusions) it removes that one write
+only, which must be a call of `tool`. The kept writes are renumbered from 0 in
+`gold_writes.csv`. As of 2026-11-27 it holds 12 entries, all A2 blocks (4 in seed 1,
+8 in seed 2; commit `0014cfe`) and no U17 entry (the gold-defect review is recorded in
+DEVIATIONS D61). Every entry applies to every condition. `run_eval` skips the
 excluded episodes, except A2 blocks: those are evaluated, so the analysis can report both the
 primary result (A2 applied) and the sensitivity result (A2 blocks kept). `run_eval` also removes
 excluded gold writes from the effective gold, prints both counts and writes

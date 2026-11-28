@@ -69,15 +69,51 @@ def test_episode_and_gold_write_scopes(tmp_path):
     assert e.drops_episode("retail", 20, 1)["rule"] == "U14"
     assert e.drops_episode("retail", "20", 2) is None                     # other seed kept
     assert e.drops_episode("airline", "7", 1) is None                     # only a gold write
-    assert e.gold_tools("airline", "7") == {"cancel_reservation"}
-    assert e.gold_tools("retail", "88") == frozenset()
+    assert e.gold_drops("airline", "7") == {("cancel_reservation", None)}
+    assert e.gold_drops("retail", "88") == frozenset()
     assert e.gold_write_entries == [GOLD]
+
+
+# airline 7's effective gold: update_reservation_flights, then two cancel_reservation writes
+GOLD7 = [{"name": "update_reservation_flights", "arguments": {}},
+         {"name": "cancel_reservation", "arguments": {"reservation_id": "A"}},
+         {"name": "cancel_reservation", "arguments": {"reservation_id": "B"}}]
+
+
+def test_gold_index_excludes_one_write_of_a_tool(tmp_path):
+    """fp4-35k.21: gold_index names one write (its position in the effective gold); without
+    it every write of the tool leaves the gold, as before."""
+    one = {**GOLD, "gold_index": 2}
+    e = ex.load(write(tmp_path, [one]))
+    assert e.gold_drops("airline", "7") == {("cancel_reservation", 2)}
+    assert e.gold_write_entries == [one]
+    assert ex.apply_gold_drops(GOLD7, e.gold_drops("airline", "7")) == GOLD7[:2]
+    assert ex.apply_gold_drops(GOLD7, ex.load(write(tmp_path, [GOLD])).gold_drops(
+        "airline", "7")) == GOLD7[:1]
+    assert ex.apply_gold_drops(GOLD7, frozenset()) == GOLD7
+    # both forms together: the whole-tool entry wins
+    both = ex.load(write(tmp_path, [one, GOLD])).gold_drops("airline", "7")
+    assert ex.apply_gold_drops(GOLD7, both) == GOLD7[:1]
+
+
+@pytest.mark.parametrize("index, msg", [
+    (0, "gold write 0 of airline task 7 is update_reservation_flights, not cancel_reservation"),
+    (3, "airline task 7 has 3 effective gold writes"),
+])
+def test_gold_index_must_name_a_write_of_the_tool(tmp_path, index, msg):
+    e = ex.load(write(tmp_path, [{**GOLD, "gold_index": index}]))
+    with pytest.raises(ValueError, match=msg):
+        ex.apply_gold_drops(GOLD7, e.gold_drops("airline", "7"), where="airline task 7")
 
 
 @pytest.mark.parametrize("bad, msg", [
     ({**TASK, "rule": "outcome"}, "unknown rule"),
     ({**TASK, "scope": "gold_write"}, "allows scope"),
     ({**GOLD, "tool": None}, "'tool' is required"),
+    ({**GOLD, "gold_index": -1}, "'gold_index' must be an int >= 0"),
+    ({**GOLD, "gold_index": "1"}, "'gold_index' must be an int >= 0"),
+    ({**GOLD, "gold_index": True}, "'gold_index' must be an int >= 0"),
+    ({**TASK, "gold_index": 0}, "'gold_index' is allowed for scope gold_write only"),
     ({**BLOCK, "seed": None}, "'seed' is required"),
     ({**TASK, "reason": ""}, "missing 'reason'"),
     ({**TASK, "date": "Nov 20"}, "YYYY-MM-DD"),
