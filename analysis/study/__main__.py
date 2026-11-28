@@ -77,6 +77,7 @@ from analysis.study import numbers as nb
 from analysis.study import present as pr
 from analysis.study import report as rp
 from analysis.study import secondary as sec
+from analysis.study import sensitivity as success_sens
 from analysis.study import stats
 
 PRIMARY, SENSITIVITY = "primary", "sensitivity"
@@ -536,6 +537,10 @@ def main(argv=None) -> int:
     secondary = sec.run(df, leaves, W, tabs, label=LABELS[variant])
     scope["secondary"] = sec.status(secondary)
     scope_path.write_text(json.dumps(scope, indent=2) + "\n")
+    # PREREG A4 Change 3: success without retail 20, 21, 36, 37, 100 (τ² bug; no verdicts)
+    succ = success_sens.run(df, W, ev, tabs, label=LABELS[variant])
+    scope["success_sensitivity"] = success_sens.status(succ)
+    scope_path.write_text(json.dumps(scope, indent=2) + "\n")
 
     facts = pr.make_all(df, W, figs, t1=t1, verdicts=verdicts, planned=a.planned_seeds,
                         variant=LABELS[variant], dropped=sorted(dropped))
@@ -548,7 +553,9 @@ def main(argv=None) -> int:
     gee.run(df, tabs)
     print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex', ev=ev, exclusions=excluded,
                                   prefix=SENSITIVITY_PREFIX if a.keep_a2 else '',
-                                  extra=compare_macros, secondary=sec.macros(secondary))}")
+                                  extra=nb.merge(compare_macros or {}, success_sens.macros(
+                                      succ, SENSITIVITY_PREFIX if a.keep_a2 else '')),
+                                  secondary=sec.macros(secondary))}")
     for d in (figs, tabs):
         print(f"{d}: {', '.join(sorted(p.name for p in d.iterdir()))}")
     return 0
