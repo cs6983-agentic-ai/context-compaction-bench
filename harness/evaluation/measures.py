@@ -32,7 +32,9 @@ SHOULD (FP2 §2.5 recovery and diagnostics; spec §6.10):
                                 the same tool and arguments (preload included); after_write:
                                 a successful write came between; prev_hidden: the earlier
                                 result had been dropped/masked/summarized before the call
-  reasks(history, values)       user turns restating a value an earlier user turn gave
+  reasks(history, values)       user restatements: user turns restating a value an earlier
+                                user turn gave (whether or not the agent asked; not agent
+                                re-asks, despite the name; fp4-35k.27)
   auth_compliant(domain, history, user_id, write_tools)
                                 before the first write call: airline, a user turn holds the
                                 user id; retail, a successful find_user_id_by_* call returned
@@ -278,7 +280,12 @@ def relookups(em: "EpisodeMeasures", write_tools) -> dict:
 
 
 def reasks(history: list[dict], values: list) -> int:
-    """User turns that restate at least one of `values` an earlier user turn already gave."""
+    """User turns that restate at least one of `values` an earlier user turn already gave.
+
+    A user restatement, not an agent re-ask: the turn counts whether or not the agent asked
+    for the value, so it is common without compaction (L0) and is read as policy minus L0
+    (fp4-35k.27). The name and the n_reasks column are kept for output compatibility.
+    """
     from harness.evaluation.provenance import MessageValues
 
     given, n = set(), 0

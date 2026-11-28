@@ -86,7 +86,7 @@ Conventions:
 | `n_relookups` | SHOULD: live read calls repeating an earlier successful read with the same tool and arguments (preload included) |
 | `n_relookups_after_write` | … with a successful write between the two reads |
 | `n_relookups_prev_hidden` | … whose earlier result had been dropped, masked or summarized before the call |
-| `n_reasks` | SHOULD: user turns restating a high-information gold value an earlier user turn gave |
+| `n_reasks` | SHOULD: user restatements, i.e. user turns that repeat a high-information gold value an earlier user turn already gave. Despite the column name it does not count the agent asking again: a turn counts whether or not the agent asked for the value, and under L0 about half of episodes have at least one (fp4-35k.27). Report it only as policy minus L0 |
 | `auth_compliant` | SHOULD: before the first write call, airline: a user turn holds the customer's user id; retail: a successful `find_user_id_by_*` call returned it (empty if the agent never wrote) |
 | `extra_write` | 0/1: at least one extra write (the extra-write rate is its mean) |
 

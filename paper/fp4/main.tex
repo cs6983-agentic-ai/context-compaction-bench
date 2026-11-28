@@ -620,8 +620,11 @@ needed to see it.
 \paragraph{The request is the state that cannot be re-fetched.}
 Records can be looked up again, and the \S8.4 result shows that this agent does so routinely. The
 customer's request cannot be looked up; once every customer turn is gone, the agent can only ask
-again. We did not measure how often it did: our re-ask count records customer restatements, not
-agent questions. The airline regime removed the request often, and that is where the loss was
+again. We did not measure how often it did. The nearest measure counts user restatements (customer
+turns repeating a high-information value an earlier customer turn gave), whether or not the agent
+asked, so it is common without compaction: \RestatementsLZero{} per episode under L0, with
+\RestatementsLZeroShare\% of L0 episodes having at least one. Under L1--L4 there were
+\RestatementsDiff{} more per episode than under L0. The airline regime removed the request often, and that is where the loss was
 largest. This is consistent with \citet{salle2026friendly}, who find compaction harmless when
 progress lives on disk and harmful for constraints stored nowhere else, and with the
 side-constraint losses of \citet{wang2026conpact}. In a service dialogue the customer is the only
