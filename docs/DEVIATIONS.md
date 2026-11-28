@@ -177,7 +177,7 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Done:** a tool unit (the assistant call plus all its results) is folded as one, so text the agent wrote in the same message as a tool call is folded too. Assistant and customer messages without tool calls stay verbatim. Units removed by a truncation fallback (L4, a failed call, or protected-unit overshoot) are gone and are not summarized later.
 - **Effect on results:** small; Qwen agents rarely write text beside a tool call. `dropped` and `summarized` indices are logged per round, so the share of truncated content under L3/L4 is measurable.
 - **Correction (2026-11-27, fp4-35k.23):** the effect above is wrong. Qwen3.5-9B writes text beside most tool calls, and L4 folds a lot of it.
-  Measured on 2026-11-27 over all committed L4 episodes of both core seeds (387 per seed).
+  Measured on 2026-11-27 over all committed L4 episodes of both core seeds (387 per seed), with `uv run python -m analysis.checks.count_fold --run results/2026-11-25-core-qwen3.5-9b-seed1-dtai --run results/2026-11-25-core-qwen3.5-9b-seed2`.
   Method: rebuild each history from `<id>.sim.json.gz`; count assistant messages with tool calls, excluding the preload (`pre_<n>` ids); a message "carries text" if its content is non-empty; it is "folded" if its index is in some compaction event's `summarized` list; tokens are `harness.tokens.count_text` on the content.
 
   | | seed 1 | seed 2 | pooled |
