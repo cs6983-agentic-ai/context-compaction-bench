@@ -127,13 +127,24 @@ def test_title_loss_claims_only_when_every_range_excludes_zero():
 
 
 def test_title_cost():
-    acc = _rows([-0.10, -0.20, -0.05, -0.15])
+    acc = _rows([-0.10, -0.20, -0.05, -0.15])             # every loss clear (hi < 0)
     dearer = _rows([10e3, 20e3, 30e3, 40e3], los=[-5e3, 2e3, -1e3, 4e3],
                    his=[50e3, 60e3, 70e3, 80e3])
-    assert pr.title_cost(acc, dearer) == ("Full history is the most accurate, "
-                                          "and no policy is cheaper per solved task")
+    # no range below zero, but not every range above it either: nothing is "cheaper" or
+    # "costlier" outright (fp4-35k.30)
+    assert pr.title_cost(acc, dearer) == ("Every policy is less accurate than full history, "
+                                          "and none is clearly cheaper per solved task")
     assert pr.title_cost(_rows([-0.10, 0.01, -0.05, -0.15]), dearer) == \
-        "No policy is cheaper per solved task than full history"
+        "No policy is clearly cheaper per solved task than full history"
+    # "most accurate" needs every accuracy range below zero, not just every point
+    assert pr.title_cost(_rows([-0.10, -0.01, -0.05, -0.15], his=[-0.02, 0.01, -0.01, -0.03]),
+                         dearer) == "No policy is clearly cheaper per solved task than full history"
+    costly = _rows([10e3, 20e3, 30e3, 40e3], los=[1e3, 2e3, 1e3, 4e3],
+                   his=[50e3, 60e3, 70e3, 80e3])
+    assert pr.title_cost(acc, costly) == ("Full history is more accurate than every policy and "
+                                          "cheaper per solved task")
+    assert pr.title_cost(_rows([-0.10, 0.01, -0.05, -0.15]), costly) == \
+        "Every policy costs more tokens per solved task than full history"
     cheaper = _rows([-20e3, 10e3, -30e3, 40e3], los=[-35e3, -5e3, -50e3, -1e3],
                     his=[-5e3, 50e3, -10e3, 70e3])
     assert pr.title_cost(acc, cheaper) == ("Truncation and summarization cost fewer tokens per solved "
@@ -170,37 +181,108 @@ def test_title_by_r():
                                                 "kept; 12 of 12 settings come close")
 
 
+def test_title_by_r_claims_narrowing_only_when_the_end_ranges_separate():
+    """fp4-35k.30: every point higher at the largest r is not enough; the 95% ranges at the
+    smallest and largest r must not overlap for every policy."""
+    grow = {"L1": [-0.30, -0.20, -0.10], "L2": [-0.25, -0.15, -0.05],
+            "L3": [-0.35, -0.25, -0.15], "L4": [-0.40, -0.30, -0.20]}
+    est = _by_r(grow)                                      # lo = x - 0.05, hi = x + 0.03
+    assert pr.narrows(est) and pr.separates(est)
+    slight = dict(grow, L3=[-0.20, -0.19, -0.18])           # L3 rises, but its ranges overlap
+    est = _by_r(slight)
+    assert pr.narrows(est) and not pr.separates(est)
+    assert pr.title_by_r(est) == ("Change in accuracy vs full history by memory kept; "
+                                  "no setting comes close")
+    assert not pr.separates(_by_r({"L1": [-0.30, -0.20, -0.10]}).iloc[:1])   # one r: no claim
+
+
 def test_title_failures():
-    m = _rows([0.20, 0.15, 0.10, 0.25])
-    w = _rows([0.05, 0.02, 0.01, 0.03])
-    assert pr.title_failures(m, w) == ("Most of the lost accuracy is actions never done, "
-                                       "not wrong details")
-    assert pr.title_failures(w, m) == ("Most of the lost accuracy is wrong details, "
-                                       "not actions never done")
+    m = _rows([0.20, 0.15, 0.10, 0.25])                    # every range above zero
+    w = _rows([0.01, 0.02, 0.01, 0.0])                     # every range includes zero
+    assert pr.title_failures(m, w) == ("Every policy leaves more actions never done; "
+                                       "no clear change in wrong details")
+    assert pr.title_failures(w, m) == ("Every policy gets more details wrong; "
+                                       "no clear change in actions never done")
     assert pr.title_failures(_rows([0.20, 0.01, 0.10, 0.25]), w) == \
         "What happened to each required database change"
+    # points alone (missing > wrong > 0 everywhere) no longer carry a claim (fp4-35k.30)
+    both = _rows([0.05, 0.04, 0.06, 0.05])
+    assert pr.title_failures(m, both) == "What happened to each required database change"
 
 
 def test_title_scorecard():
     v = {"H1a": "inconclusive", "H1b": "disconfirmed", "H2": "inconclusive",
          "H3a": "inconclusive", "H3b": "inconclusive", "H4": "inconclusive"}
-    assert pr.title_scorecard(v) == ("Pre-registered hypotheses: one disconfirmed, "
-                                     "five not yet decided")
+    assert pr.title_scorecard(v, pending=True) == ("Pre-registered hypotheses: one disconfirmed, "
+                                                   "five not yet decided")
     assert pr.title_scorecard({h: "supported" for h in v}) == \
         "Pre-registered hypotheses: six supported"
     mix = dict(v, H1a="supported", H4="partial", H3a="disconfirmed")
-    assert pr.title_scorecard(mix) == ("Pre-registered hypotheses: one supported, one partly "
-                                       "supported, two disconfirmed, two not yet decided")
+    assert pr.title_scorecard(mix, pending=True) == (
+        "Pre-registered hypotheses: one supported, one partly supported, two disconfirmed, "
+        "two not yet decided")
 
 
-@pytest.mark.parametrize("verdict, want", [
-    ("disconfirmed", "H2: masking and summarization fail on the same kinds of facts"),
-    ("supported", "H2: masking and summarization fail on different kinds of facts"),
-    ("partial", "H2: masking and summarization fail on partly different kinds of facts"),
-    ("inconclusive", "H2: too early to tell whether the error patterns cross"),
+def test_inconclusive_is_not_yet_decided_only_while_a_planned_seed_is_pending():
+    """fp4-35k.30: with every planned seed analysed an inconclusive verdict is final."""
+    v = {"H1a": "inconclusive", "H1b": "disconfirmed"}
+    assert pr.title_scorecard(v, pending=False) == ("Pre-registered hypotheses: one "
+                                                    "disconfirmed, one inconclusive")
+    assert pr.verdict_word("inconclusive", pending=True) == "not yet decided"
+    assert pr.verdict_word("inconclusive", pending=False) == "inconclusive"
+    assert pr.verdict_word(None, pending=False) == "inconclusive"
+    assert pr.verdict_word("partial", pending=True) == "partly supported"
+    assert pr.pending_seeds([1, 2], (1, 2, 3)) == [3]
+    assert pr.pending_seeds([1, 2], (1, 2, 3), dropped=[3]) == []
+    assert pr.pending_seeds([1, 2], (1, 2)) == []
+
+
+SAME_SIGN = {"disconfirm_small_interaction": False, "disconfirm_same_sign": True}
+SMALL = {"disconfirm_small_interaction": True, "disconfirm_same_sign": False}
+BOTH = {"disconfirm_small_interaction": True, "disconfirm_same_sign": True}
+E_MASK = {"point": 0.04, "lo": 0.001, "hi": 0.08}           # e_rec > 0: masking errs more
+E_SUMM = {"point": -0.04, "lo": -0.08, "hi": -0.001}
+
+
+@pytest.mark.parametrize("verdict, arms, e_rec, pending, want", [
+    ("supported", {}, None, False, "H2: masking and summarization fail on different kinds of facts"),
+    ("partial", {}, None, False,
+     "H2: masking and summarization fail on partly different kinds of facts"),
+    # a null interaction alone is no evidence of "the same kinds of facts" (fp4-35k.30)
+    ("disconfirmed", SMALL, E_MASK, False, "H2: no crossover of the predicted size"),
+    ("disconfirmed", SAME_SIGN, E_MASK, False,
+     "H2: masking errs more than summarization on both kinds of fact; the errors do not cross"),
+    ("disconfirmed", BOTH, E_SUMM, False,
+     "H2: summarization errs more than masking on both kinds of fact; the errors do not cross"),
+    ("disconfirmed", SAME_SIGN, None, False,
+     "H2: one policy errs more on both kinds of fact; the errors do not cross"),
+    ("disconfirmed", None, None, False, "H2: the predicted crossover is disconfirmed"),
+    ("inconclusive", {}, None, True, "H2: too early to tell whether the error patterns cross"),
+    ("inconclusive", {}, None, False, "H2: the data do not decide whether the error patterns cross"),
+    (None, None, None, True, "H2: too early to tell whether the error patterns cross"),
 ])
-def test_title_h2(verdict, want):
-    assert pr.title_h2(verdict) == want
+def test_title_h2(verdict, arms, e_rec, pending, want):
+    assert pr.title_h2(verdict, arms=arms, e_rec=e_rec, pending=pending) == want
+
+
+def test_verdict_details_read_every_verdict_format():
+    doc = {"hypotheses": [{"hypothesis": "H2", "verdict": "disconfirmed",
+                           "reason": "arms holding: disconfirm_same_sign", "arms": SAME_SIGN,
+                           "numbers": {"e_rec": 0.04, "e_rec 95% CI": [0.001, 0.08],
+                                       "e_dia": -0.06, "e_dia 95% CI": [-0.11, -0.01],
+                                       "I": -0.01, "I 95% CI": [-0.04, 0.02]}},
+                          {"hypothesis": "H1b", "verdict": "inconclusive"}]}
+    got = pr.verdict_details(doc)
+    assert got["H2"]["arms"] == SAME_SIGN and got["H1b"]["arms"] == {}
+    assert pr.h2_effects(got["H2"]) == {"e_rec": {"point": 0.04, "lo": 0.001, "hi": 0.08},
+                                        "e_dia": {"point": -0.06, "lo": -0.11, "hi": -0.01}}
+    assert pr.h2_effects(got["H1b"]) == {}
+    assert pr.h2_effects({"numbers": {"e_rec": "not run", "e_dia": "not run"}}) == {}
+    assert pr.verdict_details({"H2": {"verdict": "partial", "arms": {"partial_band": True}}}) \
+        == {"H2": {"reason": "", "arms": {"partial_band": True}, "numbers": {}}}
+    assert pr.verdict_details([{"hypothesis": "H4", "verdict": "inconclusive"}])["H4"]["arms"] \
+        == {}
+    assert pr.verdict_details(None) == {}
 
 
 # --- scorecard rows ----------------------------------------------------------------------------
@@ -238,10 +320,18 @@ def test_scorecard_row_not_run(t1):
 
 # --- files -------------------------------------------------------------------------------------
 
+H2_NUMBERS = {"e_rec": 0.02, "e_rec 95% CI": [-0.01, 0.05], "e_dia": 0.01,   # synthetic
+              "e_dia 95% CI": [-0.02, 0.04], "I": 0.015, "I 95% CI": [-0.01, 0.04]}
 VERDICTS = {"hypotheses": [
-    {"hypothesis": h, "verdict": v} for h, v in (
-        ("H1a", "inconclusive"), ("H1b", "disconfirmed"), ("H2", "inconclusive"),
-        ("H3a", "inconclusive"), ("H3b", "inconclusive"), ("H4", "inconclusive"))],
+    {"hypothesis": h, "verdict": v, "arms": a, "numbers": n} for h, v, a, n in (
+        ("H1a", "inconclusive", {"disconfirm": False, "margin": True, "cost": False}, {}),
+        ("H1b", "disconfirmed", {"above": False, "below": True}, {}),
+        ("H2", "inconclusive", {"disconfirm_small_interaction": False,
+                                "disconfirm_same_sign": False, "simple_effects_large": False,
+                                "interaction_above_0": False, "partial_band": False},
+         H2_NUMBERS),
+        ("H3a", "inconclusive", {}, {}), ("H3b", "inconclusive", {}, {}),
+        ("H4", "inconclusive", {}, {}))],
     "contrasts": {"rho": {"point": 1.50, "lo": 1.10, "hi": 1.90},   # synthetic
                   "rho4": {"point": 0.60, "lo": 0.40, "hi": 0.80}}}
 NAMES = ("P1_loss_vs_full", "P2_cost_map", "P3_loss_by_r", "P4_failure_mix", "P5_hypotheses",
@@ -263,7 +353,14 @@ def test_make_all_writes_every_figure_and_facts(run, t1, tmp_path):
     assert facts["l0_accuracy"] == pytest.approx(
         stats.boot_mean(df, "accuracy", C("L0"), W).point)
     assert facts["cost_ratios"] == {"rho": 1.5, "rho4": 0.6}
+    assert facts["titles"]["P5"].endswith("five inconclusive")   # planned (1, 2): all in
+    assert facts["titles"]["P6"] == "H2: the data do not decide whether the error patterns cross"
+    assert facts["verdict_detail"]["H2"]["arms"] == VERDICTS["hypotheses"][2]["arms"]
+    assert facts["h2"]["e_rec"] == {"point": 0.02, "lo": -0.01, "hi": 0.05}
     json.dumps(facts, allow_nan=False)                     # strict JSON for the report
+    pend = pr.make_all(df, W, tmp_path / "p", t1=t1, verdicts=VERDICTS, planned=(1, 2, 3))
+    assert pend["titles"]["P5"].endswith("five not yet decided")
+    assert pend["titles"]["P6"] == "H2: too early to tell whether the error patterns cross"
 
 
 def test_make_all_without_verdicts_or_leaves(tmp_path):

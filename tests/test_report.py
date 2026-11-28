@@ -62,7 +62,7 @@ def test_key_findings_claims_follow_the_data(built):
     got = rp.key_findings(f)
     assert got == ["Exploratory: every policy loses <b>5 to 20 points</b> of accuracy compared "
                    "with full history (unadjusted 95% ranges)",
-                   "Exploratory: shrinking memory <b>does not save tokens</b> per solved task",
+                   NO_CLEAR_TOKENS,
                    "Hypotheses: <b>one disconfirmed (H1b)</b>, five not yet decided"]
     _loss(f, [-0.100, -0.200, -0.050, 0.01], [-0.02, -0.03, -0.01, 0.05])
     f["tps_diff"]["L1"] = {"point": -2e4, "lo": -4e4, "hi": -1e4}
@@ -70,7 +70,39 @@ def test_key_findings_claims_follow_the_data(built):
     assert got[0] == "Exploratory: change in accuracy vs full history: truncation -10.0, " \
                      "masking -20.0, summarization -5.0, hybrid +1.0 points"
     assert not any("matters much less" in g for g in got)       # point estimates only (§4.3)
-    assert "Exploratory: truncation costs fewer tokens per solved task than full history" in got
+    assert ("Exploratory (unadjusted 95% ranges): truncation <b>costs fewer tokens</b> per solved "
+            "task than full history; for masking, summarization and hybrid the range includes "
+            "zero") in got
+
+
+NO_CLEAR_TOKENS = ("Exploratory (unadjusted 95% ranges): no policy differs clearly from full "
+                   "history in tokens per solved task (every range includes zero)")
+
+
+def _tps(f, los, his):
+    f["tps_diff"] = {p: {"point": (lo + hi) / 2, "lo": lo, "hi": hi}
+                     for p, lo, hi in zip(fg.POLICIES, los, his)}
+
+
+def test_tokens_finding_says_does_not_save_tokens_only_when_every_range_is_above_zero(built):
+    """fp4-35k.30: the seeds-1+2 ranges include zero for truncation, masking and summarization
+    (only hybrid's excludes it), so the cover may not say shrinking memory does not save tokens."""
+    f = _seed2(built[0])
+    _tps(f, [1e3, 2e3, 3e3, 4e3], [5e4, 5e4, 5e4, 5e4])
+    assert rp._tokens_finding(f) == [
+        "Exploratory (unadjusted 95% ranges): shrinking memory <b>does not save tokens</b> per "
+        "solved task: every policy costs more than full history"]
+    _tps(f, [-5.4e3, -6.5e3, -12.4e3, 8.3e3], [47.8e3, 47.2e3, 37.0e3, 62.8e3])   # seeds 1+2
+    assert rp._tokens_finding(f) == [
+        "Exploratory (unadjusted 95% ranges): hybrid <b>costs more tokens</b> per solved task "
+        "than full history; for truncation, masking and summarization the range includes zero"]
+    _tps(f, [0.0, 2e3, -4e4, 4e3], [5e4, 5e4, -1e3, 5e4])     # lo = 0 "reaches zero"
+    assert rp._tokens_finding(f) == [
+        "Exploratory (unadjusted 95% ranges): summarization <b>costs fewer tokens</b> per solved "
+        "task than full history; masking and hybrid <b>cost more tokens</b>; for truncation the "
+        "range includes zero"]
+    _tps(f, [-1e3] * 4, [5e4] * 4)
+    assert rp._tokens_finding(f) == [NO_CLEAR_TOKENS]
 
 
 # --- PREREG §8.4 framing (fp4-35k.5) ------------------------------------------------------------
@@ -141,15 +173,18 @@ def test_recovery_framing_leads_with_recovery_cost_and_tests_lost_memory_with_h2
         "Recovery cost (descriptive): <b>16.0 agent calls per episode</b> under the four "
         "policies vs 14.2 with full history",
         "Recovery cost: tokens per solved task 213k with full history vs 224k to 247k under the "
-        "four policies",
-        "Exploratory: shrinking memory <b>does not save tokens</b> per solved task",
+        "four policies (exploratory: every 95% range of the difference includes zero)",
         "Exploratory: every policy loses <b>5 to 20 points</b> of accuracy compared with full "
         "history (unadjusted 95% ranges)",
         "Lost-memory test (H2: masking loses database facts, summarization loses what the "
         "customer said): <b>disconfirmed</b>",
         "Hypotheses: <b>two disconfirmed (H2, H3a)</b>, four not yet decided"]
     f["verdicts"]["H2"] = "inconclusive"
-    assert "said): not yet decided" in rp.key_findings(f)[5]
+    assert "said): not yet decided" in rp.key_findings(f)[4]
+    final = {**f, "seeds": [1, 2], "seed_note": "Seeds 1 and 2."}        # nothing pending
+    assert "said): inconclusive" in rp.key_findings(final)[4]
+    assert rp.key_findings(final)[-1] == ("Hypotheses: <b>one disconfirmed (H3a)</b>, "
+                                          "five inconclusive")
     # a measure absent from the facts is skipped, never invented
     f2 = _framed(built[0], RECOVERY, recovery={"calls": COSTS["calls"]})
     got = rp.key_findings(f2)
@@ -159,6 +194,31 @@ def test_recovery_framing_leads_with_recovery_cost_and_tests_lost_memory_with_h2
     f3.pop("verdicts")
     assert rp.key_findings(f3)[0].startswith("Recovery cost: tokens per solved task")
     assert not any("Lost-memory test" in g for g in rp.key_findings(f3))
+    assert not any(g.startswith("Exploratory (unadjusted") for g in rp.key_findings(f3))
+    f3.pop("tps")                    # no tokens level: the comparison gets its own bullet
+    assert NO_CLEAR_TOKENS in rp.key_findings(f3)
+
+
+def test_recovery_tokens_level_carries_the_ci_gated_comparison(built):
+    """fp4-35k.30: the recovery bullets state levels; the comparison with full history is added
+    only as the 95% ranges read."""
+    f = _framed(built[0], RECOVERY)
+    lead = ("Recovery cost: tokens per solved task 213k with full history vs 224k to 247k under "
+            "the four policies")
+    _tps(f, [-5.4e3, -6.5e3, -12.4e3, 8.3e3], [47.8e3, 47.2e3, 37.0e3, 62.8e3])   # seeds 1+2
+    assert rp.recovery_findings(f)[2] == lead + (
+        " (exploratory: the 95% range of the difference is above zero for hybrid and includes "
+        "zero for truncation, masking and summarization)")
+    _tps(f, [1e3] * 4, [5e4] * 4)
+    assert rp.recovery_findings(f)[2] == lead + (
+        " (exploratory: every policy's 95% range of the difference is above zero, so shrinking "
+        "memory <b>does not save tokens</b>)")
+    _tps(f, [-4e4, 1e3, -1e3, -1e3], [-1e3, 5e4, 5e4, 5e4])
+    assert rp.recovery_findings(f)[2] == lead + (
+        " (exploratory: the 95% range of the difference is above zero for masking, below zero "
+        "for truncation and includes zero for summarization and hybrid)")
+    f["tps_diff"] = {p: {"point": None, "lo": None, "hi": None} for p in fg.POLICIES}
+    assert rp.recovery_findings(f)[2] == lead
 
 
 def test_lost_memory_and_neutral_framing_keep_accuracy_first(built):
@@ -187,6 +247,54 @@ def test_build_pdf_with_the_recovery_framing(built, tmp_path):
     assert b"The cost of recovering compacted state in LLM agents" in data   # PDF title
     for s in rp.all_text(f):
         rp.ascii_safe(s).encode("cp1252")
+    # the seeds-1+2 wording (CI-gated tokens clause, H2 arms) still fits the cover (fp4-35k.30)
+    long = _h2({**f, "seeds": [2], "seed_note": "Seed 2 only; seed 1 pending."})
+    _tps(long, [-5.4e3, -6.5e3, -12.4e3, 8.3e3], [47.8e3, 47.2e3, 37.0e3, 62.8e3])
+    long["tps"] = {"L0": 212_588.0, "L1": 232_557.0, "L2": 231_790.0, "L3": 224_337.0,
+                   "L4": 246_563.0}
+    long["excluded_blocks"] = {"A2": 12}
+    assert _pages(rp.build(tmp_path / "long.pdf", figs, long).read_bytes()) == 7
+
+
+H2_DIS = {"reason": "arms holding: disconfirm_small_interaction, disconfirm_same_sign",
+          "arms": {"disconfirm_small_interaction": True, "disconfirm_same_sign": True,
+                   "simple_effects_large": False, "interaction_above_0": False,
+                   "partial_band": False}, "numbers": {}}
+H2_EFFECTS = {"e_rec": {"point": 0.040, "lo": 0.001, "hi": 0.082},     # seeds 1+2
+              "e_dia": {"point": -0.062, "lo": -0.113, "hi": -0.008}}
+H2_I = {"point": -0.011, "lo": -0.037, "hi": 0.015}
+
+
+def _h2(facts, verdict="disconfirmed", arms=None, effects=H2_EFFECTS, pending=False):
+    f = copy.deepcopy(facts)
+    if pending:
+        f.update(seeds=[2], seed_note="Seed 2 only; seed 1 pending.")
+    f["verdicts"]["H2"] = verdict
+    det = copy.deepcopy(H2_DIS)
+    if arms is not None:
+        det["arms"] = dict(det["arms"], **arms)
+    f["verdict_detail"] = {"H2": det}
+    f["h2"].update(verdict=verdict, I=dict(H2_I), **copy.deepcopy(effects))
+    return f
+
+
+def test_h2_finding_names_the_arm_that_disconfirmed_it(built):
+    f = _h2({**built[0], "framing": RECOVERY})
+    assert rp._h2_test(f) == [
+        "Lost-memory test (H2: masking loses database facts, summarization loses what the "
+        "customer said): <b>disconfirmed</b> (crossover range below +5 points; masking errs more "
+        "on both kinds of fact)"]
+    small = _h2(built[0], arms={"disconfirm_same_sign": False})
+    assert rp._h2_test(small)[0].endswith("<b>disconfirmed</b> (crossover range below +5 "
+                                          "points)")
+    same = _h2(built[0], arms={"disconfirm_small_interaction": False},
+               effects={"e_rec": {"point": -0.04, "lo": -0.08, "hi": -0.001},
+                        "e_dia": {"point": 0.06, "lo": 0.01, "hi": 0.11}})
+    assert rp._h2_test(same)[0].endswith("<b>disconfirmed</b> (summarization errs more on both "
+                                         "kinds of fact)")
+    bare = _h2(built[0])
+    bare.pop("verdict_detail")
+    assert rp._h2_test(bare)[0].endswith("said): <b>disconfirmed</b>")
 
 
 # --- figure pages ------------------------------------------------------------------------------
@@ -212,40 +320,75 @@ def test_cost_bullets(built):
     b = rp.page_bullets(f)["P2"]
     assert b.pop(0) == rp.EXPLORATORY_BULLET
     assert b[0] == "Tokens per solved task: full history 100k; the four policies 110k to 140k"
-    assert b[1] == "Every policy uses more tokens per solved task than full history " \
-                   "(not yet clear for truncation)"
+    # fp4-35k.30: no "every policy uses more ... (not yet clear for ...)" contradiction
+    assert b[1] == ("Masking, summarization and hybrid use more tokens per solved task than full "
+                    "history; for truncation the 95% range includes zero")
+    f["tps_diff"]["L1"]["lo"] = 1e3
+    assert rp.page_bullets(f)["P2"][2] == ("Every policy uses more tokens per solved task than "
+                                           "full history (every 95% range is above zero)")
+    _tps(f, [-5.4e3, -6.5e3, -12.4e3, 8.3e3], [47.8e3, 47.2e3, 37.0e3, 62.8e3])   # seeds 1+2
+    assert rp.page_bullets(f)["P2"][2] == ("Hybrid uses more tokens per solved task than full "
+                                           "history; for truncation, masking and summarization "
+                                           "the 95% range includes zero")
+    _tps(f, [-4e4, 1e3, -1e3, -1e3], [-1e3, 5e4, 5e4, 5e4])
+    assert rp.page_bullets(f)["P2"][2] == ("Truncation uses fewer tokens per solved task than "
+                                           "full history; masking uses more; for summarization "
+                                           "and hybrid the 95% range includes zero")
+    _tps(f, [-1e3] * 4, [5e4] * 4)
+    assert rp.page_bullets(f)["P2"][2] == ("No clear difference in tokens per solved task from "
+                                           "full history")
 
 
 def test_by_r_bullets(built):
     f = copy.deepcopy(built[0])
-    f.update(by_r_narrows=True, rs=[0.3, 0.5, 0.7])
+    f.update(by_r_narrows=True, by_r_separates=True, rs=[0.3, 0.5, 0.7])
     f["by_r"] = [{"policy": "L1", "r": 0.7, "point": -0.020, "lo": -0.06, "hi": 0.02}]
     f["by_r_close"] = ["truncation at 70%"]
     b = rp.page_bullets(f)["P3"]
     assert b.pop(0) == rp.EXPLORATORY_BULLET
-    assert b == ["Every policy does better at 70% kept than at 30%",
+    assert b == ["Every policy does better at 70% kept than at 30% (the two 95% ranges do not "
+                 "overlap)",
                  "Closest to full history: truncation at 70% (-2.0 points; range includes zero)"]
+    f.update(by_r_separates=False)                         # fp4-35k.30: points alone
+    assert rp.page_bullets(f)["P3"][1] == ("Point estimates: every policy is closer to full "
+                                           "history at 70% kept than at 30%, but the 95% ranges "
+                                           "overlap")
     f.update(by_r_narrows=False, by_r_close=[])
     assert rp.page_bullets(f)["P3"][1:] == [
         "Not every policy does better at 70% kept than at 30%",
         "No setting comes close to full history (every range is below zero)"]
 
 
+def _diff(points, width=0.03):
+    return {p: {"point": x, "lo": x - width, "hi": x + width} for p, x in zip(fg.POLICIES, points)}
+
+
 def test_failure_bullets(built):
     f = copy.deepcopy(built[0])
-    f["missing_diff"] = dict(zip(fg.POLICIES, [0.20, 0.15, 0.10, 0.25]))
-    f["wrong_diff"] = dict(zip(fg.POLICIES, [0.05, 0.02, 0.01, -0.01]))
+    f["missing_diff"] = _diff([0.20, 0.15, 0.10, 0.25])
+    f["wrong_diff"] = _diff([0.05, 0.02, 0.01, -0.01])
     f["mix"] = [{"scope": d, "policy": p, "correct": c}
                 for d, cs in (("airline", [0.50, 0.30, 0.35, 0.40, 0.45]),
                               ("retail", [0.60, 0.55, 0.50, 0.58, 0.52]))
                 for p, c in zip(("L0", *fg.POLICIES), cs)]
     b = rp.page_bullets(f)["P4"]
     assert b.pop(0) == rp.EXPLORATORY_BULLET
-    assert b[0] == '"Never done" changes by +10 to +25 points; "wrong details" by -1 to +5'
+    assert b[0] == ('"Never done" grows by 10 to 25 points (every 95% range above zero); '
+                    '"wrong details" changes by -1 to +5 (the 95% range includes zero for masking, '
+                    'summarization and hybrid)')
     assert b[1] == "Airline is hit hardest: done right falls from 50% to 30-45%"
-    f["wrong_diff"]["L4"] = 0.01
-    assert rp.page_bullets(f)["P4"][1] == '"Never done" grows by 10 to 25 points; ' \
-                                          '"wrong details" by 1 to 5'
+    f["wrong_diff"] = _diff([0.05, 0.04, 0.06, 0.05])
+    assert rp.page_bullets(f)["P4"][1] == ('"Never done" grows by 10 to 25 points; "wrong '
+                                           'details" grows by 4 to 6 (every 95% range above zero)')
+    # points alone (all > 0) no longer say "grows" (fp4-35k.30)
+    f["wrong_diff"] = _diff([0.02, 0.02, 0.02, 0.02])
+    assert rp.page_bullets(f)["P4"][1].endswith('"wrong details" changes by +2 to +2 (the 95% '
+                                                'range includes zero for every policy)')
+    # facts with points only (no ranges) never claim growth
+    f["missing_diff"] = dict(zip(fg.POLICIES, [0.20, 0.15, 0.10, 0.25]))
+    assert rp.page_bullets(f)["P4"][1] == ('"Never done" changes by +10 to +25 points; "wrong '
+                                           'details" changes by +2 to +2 (the 95% range includes '
+                                           'zero for every policy)')
 
 
 def test_hypothesis_table(built):
@@ -259,19 +402,78 @@ def test_hypothesis_table(built):
     assert h2[3] == "Disconfirmed"
     h1a = dict((r[0], r) for r in rows)["H1a"]
     assert "masking 50% more expensive" in h1a[2]         # rho = 1.50 from the verdict doc
+    assert h1a[3] == "Inconclusive: only the margin arm held"   # planned (1, 2) all in
+
+
+def test_hypothesis_table_verdicts_follow_pending_seeds_and_arms(built):
+    f = _h2(built[0])
+    f["verdict_detail"].update({
+        "H1a": {"arms": {"disconfirm": False, "margin": True, "cost": False}},
+        "H3a": {"arms": {"b1_above": False, "b2_above": False, "b1_below": False,
+                         "b2_below": True}},
+        "H1b": {"arms": {"above": False, "below": False}}})
+    f["verdicts"].update(H3a="disconfirmed", H1b="inconclusive")
+    v = {r[0]: r[3] for r in rp.hypothesis_table(f)}
+    assert v["H2"] == ("Disconfirmed: crossover range below +5 points; masking errs more on both "
+                       "kinds of fact")
+    assert v["H3a"] == "Disconfirmed: summarization forgets fewer actions than masking"
+    assert v["H1a"] == "Inconclusive: only the margin arm held"
+    assert v["H1b"] == "Inconclusive"
+    pend = _h2(f, pending=True)
+    pend["verdict_detail"] = f["verdict_detail"]
+    v = {r[0]: r[3] for r in rp.hypothesis_table(pend)}
+    assert v["H1b"] == "Not yet decided" and v["H1a"] == "Not yet decided: only the margin arm held"
 
 
 def test_h2_bullets(built):
+    f = _h2(built[0])
+    b = rp.page_bullets(f)["P6"]
+    assert b[1] == ("Found: masking minus summarization error +4.0 points [+0.1, +8.2] on facts "
+                    "only in the database, +6.2 [+0.8, +11.3] on facts the customer said; masking "
+                    "errs more on <b>both</b> kinds of fact (both 95% ranges exclude zero)")
+    f["h2"]["e_dia"] = {"point": 0.06, "lo": 0.01, "hi": 0.11}     # crossover, as predicted
+    assert rp.page_bullets(f)["P6"][1].endswith("; the two policies err on different kinds of "
+                                                "fact, as predicted (both 95% ranges exclude zero)")
+    f["h2"]["e_dia"] = {"point": 0.02, "lo": -0.01, "hi": 0.05}
+    assert rp.page_bullets(f)["P6"][1].endswith("; the 95% range on facts the customer said "
+                                                "includes zero")
+    f["h2"]["e_rec"] = {"point": -0.04, "lo": -0.08, "hi": -0.001}
+    f["h2"]["e_dia"] = {"point": 0.06, "lo": 0.01, "hi": 0.11}
+    assert rp.page_bullets(f)["P6"][1].endswith("; summarization errs more on <b>both</b> kinds of "
+                                                "fact (both 95% ranges exclude zero)")
+
+
+def test_h2_found_bullet_without_paired_ranges_states_points_only(built):
     f = copy.deepcopy(built[0])
+    f["h2"].pop("e_rec", None), f["h2"].pop("e_dia", None)
     f["h2"]["strata"] = [
         {"policy": "L2", "stratum": "dialogue", "point": 0.50},
         {"policy": "L2", "stratum": "record-only", "point": 0.40},
         {"policy": "L3", "stratum": "dialogue", "point": 0.30},
         {"policy": "L3", "stratum": "record-only", "point": 0.20}]
-    b = rp.page_bullets(f)["P6"]
-    assert b[1] == "Found: masking errs more on <b>both</b> kinds of fact"
-    f["h2"]["strata"][2]["point"] = 0.60
-    assert rp.page_bullets(f)["P6"][1] == "Found: the two policies err on different kinds of fact"
+    assert rp.page_bullets(f)["P6"][1] == (
+        "Found (point estimates): masking minus summarization error +20.0 points on facts only in "
+        "the database, +20.0 on facts the customer said")
+
+
+def test_h2_verdict_bullet_explains_the_verdict_it_shows(built):
+    """fp4-35k.30: page 6 explained "Inconclusive" under a disconfirmed H2."""
+    dis = rp.page_bullets(_h2(built[0]))["P6"][3]
+    assert dis == ("Disconfirmed by the PREREG §7.3 rule: the crossover's 95% range lies below "
+                   "+5 points (upper bound +1.5) and masking errs more than summarization on both "
+                   "kinds of fact (both 95% ranges exclude zero)")
+    assert "Inconclusive" not in dis
+    pend = rp.page_bullets(_h2(built[0], "inconclusive", pending=True))["P6"][3]
+    assert pend == ('"Inconclusive" means the PREREG §7.3 rule (Holm-adjusted p of the crossover, '
+                    'ranges of the two simple effects) decided neither way; seed 1 will narrow it')
+    final = rp.page_bullets(_h2(built[0], "inconclusive"))["P6"][3]
+    assert final == ('"Inconclusive" means the PREREG §7.3 rule (Holm-adjusted p of the '
+                     'crossover, ranges of the two simple effects) decided neither way with every '
+                     'planned seed in')
+    assert rp.page_bullets(_h2(built[0], "supported"))["P6"][3].startswith(
+        "Supported by the PREREG §7.3 rule")
+    assert rp.page_bullets(_h2(built[0], "partial"))["P6"][3].startswith(
+        "Partly supported by the PREREG §7.3 rule")
 
 
 # --- PDF ---------------------------------------------------------------------------------------
@@ -326,6 +528,8 @@ def test_unbounded_ranges_are_never_clear(built):
     b = rp.page_bullets(f)
     assert b["P1"][2] == "3 of 4 losses are clear (95% range excludes zero)"
     assert b["P2"][2] == "No clear difference in tokens per solved task from full history"
+    f["missing_diff"] = {p: {"point": 0.1, "lo": None, "hi": None} for p in fg.POLICIES}
+    assert rp.page_bullets(f)["P4"][1].startswith('"Never done" changes by')
     for s in rp.all_text(f):
         rp.ascii_safe(s).encode("cp1252")
 

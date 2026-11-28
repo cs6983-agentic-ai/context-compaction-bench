@@ -51,8 +51,29 @@ RC = {**fg.RC, "font.size": 11, "axes.titlesize": 11, "axes.titleweight": "bold"
 VERDICT_MARK = {"supported": ("✓", "Supported", ZONE), "partial": ("◐", "Partial", "#B9770E"),
                 "disconfirmed": ("✗", "Disconfirmed", "#C0392B"),
                 "inconclusive": ("?", "Inconclusive", "#777777")}
-_COUNT_ORDER = (("supported", "supported"), ("partial", "partly supported"),
-                ("disconfirmed", "disconfirmed"), ("inconclusive", "not yet decided"))
+
+
+def count_order(pending: bool) -> tuple:
+    """(verdict, plain label) in scorecard order. An inconclusive verdict reads "not yet decided"
+    only while a planned seed is pending; with every planned seed in it is final: "inconclusive"
+    (fp4-35k.30)."""
+    return (("supported", "supported"), ("partial", "partly supported"),
+            ("disconfirmed", "disconfirmed"),
+            ("inconclusive", "not yet decided" if pending else "inconclusive"))
+
+
+def verdict_word(verdict, pending: bool) -> str:
+    """Plain label of a verdict; a missing or unknown verdict reads as undecided."""
+    words = dict(count_order(pending))
+    return words.get(verdict, words["inconclusive"])
+
+
+def pending_seeds(seeds, planned=None, dropped=()) -> list[int]:
+    """Planned seeds not analysed yet; a seed excluded as incomplete (A2) is not pending."""
+    planned = PLANNED_SEEDS if planned is None else planned
+    have, gone = {int(s) for s in seeds}, {int(s) for s in dropped}
+    return [int(s) for s in planned if int(s) not in have and int(s) not in gone]
+
 _WORDS = dict(enumerate(("zero", "one", "two", "three", "four", "five", "six", "seven",
                          "eight", "nine", "ten")))
 
@@ -199,18 +220,26 @@ def title_loss(est: pd.DataFrame) -> str:
 
 
 def title_cost(acc: pd.DataFrame, tps: pd.DataFrame) -> str:
-    """P2. acc, tps: change vs full history (vs_full rows). 'Cheaper' needs a 95% range below
-    zero; 'no policy is cheaper' needs every point ≥ 0 and no range below zero."""
+    """P2. acc, tps: change vs full history (vs_full rows). Every claim reads the 95% ranges
+    (fp4-35k.30): 'cheaper' needs a range below zero, 'costs more' a range above zero for every
+    policy, 'less accurate' every accuracy range below zero. Every point ≥ 0 with no range below
+    zero gives 'none is clearly cheaper'."""
     cheaper = [p for p in POLICIES if p in set(tps["policy"])
                and tps.loc[tps["policy"] == p, "hi"].item() < 0]
     if cheaper:
         verb = "costs" if len(cheaper) == 1 else "cost"
         return f"{_cap(_join(_name(p) for p in cheaper))} {verb} fewer tokens per solved task " \
                f"than full history"
+    less_accurate = bool(len(acc)) and bool((acc["hi"].to_numpy() < 0).all())
+    if len(tps) and (tps["lo"].to_numpy() > 0).all():
+        if less_accurate:
+            return "Full history is more accurate than every policy and cheaper per solved task"
+        return "Every policy costs more tokens per solved task than full history"
     if len(tps) and (tps["point"].to_numpy() >= 0).all():
-        if len(acc) and (acc["point"].to_numpy() < 0).all():
-            return "Full history is the most accurate, and no policy is cheaper per solved task"
-        return "No policy is cheaper per solved task than full history"
+        if less_accurate:
+            return ("Every policy is less accurate than full history, and none is clearly cheaper "
+                    "per solved task")
+        return "No policy is clearly cheaper per solved task than full history"
     return "Accuracy vs tokens per solved task"
 
 
@@ -233,10 +262,22 @@ def narrows(est: pd.DataFrame) -> bool:
     return bool(ok) and all(ok)
 
 
+def separates(est: pd.DataFrame) -> bool:
+    """Every policy's 95% range at the largest r lies wholly above its range at the smallest r
+    (a conservative CI reading of 'narrows'; no paired r contrast is computed here)."""
+    ok = []
+    for p in POLICIES:
+        part = est[est["policy"] == p].sort_values("r")
+        if len(part) >= 2:
+            ok.append(part["lo"].iloc[-1] > part["hi"].iloc[0])
+    return bool(ok) and all(ok)
+
+
 def title_by_r(est: pd.DataFrame) -> str:
-    """P3. est: vs_full(..., by_r=True) rows."""
+    """P3. est: vs_full(..., by_r=True) rows. 'Narrows' needs every point higher at the largest r
+    and the two end ranges apart (separates; fp4-35k.30)."""
     close = close_settings(est)
-    if narrows(est):
+    if narrows(est) and separates(est):
         head = "Keeping more memory narrows the loss"
         if not close:
             return f"{head}; no setting comes close to full history"
@@ -253,28 +294,70 @@ def title_by_r(est: pd.DataFrame) -> str:
 
 
 def title_failures(missing: pd.DataFrame, wrong: pd.DataFrame) -> str:
-    """P4. missing, wrong: change vs full history of the missing / wrong-argument shares."""
-    m, w = _by_policy(missing), _by_policy(wrong)
-    pols = [p for p in POLICIES if p in m and p in w]
-    if pols and all(m[p] > w[p] and m[p] > 0 for p in pols):
-        return "Most of the lost accuracy is actions never done, not wrong details"
-    if pols and all(w[p] > m[p] and w[p] > 0 for p in pols):
-        return "Most of the lost accuracy is wrong details, not actions never done"
+    """P4. missing, wrong: change vs full history (vs_full rows) of the missing / wrong-argument
+    shares. A claim needs every policy's range for one kind above zero and every range for the
+    other kind to reach zero (fp4-35k.30; no range for missing minus wrong is computed here)."""
+    pols = [p for p in POLICIES if p in set(missing["policy"]) and p in set(wrong["policy"])]
+
+    def ci(est, p):
+        row = est[est["policy"] == p].iloc[0]
+        return row["lo"], row["hi"]
+
+    def up(est):
+        return bool(pols) and all(ci(est, p)[0] > 0 for p in pols)
+
+    def flat(est):
+        return bool(pols) and all(ci(est, p)[0] <= 0 <= ci(est, p)[1] for p in pols)
+
+    if up(missing) and flat(wrong):
+        return "Every policy leaves more actions never done; no clear change in wrong details"
+    if up(wrong) and flat(missing):
+        return "Every policy gets more details wrong; no clear change in actions never done"
     return "What happened to each required database change"
 
 
-def title_scorecard(verdicts: dict) -> str:
-    """P5. verdicts: {hypothesis: verdict}."""
+def title_scorecard(verdicts: dict, pending: bool = False) -> str:
+    """P5. verdicts: {hypothesis: verdict}; pending: a planned seed is still to come."""
     vals = list(verdicts.values())
-    parts = [f"{_word(vals.count(v))} {label}" for v, label in _COUNT_ORDER if vals.count(v)]
+    parts = [f"{_word(vals.count(v))} {label}" for v, label in count_order(pending)
+             if vals.count(v)]
     return "Pre-registered hypotheses: " + ", ".join(parts)
 
 
-def title_h2(verdict: str) -> str:
-    return {"disconfirmed": "H2: masking and summarization fail on the same kinds of facts",
-            "supported": "H2: masking and summarization fail on different kinds of facts",
-            "partial": "H2: masking and summarization fail on partly different kinds of facts",
-            }.get(verdict, "H2: too early to tell whether the error patterns cross")
+def h2_worse_on_both(e_rec) -> str | None:
+    """The policy that errs more on both kinds of fact when H2's same-sign arm held: e_rec =
+    Err_rec(masking) − Err_rec(summarization) > 0 means masking (its range excludes zero then)."""
+    x = None if not e_rec else e_rec.get("point")
+    if x is None or not np.isfinite(x) or x == 0:
+        return None
+    return "L2" if x > 0 else "L3"
+
+
+def title_h2(verdict, arms=None, e_rec=None, pending: bool = False) -> str:
+    """P6. arms: H2's rule arms (hypotheses.json); e_rec: {point, lo, hi} of the record-only
+    simple effect. A disconfirmation states only what its arm shows (fp4-35k.30): the same-sign
+    arm (both simple-effect ranges exclude zero, one direction) names the policy that errs more on
+    both kinds of fact; the small-interaction arm alone shows only that the crossover is smaller
+    than predicted, not that the policies fail on the same kinds of facts."""
+    arms = arms or {}
+    if verdict == "supported":
+        return "H2: masking and summarization fail on different kinds of facts"
+    if verdict == "partial":
+        return "H2: masking and summarization fail on partly different kinds of facts"
+    if verdict == "disconfirmed":
+        if arms.get("disconfirm_same_sign"):
+            who = h2_worse_on_both(e_rec)
+            if who is None:
+                return "H2: one policy errs more on both kinds of fact; the errors do not cross"
+            other = "L3" if who == "L2" else "L2"
+            return (f"H2: {_name(who)} errs more than {_name(other)} on both kinds of fact; the "
+                    f"errors do not cross")
+        if arms.get("disconfirm_small_interaction"):
+            return "H2: no crossover of the predicted size"
+        return "H2: the predicted crossover is disconfirmed"
+    if pending:
+        return "H2: too early to tell whether the error patterns cross"
+    return "H2: the data do not decide whether the error patterns cross"
 
 
 # --- scorecard ---------------------------------------------------------------------------------
@@ -313,6 +396,32 @@ def verdict_map(verdicts) -> dict:
     """{hypothesis: verdict} from any format figures.verdict_rows accepts."""
     v = fg.verdict_rows(verdicts)
     return dict(zip(v["hypothesis"], v["verdict"]))
+
+
+def verdict_details(verdicts) -> dict:
+    """{hypothesis: {reason, arms, numbers}} from the hypotheses.json document (or the list or
+    mapping figures.verdict_rows accepts); a field the input lacks is empty."""
+    if isinstance(verdicts, dict) and isinstance(verdicts.get("hypotheses"), list):
+        rows = verdicts["hypotheses"]
+    elif isinstance(verdicts, dict):
+        rows = [{"hypothesis": h, **v} for h, v in verdicts.items() if isinstance(v, dict)]
+    else:
+        rows = list(verdicts or [])
+    return {r["hypothesis"]: {"reason": r.get("reason") or "", "arms": dict(r.get("arms") or {}),
+                              "numbers": dict(r.get("numbers") or {})} for r in rows}
+
+
+def h2_effects(detail: dict) -> dict:
+    """H2's simple effects {e_rec, e_dia: {point, lo, hi}} from its hypotheses.json numbers, or {}
+    when either is missing or not run."""
+    nums = (detail or {}).get("numbers") or {}
+    out = {}
+    for k in ("e_rec", "e_dia"):
+        x, ci = nums.get(k), nums.get(f"{k} 95% CI")
+        if not isinstance(x, (int, float)) or not isinstance(ci, (list, tuple)) or len(ci) != 2:
+            return {}
+        out[k] = {"point": x, "lo": ci[0], "hi": ci[1]}
+    return out
 
 
 # --- drawing -----------------------------------------------------------------------------------
@@ -667,6 +776,7 @@ def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame |
     out.mkdir(parents=True, exist_ok=True)
     d = _frame(df, W)
     seeds = sorted(int(s) for s in d["seed"].unique())
+    pending = bool(pending_seeds(seeds, planned, dropped))
     note = seed_note(seeds, planned, dropped)
     if variant:
         note = f"{note} {variant.rstrip('.')}."
@@ -699,8 +809,9 @@ def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame |
              "n_episodes": len(d), "tasks": tasks, "rs": list(rs), "l0_accuracy": l0_acc,
              "loss": _rows_dict(loss), "accuracy": _by_policy(acc), "tps": _by_policy(tps),
              "tps_diff": _rows_dict(tps_diff), "by_r_narrows": narrows(by_r),
+             "by_r_separates": separates(by_r),
              "by_r_close": close_settings(by_r), "by_r": by_r.to_dict("records"),
-             "missing_diff": _by_policy(d_missing), "wrong_diff": _by_policy(d_wrong),
+             "missing_diff": _rows_dict(d_missing), "wrong_diff": _rows_dict(d_wrong),
              "mix": mix.to_dict("records"), "cost_ratios": {},
              "recovery": recovery_costs(d, W)}
 
@@ -709,13 +820,14 @@ def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame |
                               for _, r in t1.iterrows()}
     if verdicts is not None and t1 is not None:
         vmap = verdict_map(verdicts)
+        detail = verdict_details(verdicts)
         doc = verdicts if isinstance(verdicts, dict) else {}
         ratios = {k: doc["contrasts"][k]["point"] for k in ("rho", "rho4")
                   if (doc.get("contrasts") or {}).get(k)}
         rows = scorecard_rows(t1, vmap, rules)
-        titles["P5"] = title_scorecard(vmap)
+        titles["P5"] = title_scorecard(vmap, pending)
         draw_scorecard(rows, titles["P5"], note, ratios, out, rules)
-        facts.update(verdicts=vmap, scorecard=rows, cost_ratios=ratios)
+        facts.update(verdicts=vmap, scorecard=rows, cost_ratios=ratios, verdict_detail=detail)
         if {"n_wrong_rec", "n_wrong_dia"} <= set(d.columns):
             strata = pd.concat([fg.condition_estimates(d, W, f"error_{suf}",
                                                        conds=[C("L2", rs), C("L3", rs)],
@@ -724,9 +836,11 @@ def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame |
             a9 = t1.set_index("id").loc["A9"]
             inter = {"point": a9["point"], "lo": a9["ci_lo"], "hi": a9["ci_hi"]}
             verdict = vmap.get("H2", "inconclusive")
-            titles["P6"] = title_h2(verdict)
+            effects = h2_effects(detail.get("H2"))
+            titles["P6"] = title_h2(verdict, (detail.get("H2") or {}).get("arms"),
+                                    effects.get("e_rec"), pending)
             draw_h2(strata, inter, verdict, titles["P6"], note, out, rules)
-            facts["h2"] = {"verdict": verdict, "I": inter,
+            facts["h2"] = {"verdict": verdict, "I": inter, **effects,
                            "strata": strata[["policy", "stratum", "point", "ci_lo", "ci_hi"]]
                            .to_dict("records")}
     facts["titles"] = titles
