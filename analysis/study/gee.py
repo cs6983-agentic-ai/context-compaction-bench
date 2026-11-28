@@ -19,6 +19,24 @@ the naive GLM SE (independent rows, model-based) beside the robust SE; GEEFit.in
 gee_contrasts(fit), the T1 contrasts that have a GEE analogue; gee_tables / run write
 T10_gee and T11_gee_contrasts (.csv, .tex, .md). Columns are read through hypotheses.Columns.
 Rows are sorted before fitting, so a fit does not depend on the input row order.
+
+PREREG §8.6 models (fp4-35k.29, DEVIATIONS D64), from leaves.csv, written beside T10/T11 as
+T10c_gee, T10c_gee_models and T11c_gee_contrasts (T10/T11 are unchanged):
+
+    accuracy_tool      fit_write_tool: gold write correct ~ condition + write tool, one row per
+                       effective gold write (FP2 §2.6's first model). The tool, keyed
+                       '<domain>:<tool>', nests domain, so there is no domain term.
+    leaf_error         fit_provenance: high-information leaf wrong (primary scoring) ~ condition
+                       × provenance (L0-run label) + write tool + tokens since visible (L0 run,
+                       per 1k), on the H2 leaves (FP2 §2.6's second model); gee_contrasts gives
+                       e_rec, e_dia and the A9 interaction I on the log-odds scale.
+
+If the exchangeable working correlation does not converge for one of these, the fit falls back to
+independence and T10c_gee_models says so (_estimate86).
+
+Estimand: accuracy (T10) and accuracy_tool weigh every gold write equally on the log-odds scale
+(write-weighted); the primary accuracy is the mean over episodes of the per-episode share
+(PREREG §3). GEE odds ratios are therefore not on the scale of the T1 contrasts.
 """
 
 from __future__ import annotations
