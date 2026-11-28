@@ -13,8 +13,9 @@ Exclusions (PREREG §11, U14/U17; analysis/study/exclusions.py): episodes of an 
 or (task, seed) block are not evaluated, in every condition, except blocks of the analysis-only
 rule A2 (exclusions.ANALYSIS_ONLY), which are evaluated so that the analysis can report the
 primary (A2 applied) and sensitivity (A2 blocks kept) results; a gold_write exclusion removes that
-tool's writes from the task's effective gold. The counts are printed and, with the entries,
-written to results/<run>/eval/exclusions.json.
+tool's writes (with gold_index: that one write) from the task's effective gold. The counts are printed and, with the entries,
+written to results/<run>/eval/exclusions.json, with the code commit under "git"
+(harness/gitstamp.py).
 
 Output: results/<run>/eval/{episodes,gold_writes,leaves,agent_writes}.csv, rows sorted by
 episode_id, and eval/exclusions.json. Cells: "" = None/empty; booleans True/False; 0/1 where marked; JSON where marked.
@@ -115,7 +116,7 @@ import sys
 from dataclasses import dataclass
 
 from analysis.study import exclusions as excl_mod
-from harness import tokens
+from harness import gitstamp, tokens
 from harness.evaluation import matching, provenance
 from harness.evaluation.measures import (EpisodeMeasures, auth_compliant, reasks, relookups,
                                         task_success)
@@ -166,16 +167,17 @@ class TaskContext:
 _TASKS: dict = {}
 
 
-def task_context(domain: str, task_id: str, drop_tools: frozenset = frozenset()) -> TaskContext:
-    """The task's context; drop_tools: write tools whose gold writes are excluded (U17)."""
-    key = (domain, str(task_id), drop_tools)
+def task_context(domain: str, task_id: str, drops: frozenset = frozenset()) -> TaskContext:
+    """The task's context; drops: its gold_write exclusions (U17), as
+    exclusions.Exclusions.gold_drops: {(tool, gold_index or None = every write of tool)}."""
+    key = (domain, str(task_id), drops)
     if key not in _TASKS:
         from harness import tau2_adapter as t
         from harness.episode import effective_gold_writes, noop_tools
 
         task = t.load_task(domain, task_id)
         effective = effective_gold_writes(domain, task)
-        gold = [w for w in effective if w["name"] not in drop_tools]
+        gold = excl_mod.apply_gold_drops(effective, drops, f"{domain} task {task_id}")
         instr = {(r["gold_index"], r["leaf_index"]): r
                  for r in provenance.instruction_labels(domain, task, gold)}
         _TASKS[key] = TaskContext(task, gold, t.WRITE_TOOLS[domain],
@@ -199,13 +201,13 @@ def _loads(cell):
     return None if cell == "" else json.loads(cell)
 
 
-def evaluate_episode(records: list, sim, drop_tools: frozenset = frozenset()) -> dict:
+def evaluate_episode(records: list, sim, drops: frozenset = frozenset()) -> dict:
     """Rows of one episode before the L0 join: {"episode", "gold_writes", "leaves",
     "agent_writes"}; leaves carry their own run's provenance and, for L0, the _l0 fields.
-    drop_tools: excluded gold-write tools of this task (exclusions.Exclusions.gold_tools)."""
+    drops: this task's gold_write exclusions (exclusions.Exclusions.gold_drops)."""
     meta, end = records[0], records[-1]
     ident = _identity(meta)
-    ctx = task_context(ident["domain"], ident["task"], drop_tools)
+    ctx = task_context(ident["domain"], ident["task"], drops)
     m = matching.episode_rows(ident["episode_id"], ctx.gold, sim.messages, ctx.write_tools)
     em = EpisodeMeasures(records, sim)
     calls = {c["call_index"]: c for c in m["agent_writes"]}
@@ -362,7 +364,7 @@ def evaluate_run(run: str, tokenizer: str = None, exclusions=None) -> dict:
             _configure_tokenizer(records[0], tokenizer)
         ident = _identity(records[0])
         results.append(evaluate_episode(records, load_simulation(sim_path),
-                                        ex.gold_tools(ident["domain"], ident["task"])))
+                                        ex.gold_drops(ident["domain"], ident["task"])))
     join_l0(results)
     results.sort(key=lambda res: res["episode"]["episode_id"])
     record = {**ex.record(), "n_excluded_episodes": len(dropped),
@@ -406,7 +408,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     ex = excl_mod.load(a.exclusions)
     tables = evaluate_run(a.run, a.tokenizer, ex)
-    rec = tables["exclusions"]
+    rec = {**tables["exclusions"], "git": gitstamp.stamp()}     # fp4-35k.4
     print(f"exclusions ({len(ex.entries)} entries in {ex.path}): "
           f"{rec['n_excluded_episodes']} episodes excluded, "
           f"{rec['n_excluded_gold_writes']} gold writes removed from evaluated episodes")

@@ -10,7 +10,7 @@ You are the research coordinator for Group 3's CS 6983 (Agentic AI, Northeastern
 - Plan backward: an idea's minimum viable experiment must be pilotable by **11/7**, the harness must run end-to-end by 11/21, and full sweeps must finish by about 12/5. Reject ideas that cannot meet this.
 
 ## 1. Context — read first
-Working directory: `/Users/kushalkrishnappa/Northeastern/sem3/cs6983`. Extract PDFs with `pdftotext <file> -` and the docx with `textutil -convert txt -stdout <file>`.
+Working directory: `$HOME/Northeastern/sem3/cs6983` (the course-materials folder). Extract PDFs with `pdftotext <file> -` and the docx with `textutil -convert txt -stdout <file>`.
 - `00-project/Final Project — Research Resources – Agentic AI - Fall 2026 _ Northeastern CS.pdf`: read "The rule", "What fits in a semester", and section 5.
 - `00-project/CS6983_FinalProject_Deliverables.pdf`: FP1–FP7.
 - `00-project/FP1_ Project Proposal.docx`: your #1 idea must follow this template's headings exactly.

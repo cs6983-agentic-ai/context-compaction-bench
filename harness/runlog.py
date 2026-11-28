@@ -13,7 +13,8 @@ run_key = <UTC start>-j<array job>_<array task> (or j<job>, or local<pid>), so k
 start time and a requeued job gets a new key.
 
 SU used = GPUs x hours since the job started x the partition's factor (spec §3,
-docs/setup/delta-jobs.md). It is an estimate for gates G2/G3; `accounts` is the authority.
+docs/setup/delta-jobs.md). It is an estimate for gate G2 (G3 was waived by PREREG A2);
+`accounts` is the authority.
 """
 import csv
 import datetime

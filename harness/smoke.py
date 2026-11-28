@@ -41,7 +41,8 @@ from harness.config import RunConfig
 from harness.episode import run_one, select_tasks
 from harness.gates import empty_reply_stats
 
-SWEEP_EPISODES = 3354   # 13 conditions x 129 tasks x 2 seeds (spec §2)
+SWEEP_EPISODES = 3354   # 13 conditions x 129 tasks x 2 seeds (spec §2): the 2-seed count the
+                        # G1 projection used; PREREG A2 later added seed 3 (5,031 episodes)
 SMOKE_METRICS = (
     "vllm:prompt_tokens_total",
     "vllm:generation_tokens_total",

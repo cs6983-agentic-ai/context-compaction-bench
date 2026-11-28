@@ -62,7 +62,7 @@ case "${1:-}" in
   sweep)
     require_clean
     MANIFEST="${2:?manifest, e.g. manifests/core-qwen3.5-9b.json}"
-    SEED="${3:?seed: 1, then 2 after gate G3}"
+    SEED="${3:?seed: 1, 2 or 3 (any order; G3 waived by PREREG A2)}"
     NGPU=$(nvidia-smi --query-gpu=index --format=csv,noheader | wc -l | tr -d ' ')
     G="${4:-$NGPU}"
     [ "$G" -le "$NGPU" ] || { echo "asked for $G GPUs, machine has $NGPU" >&2; exit 2; }

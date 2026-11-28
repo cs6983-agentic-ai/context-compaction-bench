@@ -3,7 +3,7 @@
 #   make test | make reproduce | make preflight MODEL=qwen3.5-9b | make pilot MODEL=qwen3-8b
 #   make sweep SEEDS=1 N_SHARDS=<from the pilot's throughput, docs/setup/delta.md>
 #   make eval RUN=results/sweep/<name> | make analysis RUN=results/sweep/<name>
-MODEL ?= qwen3-8b
+MODEL ?= qwen3.5-9b
 MANIFEST ?= manifests/core-$(MODEL).json
 SEEDS ?= 1
 OUT ?= out
@@ -77,7 +77,7 @@ ifneq ($(SUBMIT),)
 	$(PILOT_CMD)
 endif
 
-sweep: ## Delta login node: submit N_SHARDS shards of one seed (SEEDS=1; SEEDS=2 after gate G3)
+sweep: ## Delta login node: submit N_SHARDS shards of one seed (SEEDS=1, 2 or 3; any order, G3 waived by PREREG A2)
 	@command -v sbatch >/dev/null || { echo "make sweep runs on a Delta login node (no sbatch here)" >&2; exit 1; }
 	sbatch --array=0-$(LAST_SHARD) --time=$(SWEEP_TIME) --export=ALL,EXPECT_SHA=$(SHA),MANIFEST=$(MANIFEST),SEEDS=$(SEEDS),N_SHARDS=$(N_SHARDS),N_WORKERS=$(N_WORKERS) slurm/sweep.sbatch
 

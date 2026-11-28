@@ -26,7 +26,7 @@
 
 **How this plan was checked:** each part's agent built every task in its own scratch copy of `a79654a` (τ² symlinked, offline, endpoints at `http://127.0.0.1:9/v1`) and confirmed that each test fails before its change and passes after it. Part T: 178 → 217; part S: 178 → 237; part W: 178 → 267; each with the 6 integration tests passing. **The parts were checked separately.** The merge fixes below were then applied, and the merged plan was executed task by task on branch `p2` (from `8cda67f`); the test counts in each task are the merged counts observed there. Execution record: every full-suite count matched (178 → 372 passed, 6 deselected; integration 6 passed); `make reproduce` printed REPRODUCED for both models; both preflight reports passed (overflow headroom 7,184 / 6,772 tokens); `make sweep-local` refused first for the missing preflight report, then at the unreachable `http://127.0.0.1:9/v1`.
 
-All commands run from the worktree root `/Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/p2`. No test needs a GPU, an LLM or the network. Tests that drive episodes point endpoints at `http://127.0.0.1:9/v1` (nothing listens there), so a broken fake fails locally. Integration tests use the cached pinned tokenizers: `HF_HUB_OFFLINE=1 uv run pytest -q -m integration`.
+All commands run from the worktree root `<repo>/.claude/worktrees/p2`. No test needs a GPU, an LLM or the network. Tests that drive episodes point endpoints at `http://127.0.0.1:9/v1` (nothing listens there), so a broken fake fails locally. Integration tests use the cached pinned tokenizers: `HF_HUB_OFFLINE=1 uv run pytest -q -m integration`.
 
 ---
 

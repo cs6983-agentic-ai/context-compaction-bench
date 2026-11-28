@@ -1,0 +1,68 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Binomial-logit GEE, clusters = task, exchangeable working correlation, robust (sandwich) SEs and 95\% Wald CIs; fixed effects condition (L0 reference) and domain (airline reference). Robustness check only; p unadjusted; no verdicts (PREREG \S{}8.6). Odds ratios vs the reference; naive GLM SEs treat rows as independent.}
+\label{tab:T10_gee}
+\begin{tabular}{lllllll}
+\toprule
+Outcome & Term & Odds ratio & 95\% CI & p & SE (robust) & SE (naive GLM) \\
+\midrule
+accuracy & Intercept & 1.4 & [0.857, 2.28] & 0.180 & 0.25 & 0.112 \\
+accuracy & condition[L1@0.3] & 0.59 & [0.453, 0.768] & <0.001 & 0.135 & 0.14 \\
+accuracy & condition[L1@0.5] & 0.579 & [0.432, 0.776] & <0.001 & 0.15 & 0.14 \\
+accuracy & condition[L1@0.7] & 0.751 & [0.585, 0.964] & 0.025 & 0.127 & 0.141 \\
+accuracy & condition[L2@0.3] & 0.524 & [0.388, 0.707] & <0.001 & 0.153 & 0.139 \\
+accuracy & condition[L2@0.5] & 0.601 & [0.456, 0.791] & <0.001 & 0.141 & 0.14 \\
+accuracy & condition[L2@0.7] & 0.737 & [0.565, 0.961] & 0.024 & 0.135 & 0.141 \\
+accuracy & condition[L3@0.3] & 0.641 & [0.481, 0.853] & 0.002 & 0.146 & 0.14 \\
+accuracy & condition[L3@0.5] & 0.697 & [0.529, 0.918] & 0.010 & 0.141 & 0.14 \\
+accuracy & condition[L3@0.7] & 0.803 & [0.616, 1.05] & 0.106 & 0.135 & 0.141 \\
+accuracy & condition[L4@0.3] & 0.59 & [0.431, 0.807] & <0.001 & 0.16 & 0.14 \\
+accuracy & condition[L4@0.5] & 0.635 & [0.452, 0.892] & 0.009 & 0.174 & 0.14 \\
+accuracy & condition[L4@0.7] & 0.811 & [0.622, 1.06] & 0.122 & 0.135 & 0.142 \\
+accuracy & domain[retail] & 1.64 & [0.982, 2.73] & 0.059 & 0.261 & 0.0642 \\
+missing & Intercept & 0.445 & [0.278, 0.711] & <0.001 & 0.239 & 0.127 \\
+missing & condition[L1@0.3] & 1.77 & [1.28, 2.45] & <0.001 & 0.165 & 0.156 \\
+missing & condition[L1@0.5] & 1.77 & [1.25, 2.5] & 0.001 & 0.177 & 0.156 \\
+missing & condition[L1@0.7] & 1.36 & [0.989, 1.86] & 0.059 & 0.161 & 0.16 \\
+missing & condition[L2@0.3] & 2.13 & [1.48, 3.05] & <0.001 & 0.184 & 0.154 \\
+missing & condition[L2@0.5] & 1.73 & [1.26, 2.39] & <0.001 & 0.163 & 0.156 \\
+missing & condition[L2@0.7] & 1.45 & [1.03, 2.04] & 0.031 & 0.174 & 0.159 \\
+missing & condition[L3@0.3] & 1.61 & [1.13, 2.28] & 0.008 & 0.179 & 0.157 \\
+missing & condition[L3@0.5] & 1.44 & [1.01, 2.05] & 0.047 & 0.182 & 0.159 \\
+missing & condition[L3@0.7] & 1.19 & [0.892, 1.58] & 0.241 & 0.146 & 0.162 \\
+missing & condition[L4@0.3] & 1.81 & [1.25, 2.62] & 0.002 & 0.19 & 0.156 \\
+missing & condition[L4@0.5] & 1.61 & [1.12, 2.31] & 0.011 & 0.186 & 0.157 \\
+missing & condition[L4@0.7] & 1.16 & [0.824, 1.62] & 0.400 & 0.173 & 0.163 \\
+missing & domain[retail] & 0.5 & [0.296, 0.845] & 0.010 & 0.267 & 0.0671 \\
+success & Intercept & 0.8 & [0.467, 1.37] & 0.418 & 0.275 & 0.145 \\
+success & condition[L1@0.3] & 0.623 & [0.472, 0.822] & <0.001 & 0.141 & 0.179 \\
+success & condition[L1@0.5] & 0.674 & [0.5, 0.909] & 0.010 & 0.152 & 0.178 \\
+success & condition[L1@0.7] & 0.815 & [0.622, 1.07] & 0.136 & 0.137 & 0.178 \\
+success & condition[L2@0.3] & 0.593 & [0.429, 0.82] & 0.002 & 0.165 & 0.179 \\
+success & condition[L2@0.5] & 0.674 & [0.512, 0.888] & 0.005 & 0.14 & 0.178 \\
+success & condition[L2@0.7] & 0.765 & [0.571, 1.02] & 0.072 & 0.149 & 0.178 \\
+success & condition[L3@0.3] & 0.718 & [0.539, 0.957] & 0.024 & 0.146 & 0.178 \\
+success & condition[L3@0.5] & 0.854 & [0.646, 1.13] & 0.268 & 0.142 & 0.178 \\
+success & condition[L3@0.7] & 0.881 & [0.674, 1.15] & 0.357 & 0.137 & 0.178 \\
+success & condition[L4@0.3] & 0.623 & [0.452, 0.858] & 0.004 & 0.164 & 0.179 \\
+success & condition[L4@0.5] & 0.633 & [0.473, 0.846] & 0.002 & 0.148 & 0.179 \\
+success & condition[L4@0.7] & 0.815 & [0.625, 1.06] & 0.131 & 0.136 & 0.178 \\
+success & domain[retail] & 1.72 & [0.976, 3.02] & 0.061 & 0.288 & 0.0897 \\
+confused & Intercept & 0.131 & [0.066, 0.262] & <0.001 & 0.351 & 0.244 \\
+confused & condition[L1@0.3] & 1.05 & [0.651, 1.7] & 0.841 & 0.244 & 0.312 \\
+confused & condition[L1@0.5] & 1.25 & [0.752, 2.09] & 0.385 & 0.261 & 0.302 \\
+confused & condition[L1@0.7] & 1.25 & [0.816, 1.93] & 0.301 & 0.22 & 0.302 \\
+confused & condition[L2@0.3] & 1.15 & [0.629, 2.11] & 0.648 & 0.309 & 0.307 \\
+confused & condition[L2@0.5] & 1.2 & [0.734, 1.97] & 0.464 & 0.252 & 0.304 \\
+confused & condition[L2@0.7] & 0.95 & [0.555, 1.63] & 0.853 & 0.274 & 0.319 \\
+confused & condition[L3@0.3] & 1.31 & [0.777, 2.2] & 0.313 & 0.266 & 0.3 \\
+confused & condition[L3@0.5] & 1.47 & [0.877, 2.46] & 0.145 & 0.263 & 0.294 \\
+confused & condition[L3@0.7] & 1.15 & [0.753, 1.76] & 0.515 & 0.217 & 0.307 \\
+confused & condition[L4@0.3] & 1.41 & [0.81, 2.47] & 0.223 & 0.284 & 0.296 \\
+confused & condition[L4@0.5] & 1.52 & [0.984, 2.35] & 0.059 & 0.222 & 0.293 \\
+confused & condition[L4@0.7] & 1.2 & [0.757, 1.91] & 0.435 & 0.237 & 0.304 \\
+confused & domain[retail] & 0.638 & [0.29, 1.4] & 0.263 & 0.402 & 0.131 \\
+\bottomrule
+\end{tabular}
+\end{table}

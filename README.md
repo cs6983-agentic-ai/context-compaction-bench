@@ -38,7 +38,7 @@ For local episodes, also install a model server, e.g.:
 
 ```bash
 brew install ollama && ollama serve &
-ollama pull qwen2.5:7b-instruct
+ollama pull qwen3.5:9b
 ```
 
 GPU runs happen on NCSA Delta: set up with [`docs/setup/delta.md`](docs/setup/delta.md), then
@@ -46,12 +46,21 @@ submit and watch jobs with [`docs/setup/delta-jobs.md`](docs/setup/delta-jobs.md
 
 ## Run
 
-One episode (Ollama by default; files go to `out/episodes/`):
+One episode on the study's settings (Ollama's `qwen3.5:9b` by default; files go to
+`out/episodes/`):
 
 ```bash
-uv run python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1
-uv run python -m harness.viewer out/episodes/retail_0_L2_r0.5_s1.trace.jsonl.gz   # trace -> HTML
+uv run python -m harness.run --study --task 0 --policy L3 --r 0.5 --seed 1
+uv run python -m harness.viewer out/episodes/retail_0_L3_r0.5_s1.trace.jsonl.gz   # trace -> HTML
 ```
+
+`--study` takes the tokenizer, frozen budgets and step cap from
+`manifests/core-qwen3.5-9b.json`, as the sweep does, so only the served model differs from a
+Delta episode. Without it, `harness.run` counts tokens with cl100k and computes budgets for the
+one task. For Ollama models `harness.run` turns thinking off (`think: false`), as the vLLM
+server does in the study; with thinking on, qwen3.5 puts its reply in `thinking` and leaves the
+message empty. Ollama serves a 4-bit build (nvfp4) and a laptop is slow, so an episode takes minutes
+and its outcome can differ from the same episode on Delta.
 
 Against a vLLM server, with the study's tokenizer and frozen budgets:
 
@@ -92,7 +101,9 @@ Episode specs and shards can be listed without running anything:
 ## Runs
 
 The study runs Qwen3.5-9B (agent and user simulator) on 129 tasks × 13 conditions = 1,677
-episodes per seed. Each run folder has its own README.
+episodes per seed. Each run folder has its own README. The raw logs and traces contain the
+cluster username in paths such as `/u/<user>`; they were left unaltered so the committed
+data stays exactly as the runs wrote it.
 
 | Folder | What |
 |---|---|

@@ -41,7 +41,7 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         (analysis/study/gee.py; outcomes whose columns are absent are skipped), T12_length_cuts
         (agent replies cut at the completion cap per condition, D48) and
         <out>/numbers.tex (analysis/study/numbers.py), <out>/scope.json (variant, exclusions
-        applied to the analysed seeds, seeds used and excluded, task set); <out> defaults to
+        applied to the analysed seeds, seeds used and excluded, task set, code commit under "git"); <out> defaults to
         <run>/analysis. Everything is regenerated on each run.
 Merging seeds: pass one --run per sweep folder (grade each with make eval first), e.g.
     python -m analysis.study --run results/<seed1> --run results/<seed2> --run results/<seed3> \\
@@ -67,16 +67,19 @@ from pathlib import Path
 
 import pandas as pd
 
+from analysis.study import assay
 from analysis.study import compare as cmp
 from analysis.study import domains as dm
 from analysis.study import exclusions as ex
 from analysis.study import figures as fg
 from analysis.study import gee
 from analysis.study import hypotheses as hy
+from analysis.study import mc_error as mc
 from analysis.study import numbers as nb
 from analysis.study import present as pr
 from analysis.study import report as rp
 from analysis.study import secondary as sec
+from analysis.study import sensitivity as success_sens
 from analysis.study import stats
 
 PRIMARY, SENSITIVITY = "primary", "sensitivity"
@@ -119,6 +122,9 @@ def _args(argv):
     ap.add_argument("--manifest", type=Path,
                     help="study manifest whose tasks every seed must cover (default: the one "
                          "named in each <run>/runs/*/run.json)")
+    ap.add_argument("--no-mc-error", action="store_true",
+                    help="skip the Monte Carlo error check of the Holm-deciding p (PREREG A4, "
+                         "fp4-35k.9; on by default: 10 extra bootstrap evaluations)")
     return ap.parse_args(argv)
 
 
@@ -474,6 +480,8 @@ def main(argv=None) -> int:
         "bootstrap": {"n_boot": W.n_boot, "n_clusters": len(W.tasks), "seed": W.seed},
         "seeds_used": seeds, "seeds_excluded_incomplete": {str(s): g for s, g in dropped.items()},
         "planned_seeds": list(a.planned_seeds), "n_episodes": len(df)}
+    from harness import gitstamp
+    scope["git"] = gitstamp.stamp()     # code version (fp4-35k.4)
     if other is not None:
         _same_design(other, scope, a.compare_with)
     scope_path.write_text(json.dumps(scope, indent=2) + "\n")
@@ -520,9 +528,22 @@ def main(argv=None) -> int:
         print(f"A2 sensitivity: compared with {a.compare_with}; "
               f"{cmp.n_differ(comparison)} verdict(s) differ (tables/T13_a2_sensitivity)")
 
+    # PREREG A4 Change 3 (fp4-35k.9): MC error of every Holm-deciding p (T17; descriptive only);
+    # its macros go out with the comparison's, unprefixed, so they carry the prefix themselves
+    mc_doc = None if a.no_mc_error else mc.run(df, W, ev)
+    mc.write(mc_doc, out, tabs)
+    compare_macros = nb.merge(compare_macros or {},
+                              mc.macros(mc_doc, SENSITIVITY_PREFIX if a.keep_a2 else ""))
+
     # PREREG §8 items 1, 2, 4, 5 (no verdicts): T14–T16, macros and a report page
     secondary = sec.run(df, leaves, W, tabs, label=LABELS[variant])
     scope["secondary"] = sec.status(secondary)
+    # PREREG A4 Change 3 (fp4-35k.8): value not in view beside Π2, T18 (no verdict)
+    not_in_view = assay.run(df, leaves, W, tabs, label=LABELS[variant])
+    scope_path.write_text(json.dumps(scope, indent=2) + "\n")
+    # PREREG A4 Change 3: success without retail 20, 21, 36, 37, 100 (τ² bug; no verdicts)
+    succ = success_sens.run(df, W, ev, tabs, label=LABELS[variant])
+    scope["success_sensitivity"] = success_sens.status(succ)
     scope_path.write_text(json.dumps(scope, indent=2) + "\n")
 
     facts = pr.make_all(df, W, figs, t1=t1, verdicts=verdicts, planned=a.planned_seeds,
@@ -531,15 +552,18 @@ def main(argv=None) -> int:
                  a2_kept=excl_record["a2_blocks_kept"],
                  a2_compare=None if comparison is None else cmp.report_line(comparison),
                  secondary=sec.report_facts(secondary))
+    assay.add_report_facts(facts, not_in_view)
     (out / "presentation.json").write_text(json.dumps(facts, indent=2, allow_nan=False) + "\n")
     print(rp.build(out / "report.pdf", figs, facts))
     gee.run(df, tabs)
     # fp4-35k.6 (PREREG §4.4, §4.5, §5.4, §8 item 3; A4 change 3): T19, T20, F8 and macros
     by_domain = dm.run(df, W, figs, tabs, label=LABELS[variant])
+    sec_macros = nb.merge(sec.macros(secondary), assay.macros(not_in_view), dm.macros(by_domain))
     print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex', ev=ev, exclusions=excluded,
                                   prefix=SENSITIVITY_PREFIX if a.keep_a2 else '',
-                                  extra=compare_macros,
-                                  secondary=nb.merge(sec.macros(secondary), dm.macros(by_domain)))}")
+                                  extra=nb.merge(compare_macros or {}, success_sens.macros(
+                                      succ, SENSITIVITY_PREFIX if a.keep_a2 else '')),
+                                  secondary=sec_macros)}")
     for d in (figs, tabs):
         print(f"{d}: {', '.join(sorted(p.name for p in d.iterdir()))}")
     return 0

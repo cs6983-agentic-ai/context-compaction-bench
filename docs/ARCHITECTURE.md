@@ -231,7 +231,9 @@ The heart of the study. One **stateful** manager per episode.
   - `L2`: replace the oldest tool results with `placeholder(...)` text
     `[output hidden: tool({...args})]`; if still over r·B, truncate (defect 2: always, D12).
   - `L3` and `L4`, via `SummarizingManager`: fold the oldest units into a running summary.
-    L3 folds any unit; L4 folds only tool units and keeps customer and agent text verbatim.
+    L3 folds any unit; L4 folds only tool units and keeps customer turns and agent messages
+    without tool calls verbatim. Text the agent writes in a tool-call message is folded with
+    its unit (87% of live tool-call messages carry text; D20 correction).
     The summary cap C is reserved *before* the call (`_choose_fold`), the summary is
     returned by `summary_block()` and placed in the system message (D16, D17, D20).
 - **Key functions to show:** `ContextManager.compact`, `_fire`, `L2._compact_round`,
@@ -241,9 +243,10 @@ The heart of the study. One **stateful** manager per episode.
 ### `summarizer.py` and `prompts/` — L3/L4 summaries (290 lines)
 - **Purpose:** `summarize(...)` builds the summarizer's input as role-typed, escaped
   `<EVENT role=...>` blocks plus the still-visible dialogue as read-only `<CONTEXT>`
-  (`build_input`, `render_events`), calls the injected summarizer, and handles failures:
-  `finish_reason == length` → re-ask once at half the limit (D18), then `cut_to` the cap C;
-  empty reply or exception, infrastructure errors included → return `text=None` (`infra`
+  (`build_input`, `render_events`), makes one request per round (max_tokens = C), and handles
+  failures: `finish_reason == length` → the text is used as written, with no re-ask
+  (`Outcome.length` records it; D49 replaced D18's half-limit re-ask); any accepted text is
+  hard-cut to the cap C with our tokenizer (`cut_to`); empty reply or exception, infrastructure errors included → return `text=None` (`infra`
   set for an endpoint failure), so the manager keeps the old summary and drops the units it
   would have folded; the episode goes on and is not re-run (D39, which replaces D19).
 - **Implementations:** `Summarizer` is a protocol. `FakeSummarizer` is scripted (tests).
@@ -308,7 +311,7 @@ The heart of the study. One **stateful** manager per episode.
 ### Smaller files
 | File | Lines | What it does |
 |---|---|---|
-| `run.py` | 63 | `python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1` runs one episode; `python -m harness.run sweep|preflight|budgets|replay ...` forwards to those modules. |
+| `run.py` | 127 | `python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1` runs one episode (`--study`: the core manifest's tokenizer, budgets and step cap; thinking off for Ollama models); `python -m harness.run sweep|preflight|budgets|replay ...` forwards to those modules. |
 | `smoke.py` | 234 | the Nov 21 smoke test (spec §10): n retail tasks × {L0, L2} at seed 0, vLLM metrics before/after, projected sweep cost (`summarize`, `metric_deltas`). |
 | `reproduce.py` | 84 | `compare_budgets`, `compare_replay`: rebuilt files must equal the committed ones (`make reproduce`, spec §8, D26). |
 | `viewer.py` | 38 | trace → one HTML table, one row per record (FP3 viewer; the before/after viewer is in progress). |
@@ -353,7 +356,9 @@ The heart of the study. One **stateful** manager per episode.
 `python -m harness.evaluation.run_eval --run results/<run>` walks `results/<run>/episodes/`, calls the functions above and
 writes `results/<run>/eval/*.csv` (dictionary: `docs/evaluation-csv.md`). It applies the
 pre-registered exclusions in `analysis/study/exclusions.json` (`analysis/study/exclusions.py`,
-PREREG §11, U14/U17) to every condition and records them in `eval/exclusions.json`.
+PREREG §11, U14/U17, A2) to every condition and records them in `eval/exclusions.json`. A2
+zero-call blocks are the exception: they are evaluated, and the analysis drops them (primary)
+or keeps them (`--keep-a2`, sensitivity).
 
 ---
 
@@ -543,7 +548,8 @@ The trace stores message indices, never message text; the text is in `<id>.sim.j
 
 ## 9. How to verify the claims: which test proves what
 
-`uv run pytest -q` runs 640 unit tests (no GPU, no LLM, no network). `uv run pytest -q -m
+`uv run pytest -q` runs the unit tests (no GPU, no LLM, no network; 1,186 passed on
+2026-11-27). `uv run pytest -q -m
 integration` adds the tokenizer calibration and the all-129-task checks.
 
 | Claim | Test |
@@ -560,7 +566,7 @@ integration` adds the tokenizer calibration and the all-129-task checks.
 | Token counts match the real chat templates | `tests/test_tokens_calibration.py` (integration) |
 | A gold replay scores 1.0 with every write correct | `tests/test_scripted_gold_episode.py` |
 | View reconstruction equals the logged hash at every call | `tests/test_trace_reconstruction.py::test_reconstructed_view_hash_equals_logged_hash_at_every_call` |
-| L3/L4 summaries: cap, re-ask, failure rules | `tests/test_summarizer.py`, `test_summarizer_rounds.py`, `test_context_manager_summary.py`, `test_scripted_summary_episode.py` |
+| L3/L4 summaries: cap, length cuts (no re-ask, D49), failure rules | `tests/test_summarizer.py`, `test_summarizer_rounds.py`, `test_context_manager_summary.py`, `test_scripted_summary_episode.py` |
 | Matching labels mutated replays correctly | `tests/test_matching_tau2.py` (dropped write, swapped payment, wrong order) |
 | Provenance labeler reproduces the FP2 analysis | `tests/test_provenance_tau2.py::test_rows_reproduce_provenance_json` |
 | Bootstrap recovers a planted 15-pp effect; Holm matches statsmodels | `tests/test_stats.py::test_bootstrap_recovers_planted_15pp_effect`, `test_holm_matches_statsmodels` |

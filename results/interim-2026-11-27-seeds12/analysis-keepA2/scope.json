@@ -1,0 +1,38 @@
+{
+  "variant": "sensitivity",
+  "label": "Sensitivity: A2 blocks kept",
+  "a2": "kept",
+  "runs": [
+    "results/2026-11-25-core-qwen3.5-9b-seed1-dtai",
+    "results/2026-11-25-core-qwen3.5-9b-seed2"
+  ],
+  "model": "Qwen3.5-9B",
+  "exclusions": {
+    "file": "analysis/study/exclusions.json",
+    "sha256": "2f480858b21c598e74ac5238ab1340cdecf4b26ee6a08cf7ee95157883db4c55",
+    "entries_applied": 0,
+    "blocks_by_rule": {},
+    "a2_blocks_kept": 12,
+    "episodes_excluded": 0,
+    "a2_episodes_excluded": 0,
+    "gold_writes_removed": 0
+  },
+  "task_set": "manifest manifests/core-qwen3.5-9b.json",
+  "n_tasks_expected": 129,
+  "bootstrap": {
+    "n_boot": 2000,
+    "n_clusters": 129,
+    "seed": 20261207
+  },
+  "seeds_used": [
+    1,
+    2
+  ],
+  "seeds_excluded_incomplete": {},
+  "planned_seeds": [
+    1,
+    2,
+    3
+  ],
+  "n_episodes": 3354
+}
