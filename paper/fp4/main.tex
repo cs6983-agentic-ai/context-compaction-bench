@@ -89,8 +89,9 @@ differs on both counts: tool outputs are short records, and the customer's reque
 the conversation.
 
 We asked how the choice of compaction policy, and how much history each compaction keeps, changes
-the writes a user-facing tool agent makes. We fixed the agent, model, tools, user simulator and
-tasks of \taub{} \citep{barres2025tau2}, preloaded each customer's full account into the agent's
+the writes a user-facing tool agent makes. We kept the agent, model, tools, user-simulator prompt
+and sampling settings, and tasks of \taub{} \citep{barres2025tau2} the same in every condition,
+preloaded each customer's full account into the agent's
 context so that histories were long and relevant, and varied only the compaction policy and the
 kept fraction. The method, hypotheses and decision rules were pre-registered before the pilot.
 
@@ -270,7 +271,9 @@ the history, while \taub{}'s stored trajectory stays complete, so the environmen
 unaffected. The agent, the summarizer and the user simulator all run on Qwen3.5-9B
 \citep{qwen2026qwen35} in non-thinking mode, served by vLLM with a \ContextWindow-token window on
 one NVIDIA GH200 per job. The agent and summarizer decode greedily; the simulator samples at
-temperature 0.7 so that seeds vary its replies. Episodes end at the customer's stop token, a
+temperature 0.7 so that seeds vary its replies. A seed fixes those replies only up to vLLM's
+numerics, which depend on how concurrent requests are batched
+(\S\ref{sec:limits}). Episodes end at the customer's stop token, a
 transfer, or \QwenThreePointFiveNineBMaxSteps{} steps.
 
 \begin{figure*}[t]
@@ -725,10 +728,19 @@ an explicit pending-actions section.
 \paragraph{Noise and the simulator.}
 \begin{itemize}
   \item The simulator samples at temperature 0.7 with untruncated top-$p$/top-$k$ (D55). A seed
-  fixes it only up to vLLM numerics: the first customer message differs between conditions of the
-  same block in \FirstUserMsgDiffersSeedOne{} (seed 1) and \FirstUserMsgDiffersSeedTwo{} (seed 2) of
-  129 blocks. L0 per-task accuracy correlates only \LZeroSeedCorr{} between seeds, and the
-  seed/simulator residual is about \SeedResidualShare\% of variance.
+  fixes it only up to vLLM numerics. vLLM batches the episodes in flight, and the batch changes the
+  floating-point reduction order and so the sampled tokens. The first customer message has the
+  same input and seed in every condition of a block, yet it differs between conditions in
+  \FirstUserMsgDiffersSeedOne{} of \FirstUserMsgBlocksSeedOne{} blocks in seed 1
+  (\FirstUserMsgDiffersShareSeedOne\%) and \FirstUserMsgDiffersSeedTwo{} of
+  \FirstUserMsgBlocksSeedTwo{} in seed 2 (\FirstUserMsgDiffersShareSeedTwo\%; T27, D65). Pairing by
+  seed therefore fixes the simulator's prompt and sampling settings, not its replies; the same
+  numerics can flip near-ties in the greedy agent. How vLLM batches depends on settings it resolves
+  from the GPU, which the serve command does not pin: the first \FirstUserMsgCrossGPUEpisodes{}
+  seed-1 episodes, also run on a Delta A40, sent the same first message there in only
+  \FirstUserMsgCrossGPUSame{} (Appendix~\ref{app:serving}). Both analysed seeds ran on GH200s. L0
+  per-task accuracy correlates only \LZeroSeedCorr{} between seeds, and the seed/simulator residual
+  is about \SeedResidualShare\% of variance.
   \item The same Qwen3.5-9B checkpoint is the agent, the summarizer and the simulator (D42). A weak
   simulator shared by all conditions keeps contrasts paired but limits external validity, and
   absolute success rates are not comparable to results with stronger simulators.
@@ -828,5 +840,11 @@ harness's sampling settings apply (D40). Agent and summarizer: temperature 0, ag
 GH200 (H100 96\,GB) per job on NCSA DeltaAI; harness code at commit \texttt{5792e68}; \taub{} at
 \texttt{96a3ef9}. Summarizer prompts: \texttt{harness/prompts/summarize\_L3.txt} and
 \texttt{summarize\_L4.txt}, released verbatim; their SHA-256 is recorded in every trace.
+vLLM resolves its scheduler and cache settings from the GPU (T27, D65). On the GH200 it batched at
+most \EngineBatchedTokens{} tokens per step, captured decode CUDA graphs for up to
+\EngineDecodeGraphMax{} requests and held \EngineKVCacheTokens{} tokens of KV cache; on the A40 of
+the cross-check, \CrossGPUBatchedTokens{}, \CrossGPUDecodeGraphMax{} and \CrossGPUKVCacheTokens{}.
+These values are read from the jobs' \texttt{vllm.log}; \texttt{server.json} records them for runs
+after fp4-35k.33.
 
 \end{document}

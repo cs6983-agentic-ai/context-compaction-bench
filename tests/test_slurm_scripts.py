@@ -92,6 +92,12 @@ def test_start_vllm_runs_the_pinned_flags_and_server_info_records_them(tmp_path)
     assert info["serve_cmd"][1:3] == ["serve", "Qwen/Qwen3-8B"]
     assert info["chat_template_sha256"] is None and len(info["tokenizer_config_sha256"]) == 64
     assert set(info) >= {"vllm", "torch", "cuda", "cuda_driver", "gpu"}
+    # fp4-35k.33: resolved engine settings parsed from start_vllm's log (the fake vLLM logs
+    # none, so every key is there and empty) and the VLLM_* environment
+    from harness import vllm_log
+    assert set(info["engine"]) == set(vllm_log.KEYS)
+    assert all(v is None for v in info["engine"].values())
+    assert "VLLM_CACHE_ROOT" in info["vllm_env"] and "VLLM_VENV" not in info["vllm_env"]
 
 
 def test_common_uses_the_local_litellm_cost_map():

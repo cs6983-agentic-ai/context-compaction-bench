@@ -59,6 +59,11 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         fp4-35k.7, PREREG §5.4 overshoot counts): per-round overshoot, above-B, back-to-back,
         rule mix, stub and protected-unit counts from the traces (descriptive; per-episode
         counts cached in <out>/cache/; --no-regime skips it).
+        Also T27_simulator_noise, T27_engine_settings, <out>/simulator_noise.json and their
+        macros (analysis/study/simulator_noise.py; fp4-35k.33): blocks whose first
+        user-simulator message differs between conditions, per seed, a cross-GPU check, and
+        vLLM's resolved engine settings from <run>/logs (descriptive; --no-simulator-noise
+        skips it).
 Merging seeds: pass one --run per sweep folder (grade each with make eval first), e.g.
     python -m analysis.study --run results/<seed1> --run results/<seed2> --run results/<seed3> \\
         --out results/<merged>/analysis            (make analysis RUN="a b c" ANALYSIS_OUT=...)
@@ -100,6 +105,7 @@ from analysis.study import present as pr
 from analysis.study import regime as rg
 from analysis.study import report as rp
 from analysis.study import secondary as sec
+from analysis.study import simulator_noise as sn
 from analysis.study import sensitivity as success_sens
 from analysis.study import stats
 
@@ -155,6 +161,9 @@ def _args(argv):
     ap.add_argument("--no-regime", action="store_true",
                     help="skip the compaction regime counts (T26, fp4-35k.7; on by default: "
                          "reads every trace, cached in <out>/cache)")
+    ap.add_argument("--no-simulator-noise", action="store_true",
+                    help="skip the simulator non-determinism counts and engine settings (T27, "
+                         "fp4-35k.33; on by default: reads every sim's first user message)")
     return ap.parse_args(argv)
 
 
@@ -582,6 +591,14 @@ def main(argv=None) -> int:
     scope["regime"] = ("skipped" if regime_doc is None else
                        {"runtime_s": regime_doc["runtime_s"],
                         "validation": regime_doc["validation"]})
+
+    # fp4-35k.33: simulator non-determinism and vLLM's resolved engine settings (T27)
+    noise_doc = None if a.no_simulator_noise else sn.run(
+        a.run, seeds, len(design_conds) if design_conds else None, expected)
+    sn.write(noise_doc, out, tabs)
+    compare_macros = nb.merge(compare_macros,
+                              sn.macros(noise_doc, SENSITIVITY_PREFIX if a.keep_a2 else ""))
+    scope["simulator_noise"] = sn.status(noise_doc)
 
     # PREREG §8 items 1, 2, 4, 5 (no verdicts): T14–T16, macros and a report page
     secondary = sec.run(df, leaves, W, tabs, label=LABELS[variant])
