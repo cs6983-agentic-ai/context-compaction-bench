@@ -25,7 +25,7 @@
 
 **Out of scope:** CSV loading / `__main__`, figures (P6c), `hypotheses.json` writer, edits to PREREG, stats.py, DEVIATIONS.
 
-All commands run from `/Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/p6b`.
+All commands run from `<repo>/.claude/worktrees/p6b`.
 
 ---
 

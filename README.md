@@ -101,7 +101,9 @@ Episode specs and shards can be listed without running anything:
 ## Runs
 
 The study runs Qwen3.5-9B (agent and user simulator) on 129 tasks × 13 conditions = 1,677
-episodes per seed. Each run folder has its own README.
+episodes per seed. Each run folder has its own README. The raw logs and traces contain the
+cluster username in paths such as `/u/<user>`; they were left unaltered so the committed
+data stays exactly as the runs wrote it.
 
 | Folder | What |
 |---|---|

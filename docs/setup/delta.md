@@ -41,7 +41,7 @@ cat >> ~/.ssh/config <<'EOF'
 
 Host delta
   HostName login.delta.ncsa.illinois.edu
-  User ssura1
+  User <your-delta-username>
   ControlMaster auto
   ControlPath ~/.ssh/cm-%C
   ControlPersist 12h
@@ -108,7 +108,7 @@ git init --bare ~/ccb.git
 ```
 On the Mac:
 ```bash
-cd /Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4
+cd <repo>   # your local clone of this repo
 git remote add delta delta:ccb.git
 git push delta fp4
 ```
@@ -264,7 +264,7 @@ the stop, so a partial run's projected cost is on the high side.
 Note (2026-11-26): the study's committed runs are not in `results/sweep/`; they are in dated folders such as `results/2026-11-25-core-qwen3.5-9b-seed2/` (list in `results/README.md`).
 
 ```bash
-cd /Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4
+cd <repo>   # your local clone of this repo
 rsync -av delta:ccb-results/smoke/ results/smoke/
 rsync -av delta:ccb-results/env/ env/
 rsync -av delta:ccb-results/sweep/ results/sweep/     # after step 9
@@ -423,7 +423,7 @@ grep -hci "preempt" $L
 
 **3. Bring it back (Mac).**
 ```bash
-cd /Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4
+cd <repo>   # your local clone of this repo
 mkdir -p results/pilot
 rsync -av delta:ccb-results/sweep/pilot-qwen3-8b/ results/pilot/pilot-qwen3-8b/
 make collect RUN=results/pilot/pilot-qwen3-8b MANIFEST=manifests/pilot-qwen3-8b.json

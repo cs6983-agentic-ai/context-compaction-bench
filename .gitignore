@@ -21,3 +21,12 @@ vllm-*.log
 
 # Local credentials (see .env.example); never commit
 .env
+
+# Local tool state and OS junk (never part of the deliverable)
+.DS_Store
+.superpowers/
+.impeccable/
+.ruff_cache/
+.claude/worktrees/
+# A stray downloaded page at the repo root; tracked pages (annotation packets, docs) are not affected
+/scw.html

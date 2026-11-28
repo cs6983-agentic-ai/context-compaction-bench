@@ -41,7 +41,7 @@
 
 **The parts were checked separately, not together.** The merge fixes listed below are reasoned from reading the code, not run. Task A8 is the first full-suite run of the merged plan.
 
-All commands run from the worktree root `/Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4`. No test needs a GPU, an LLM or the network, except `harness.tokens fetch`, which downloads two tokenizer files once. Tests that drive episodes point both endpoints at `http://127.0.0.1:9/v1` (a port nothing listens on), so a broken fake fails locally instead of calling out.
+All commands run from the worktree root `<repo>/.claude/worktrees/fp4`. No test needs a GPU, an LLM or the network, except `harness.tokens fetch`, which downloads two tokenizer files once. Tests that drive episodes point both endpoints at `http://127.0.0.1:9/v1` (a port nothing listens on), so a broken fake fails locally instead of calling out.
 
 ---
 
@@ -4825,7 +4825,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>"
 | `tests/test_episode_retryable.py` | create | `run_one` passes `retryable` through |
 | `tests/test_config.py` | modify | Exact-dict assertion gains `max_tokens`; new cap test |
 
-All commands run from the worktree root `/Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4`. No test needs a GPU, an LLM or the network. Tests that touch τ² use `pytest.importorskip("tau2")`, and every LLM call is replaced by a fake. The termination tests also point both endpoints at `http://127.0.0.1:9/v1`, so a regression fails offline instead of calling out.
+All commands run from the worktree root `<repo>/.claude/worktrees/fp4`. No test needs a GPU, an LLM or the network. Tests that touch τ² use `pytest.importorskip("tau2")`, and every LLM call is replaced by a fake. The termination tests also point both endpoints at `http://127.0.0.1:9/v1`, so a regression fails offline instead of calling out.
 
 ### Part B: Tokenizer, frozen budgets, step cap, offline firing replay (scope)
 
@@ -4946,7 +4946,7 @@ that compaction will fire, and fire after the customer has said what they want.
 | `results/replay/<slug>.json`, `results/replay/<slug>.first_fire.csv` | generate, commit | Replay report and first-fire rows |
 | `docs/DEVIATIONS.md` | modify | Entries listed below |
 
-All commands run from the worktree root `/Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4`.
+All commands run from the worktree root `<repo>/.claude/worktrees/fp4`.
 
 ### Part C: Domains and preload, task list, gold replay (defect 4), preflight (scope)
 
@@ -4967,7 +4967,7 @@ All commands run from the worktree root `/Users/kushalkrishnappa/Playground/cont
 - **C5 (preflight) must run after the budgets part's task that creates `harness/budgets.py` (`budgets.d_ref(domain, task_id) -> int`) and the tokens task that adds `tokens.configure(spec)`.** `preflight.py` imports `harness.budgets` at module level and calls `tokens.configure` in `main`. The unit tests monkeypatch both.
 - C6 (scripted episodes) should run after the agent and context-manager tasks. It patches `harness.agent.generate` (the name `CompactingAgent` calls) and builds the manager with `make_manager("L0", trigger_budget_B=10**9, r=0.5)`. If those names or that signature change, update the two lines in `_run`.
 
-All commands run from the worktree root `/Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4`. All code below was run in a scratch copy of the repo against the pinned τ² clone, and every test passed (C1–C6: 40 fast tests plus the slow test, which takes ≈42 s).
+All commands run from the worktree root `<repo>/.claude/worktrees/fp4`. All code below was run in a scratch copy of the repo against the pinned τ² clone, and every test passed (C1–C6: 40 fast tests plus the slow test, which takes ≈42 s).
 
 ### File map (Part C)
 

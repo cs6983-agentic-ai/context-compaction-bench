@@ -5,9 +5,9 @@ GPU work only ever happens inside a submitted job.
 
 ## Install (one time)
 
-On the Mac (one Duo prompt):
+On the Mac, from the repo root (one Duo prompt):
 ```bash
-scp /Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4/slurm/fp4jobs.sh ssura1@login.delta.ncsa.illinois.edu:~/
+scp slurm/fp4jobs.sh <user>@login.delta.ncsa.illinois.edu:~/
 ```
 On Delta:
 ```bash
@@ -57,7 +57,7 @@ fp4jobs watch 300
 ```
 Later, log back in to **the same login node** and reattach:
 ```bash
-ssh ssura1@dt-login02.delta.ncsa.illinois.edu
+ssh <user>@dt-login02.delta.ncsa.illinois.edu
 tmux attach -t fp4
 ```
 
