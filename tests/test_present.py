@@ -303,6 +303,7 @@ def test_cli_writes_presentation_figures_and_report(tmp_path):
     assert facts["seed_note"] == ("Seeds 1 and 2 only; seed 3 pending. "     # PLANNED_SEEDS
                                   "Primary (A2 applied).")
     assert facts["cost_ratios"] == {"rho": 1.5, "rho4": 0.6}
+    assert facts["framing"]["framing"] == "undetermined"      # fixture leaves: no dependence_l0
     assert (out / "report.pdf").read_bytes().startswith(b"%PDF")
 
 
@@ -318,3 +319,82 @@ def test_cli_planned_seeds_and_no_verdicts(tmp_path):
     figs = {p.name for p in (out / "figures").iterdir()}
     assert "P4_failure_mix.png" in figs and "P5_hypotheses.png" not in figs
     assert (out / "report.pdf").exists()
+
+
+# --- PREREG §8.4 framing and the recovery-cost facts (fp4-35k.5) ------------------------------
+
+def _refetch(point, lo=None, hi=None, framing=None):
+    from analysis.study import secondary as sec
+    return pd.DataFrame([
+        {"scope": "all", "point": point, "ci_lo": lo, "ci_hi": hi,
+         "threshold": sec.DEPENDENCE_SHARE_MIN, "seeds": "1,2",
+         "framing": sec.framing(point) if framing is None else framing},
+        {"scope": "airline", "point": 0.5, "ci_lo": 0.4, "ci_hi": 0.6,
+         "threshold": sec.DEPENDENCE_SHARE_MIN, "seeds": "1,2", "framing": ""}])
+
+
+def test_framing_facts_follow_the_secondary_t15_row():
+    got = pr.framing_facts({"refetch": _refetch(0.034, 0.020, 0.050)})
+    assert got == {"framing": "cost of recovering compacted state", "share": 0.034,
+                   "lo": 0.020, "hi": 0.050, "threshold": 0.05, "seeds": "1,2"}
+    got = pr.framing_facts({"refetch": _refetch(0.12, 0.08, 0.16)})
+    assert got["framing"] == "lost memory" and got["share"] == 0.12
+    assert pr.framing_facts({"refetch": _refetch(0.05)})["framing"] == "lost memory"   # not < 5%
+    for res in (None, {}, {"refetch": None}, {"refetch": _refetch(float("nan"))}):
+        got = pr.framing_facts(res)
+        assert got["framing"] == "undetermined" and got["threshold"] == 0.05, res
+    json.dumps(pr.framing_facts({"refetch": _refetch(float("nan"))}), allow_nan=False)
+
+
+def test_add_framing_writes_the_fact():
+    facts = {"seeds": [1, 2]}
+    pr.add_framing(facts, {"refetch": _refetch(0.034, 0.020, 0.050)})
+    assert facts["framing"]["framing"] == "cost of recovering compacted state"
+    pr.add_framing(facts, None)
+    assert facts["framing"]["framing"] == "undetermined"
+
+
+def _with_recovery_columns(df):
+    rng = np.random.default_rng(4)
+    comp = (df["policy"] != "L0").to_numpy()
+    return df.assign(n_relookups=rng.poisson(0.5 + comp, len(df)),
+                     n_relookups_prev_hidden=rng.poisson(0.6, len(df)) * comp,
+                     n_model_calls=rng.poisson(15 + 3 * comp, len(df)))
+
+
+def test_recovery_costs_equal_the_t20_estimates(run):
+    """Re-lookups (and hidden re-lookups) per episode are T20's rows for L0 and L1-L4 pooled; calls
+    per episode use the same estimator on n_model_calls (T12's count)."""
+    from analysis.study import descriptives as ds
+    df, W = run
+    d = _with_recovery_columns(df)
+    got = pr.recovery_costs(d, W)
+    assert set(got) == {"relookups", "relookups_prev_hidden", "calls"}
+    t20 = ds.descriptive_table(d, W)[0].set_index(["scope", "policy", "r", "metric"])
+    for key in ("relookups", "relookups_prev_hidden"):
+        for pol, rlab in (("L0", ""), (ds.COMPACTED, ds.POOLED)):
+            row = t20.loc[("all", pol, rlab, key)]
+            assert got[key][pol] == pytest.approx(
+                {"point": row["point"], "lo": row["ci_lo"], "hi": row["ci_hi"]}), (key, pol)
+    calls = stats.boot_mean(pr._frame(d, W), "n_model_calls", C("L0"), W)
+    assert got["calls"]["L0"]["point"] == pytest.approx(calls.point)
+    assert got["calls"]["L1-L4"]["point"] > got["calls"]["L0"]["point"]
+    assert pr.recovery_costs(df, W) == {}                     # columns absent: nothing claimed
+
+
+def test_make_all_carries_the_recovery_costs(run, tmp_path):
+    df, W = run
+    facts = pr.make_all(_with_recovery_columns(df), W, tmp_path)
+    assert set(facts["recovery"]) == {"relookups", "relookups_prev_hidden", "calls"}
+    assert pr.make_all(df, W, tmp_path)["recovery"] == {}
+    json.dumps(facts, allow_nan=False)
+
+
+def test_recovery_costs_skip_conditions_that_are_not_paired(run):
+    """A run without every (policy, r) (e.g. a partial evaluation): L1-L4 is left out, as T20
+    leaves it out, instead of raising; L0 is still reported."""
+    df, W = run
+    d = _with_recovery_columns(df)
+    d = d[~((d["policy"] == "L3") & (d["r"] == 0.5))]
+    got = pr.recovery_costs(d, W)
+    assert set(got["relookups"]) == {"L0"}
