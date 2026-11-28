@@ -27,7 +27,8 @@ three tools is re-matched with the evaluator's own solver (matching.assign, comp
 primary_key) after (1) removing payment_id from both sides for ZERO_CHARGE writes and (2)
 keeping only FlightInfo's keys in the agent's flights dicts. Without these two rules the
 re-match must reproduce every CSV label, call and cost, and the episode columns recounted from
-the CSVs must equal episodes.csv; run() stops otherwise. Zero-charge payment_id leaves become
+the CSVs must equal episodes.csv; otherwise run() skips T23 with the reason (its macros
+are \\NA) and the rest of the analysis goes on. Zero-charge payment_id leaves become
 non-leaves (dropped from the leaf counts, the H2 strata, pressure, in-context and leaf
 confusion). If a write were re-matched to another call, or a list unit re-paired, its decision
 call or leaf confusion could change, which the CSVs cannot recompute; such writes are counted
@@ -608,7 +609,7 @@ def _load_csv(runs, name) -> pd.DataFrame | None:
 def run(df, leaves, W, ev, runs, out_dir, label: str = "") -> dict | None:
     """Load gold_writes.csv and agent_writes.csv of every run folder, check that the plain
     re-match reproduces the CSVs, relabel, compute and write T23. None (printed) when a CSV
-    is absent."""
+    is absent or the check fails (the CSVs disagree with each other or with the re-match)."""
     gw = _load_csv(runs, "gold_writes.csv")
     aw = _load_csv(runs, "agent_writes.csv")
     if leaves is None or gw is None or aw is None:
@@ -618,7 +619,11 @@ def run(df, leaves, W, ev, runs, out_dir, label: str = "") -> dict | None:
     ids = set(df["episode_id"])
     gw, aw = gw[gw["episode_id"].isin(ids)], aw[aw["episode_id"].isin(ids)]
     lv = leaves[leaves["episode_id"].isin(ids)]
-    check_reproduces(df, gw, lv, aw)
+    try:
+        check_reproduces(df, gw, lv, aw)
+    except ValueError as e:     # never let the post-hoc sensitivity stop the primary analysis
+        print(f"skip label sensitivity (T23): {e}")
+        return None
     gw2, lv2, changes = relabel(gw, lv, aw, sensitivity=True)
     new = episode_columns(df, gw2, lv2)
     new = new[[c for c in new.columns if c in df.columns]]
@@ -641,7 +646,7 @@ def run(df, leaves, W, ev, runs, out_dir, label: str = "") -> dict | None:
 def status(res: dict | None) -> dict:
     """The scope.json record."""
     if res is None:
-        return {"skipped": "eval CSVs absent"}
+        return {"skipped": "eval CSVs absent, or they do not reproduce (printed reason)"}
     ch = res["changes"]
     arms = res.get("arms")
     return {"relabelled": _by(ch), "zero_charge": _by(ch, REASON_ZERO_CHARGE),

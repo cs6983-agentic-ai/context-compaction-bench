@@ -297,3 +297,21 @@ def test_verdict_text_names_flipped_arms_and_verdicts():
         ls.verdict_text(st, arms, cond)
     none = arms.assign(flips=False)
     assert ls.verdict_text(st, none, cond).startswith("no verdict-relevant threshold is crossed")
+
+
+def test_run_skips_when_the_csvs_do_not_reproduce(tmp_path, monkeypatch, capsys):
+    gw, lv, aw = _frames()
+    ev = tmp_path / "run" / "eval"
+    ev.mkdir(parents=True)
+    gw.to_csv(ev / "gold_writes.csv", index=False)
+    aw.to_csv(ev / "agent_writes.csv", index=False)
+    df = pd.DataFrame({"episode_id": ["A", "B", "C"]})
+
+    def bad(*a):
+        raise ValueError("n_dependence differs")
+
+    monkeypatch.setattr(ls, "check_reproduces", bad)
+    assert ls.run(df, lv, None, None, [tmp_path / "run"], tmp_path / "tables") is None
+    assert "skip label sensitivity (T23): n_dependence differs" in capsys.readouterr().out
+    assert not (tmp_path / "tables").exists()
+    assert "skipped" in ls.status(None)
