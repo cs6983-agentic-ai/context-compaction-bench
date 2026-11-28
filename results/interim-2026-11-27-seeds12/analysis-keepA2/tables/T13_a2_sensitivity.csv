@@ -1,0 +1,7 @@
+hypothesis,verdict_primary,verdict_a2_kept,differs,reason_primary,reason_a2_kept
+H1a,inconclusive,inconclusive,0,arms holding: margin,arms holding: margin
+H1b,inconclusive,inconclusive,0,arms holding: none,arms holding: none
+H2,disconfirmed,disconfirmed,0,"arms holding: disconfirm_small_interaction, disconfirm_same_sign","arms holding: disconfirm_small_interaction, disconfirm_same_sign"
+H3a,disconfirmed,disconfirmed,0,arms holding: b2_below,arms holding: b2_below
+H3b,inconclusive,inconclusive,0,arms holding: none,arms holding: none
+H4,inconclusive,inconclusive,0,arms holding: margin,arms holding: margin
