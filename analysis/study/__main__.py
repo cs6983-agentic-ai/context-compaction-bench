@@ -42,6 +42,7 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         sensitivity T23_label_sensitivity (analysis/study/label_sensitivity.py, D62; also reads
         eval/gold_writes.csv and agent_writes.csv, skipped when absent), the post-hoc H2
         instruction-label sensitivity T24 (analysis/study/h2_instruction.py), the GEE robustness tables T10_gee, T10_gee_models, T11_gee_contrasts
+        and the PREREG §8.6 write-tool / provenance models T10c_gee, T10c_gee_models, T11c_gee_contrasts
         (analysis/study/gee.py; outcomes whose columns are absent are skipped), T12_length_cuts
         (agent replies cut at the completion cap per condition, D48) and
         <out>/numbers.tex (analysis/study/numbers.py), <out>/scope.json (variant, exclusions
@@ -613,7 +614,7 @@ def main(argv=None) -> int:
     pr.add_framing(facts, secondary)    # PREREG §8.4 framing: report title, cover, findings
     (out / "presentation.json").write_text(json.dumps(facts, indent=2, allow_nan=False) + "\n")
     print(rp.build(out / "report.pdf", figs, facts))
-    gee.run(df, tabs)
+    gee.run(df, tabs, leaves=leaves)    # + PREREG §8.6 models T10c/T11c (fp4-35k.29)
     # fp4-35k.6 (PREREG §4.4, §4.5, §5.4, §8 item 3; A4 change 3): T19, T20, F8 and macros
     by_domain = dm.run(df, W, figs, tabs, label=LABELS[variant])
     sec_macros = nb.merge(sec.macros(secondary), assay.macros(not_in_view), dm.macros(by_domain))
