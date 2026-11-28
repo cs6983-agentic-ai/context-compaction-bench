@@ -14,7 +14,8 @@ or (task, seed) block are not evaluated, in every condition, except blocks of th
 rule A2 (exclusions.ANALYSIS_ONLY), which are evaluated so that the analysis can report the
 primary (A2 applied) and sensitivity (A2 blocks kept) results; a gold_write exclusion removes that
 tool's writes from the task's effective gold. The counts are printed and, with the entries,
-written to results/<run>/eval/exclusions.json.
+written to results/<run>/eval/exclusions.json, with the code commit under "git"
+(harness/gitstamp.py).
 
 Output: results/<run>/eval/{episodes,gold_writes,leaves,agent_writes}.csv, rows sorted by
 episode_id, and eval/exclusions.json. Cells: "" = None/empty; booleans True/False; 0/1 where marked; JSON where marked.
@@ -115,7 +116,7 @@ import sys
 from dataclasses import dataclass
 
 from analysis.study import exclusions as excl_mod
-from harness import tokens
+from harness import gitstamp, tokens
 from harness.evaluation import matching, provenance
 from harness.evaluation.measures import (EpisodeMeasures, auth_compliant, reasks, relookups,
                                         task_success)
@@ -406,7 +407,7 @@ def main(argv=None) -> int:
     a = ap.parse_args(argv)
     ex = excl_mod.load(a.exclusions)
     tables = evaluate_run(a.run, a.tokenizer, ex)
-    rec = tables["exclusions"]
+    rec = {**tables["exclusions"], "git": gitstamp.stamp()}     # fp4-35k.4
     print(f"exclusions ({len(ex.entries)} entries in {ex.path}): "
           f"{rec['n_excluded_episodes']} episodes excluded, "
           f"{rec['n_excluded_gold_writes']} gold writes removed from evaluated episodes")

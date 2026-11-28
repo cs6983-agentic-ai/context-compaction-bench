@@ -18,7 +18,8 @@ excluded episodes, except A2 blocks: those are evaluated, so the analysis can re
 primary result (A2 applied) and the sensitivity result (A2 blocks kept). `run_eval` also removes
 excluded gold writes from the effective gold, prints both counts and writes
 `eval/exclusions.json` (the entries, their source and sha256, `n_excluded_episodes`,
-`excluded_episodes`, `n_excluded_gold_writes`). `--exclusions PATH` uses another file.
+`excluded_episodes`, `n_excluded_gold_writes`, and `git`: the code commit, a dirty flag
+and the modified tracked files, null outside a git checkout; harness/gitstamp.py). `--exclusions PATH` uses another file.
 `python -m analysis.study` re-applies the episode-level entries to the CSVs (it drops A2 blocks
 unless `--keep-a2` is given), stops if the gold-write entries differ from
 `eval/exclusions.json`, and reports the counts (printed and as `\ExcludedEpisodes` etc. in
