@@ -11,13 +11,10 @@
 % \TODO{text}: a number or passage with no value yet.
 %
 % fp4-35k.31 (2026-11-28) removed every placeholder that `make analysis` now generates; the ones left
-% need data the analysis does not read yet (the sim files) or work not done (N). The compaction-regime
-% placeholders went when analysis/study/regime.py (T26, D63; fp4-35k.7) was merged.
+% need work not done (N). The compaction-regime
+% placeholders went when analysis/study/regime.py (T26, D63; fp4-35k.7) was merged, and the
+% simulator non-determinism ones when analysis/study/simulator_noise.py (T27, D65; fp4-35k.33) was.
 
 % ---------------------------------------------------------------- noise and validation (N)
-% simulator non-determinism (fp4-35k.33): blocks (of 129) whose first user message differs between
-% conditions; needs the <id>.sim.json.gz first messages, which `make analysis` does not read
-\providecommand{\FirstUserMsgDiffersSeedOne}{\TODOnum{FirstUserMsgDiffersSeedOne}{89}}
-\providecommand{\FirstUserMsgDiffersSeedTwo}{\TODOnum{FirstUserMsgDiffersSeedTwo}{82}}
 % provenance label validation: not started
 \providecommand{\AnnotationKappa}{\TODO{AnnotationKappa}}
