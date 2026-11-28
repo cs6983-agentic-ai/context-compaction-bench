@@ -50,6 +50,9 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         fp4-35k.34): tokens per success with prefix-cache hits discounted, rebuilt from the
         run folders' traces (descriptive sensitivity, no verdict; ~10 s for two seeds, per-episode
         counts cached in <out>/cache/; --no-cache-cost skips it).
+        Also T25_confusion_sensitivity and its macros (analysis/study/confusion_sens.py;
+        fp4-35k.25): B3-B5 without leaf confusions on payment_id, payment_method_id and
+        new_item_ids (post hoc, descriptive, no verdict; needs leaves.csv).
 Merging seeds: pass one --run per sweep folder (grade each with make eval first), e.g.
     python -m analysis.study --run results/<seed1> --run results/<seed2> --run results/<seed3> \\
         --out results/<merged>/analysis            (make analysis RUN="a b c" ANALYSIS_OUT=...)
@@ -78,6 +81,7 @@ from analysis.study import assay
 from analysis.study import cache_cost as cc
 from analysis.study import compare as cmp
 from analysis.study import domains as dm
+from analysis.study import confusion_sens as conf_sens
 from analysis.study import exclusions as ex
 from analysis.study import figures as fg
 from analysis.study import gee
@@ -576,6 +580,9 @@ def main(argv=None) -> int:
     # fp4-35k.24 (post hoc; no verdict): H2 by the run-independent instruction label, T24
     h2_instr = h2i.run(df, leaves, W, tabs, label=LABELS[variant], strict_path=a.h2_strict_labels)
     scope["h2_instruction"] = h2i.status(h2_instr)
+    # fp4-35k.25: H3b confusion without payment / new-variant leaves (T25; post hoc, no verdict)
+    conf = conf_sens.run(df, leaves, W, ev, tabs, label=LABELS[variant])
+    scope["confusion_sensitivity"] = conf_sens.status(conf)
     scope_path.write_text(json.dumps(scope, indent=2) + "\n")
 
     facts = pr.make_all(df, W, figs, t1=t1, verdicts=verdicts, planned=a.planned_seeds,
@@ -597,7 +604,9 @@ def main(argv=None) -> int:
                                   extra=nb.merge(compare_macros or {}, success_sens.macros(
                                       succ, SENSITIVITY_PREFIX if a.keep_a2 else ''),
                                       h2i.macros(h2_instr,
-                                                 SENSITIVITY_PREFIX if a.keep_a2 else '')),
+                                                 SENSITIVITY_PREFIX if a.keep_a2 else ''),
+                                      conf_sens.macros(
+                                          conf, SENSITIVITY_PREFIX if a.keep_a2 else '')),
                                   secondary=sec_macros)}")
     for d in (figs, tabs):
         print(f"{d}: {', '.join(sorted(p.name for p in d.iterdir()))}")
