@@ -164,6 +164,17 @@ METRICS = {
 }
 
 
+# How each metric weights its units (review R4-11, fp4-35k.37), stated on every figure and table
+# that shows it: accuracy is the mean of per-episode accuracy (each episode weight 1); the missing
+# and wrong-argument shares are ratios of sums over gold writes (an episode counts once per write);
+# leaf error rates are ratios of sums over leaves; tokens per success is Σ tokens ÷ Σ successes.
+EPISODE_W, WRITE_W, LEAF_W = "episode-weighted", "write-weighted", "leaf-weighted"
+WEIGHTING = (f"Weighting: accuracy is the mean of per-episode accuracy ({EPISODE_W}); "
+             f"missing and wrong-argument shares are sums over gold writes ({WRITE_W}); leaf "
+             f"error rates are sums over leaves ({LEAF_W}); confusion rate is a share of "
+             f"episodes; tokens per success is a ratio of sums (all tokens ÷ all successes).")
+
+
 def _require(df: pd.DataFrame, cols, what: str):
     absent = [c for c in cols if c not in df.columns]
     if absent:
@@ -372,22 +383,24 @@ def _by_scope_figure(df, W, out_dir, metric, name, scale, ylabel, sharey):
 def fig_accuracy(df, W, out_dir) -> pd.DataFrame:
     """F1: gold-write accuracy vs r per policy, 95% CIs, L0 band; all tasks and per domain."""
     return _by_scope_figure(df, W, out_dir, "accuracy", "F1_accuracy_vs_r", 100,
-                            "Gold-write accuracy (%)", sharey=True)
+                            f"Gold-write accuracy (%)\nmean over episodes ({EPISODE_W})",
+                            sharey=True)
 
 
 def fig_tokens_per_success(df, W, out_dir) -> pd.DataFrame:
     """F7: agent tokens per successful episode (ratio of sums) vs r per policy, L0 band."""
     return _by_scope_figure(df, W, out_dir, "tps", "F7_tokens_per_success", 1e-3,
-                            "Agent tokens per success (thousands)", sharey=False)
+                            "Agent tokens per success (thousands)\nratio of sums: all "
+                            "tokens ÷ all successes", sharey=False)
 
 
 def fig_failures(df, W, out_dir) -> pd.DataFrame:
     """F5: failure types vs r per policy (all tasks): wrong-argument and missing shares of gold
     writes (ratios of sums) and the same-customer confusion rate (share of episodes)."""
     df = figure_frame(df, W.excluded, W.expected)
-    panels = {"wrong_argument_share": "Wrong-argument writes\n(% of gold writes)",
-              "missing_share": "Missing writes\n(% of gold writes)",
-              "confusion_rate": "Same-customer confusion\n(% of episodes)"}
+    panels = {"wrong_argument_share": f"Wrong-argument writes\n(% of gold writes, {WRITE_W})",
+              "missing_share": f"Missing writes\n(% of gold writes, {WRITE_W})",
+              "confusion_rate": f"Same-customer confusion\n(% of episodes, {EPISODE_W})"}
     est = pd.concat([condition_estimates(df, W, m, scopes=("all",)) for m in panels],
                     ignore_index=True)
     top = min(100.0, _top(pd.concat([est["point"], est["ci_hi"]]) * 100) * 1.08)
@@ -444,7 +457,7 @@ def fig_provenance(df, W, out_dir) -> pd.DataFrame:
         ax.set_xlim(-0.5, len(STRATUM_ORDER) - 0.5)
         ax.set_ylim(0, top)
         ax.set_title(panel)
-    axes[0].set_ylabel("Leaf error rate (%)")
+    axes[0].set_ylabel(f"Leaf error rate (%)\nsum over leaves ({LEAF_W})")
     fig.supxlabel("Where the value was available (label from the L0 run of the same task and seed)",
                   fontsize=RC["axes.labelsize"])
     _legend(fig, axes[0])
@@ -601,7 +614,11 @@ def table_contrasts(df, W, out_dir) -> pd.DataFrame:
     write_table(t, out_dir, "T1_contrasts", display=shown,
                 caption="Planned contrasts (PREREG §5): family A and RQ3 with Holm within family; "
                         "margin tests E1-E2 with Holm across both. Paired task-clustered "
-                        "bootstrap, percentile 95% CIs.")
+                        "bootstrap, percentile 95% CIs. Accuracy (family A, E) is the mean of "
+                        f"per-episode accuracy ({EPISODE_W}); share missing (B1-B2) is "
+                        f"missing ÷ gold writes summed over episodes ({WRITE_W}); A9's leaf "
+                        f"error rates are summed over leaves ({LEAF_W}); confusion rate "
+                        f"(B3-B5) is a share of episodes ({EPISODE_W}).")
     return t
 
 

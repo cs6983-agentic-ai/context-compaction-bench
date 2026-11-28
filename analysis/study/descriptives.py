@@ -15,6 +15,7 @@ a domain uses W.subset, its own bootstrap), on the seeds in which every conditio
     tps                    agent_tokens / success                        tokens
     missing_share          n_missing / n_gold_writes                     %
     wrong_share            n_wrong_argument / n_gold_writes              %
+    wrong_given_matched    n_wrong_argument / n_matched                  % (fp4-35k.37)
     extra_writes           n_extra_writes per episode                    count
     extra_write_rate       extra_write (episodes with >= 1 extra write)  %
     auth_compliance        auth_compliant = True / auth_compliant known  % (episodes with a write)
@@ -25,6 +26,11 @@ a domain uses W.subset, its own bootstrap), on the seeds in which every conditio
     noop_rounds            noop_rounds per episode                       count
     stub_calls             stub_calls per episode (D10 stub inserts)     count
     summary_tokens         summarizer_completion_tokens / summarizer_calls   tokens (proxy)
+
+A mean per episode is episode-weighted (each episode weight 1); a ratio of sums over gold writes is
+write-weighted (an episode counts once per write). wrong_given_matched divides by the matched
+writes, n_matched = n_gold_writes − n_missing (derived): a missing write cannot be wrong, so the
+wrong-argument share of gold writes can fall just because more writes went missing (review R4-11).
 
 Not computable from the CSVs (NOT_COMPUTABLE): overshoot counts. Summary length is a proxy: the
 trace's `summary_tokens` is not exported, so completion tokens per summarizer request stand in
@@ -51,6 +57,8 @@ METRICS = {
     "missing_share": ("n_missing", "n_gold_writes", "Missing (% of gold writes)", "pct"),
     "wrong_share": ("n_wrong_argument", "n_gold_writes", "Wrong argument (% of gold writes)",
                     "pct"),
+    "wrong_given_matched": ("n_wrong_argument", "n_matched",
+                            "Wrong argument (% of matched writes)", "pct"),
     "extra_writes": ("n_extra_writes", None, "Extra writes per episode", "num"),
     "extra_write_rate": ("extra_write", None, "Episodes with an extra write (%)", "pct"),
     "auth_compliance": ("auth_ok", "auth_known", "Auth compliant (% of episodes with a write)",
@@ -65,8 +73,9 @@ METRICS = {
     "summary_tokens": ("summarizer_completion_tokens", "summarizer_calls",
                        "Summary tokens per summarizer request (proxy)", "num"),
 }
-# the source columns of the derived auth_ok / auth_known
-_SOURCE = {"auth_ok": "auth_compliant", "auth_known": "auth_compliant"}
+# the source columns of the derived auth_ok / auth_known / n_matched
+_SOURCE = {"auth_ok": ("auth_compliant",), "auth_known": ("auth_compliant",),
+           "n_matched": ("n_gold_writes", "n_missing")}
 NOT_COMPUTABLE = {
     "overshoot": "rounds that ended above r·B: the compaction event's `overshoot` flag is in the "
                  "traces only; harness/evaluation does not export it to episodes.csv and the "
@@ -86,7 +95,10 @@ def _truthy(s: pd.Series) -> pd.Series:
 
 
 def derive(df: pd.DataFrame) -> pd.DataFrame:
-    """Add auth_ok / auth_known (0/1) from auth_compliant, when present."""
+    """Add auth_ok / auth_known (0/1) from auth_compliant and n_matched = n_gold_writes −
+    n_missing (the writes the agent made), when their columns are present."""
+    if {"n_gold_writes", "n_missing"} <= set(df.columns):
+        df = df.assign(n_matched=df["n_gold_writes"] - df["n_missing"])
     if "auth_compliant" not in df.columns:
         return df
     t = _truthy(df["auth_compliant"])
@@ -97,7 +109,7 @@ def available(df: pd.DataFrame) -> tuple[list[str], list[str]]:
     """(metrics whose columns are present, metrics skipped)."""
     ok, skipped = [], []
     for k, (num, den, *_ ) in METRICS.items():
-        cols = [_SOURCE.get(c, c) for c in (num, den) if c is not None]
+        cols = [s for c in (num, den) if c is not None for s in _SOURCE.get(c, (c,))]
         (ok if all(c in df.columns for c in cols) else skipped).append(k)
     return ok, skipped
 
@@ -206,6 +218,11 @@ def table_descriptives(df, W, out_dir, label: str = "") -> tuple[pd.DataFrame, l
                f"verdict): per condition and domain, point [unadjusted 95% CI], paired "
                f"task-clustered bootstrap. L1-L4 pools every compacting condition. "
                f"Shares in %, counts per episode, tokens per success in thousands. "
+               f"Weighting: a mean per episode (accuracy, success, counts) is "
+               f"{fg.EPISODE_W}; a share of gold writes is {fg.WRITE_W} (sums over writes). "
+               f"Wrong argument (% of matched writes) = wrong-argument ÷ (gold − missing) "
+               f"writes: a missing write cannot be wrong, so the share of gold writes also "
+               f"falls when more go missing. "
                + " ".join(n + "." for n in notes))
     fg.write_table(t, out_dir, "T20_descriptives", caption=caption, display=shown)
     return t, skipped

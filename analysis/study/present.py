@@ -136,6 +136,16 @@ def seed_note(seeds, planned=PLANNED_SEEDS, dropped=()) -> str:
 EXPLORATORY = "Exploratory (PREREG §12): unadjusted 95% ranges vs full history, no verdict."
 
 
+# the weighting of each metric, stated on its figure (fp4-35k.37, review R4-11)
+ACC_WEIGHT = (f"Accuracy = mean of per-episode accuracy ({fg.EPISODE_W}: each episode counts "
+              f"once).")
+TPS_WEIGHT = "Tokens per solved task = ratio of sums (all tokens ÷ all solved tasks)."
+MIX_WEIGHT = (f"Shares pool every required change ({fg.WRITE_W}: an episode counts once per "
+              f"change), so “done right” is not the {fg.EPISODE_W} accuracy of the other figures.")
+SCORE_WEIGHT = (f"Accuracy rows {fg.EPISODE_W}; missing-share rows {fg.WRITE_W} (sums over "
+                f"required changes); H2 error rates {fg.LEAF_W} (sums over values).")
+
+
 def exploratory(title: str) -> str:
     return f"{title} (exploratory)"
 
@@ -199,6 +209,14 @@ def failure_mix(df: pd.DataFrame, W: stats.BootWeights) -> pd.DataFrame:
                          "missing": sub["n_missing"].sum() / n})
     return pd.DataFrame(rows, columns=["scope", "policy", "n_gold_writes", "correct",
                                        "wrong_argument", "missing"])
+
+
+def multi_write_l0(d: pd.DataFrame) -> dict:
+    """{n, of}: full-history episodes with two or more gold writes, of all full-history episodes.
+    Those episodes count more in P4's write-weighted shares than in the episode-weighted accuracy
+    (fp4-35k.37, review R4-11)."""
+    l0 = d[d["policy"] == "L0"]
+    return {"n": int((l0["n_gold_writes"] >= 2).sum()), "of": int(len(l0))}
 
 
 # --- title rules -------------------------------------------------------------------------------
@@ -477,10 +495,11 @@ def draw_loss(est, l0_acc, title, note, out_dir, name="P1_loss_vs_full"):
         ax.set_yticks(range(len(pols)), [SHORT[p] for p in pols])
         ax.set_ylim(-0.6, len(pols) + 0.1)
         ax.set_xlim(lo, hi + 2)
-        ax.set_xlabel("Change in accuracy vs full history (percentage points)")
+        ax.set_xlabel(f"Change in accuracy vs full history (percentage points; {fg.EPISODE_W})")
         ax.set_title(title)
         _footnote(fig, f"{EXPLORATORY} Dot = measured change. Thick bar = middle 50% of likely "
-                       f"values, thin line = 95% range (paired bootstrap over tasks). {note}")
+                       f"values, thin line = 95% range (paired bootstrap over tasks).\n"
+                       f"{ACC_WEIGHT} {note}")
         fg.save_figure(fig, out_dir, name, tight=True)
     est.assign(analysis="exploratory").to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
@@ -508,10 +527,11 @@ def draw_cost(acc, tps, title, note, rs, out_dir, name="P2_cost_map"):
                         ha=ha, bbox=_LABEL_BOX, zorder=5)
         ax.set_xlim(x_lo, x_hi)
         ax.set_xlabel("Tokens per solved task (thousands)  ← cheaper")
-        ax.set_ylabel("Accuracy (%)  ↑ better")
+        ax.set_ylabel(f"Accuracy (%, {fg.EPISODE_W})  ↑ better")
         ax.set_title(title)
         _footnote(fig, f"Descriptive (PREREG §5.4): levels with unadjusted 95% ranges in each "
-                       f"direction. Averaged over r = {', '.join(f'{r:g}' for r in rs)}. {note}")
+                       f"direction. Averaged over r = {', '.join(f'{r:g}' for r in rs)}.\n"
+                       f"{ACC_WEIGHT} {TPS_WEIGHT} {note}")
         fg.save_figure(fig, out_dir, name, tight=True)
     pd.concat([acc, tps], ignore_index=True).to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
@@ -541,7 +561,8 @@ def draw_by_r(est, title, note, out_dir, name="P3_loss_by_r"):
         fig.text(0.5, -0.03, "Memory kept after compaction (r)", fontsize=10.5, ha="center")
         _suptitle(fig, title, y=1.06)
         _footnote(fig, f"{EXPLORATORY} Grey lines = the other three policies. Bars = 50% and "
-                       f"95% ranges; per-setting ranges are wider than pooled ones. {note}",
+                       f"95% ranges; per-setting ranges are wider than pooled ones.\n"
+                       f"{ACC_WEIGHT} {note}",
                   y=-0.1)
         fg.save_figure(fig, out_dir, name, tight=True)
     est.assign(analysis="exploratory").to_csv(Path(out_dir) / f"{name}.csv", index=False)
@@ -576,7 +597,7 @@ def draw_failures(mix, tasks, title, note, out_dir, name="P4_failure_mix"):
                    loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=3, frameon=False)
         _suptitle(fig, title, y=1.04)
         _footnote(fig, f"Descriptive: shares of required database changes, no verdict. "
-                       f"Averaged over every kept fraction r. {note}", y=-0.2)
+                       f"Averaged over every kept fraction r.\n{MIX_WEIGHT} {note}", y=-0.2)
         fg.save_figure(fig, out_dir, name, tight=True)
     mix.to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
@@ -640,7 +661,8 @@ def draw_scorecard(rows, title, note, ratios, out_dir, rules=hy.DEFAULT_RULES,
         fig.text(0.01, 0.97, title, fontsize=12, fontweight="bold")
         fig.text(0.72, 0.92, "estimate [95% range]", fontsize=8.5, color=MUTED)
         fig.text(0.865, 0.92, "verdict", fontsize=8.5, color=MUTED)
-        fig.text(0.01, -0.02, f"{_cost_line(ratios, rules)}{VERDICT_RULE} {note}",
+        fig.text(0.01, -0.02, f"{_cost_line(ratios, rules)}{VERDICT_RULE}\n{SCORE_WEIGHT} "
+                              f"{note}",
                  fontsize=8.5, color=MUTED, va="top", linespacing=1.5)
         fg.save_figure(fig, out_dir, name, tight=True)
     table = pd.DataFrame([{**{k: v for k, v in r.items() if k != "zone"},
@@ -692,7 +714,8 @@ def draw_h2(strata, inter, verdict, title, note, out_dir, rules=hy.DEFAULT_RULES
         p3.set_xlabel(f"points (predicted ≥ {edge:g})")
         _suptitle(fig, title, y=1.06)
         _footnote(fig, f"Error rate = share of high-information values wrong in the final "
-                       f"database, r-pooled. Bars = 95% ranges. {note}", y=-0.06)
+                       f"database, summed over values ({fg.LEAF_W}), r-pooled. Bars = 95% "
+                       f"ranges. {note}", y=-0.06)
         fg.save_figure(fig, out_dir, name, tight=True)
     strata.to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
@@ -812,7 +835,8 @@ def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame |
              "by_r_separates": separates(by_r),
              "by_r_close": close_settings(by_r), "by_r": by_r.to_dict("records"),
              "missing_diff": _rows_dict(d_missing), "wrong_diff": _rows_dict(d_wrong),
-             "mix": mix.to_dict("records"), "cost_ratios": {},
+             "mix": mix.to_dict("records"), "multi_write_l0": multi_write_l0(d),
+             "cost_ratios": {},
              "recovery": recovery_costs(d, W)}
 
     if t1 is not None:

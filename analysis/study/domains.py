@@ -20,7 +20,8 @@ T19_domain_r   one row per (scope, id, r); scope = all | airline | retail (a dom
     evaluate() on that scope's rows.
   - family "vs L0" (exploratory, PREREG §12): D1 = Acc(L0) − mean accuracy over L1–L4 (the
     accuracy drop), D2 / D3 = share missing / wrong-argument over pooled L1–L4 episodes − L0's,
-    D4–D7 = TPS(Lk) − TPS(L0); r-pooled and at each r.
+    D4–D7 = TPS(Lk) − TPS(L0), D8 = wrong-argument given matched (Σ wrong-argument ÷ Σ
+    non-missing gold writes) over pooled L1–L4 − L0's (fp4-35k.37); r-pooled and at each r.
   Each row uses the seeds in which all of its conditions are complete (PREREG U15).
 F8_accuracy_drop_by_domain   change in accuracy vs L0 per policy (r-pooled) and for the mean of
                L1–L4 (= −D1), one panel per scope sharing the x axis; dot = estimate, thick bar =
@@ -164,6 +165,14 @@ def _vs_l0_rows(d, Ws, scope, rs) -> list[dict]:
             rows.append(_row(scope, "vs L0", f"D{k}", f"{p} - L0", "tokens per success", lab,
                              "tokens", "two-sided", b, u2,
                              np.nan if b is None else b.p_two_sided()))
+        # D8: a missing write cannot be wrong, so D3 also falls when more writes go missing; the
+        # share of matched (non-missing) writes does not (fp4-35k.37, review R4-11)
+        b = None if sub is None else (
+            ds.pooled(sub, "n_wrong_argument", "n_matched", comp, Ws)
+            - stats.boot_ratio(sub, "n_wrong_argument", "n_matched", C("L0"), Ws))
+        rows.append(_row(scope, "vs L0", "D8", "L1-L4 - L0", "wrong-argument given matched",
+                         lab, "pp", "two-sided", b, used,
+                         np.nan if b is None else b.p_two_sided()))
     return rows
 
 
@@ -176,7 +185,7 @@ def contrast_rows(df: pd.DataFrame, W: stats.BootWeights) -> pd.DataFrame:
         if not rs:                          # no compacting condition: nothing to contrast
             continue
         parts.append(_t1_rows(d, Ws, scope, rs))
-        extra = _ratio_rows(d, Ws, scope, rs) + _vs_l0_rows(d, Ws, scope, rs)
+        extra = _ratio_rows(d, Ws, scope, rs) + _vs_l0_rows(ds.derive(d), Ws, scope, rs)
         parts.append(pd.DataFrame(extra, columns=T19_COLUMNS))
     return pd.concat(parts, ignore_index=True) if parts else pd.DataFrame(columns=T19_COLUMNS)
 
@@ -215,7 +224,12 @@ def table_domain_r(df, W, out_dir, label: str = "") -> pd.DataFrame:
                f"Descriptive: unadjusted p, no Holm family, no verdict (verdicts: T1, T9). "
                f"r = pooled: T1's r-pooled contrast; r = 0.3/0.5/0.7 on that r alone. Paired "
                f"task-clustered bootstrap; a domain uses its own stratum of the shared weights. "
-               f"Units: pp, ratio, % (Pi2), tokens per success in thousands.")
+               f"Units: pp, ratio, % (Pi2), tokens per success in thousands. Weighting: "
+               f"accuracy (T1 family A, E; D1) is the mean of per-episode accuracy "
+               f"({fg.EPISODE_W}); share missing (B1-B2, D2), share wrong-argument (D3) and "
+               f"Pi2 are sums over gold writes ({fg.WRITE_W}); D8 = wrong-argument ÷ matched "
+               f"(non-missing) writes, also {fg.WRITE_W}; A9 is over leaves "
+               f"({fg.LEAF_W}).")
     fg.write_table(t, out_dir, "T19_domain_r", caption=caption, display=shown)
     return t
 
@@ -318,8 +332,8 @@ def fig_accuracy_drop(df, W, out_dir) -> pd.DataFrame:
     axes[0].set_yticks(list(ypos.values()), [_ROW_LABEL[k] for k in ypos])
     axes[0].set_ylim(-0.6, len(_ROWS) - 0.4)
     axes[0].set_xlim(lo, hi)
-    fig.supxlabel("Change in gold-write accuracy vs full history (dashed line), pp, pooled over "
-                  "r\ndot = estimate, thick bar = middle 50%, thin line = 95% (paired bootstrap "
+    fig.supxlabel(f"Change in gold-write accuracy ({fg.EPISODE_W}: mean over episodes) vs full "
+                  "history (dashed line), pp, pooled over r\ndot = estimate, thick bar = middle 50%, thin line = 95% (paired bootstrap "
                   "over tasks); exploratory", fontsize=fg.RC["axes.labelsize"])
     handles, labels = axes[0].get_legend_handles_labels()
     if handles:
@@ -432,6 +446,21 @@ def macros(res: dict | None) -> dict:
         for scope, suf in (("airline", "Airline"), ("retail", "Retail")):
             contrast(stem + suf, scope, cid, POOLED,
                      f"share {what} over L1-L4 minus L0, {scope}, pp", bare=True)
+    # wrong-argument given matched (fp4-35k.37): levels (T20) and L1-L4 minus L0 (T19 D8)
+    for scope, suf in (("all", ""), ("airline", "Airline"), ("retail", "Retail")):
+        for lab, pol, r in (("LZero", "L0", ""), ("Compacted", ds.COMPACTED, ds.POOLED)):
+            k = (scope, pol, r, "wrong_given_matched")
+            row = None if t20 is None or k not in t20.index else t20.loc[k]
+            name, doc = (nb.macro_name("WrongGivenMatched", lab, suf),
+                         f"wrong-argument given matched {pol}, {scope}, % of matched writes")
+            add(name, nb.pct(val(row, "point")), doc)
+            add(name + "CI", nb.NA if row is None else nb.ci(row["ci_lo"], row["ci_hi"], nb.pct),
+                doc + ", 95% CI")
+    contrast("WrongGivenMatchedDiff", "all", "D8", POOLED,
+             "wrong-argument given matched over L1-L4 minus L0, pp")
+    for scope, suf in (("airline", "Airline"), ("retail", "Retail")):
+        contrast("WrongGivenMatchedDiff" + suf, scope, "D8", POOLED,
+                 f"wrong-argument given matched over L1-L4 minus L0, {scope}, pp", bare=True)
     # TPS levels and TPS(Lk) - TPS(L0) are in T19/T20 only: the cost table (T22) emits the
     # \TPS* and \TPSDiff* macros
     # T19 per domain (main r of each id) and per r (all tasks)
