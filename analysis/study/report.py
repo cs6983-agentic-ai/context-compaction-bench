@@ -3,6 +3,9 @@
 Built from the facts present.make_all returns and the P*.png it writes, so every number and
 claim regenerates with the data: a sentence that states a claim
 is written only when the same kind of rule as the figure titles finds the data support it.
+The title, a cover line and the key findings follow the PREREG §8.4 framing (facts["framing"]):
+below the threshold the report leads with what recovering compacted state costs and presents H2
+as the test of lost memory (fp4-35k.5).
 Layout follows the interim report sent on 2026-11-25: landscape letter, one figure per page,
 bullets only. Output is deterministic (reportlab invariant mode). Helvetica only, so text is
 passed through ascii_safe.
@@ -22,6 +25,7 @@ from reportlab.platypus import (BaseDocTemplate, Frame, Image, ListFlowable, Lis
 
 from analysis.study import hypotheses as hy
 from analysis.study import present as pr
+from analysis.study import secondary as sec
 
 POLICIES = pr.POLICIES
 MODEL = "the agent model"   # fallback; the name comes from run.json (facts["model"])
@@ -54,6 +58,8 @@ SUB = ParagraphStyle("sub", fontName="Helvetica", fontSize=12, leading=16, textC
                      spaceAfter=14)
 LAB = ParagraphStyle("lab", fontName="Helvetica-Bold", fontSize=12.5, leading=16, textColor=INK,
                      spaceBefore=6, spaceAfter=4)
+FRAMING = ParagraphStyle("framing", fontName="Helvetica", fontSize=11, leading=14.5,
+                         textColor=INK, spaceAfter=4)
 BUL = ParagraphStyle("bul", fontName="Helvetica", fontSize=12, leading=16, textColor=INK)
 CELL = ParagraphStyle("cell", fontName="Helvetica", fontSize=10, leading=12.5, textColor=INK)
 CELLB = ParagraphStyle("cellb", parent=CELL, fontName="Helvetica-Bold")
@@ -108,27 +114,117 @@ def _list(changes: dict) -> str:
                      if p in changes) + " points"
 
 
+# --- PREREG §8.4 framing (fp4-35k.5) ----------------------------------------------------------
+# §8 item 4 [U12]: below the threshold the study is reported as the cost of recovering compacted
+# state, not lost memory. The title, the cover's framing line, the key findings and the H2 page
+# heading follow facts["framing"] (present.framing_facts); without it the wording is neutral.
+
+RECOVERY, MEMORY = sec.FRAMING[True], sec.FRAMING[False]
+TITLES = {RECOVERY: "The cost of recovering compacted state in LLM agents",
+          MEMORY: "Lost memory under context compaction in LLM agents",
+          None: "Context compaction for LLM agents"}
+H2_TEST = ("Lost-memory test (H2: masking loses database facts, summarization loses what the "
+           "customer said)")
+
+
+def framing(f) -> str | None:
+    """The §8.4 framing (RECOVERY or MEMORY), or None when undetermined or absent."""
+    x = (f.get("framing") or {}).get("framing")
+    return x if x in (RECOVERY, MEMORY) else None
+
+
+def framing_line(f) -> str:
+    """The cover line: which framing §8.4 chose and why (share, range, threshold)."""
+    fr, which = f.get("framing") or {}, framing(f)
+    if which is None or fr.get("share") is None:
+        return ("Framing (PREREG §8.4): the share of needed values last seen more than 4k tokens "
+                "before the write could not be computed for this run, so no framing is chosen "
+                "and the wording is neutral")
+    thr = _num(fr.get("threshold"), sec.DEPENDENCE_SHARE_MIN) * 100
+    rng = (f" [{_num(fr['lo']) * 100:.1f}, {_num(fr['hi']) * 100:.1f}]"
+           if fr.get("lo") is not None and fr.get("hi") is not None else "")
+    head = (f"Framing set by PREREG §8.4: in full-history runs {_num(fr['share']) * 100:.1f}%"
+            f"{rng} of the high-information values the required writes used were last seen "
+            f"more than 4k tokens before the write, ")
+    if which == RECOVERY:
+        return head + (f"below the {thr:g}% threshold (the rule reads the point estimate), so "
+                       f"this report presents the study as <b>the {RECOVERY}</b>, not as lost memory")
+    return head + (f"at or above the {thr:g}% threshold (the rule reads the point estimate), so "
+                   f"this report presents the study as one about <b>{MEMORY}</b>")
+
+
+def _level(f, key):
+    """(L0 point, L1-L4 point) of a recovery measure, or None if either is missing."""
+    rows = (f.get("recovery") or {}).get(key) or {}
+    a, b = (_num((rows.get(k) or {}).get("point")) for k in ("L0", "L1-L4"))
+    return (a, b) if _finite([a, b]) == [a, b] else None
+
+
+def recovery_findings(f) -> list[str]:
+    """Recovery cost measures in the facts, as levels (descriptive; no claim of a difference)."""
+    out = []
+    rel, hid = _level(f, "relookups"), _level(f, "relookups_prev_hidden")
+    if rel:
+        out.append(f"Recovery cost (descriptive): <b>{rel[1]:.2f} re-lookups per episode</b> "
+                   f"under the four policies vs {rel[0]:.2f} with full history"
+                   + (f"; {hid[1]:.2f} of them re-read a result compaction had hidden"
+                      if hid else ""))
+    calls = _level(f, "calls")
+    if calls:
+        out.append(f"Recovery cost (descriptive): <b>{calls[1]:.1f} agent calls per episode</b> "
+                   f"under the four policies vs {calls[0]:.1f} with full history")
+    tps = f.get("tps") or {}
+    pol, l0 = _finite(_num(tps.get(p)) / 1e3 for p in POLICIES), _num(tps.get("L0"))
+    if pol and _finite([l0]):
+        span = f"{min(pol):.0f}k" if round(min(pol)) == round(max(pol)) \
+            else f"{min(pol):.0f}k to {max(pol):.0f}k"
+        out.append(f"Recovery cost: tokens per solved task {l0 / 1e3:.0f}k with full history vs "
+                   f"{span} under the four policies")
+    return out
+
+
+def _h2_test(f) -> list[str]:
+    v = (f.get("verdicts") or {}).get("H2")
+    if not v:
+        return []
+    word = dict(pr._COUNT_ORDER).get(v, "not yet decided")
+    return [f"{H2_TEST}: " + (word if v == "inconclusive" else f"<b>{word}</b>")]
+
+
 # --- cover -------------------------------------------------------------------------------------
 
-def key_findings(f) -> list[str]:
-    loss, out = f["loss"], []
+def _loss_finding(f) -> str:
+    loss = f["loss"]
     pts = _pts(loss)
     clear = all(_hi(loss[p]) < 0 for p in loss) and len(_finite(pts)) == len(pts)
     if clear:
         small, big = round(-max(pts) * 100), round(-min(pts) * 100)
         span = f"{small} points" if small == big else f"{small} to {big} points"
-        out.append(f"Exploratory: every policy loses <b>{span}</b> of accuracy compared with "
-                   f"full history (unadjusted 95% ranges)")
-    else:
-        out.append(f"Exploratory: change in accuracy vs full history: {_list(loss)}")
+        return (f"Exploratory: every policy loses <b>{span}</b> of accuracy compared with "
+                f"full history (unadjusted 95% ranges)")
+    return f"Exploratory: change in accuracy vs full history: {_list(loss)}"
+
+
+def _tokens_finding(f) -> list[str]:
     tps = f["tps_diff"]
     cheaper = [p for p in POLICIES if p in tps and _hi(tps[p]) < 0]
     if cheaper:
         verb = "costs" if len(cheaper) == 1 else "cost"
-        out.append(f"Exploratory: {pr._join(_name(p) for p in cheaper)} {verb} fewer tokens "
-                   f"per solved task than full history")
-    elif all(x >= 0 for x in _pts(tps)):
-        out.append("Exploratory: shrinking memory <b>does not save tokens</b> per solved task")
+        return [f"Exploratory: {pr._join(_name(p) for p in cheaper)} {verb} fewer tokens "
+                f"per solved task than full history"]
+    if all(x >= 0 for x in _pts(tps)):
+        return ["Exploratory: shrinking memory <b>does not save tokens</b> per solved task"]
+    return []
+
+
+def key_findings(f) -> list[str]:
+    """Cover bullets. Under the §8.4 recovery framing they lead with what recovery costs
+    (re-lookups, agent calls, tokens per solved task), then accuracy, then H2 as the test of lost
+    memory; otherwise accuracy first, as before."""
+    if framing(f) == RECOVERY:
+        out = [*recovery_findings(f), *_tokens_finding(f), _loss_finding(f), *_h2_test(f)]
+    else:
+        out = [_loss_finding(f), *_tokens_finding(f)]
     if f.get("verdicts"):
         v = f["verdicts"]
         parts = []
@@ -171,8 +267,8 @@ def cover(f) -> dict:
         status.append(f["a2_compare"])
     status.append("All figures and numbers regenerate from code when seeds are added")
     return {
-        "title": "Memory compaction for LLM agents: " + ("interim results" if pending
-                                                         else "results"),
+        "title": f"{TITLES[framing(f)]}: " + ("interim results" if pending else "results"),
+        "framing": framing_line(f),
         "subtitle": f"{f['seed_note'].rstrip('.')} · {f['n_episodes']:,} conversations",
         "setup": [
             f"Agent: {_model(f)} as a customer-service agent on tau2-bench ({tasks} tasks)",
@@ -357,7 +453,8 @@ def _pages(f, fig_dir=None) -> list[str]:
 
 
 def headings(f, fig_dir=None) -> list[str]:
-    return [f"{i}. {SECTIONS[k]}" for i, k in enumerate(_pages(f, fig_dir), 1)]
+    names = {**SECTIONS, **({"P6": "H2: the lost-memory test"} if framing(f) == RECOVERY else {})}
+    return [f"{i}. {names[k]}" for i, k in enumerate(_pages(f, fig_dir), 1)]
 
 
 SECONDARY = "Secondary analyses (PREREG §8)"
@@ -386,7 +483,7 @@ def secondary_page(f) -> tuple[str, list[str], list[list[str]]] | None:
 def all_text(f) -> list[str]:
     """Every string the PDF shows (for the font check)."""
     cv = cover(f)
-    out = [cv["title"], cv["subtitle"], *cv["setup"], *cv["findings"], *cv["status"],
+    out = [cv["title"], cv["subtitle"], cv["framing"], *cv["setup"], *cv["findings"], *cv["status"],
            *f["titles"].values(), *headings(f), _footer_text(f)]
     for bullets in page_bullets(f).values():
         out += bullets
@@ -429,6 +526,7 @@ def build(pdf_path, fig_dir, facts) -> Path:
     titles = facts["titles"]
     cv = cover(facts)
     story = [Paragraph(ascii_safe(cv["title"]), H1), Paragraph(ascii_safe(cv["subtitle"]), SUB),
+             Paragraph(ascii_safe(cv["framing"]), FRAMING),
              Paragraph("Setup", LAB), _bullets(cv["setup"]),
              Paragraph("Key findings so far" if _pending(facts) else "Key findings", LAB),
              _bullets(cv["findings"]), Paragraph("Status", LAB), _bullets(cv["status"]),

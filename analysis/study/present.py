@@ -31,8 +31,10 @@ from matplotlib.transforms import blended_transform_factory
 import numpy as np
 import pandas as pd
 
+from analysis.study import descriptives as ds
 from analysis.study import figures as fg
 from analysis.study import hypotheses as hy
+from analysis.study import secondary as sec
 from analysis.study import stats
 
 C = stats.Cond
@@ -588,6 +590,67 @@ def draw_h2(strata, inter, verdict, title, note, out_dir, rules=hy.DEFAULT_RULES
 
 # --- everything --------------------------------------------------------------------------------
 
+# --- PREREG §8.4 framing and the recovery-cost facts (fp4-35k.5) --------------------------------
+
+# key: (episodes.csv column, the T20 metric with the same estimate, or None)
+RECOVERY = {"relookups": ("n_relookups", "relookups"),
+            "relookups_prev_hidden": ("n_relookups_prev_hidden", "relookups_prev_hidden"),
+            "calls": ("n_model_calls", None)}
+
+
+def recovery_costs(df: pd.DataFrame, W: stats.BootWeights) -> dict:
+    """Per-episode levels of what recovering compacted state costs, for L0 and L1-L4 pooled
+    over r ({key: {"L0": {point, lo, hi}, "L1-L4": {...}}}). Re-lookups and hidden re-lookups
+    are T20's rows (descriptives.py, same estimator, frame and W); agent calls per episode are the
+    same estimator on n_model_calls (the count T12 sums). Descriptive (PREREG §5.4): no verdict,
+    unadjusted ranges. A measure whose column is absent is left out, never invented."""
+    d = _frame(df, W)
+    rs = fg.r_values(d)
+    if not rs:
+        return {}
+    comp = [C(p, rs) for p in POLICIES]
+    out = {}
+    for key, (col, _) in RECOVERY.items():
+        if col not in d.columns:
+            continue
+        rows = {}
+        for lab, conds in (("L0", [C("L0")]), (ds.COMPACTED, comp)):
+            try:                          # as T20: a condition set that is not paired is left out
+                stats.check_paired(d, conds)
+            except stats.PairingError:
+                continue
+            b = ds.pooled(d, col, None, conds, W)
+            lo, hi = b.ci(stats.DEFAULT_ALPHA)
+            rows[lab] = {"point": b.point, "lo": lo, "hi": hi}
+        if rows:
+            out[key] = rows
+    return out
+
+
+def framing_facts(res: dict | None) -> dict:
+    """PREREG §8.4 [U12]: the framing T15 chose (secondary.refetch_table, all-tasks row) with the
+    share and threshold it rests on. "undetermined" when the share was not computed."""
+    out = {"framing": "undetermined", "share": None, "lo": None, "hi": None,
+           "threshold": sec.DEPENDENCE_SHARE_MIN, "seeds": ""}
+    rf = (res or {}).get("refetch")
+    top = None if rf is None else rf[rf["scope"] == "all"]
+    if top is None or top.empty:
+        return out
+    row = top.iloc[0]
+    point = row.get("point")
+    out.update(share=point, lo=row.get("ci_lo"), hi=row.get("ci_hi"),
+               threshold=row.get("threshold", sec.DEPENDENCE_SHARE_MIN),
+               seeds=row["seeds"] if isinstance(row.get("seeds"), str) else "",
+               framing=sec.framing(None if pd.isna(point) else float(point)))
+    return _clean(out)
+
+
+def add_framing(facts: dict, res: dict | None) -> None:
+    """facts["framing"] from the PREREG §8 results (secondary.run); the report's title, cover and
+    key findings follow it."""
+    facts["framing"] = framing_facts(res)
+
+
 def _rows_dict(est) -> dict:
     return {r["policy"]: {"point": r["point"], "lo": r["lo"], "hi": r["hi"]}
             for _, r in est.iterrows()}
@@ -638,7 +701,8 @@ def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame |
              "tps_diff": _rows_dict(tps_diff), "by_r_narrows": narrows(by_r),
              "by_r_close": close_settings(by_r), "by_r": by_r.to_dict("records"),
              "missing_diff": _by_policy(d_missing), "wrong_diff": _by_policy(d_wrong),
-             "mix": mix.to_dict("records"), "cost_ratios": {}}
+             "mix": mix.to_dict("records"), "cost_ratios": {},
+             "recovery": recovery_costs(d, W)}
 
     if t1 is not None:
         facts["contrasts"] = {r["id"]: {"point": r["point"], "lo": r["ci_lo"], "hi": r["ci_hi"]}

@@ -40,7 +40,7 @@ def _loss(f, points, his):
 def test_cover_numbers_come_from_facts(built):
     facts, _ = built
     cover = rp.cover(facts)
-    assert cover["title"] == "Memory compaction for LLM agents: results"
+    assert cover["title"] == "Context compaction for LLM agents: results"   # no §8.4 fact
     assert cover["subtitle"] == f"Seeds 1 and 2 · {facts['n_episodes']:,} conversations"
     setup = " ".join(cover["setup"])
     assert "3 airline + 4 retail tasks" in setup and "30%, 50% or 70%" in setup
@@ -71,6 +71,122 @@ def test_key_findings_claims_follow_the_data(built):
                      "masking -20.0, summarization -5.0, hybrid +1.0 points"
     assert not any("matters much less" in g for g in got)       # point estimates only (§4.3)
     assert "Exploratory: truncation costs fewer tokens per solved task than full history" in got
+
+
+# --- PREREG §8.4 framing (fp4-35k.5) ------------------------------------------------------------
+
+RECOVERY = {"framing": "cost of recovering compacted state", "share": 0.0345, "lo": 0.0201,
+            "hi": 0.0500, "threshold": 0.05, "seeds": "1,2"}
+MEMORY = {**RECOVERY, "framing": "lost memory", "share": 0.12, "lo": 0.08, "hi": 0.16}
+UNDETERMINED = {"framing": "undetermined", "share": None, "lo": None, "hi": None,
+                "threshold": 0.05, "seeds": ""}
+COSTS = {"relookups": {"L0": {"point": 0.81, "lo": 0.6, "hi": 1.0},
+                       "L1-L4": {"point": 1.37, "lo": 1.1, "hi": 1.6}},
+         "relookups_prev_hidden": {"L0": {"point": 0.0, "lo": 0.0, "hi": 0.0},
+                                   "L1-L4": {"point": 0.52, "lo": 0.4, "hi": 0.7}},
+         "calls": {"L0": {"point": 14.2, "lo": 13.0, "hi": 15.5},
+                   "L1-L4": {"point": 16.04, "lo": 15.0, "hi": 17.0}}}
+
+
+def _framed(facts, framing, recovery=COSTS):
+    f = _seed2(facts)
+    f.update(framing=framing, recovery=copy.deepcopy(recovery))
+    f["tps"] = {"L0": 212_588.0, "L1": 232_557.0, "L2": 231_790.0, "L3": 224_337.0,
+                "L4": 246_563.0}
+    f["tps_diff"] = {p: {"point": 2e4, "lo": -1e3, "hi": 5e4} for p in fg.POLICIES}
+    f["verdicts"] = {"H1a": "inconclusive", "H1b": "inconclusive", "H2": "disconfirmed",
+                     "H3a": "disconfirmed", "H3b": "inconclusive", "H4": "inconclusive"}
+    return f
+
+
+def test_title_follows_the_prereg_8_4_framing(built):
+    facts = built[0]
+    assert rp.cover(_framed(facts, RECOVERY))["title"] == \
+        "The cost of recovering compacted state in LLM agents: interim results"
+    assert rp.cover(_framed(facts, MEMORY))["title"] == \
+        "Lost memory under context compaction in LLM agents: interim results"
+    assert rp.cover(_framed(facts, UNDETERMINED))["title"] == \
+        "Context compaction for LLM agents: interim results"
+    assert rp.cover({**facts, "framing": RECOVERY})["title"].endswith(": results")
+
+
+def test_cover_says_which_framing_8_4_chose_and_why(built):
+    facts = built[0]
+    assert rp.cover(_framed(facts, RECOVERY))["framing"] == (
+        "Framing set by PREREG §8.4: in full-history runs 3.5% [2.0, 5.0] of the "
+        "high-information values the required writes used were last seen more than 4k tokens "
+        "before the write, below the 5% threshold (the rule reads the point estimate), so this "
+        "report presents the study as <b>the cost of recovering compacted state</b>, not as lost "
+        "memory")
+    assert rp.cover(_framed(facts, MEMORY))["framing"] == (
+        "Framing set by PREREG §8.4: in full-history runs 12.0% [8.0, 16.0] of the "
+        "high-information values the required writes used were last seen more than 4k tokens "
+        "before the write, at or above the 5% threshold (the rule reads the point estimate), so "
+        "this report presents the study as one about <b>lost memory</b>")
+    neutral = ("Framing (PREREG §8.4): the share of needed values last seen more than 4k tokens "
+               "before the write could not be computed for this run, so no framing is chosen "
+               "and the wording is neutral")
+    assert rp.cover(_framed(facts, UNDETERMINED))["framing"] == neutral
+    assert rp.cover(facts)["framing"] == neutral                   # no §8.4 fact at all
+    assert rp.cover(_framed(facts, RECOVERY))["framing"] in rp.all_text(_framed(facts, RECOVERY))
+
+
+def test_recovery_framing_leads_with_recovery_cost_and_tests_lost_memory_with_h2(built):
+    f = _framed(built[0], RECOVERY)
+    _loss(f, [-0.100, -0.200, -0.050, -0.150], [-0.02, -0.03, -0.01, -0.04])
+    got = rp.key_findings(f)
+    assert got == [
+        "Recovery cost (descriptive): <b>1.37 re-lookups per episode</b> under the four policies "
+        "vs 0.81 with full history; 0.52 of them re-read a result compaction had hidden",
+        "Recovery cost (descriptive): <b>16.0 agent calls per episode</b> under the four "
+        "policies vs 14.2 with full history",
+        "Recovery cost: tokens per solved task 213k with full history vs 224k to 247k under the "
+        "four policies",
+        "Exploratory: shrinking memory <b>does not save tokens</b> per solved task",
+        "Exploratory: every policy loses <b>5 to 20 points</b> of accuracy compared with full "
+        "history (unadjusted 95% ranges)",
+        "Lost-memory test (H2: masking loses database facts, summarization loses what the "
+        "customer said): <b>disconfirmed</b>",
+        "Hypotheses: <b>two disconfirmed (H2, H3a)</b>, four not yet decided"]
+    f["verdicts"]["H2"] = "inconclusive"
+    assert "said): not yet decided" in rp.key_findings(f)[5]
+    # a measure absent from the facts is skipped, never invented
+    f2 = _framed(built[0], RECOVERY, recovery={"calls": COSTS["calls"]})
+    got = rp.key_findings(f2)
+    assert not any("re-lookups" in g for g in got) and got[0].startswith("Recovery cost "
+                                                                         "(descriptive): <b>16.0")
+    f3 = _framed(built[0], RECOVERY, recovery={})
+    f3.pop("verdicts")
+    assert rp.key_findings(f3)[0].startswith("Recovery cost: tokens per solved task")
+    assert not any("Lost-memory test" in g for g in rp.key_findings(f3))
+
+
+def test_lost_memory_and_neutral_framing_keep_accuracy_first(built):
+    for framing in (MEMORY, UNDETERMINED, None):
+        f = _framed(built[0], framing)
+        if framing is None:
+            f.pop("framing")
+        _loss(f, [-0.100, -0.200, -0.050, -0.150], [-0.02, -0.03, -0.01, -0.04])
+        got = rp.key_findings(f)
+        assert got[0].startswith("Exploratory: every policy loses"), framing
+        assert not any(g.startswith("Recovery cost") for g in got), framing
+        assert not any("Lost-memory test" in g for g in got), framing
+
+
+def test_h2_heading_names_the_lost_memory_test_under_recovery_framing(built):
+    facts = built[0]
+    assert rp.headings({**facts, "framing": RECOVERY})[-1] == "6. H2: the lost-memory test"
+    assert rp.headings({**facts, "framing": MEMORY})[-1] == "6. H2 in detail"
+
+
+def test_build_pdf_with_the_recovery_framing(built, tmp_path):
+    facts, figs = built
+    f = {**facts, "framing": RECOVERY, "recovery": COSTS}
+    data = rp.build(tmp_path / "r.pdf", figs, f).read_bytes()
+    assert _pages(data) == 7                                    # cover still fits one page
+    assert b"The cost of recovering compacted state in LLM agents" in data   # PDF title
+    for s in rp.all_text(f):
+        rp.ascii_safe(s).encode("cp1252")
 
 
 # --- figure pages ------------------------------------------------------------------------------

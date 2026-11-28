@@ -609,6 +609,7 @@ def main(argv=None) -> int:
                  a2_compare=None if comparison is None else cmp.report_line(comparison),
                  secondary=sec.report_facts(secondary))
     assay.add_report_facts(facts, not_in_view)
+    pr.add_framing(facts, secondary)    # PREREG §8.4 framing: report title, cover, findings
     (out / "presentation.json").write_text(json.dumps(facts, indent=2, allow_nan=False) + "\n")
     print(rp.build(out / "report.pdf", figs, facts))
     gee.run(df, tabs)
