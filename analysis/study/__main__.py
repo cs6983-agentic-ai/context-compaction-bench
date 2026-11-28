@@ -37,7 +37,9 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         pending), <out>/tables/T1_contrasts, T9_verdicts
         (.csv, .tex, .md), the PREREG §8 items 1, 2, 4, 5 tables T14_h2_sensitivity,
         T15_refetch_framing, T16_dependence_subset (analysis/study/secondary.py; no verdicts;
-        skipped with a printed reason when their columns are absent), the GEE robustness tables T10_gee, T10_gee_models, T11_gee_contrasts
+        skipped with a printed reason when their columns are absent), the post-hoc label
+        sensitivity T23_label_sensitivity (analysis/study/label_sensitivity.py, D62; also reads
+        eval/gold_writes.csv and agent_writes.csv, skipped when absent), the GEE robustness tables T10_gee, T10_gee_models, T11_gee_contrasts
         (analysis/study/gee.py; outcomes whose columns are absent are skipped), T12_length_cuts
         (agent replies cut at the completion cap per condition, D48) and
         <out>/numbers.tex (analysis/study/numbers.py), <out>/scope.json (variant, exclusions
@@ -78,6 +80,7 @@ from analysis.study import exclusions as ex
 from analysis.study import figures as fg
 from analysis.study import gee
 from analysis.study import hypotheses as hy
+from analysis.study import label_sensitivity as label_sens
 from analysis.study import mc_error as mc
 from analysis.study import numbers as nb
 from analysis.study import present as pr
@@ -561,6 +564,10 @@ def main(argv=None) -> int:
     succ = success_sens.run(df, W, ev, tabs, label=LABELS[variant])
     scope["success_sensitivity"] = success_sens.status(succ)
     scope_path.write_text(json.dumps(scope, indent=2) + "\n")
+    # post hoc (D62, fp4-35k.26): labels without zero-charge payment_id / FlightInfo-dropped keys
+    lab_sens = label_sens.run(df, leaves, W, ev, a.run, tabs, label=LABELS[variant])
+    scope["label_sensitivity"] = label_sens.status(lab_sens)
+    scope_path.write_text(json.dumps(scope, indent=2) + "\n")
 
     facts = pr.make_all(df, W, figs, t1=t1, verdicts=verdicts, planned=a.planned_seeds,
                         variant=LABELS[variant], dropped=sorted(dropped))
@@ -573,6 +580,7 @@ def main(argv=None) -> int:
     print(rp.build(out / "report.pdf", figs, facts))
     gee.run(df, tabs)
     sec_macros = nb.merge(sec.macros(secondary), assay.macros(not_in_view))
+    sec_macros = nb.merge(sec_macros, label_sens.macros(lab_sens))    # prefixed with the results
     print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex', ev=ev, exclusions=excluded,
                                   prefix=SENSITIVITY_PREFIX if a.keep_a2 else '',
                                   extra=nb.merge(compare_macros or {}, success_sens.macros(
