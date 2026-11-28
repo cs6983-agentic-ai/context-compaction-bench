@@ -295,6 +295,11 @@ def _gold_html(pid: str, gold: list, leaves: list) -> str:
     return "".join(parts) + other
 
 
+def _result(w: dict) -> str:
+    return ("error" if w.get("error") == "True" else "no result"
+            if w.get("label") == "unanswered" else "ok")
+
+
 def _agent_writes_html(writes: list) -> str:
     if not writes:
         return '<p class="muted">The agent made no write call.</p>'
@@ -302,8 +307,7 @@ def _agent_writes_html(writes: list) -> str:
         f"<tr><td>#{esc(w['message_index'])}</td><td><code>{esc(w['tool'])}</code></td>"
         f"<td>{esc(w['primary_key'])} = {esc(w['primary_value'])}</td>"
         f"<td><code>{esc(w['arguments'])}</code></td>"
-        f"<td>{'error' if w.get('error') == 'True' else 'no result' if w.get('label') == 'unanswered' else 'ok'}</td></tr>"
-        for w in writes)
+        f"<td>{_result(w)}</td></tr>" for w in writes)
     return ("<table><tr><th>message</th><th>tool</th><th>record</th><th>arguments</th>"
             f"<th>result</th></tr>{rows}</table>")
 
@@ -333,12 +337,10 @@ def transcript(records: list, history: list, values: list, write_msgs: set,
     for i, m in enumerate(history):
         if m.get("role") == "tool":
             results[m.get("tool_call_id")] = str(m.get("content") or "")
-    rows, shown_hidden = [], set()
-    call_of_msg = {}
+    rows = []
     for i, m in enumerate(history):
         c = calls.get(i)
         if c is not None:
-            call_of_msg[i] = c["call"]
             if c["call"] in rounds and c["call"] not in seen_round:
                 seen_round.add(c["call"])
                 newly = sorted(k for k, v in hidden.items() if v == c["call"])
