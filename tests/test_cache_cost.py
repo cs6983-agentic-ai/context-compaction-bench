@@ -274,10 +274,10 @@ TRACE = os.path.join(ROOT, "results", "2026-11-25-core-qwen3.5-9b-seed1-dtai", "
 
 
 @pytest.mark.integration
-def test_rendered_prompts_match_vllm_prompt_tokens_up_to_a_constant():
+def test_rendered_prompts_match_vllm_prompt_tokens_exactly():
     ctx = cc.Context.load("hf:Qwen/Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a")
     row = cc.episode_row(TRACE, ctx)
-    assert row["offset_min"] == row["offset_max"] == -2
+    assert row["offset_min"] == row["offset_max"] == 0     # exactly vLLM's prompt_tokens
     assert row["agent_prompt_tokens"] == 77435
     assert 0 < row["agent_prompt_cached"] < row["agent_prompt_tokens"]
 
@@ -293,3 +293,17 @@ def test_chunked_encoding_equals_whole_text_encoding():
             text = ctx.renderer.render(c.messages, c.tools)
             flat = [t for ch in ctx.renderer.chunks(c.messages, c.tools) for t in ch]
             assert flat == ctx.renderer.encode(text)
+
+
+def test_run_skips_traces_without_a_chat_template(tmp_path, W):
+    """cl100k test runs have no model chat template: T22 is skipped (None), not an error."""
+    import gzip
+    ep = tmp_path / "run" / "episodes"
+    ep.mkdir(parents=True)
+    with gzip.open(ep / "airline_a1_L0_r1.0_s1.trace.jsonl.gz", "wt") as f:
+        f.write(json.dumps({"kind": "meta", "episode_id": "airline_a1_L0_r1.0_s1",
+                            "tokenizer": "cl100k"}) + "\n")
+    df = pd.DataFrame({"episode_id": ["airline_a1_L0_r1.0_s1"]})
+    said = []
+    assert cc.run(df, [tmp_path / "run"], W, None, workers=1, log=said.append) is None
+    assert "skip T22" in said[-1]

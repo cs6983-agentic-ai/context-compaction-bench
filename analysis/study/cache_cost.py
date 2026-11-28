@@ -17,11 +17,12 @@ Method (reads the committed traces; no GPU, no LLM).
           harness/agent.py), the view (harness.evaluation.measures.reconstruct_view, checked
           there against the trace's view_sha256) and the tool schemas, rendered by the agent
           model's own chat template (chat_template.jinja of the pinned revision, with
-          add_generation_prompt, as vLLM renders it) and tokenized with the study tokenizer
+          add_generation_prompt and the server's enable_thinking=false, as vLLM renders it,
+          slurm/serve_vllm.sh) and tokenized with the study tokenizer
           (harness.tokens.PINNED, qwen3.5-9b). Each summarizer call's prompt is its system
           prompt (harness.summarizer.system_prompt at the logged limit) + the logged input.
           The rendered length is checked against vLLM's logged prompt_tokens (validation:
-          offset = rendered - logged per call; it is a constant -2 on the core runs).
+          offset = rendered - logged per call; it is 0 on every call of the core runs).
   Hit     A call's cached tokens are the longest common token prefix of its prompt with the
           previous call's prompt in the same stream of the same episode (agent calls vs the
           previous agent call; summarizer calls vs the previous summarizer call). The other
@@ -35,17 +36,19 @@ Method (reads the committed traces; no GPU, no LLM).
           (ratio of sums), per condition (L0; L1–L4 r-pooled) and domain, with the registered
           bootstrap W (stats.py: task-clustered, domain-stratified, seed 20261207, 2000
           replicates) for levels and the paired L1–L4 minus L0 differences.
-  Idealised  token-exact hits (vLLM caches whole 16-token blocks), an unbounded cache, no
-          sharing across episodes (a real server would also serve call 1's pinned prompt from
-          other episodes), and no reuse of the previous reply's KV. All of these are
-          approximations in the same direction for every policy except the last, which would
-          favour L0 further.
+  Idealised  token-exact hits (vLLM caches whole 16-token blocks: slightly fewer hits for
+          every policy), an unbounded cache, no sharing across episodes (a real server would
+          also serve call 1's ~5k-token pinned prompt from other episodes: about the same saving
+          per episode for every policy), and no reuse of the previous reply's KV (the reply
+          re-enters the next prompt only under append-only growth, so counting it would favour
+          L0 further).
 
 Writes  <out>/cache_cost.json (per-condition estimates, validation, runtime),
         <out>/tables/T22_cache_cost.{csv,tex,md}, <out>/cache/cache_cost_episodes.csv (the
         per-episode prefix counts, reused while the trace file's sha256 and CACHE_VERSION are
         unchanged), and numbers.tex macros (macros below; \\NA when skipped).
-Skipped (macros \\NA) with python -m analysis.study --no-cache-cost, or when the tokenizer or
+Skipped (macros \\NA) with python -m analysis.study --no-cache-cost, when the traces were
+tokenized with a non-HF tokenizer (cl100k test runs: no chat template), or when the tokenizer or
 chat template is not in the Hugging Face cache (make setup fetches the tokenizer).
 """
 
@@ -80,6 +83,9 @@ JSON = "cache_cost.json"
 CACHE_FILE = "cache_cost_episodes.csv"
 CACHE_VERSION = 1
 SECTION = "Cache-aware cost (fp4-35k.34; descriptive sensitivity, no verdict)"
+# The study's vLLM server renders every request with these (slurm/serve_vllm.sh,
+# --default-chat-template-kwargs).
+SERVER_TEMPLATE_KWARGS = {"enable_thinking": False}
 SPECIALS = re.compile(r"(<\|im_start\|>|<\|im_end\|>)")
 COUNT_COLUMNS = ("agent_prompt_tokens", "agent_prompt_cached", "agent_completion_tokens",
                  "summarizer_prompt_tokens", "summarizer_prompt_cached",
@@ -124,7 +130,8 @@ def chunk_prefix(a: Sequence[tuple], b: Sequence[tuple]) -> int:
 class ChatRenderer:
     """A chat template (transformers' Jinja conventions) + an encoder, with a chunk cache."""
 
-    def __init__(self, template: str, encode: Callable[[str], list[int]]):
+    def __init__(self, template: str, encode: Callable[[str], list[int]],
+                 template_kwargs: dict | None = None):
         import jinja2
         from jinja2.sandbox import ImmutableSandboxedEnvironment
 
@@ -141,11 +148,12 @@ class ChatRenderer:
         env.globals["raise_exception"] = raise_exception
         self.template = env.from_string(template)
         self.encode = encode
+        self.kwargs = dict(template_kwargs or {})
         self._cache: dict[str, tuple] = {}
 
     def render(self, messages: list[dict], tools) -> str:
         return self.template.render(messages=messages, tools=tools or None,
-                                    add_generation_prompt=True)
+                                    add_generation_prompt=True, **self.kwargs)
 
     def chunks(self, messages: list[dict], tools) -> list[tuple]:
         out = []
@@ -294,7 +302,8 @@ class Context:
                                             revision=rev))
         tok = Tokenizer.from_file(path)
         return cls(spec, ChatRenderer(template.read_text(encoding="utf-8"),
-                                      lambda s: tok.encode(s, add_special_tokens=False).ids))
+                                      lambda s: tok.encode(s, add_special_tokens=False).ids,
+                                      SERVER_TEMPLATE_KWARGS))
 
     def pinned(self, domain: str) -> tuple[str, list, str, str]:
         """(system prompt, tool schemas, sha256 of each as the trace meta records them)."""
@@ -399,6 +408,10 @@ def compute(runs: Sequence[Path], episode_ids, cache_dir: Path | None = None,
     rows = []
     if todo:
         spec = tokenizer_spec(todo[0][0])
+        from harness import tokens
+        if not tokens.PINNED.get(spec, spec).startswith("hf:"):
+            # e.g. cl100k test runs: no model chat template to rebuild the prompts with
+            raise FileNotFoundError(f"tokenizer {spec!r} has no Hugging Face chat template")
         n = workers or max(1, min(8, (os.cpu_count() or 2) - 1))
         log(f"cache-aware cost: tokenizing the prompts of {len(todo)} episodes "
             f"({len(paths) - len(todo)} cached) with {n} workers")
