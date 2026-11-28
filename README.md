@@ -117,7 +117,13 @@ episodes per seed. Each run folder has its own README.
 
 ## AI use
 
-We used Claude Code (Anthropic) as a coding assistant while building the harness, for drafting
-and reviewing code, tests and docs. The research question, study design, hypotheses and design
-decisions are ours, and we reviewed the code and docs before committing them. No LLM grades
-results: scoring is deterministic code in `harness/evaluation/`.
+Claude Code (Anthropic) agents wrote most of the code, tests and docs in this repo, and ran the
+reviews in `docs/notes/`. Agent commits carry a `Co-Authored-By: Claude` trailer, which is how we
+count them: on 2026-11-27, 214 of the 215 non-merge commits on `fp4` dated 2026-11-20 or later had
+it (245 of 248 in the whole history). The humans chose the research question and the FP1/FP2
+design (`docs/submissions/`), approved decisions U1–U17 on 2026-11-20 (PREREG "Decisions") and the
+amendments in PREREG §14, chose the models and compute (DEVIATIONS D45–D47, D52–D54), approved the
+draft G2 checks (addendum in `results/2026-11-24-pilot-qwen3.5-9b/gates/g2.md`), unblinded seed 2
+on 2026-11-25 (PREREG A4), and hand-checked the 30 request-lexicon rows (30/30, PREREG A3).
+No one reviewed the code independently: the 15 pull requests have no reviews, and each was merged
+by its own author. No LLM grades results: scoring is deterministic code in `harness/evaluation/`.
