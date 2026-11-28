@@ -54,6 +54,10 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         Also T25_confusion_sensitivity and its macros (analysis/study/confusion_sens.py;
         fp4-35k.25): B3-B5 without leaf confusions on payment_id, payment_method_id and
         new_item_ids (post hoc, descriptive, no verdict; needs leaves.csv).
+        Also T26_compaction_regime, <out>/regime.json and its macros (analysis/study/regime.py;
+        fp4-35k.7, PREREG §5.4 overshoot counts): per-round overshoot, above-B, back-to-back,
+        rule mix, stub and protected-unit counts from the traces (descriptive; per-episode
+        counts cached in <out>/cache/; --no-regime skips it).
 Merging seeds: pass one --run per sweep folder (grade each with make eval first), e.g.
     python -m analysis.study --run results/<seed1> --run results/<seed2> --run results/<seed3> \\
         --out results/<merged>/analysis            (make analysis RUN="a b c" ANALYSIS_OUT=...)
@@ -92,6 +96,7 @@ from analysis.study import label_sensitivity as label_sens
 from analysis.study import mc_error as mc
 from analysis.study import numbers as nb
 from analysis.study import present as pr
+from analysis.study import regime as rg
 from analysis.study import report as rp
 from analysis.study import secondary as sec
 from analysis.study import sensitivity as success_sens
@@ -146,6 +151,9 @@ def _args(argv):
     ap.add_argument("--no-cache-cost", action="store_true",
                     help="skip the cache-aware cost sensitivity (T22, fp4-35k.34; on by default: "
                          "re-tokenizes every prompt from the traces, ~10 s, cached in <out>/cache)")
+    ap.add_argument("--no-regime", action="store_true",
+                    help="skip the compaction regime counts (T26, fp4-35k.7; on by default: "
+                         "reads every trace, cached in <out>/cache)")
     return ap.parse_args(argv)
 
 
@@ -564,6 +572,15 @@ def main(argv=None) -> int:
     scope["cache_cost"] = ("skipped" if cache_doc is None else
                            {"runtime_s": cache_doc["runtime_s"],
                             "validation": cache_doc["validation"]})
+
+    # fp4-35k.7 (PREREG §5.4 overshoot counts): compaction regime from the traces (T26)
+    regime_doc = None if a.no_regime else rg.run(df, leaves, a.run, W, out / "cache")
+    rg.write(regime_doc, out, tabs)
+    compare_macros = nb.merge(compare_macros,
+                              rg.macros(regime_doc, SENSITIVITY_PREFIX if a.keep_a2 else ""))
+    scope["regime"] = ("skipped" if regime_doc is None else
+                       {"runtime_s": regime_doc["runtime_s"],
+                        "validation": regime_doc["validation"]})
 
     # PREREG §8 items 1, 2, 4, 5 (no verdicts): T14–T16, macros and a report page
     secondary = sec.run(df, leaves, W, tabs, label=LABELS[variant])
