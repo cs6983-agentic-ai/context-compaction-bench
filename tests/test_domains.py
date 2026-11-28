@@ -359,7 +359,8 @@ def test_cli_on_a_minimal_run_still_writes_t19(tmp_path, capsys):
     t19 = pd.read_csv(out / "tables" / "T19_domain_r.csv", keep_default_na=False)
     assert (t19["id"] == "pi2").any()
     t20 = pd.read_csv(out / "tables" / "T20_descriptives.csv")
-    assert set(t20["metric"]) == {"accuracy", "success", "tps", "missing_share", "wrong_share"}
+    assert set(t20["metric"]) == {"accuracy", "success", "tps", "missing_share", "wrong_share",
+                                  "wrong_given_matched"}
     m = parse((out / "numbers.tex").read_text())
     assert m["AccDropAirline"] != NA and m["RelookupsLZero"] == NA
     assert "T20: skipped" in capsys.readouterr().out
@@ -406,3 +407,71 @@ def test_partial_design_skips_absent_cells(data, tmp_path, capsys):
 def test_table_views_have_no_negative_zero(unit, x, s):
     assert dm._shown_value(unit, x) == s
     assert ds._fmt({"pp": "pct", "%": "pct", "tokens": "kilo"}.get(unit, "num"), x) == s
+
+
+# --- wrong-argument given matched (fp4-35k.37, review R4-11) ------------------------------------
+
+def _wgm(d):
+    return d.n_wrong_argument.sum() / (d.n_gold_writes - d.n_missing).sum()
+
+
+def test_t20_wrong_given_matched_is_wrong_over_non_missing_writes(data, result):
+    """A missing write cannot be wrong, so the wrong-argument share of gold writes falls when more
+    go missing; wrong ÷ matched (non-missing) writes does not."""
+    df, _ = data
+    t = _t20(result)
+    assert ds.METRICS["wrong_given_matched"][3] == "pct"
+    l0, comp = df[df.policy == "L0"], df[df.policy != "L0"]
+    assert t.loc[("all", "L0", "", "wrong_given_matched"), "point"] == \
+        pytest.approx(_wgm(l0), rel=1e-12)
+    assert t.loc[("all", "L1-L4", "pooled", "wrong_given_matched"), "point"] == \
+        pytest.approx(_wgm(comp), rel=1e-12)
+    d = df[(df.domain == "retail") & (df.policy == "L2") & np.isclose(df.r, 0.5)]
+    assert t.loc[("retail", "L2", "0.5", "wrong_given_matched"), "point"] == \
+        pytest.approx(_wgm(d), rel=1e-12)
+    lo, hi = t.loc[("airline", "L0", "", "wrong_given_matched"), ["ci_lo", "ci_hi"]]
+    assert lo <= t.loc[("airline", "L0", "", "wrong_given_matched"), "point"] <= hi
+
+
+def test_t19_d8_is_wrong_given_matched_l1_l4_minus_l0(data, result):
+    df, W = data
+    t = _t19(result)
+    for scope in ("all", "airline", "retail"):
+        d = df if scope == "all" else df[df.domain == scope]
+        want = _wgm(d[d.policy != "L0"]) - _wgm(d[d.policy == "L0"])
+        row = t.loc[(scope, "D8", "pooled")]
+        assert row["point"] == pytest.approx(want, abs=1e-12)
+        assert row["unit"] == "pp" and row["metric"] == "wrong-argument given matched"
+        assert row["ci_lo"] <= row["point"] <= row["ci_hi"]
+    assert ("all", "D8", "0.5") in t.index
+
+
+WGM = ("WrongGivenMatchedLZero", "WrongGivenMatchedLZeroCI", "WrongGivenMatchedCompacted",
+       "WrongGivenMatchedCompactedCI", "WrongGivenMatchedDiffPoint", "WrongGivenMatchedDiffCI",
+       "WrongGivenMatchedLZeroAirline", "WrongGivenMatchedCompactedRetailCI",
+       "WrongGivenMatchedDiffAirline", "WrongGivenMatchedDiffAirlineCI",
+       "WrongGivenMatchedDiffRetail", "WrongGivenMatchedDiffRetailCI")
+
+
+def test_wrong_given_matched_macros(data, result):
+    df, _ = data
+    assert set(WGM) <= set(dm.macros(None))
+    m = parse(nb.render(dm.macros(result)))
+    t19, t20 = _t19(result), _t20(result)
+    assert m["WrongGivenMatchedLZero"] == nb.pct(_wgm(df[df.policy == "L0"]))
+    k = ("retail", "L1-L4", "pooled", "wrong_given_matched")
+    assert m["WrongGivenMatchedCompactedRetailCI"] == nb.ci(t20.loc[k, "ci_lo"],
+                                                            t20.loc[k, "ci_hi"], nb.pct)
+    assert m["WrongGivenMatchedDiffPoint"] == nb.pct(t19.loc[("all", "D8", "pooled"), "point"])
+    r = t19.loc[("airline", "D8", "pooled")]
+    assert m["WrongGivenMatchedDiffAirline"] == nb.pct(r["point"])
+    assert m["WrongGivenMatchedDiffAirlineCI"] == nb.ci(r["ci_lo"], r["ci_hi"], nb.pct)
+
+
+def test_t19_t20_captions_state_the_weighting(result):
+    tabs = result["paths"]["tables"]
+    for name in ("T19_domain_r", "T20_descriptives"):
+        md = (tabs / f"{name}.md").read_text()
+        for w in ("episode-weighted", "write-weighted"):
+            assert w in md, (name, w)
+    assert "matched" in (tabs / "T20_descriptives.md").read_text()

@@ -468,7 +468,20 @@ def _p4(f):
             text = f"done right {c['L0'] * 100:.0f}% with full history vs {rng}"
         b.append(f"{dom.capitalize()} is hit hardest: {text}" if len(drops) > 1
                  else pr._cap(text))
+    b.append(_weighting_bullet(f))
     return b
+
+
+def _weighting_bullet(f) -> str:
+    """Why P4's bars differ from the headline accuracy (fp4-35k.37, review R4-11)."""
+    mw = f.get("multi_write_l0") or {}
+    many = (f"{mw['n']} of {mw['of']} full-history episodes need two or more changes"
+            if mw.get("of") else "episodes with two or more changes count more here")
+    return ("Weighting: these bars pool every required change (write-weighted: an episode counts "
+            "once per change), while accuracy on the other pages is a mean over episodes "
+            f"(episode-weighted); {many}, so \"done right\" is not the headline accuracy. A "
+            "change never done cannot be wrong, so fewer wrong details can just mean more never "
+            "done (table T20 gives wrong details as a share of changes made)")
 
 
 def _ci_text(e) -> str:

@@ -457,6 +457,15 @@ def test_t1_display_in_percentage_points(t1):
     assert "pp" in md
 
 
+def test_t1_caption_states_each_metrics_weighting(t1):
+    """fp4-35k.37 (R4-11): accuracy averages episodes, share missing sums gold writes, the A9
+    leaf error rates sum leaves."""
+    _, out = t1
+    md = (out / "T1_contrasts.md").read_text().split("\n")[0]
+    for w in ("episode-weighted", "write-weighted", "leaf-weighted"):
+        assert w in md, w
+
+
 # --- Task 6: T9 verdict table ------------------------------------------------------------------
 
 VERDICTS = [
