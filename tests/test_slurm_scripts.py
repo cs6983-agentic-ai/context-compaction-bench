@@ -44,7 +44,8 @@ def test_smoke_writes_outside_the_checkout():
 def test_serve_flags_match_spec():
     text = (SLURM / "serve_vllm.sh").read_text()
     for flag in ["--max-model-len 40960", "--enable-auto-tool-choice", "--tool-call-parser",
-                 "enable_thinking", "--enable-prefix-caching", "--seed 0"]:
+                 "enable_thinking", "--enable-prefix-caching", "--seed 0",
+                 '--revision "$revision"', '--tokenizer-revision "$revision"']:
         assert flag in text
 
 
@@ -86,6 +87,9 @@ def test_start_vllm_runs_the_pinned_flags_and_server_info_records_them(tmp_path)
     assert args[:2] == ["serve", "Qwen/Qwen3-8B"]
     assert "--max-model-len" in args and args[args.index("--max-model-len") + 1] == "40960"
     assert args[args.index("--tool-call-parser") + 1] == "hermes"
+    # D66: vLLM is started at the cached snapshot's commit SHA, the one server_info records
+    assert args[args.index("--revision") + 1] == rev
+    assert args[args.index("--tokenizer-revision") + 1] == rev
     info = json.loads(out.read_text())
     assert info["hf_repo"] == "Qwen/Qwen3-8B" and info["revision"] == rev
     assert info["profile"] == "qwen3-8b" and info["served_name"] == "qwen3-8b"
