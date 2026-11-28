@@ -360,7 +360,8 @@ def test_cli_writes_t14_t16_in_both_variants_and_respects_a2(tmp_path, capsys):
     prim, sens = tmp_path / "run" / "analysis", tmp_path / "run" / "analysis-keepA2"
     for out in (prim, sens):
         names = {p.name for p in (out / "tables").iterdir()}
-        for t in ("T14_h2_sensitivity", "T15_refetch_framing", "T16_dependence_subset"):
+        for t in ("T14_h2_sensitivity", "T15_refetch_framing", "T16_dependence_subset",
+                  "T16b_dependence_no_l0_miss"):
             assert {f"{t}.csv", f"{t}.tex", f"{t}.md"} <= names
         scope = json.loads((out / "scope.json").read_text())
         assert scope["secondary"]["T16_dependence_subset"]["rows"] > 0
@@ -384,7 +385,8 @@ def test_cli_writes_t14_t16_in_both_variants_and_respects_a2(tmp_path, capsys):
     mp, ms = (parse((o / "numbers.tex").read_text()) for o in (prim, sens))
     for name in ("HTwoMatchedIPoint", "HTwoOwnERecRZeroPointFiveCI", "RefetchSharePoint",
                  "RefetchFraming", "DepATwoPoint", "DepEOnePTost", "DepPiOneSeeds",
-                 "DepAEightRZeroPointThreeHi", "RefetchShareRetailPoint"):
+                 "DepAEightRZeroPointThreeHi", "RefetchShareRetailPoint",
+                 "DependenceShareNoLZeroMissPoint", "DepNoLZeroMissPiOneCI"):
         assert mp[name] != NA and ms["KeepAtwo" + name] != NA
     assert mp["DepATwoSeeds"] == "1, 2"
     # report page
@@ -470,3 +472,180 @@ def test_report_pdf_gets_one_more_page(result, tmp_path):
     assert _pages(rp.build(tmp_path / "b.pdf", figs, with_sec).read_bytes()) >= base + 1
     assert rp.build(tmp_path / "c.pdf", figs, with_sec).read_bytes() == \
         (tmp_path / "b.pdf").read_bytes()
+
+
+# --- §8.5 subset without the writes L0 missed (fp4-35k.28, review R3-3) -------------------------
+
+@pytest.fixture(scope="module")
+def missed(data):
+    """data with the L0 run of retail 57 (both seeds) missing gold write 0, a dependence write
+    in seed 1: the synthetic L0 runs make every dependence write, and the variant must differ
+    from the full subset."""
+    df, lv, W = data
+    meta = df.set_index("episode_id")["policy"]
+    l0 = lv["episode_id"].map(meta).eq("L0") & lv["gold_index"].eq(0) \
+        & lv["episode_id"].str.startswith("retail_57_")
+    return df, lv.assign(write_label=lv["write_label"].where(~l0, "missing")), W
+
+
+@pytest.fixture(scope="module")
+def missed_result(missed):
+    df, lv, W = missed
+    return sec.compute(df, lv, W)
+
+
+def _l0_missed(df, lv):
+    """{(domain, task, seed, gold_index): the L0 run's write is missing}, by hand."""
+    meta = df.set_index("episode_id")[["domain", "task", "seed", "policy"]]
+    x = lv.join(meta, on="episode_id", how="inner")
+    x = x[x["policy"] == "L0"]
+    return {(d, t, int(s), int(g)): lab == "missing" for d, t, s, g, lab in
+            zip(x["domain"], x["task"], x["seed"], x["gold_index"], x["write_label"])}
+
+
+def _keep(df, lv):
+    """Per leaf: the L0 run of its (task, seed) made this gold write (False if L0 missed it or
+    is absent)."""
+    miss = _l0_missed(df, lv)
+    meta = df.set_index("episode_id")[["domain", "task", "seed"]]
+    x = lv.join(meta, on="episode_id", how="inner")
+    return x, np.array([miss.get((d, t, int(s), int(g)), True) is False for d, t, s, g in
+                        zip(x["domain"], x["task"], x["seed"], x["gold_index"])])
+
+
+def test_prepare_no_l0_miss_drops_the_writes_l0_missed_for_every_condition(missed):
+    df, lv, _ = missed
+    d, _ = sec.prepare(df, lv)
+    x, keep = _keep(df, lv)
+    hi = ~x["low_info"].to_numpy()
+    dep = x["dependence_l0"].to_numpy().astype(bool)
+    got = d.set_index("episode_id")
+    # §8.5 variant: dependence writes whose L0-run write is not missing
+    w = x[hi & dep & keep][["episode_id", "gold_index", "write_label"]].drop_duplicates()
+    n = w.groupby("episode_id").size().reindex(got.index).fillna(0)
+    c = (w["write_label"] == "correct").groupby(w["episode_id"]).sum() \
+        .reindex(got.index).fillna(0)
+    assert (got["n_dep_writes_nomiss"] == n).all()
+    assert (got["has_dep_nomiss"] == (n > 0)).all()
+    assert np.allclose(got["acc_dep_nomiss"], np.where(n > 0, c / n.clip(lower=1), 0.0))
+    # a strict, non-empty part of the subset: some dependence writes are L0 misses, some not
+    assert 0 < got["n_dep_writes_nomiss"].sum() < got["n_dep_writes"].sum()
+    assert (got["n_dep_writes_nomiss"] <= got["n_dep_writes"]).all()
+    # the L0 episodes in the variant have no missing write in it (selected on L0's outcome)
+    l0 = got[got["policy"] == "L0"]
+    assert (l0["n_dep_writes_nomiss"] > 0).any()
+    # §8.4 variant: leaves of those writes out of both sums (high-info, not derived)
+    nd = hi & (x["provenance_l0"] != "derived").to_numpy()
+    nh = x[nd & keep].groupby("episode_id").size().reindex(got.index).fillna(0)
+    nd_dep = x[nd & keep & dep].groupby("episode_id").size().reindex(got.index).fillna(0)
+    assert (got["n_hi_leaves_nomiss"] == nh).all()
+    assert (got["n_dep_leaves_nomiss"] == nd_dep).all()
+    assert (got["n_hi_leaves_nomiss"] <= got["n_hi_leaves"]).all()
+    assert got["n_hi_leaves_nomiss"].sum() < got["n_hi_leaves"].sum()
+
+
+def test_t16_rows_do_not_change_and_t16b_has_the_variant(missed, missed_result):
+    df, lv, W = missed
+    result = missed_result
+    d, _ = sec.prepare(df, lv)
+    # T16 is the same table as before the variant existed: its own columns only
+    plain = d.drop(columns=[c for c in d.columns if c.endswith("_nomiss")])
+    pd.testing.assert_frame_equal(result["dependence"], sec.dependence_table(plain, W))
+    t = result["dependence_no_l0_miss"]
+    share = t[t["id"] == "share"].set_index("scope")
+    assert list(share.index) == ["all", "airline", "retail"]
+    l0 = d[d["policy"] == "L0"]
+    assert share.loc["all", "point"] == pytest.approx(l0["n_dep_leaves_nomiss"].sum()
+                                                      / l0["n_hi_leaves_nomiss"].sum())
+    assert share.loc["all", "n_hi_leaves"] == l0["n_hi_leaves_nomiss"].sum()
+    assert share.loc["all", "n_dep_leaves"] == l0["n_dep_leaves_nomiss"].sum()
+    assert share.loc["all", "n_episodes"] == len(l0)
+    assert share.loc["all", "framing"] == sec.framing(share.loc["all", "point"])
+    assert share.loc["all", "ci_lo"] <= share.loc["all", "point"] <= share.loc["all", "ci_hi"]
+    # the contrasts: T16's rows on the variant's accuracy
+    allt = t[(t["scope"] == "all") & (t["id"] != "share")]
+    assert list(allt["id"]) == list(result["dependence"].query("scope == 'all'")["id"])
+
+    def acc(p, r=None):
+        x = _rows(d, p, r)
+        return x["acc_dep_nomiss"].sum() / x["has_dep_nomiss"].sum()
+
+    pi1 = allt.set_index("id").loc["Pi1"]
+    assert pi1["point"] == pytest.approx(acc("L0") - acc("L1", 0.3))
+    b = stats.contrast(d, "acc_dep_nomiss", stats.Cond("L0"), stats.Cond("L1", 0.3), W,
+                       den="has_dep_nomiss")
+    ok = ~np.isnan(b.dist)
+    assert pi1["n_boot_defined"] == ok.sum() and pi1["n_boot"] == W.n_boot
+    assert (pi1["ci_lo"], pi1["ci_hi"]) == pytest.approx(stats.percentile_ci(b.dist[ok]))
+    assert pi1["p"] == pytest.approx(stats.p_two_sided(b.dist[ok]))
+    used = d[(d["policy"] == "L0") | ((d["policy"] == "L1") & np.isclose(d["r"], 0.3))]
+    assert pi1["n_episodes"] == used["has_dep_nomiss"].sum()
+    assert pi1["n_dep_writes"] == used["n_dep_writes_nomiss"].sum()
+    assert (t["variant"] == sec.NO_L0_MISS).all()
+
+
+def test_t16_caption_says_it_is_selected_on_l0s_outcome(missed_result, tmp_path):
+    result = missed_result
+    sec.write_tables(result, tmp_path, label="Primary (A2 applied).")
+    t16 = (tmp_path / "T16_dependence_subset.md").read_text()
+    assert "selected on the L0 run's own outcome" in t16
+    assert "not an effect of compaction" in t16
+    for ext in ("csv", "tex", "md"):
+        assert (tmp_path / f"T16b_dependence_no_l0_miss.{ext}").exists()
+    t16b = (tmp_path / "T16b_dependence_no_l0_miss.md").read_text()
+    assert "L0 missed" in t16b and "Primary (A2 applied)." in t16b
+    assert "T16b_dependence_no_l0_miss" in sec.status(result)
+    assert sec.status(result)["T16b_dependence_no_l0_miss"]["rows"] > 0
+
+
+def test_no_l0_miss_macros_and_the_framing_macro_is_t15s(missed, missed_result):
+    result = missed_result
+    m = parse(nb.render(sec.macros(result)))
+    t = result["dependence_no_l0_miss"]
+    share = t[(t["id"] == "share") & (t["scope"] == "all")].iloc[0]
+    assert m["DependenceShareNoLZeroMissPoint"] == nb.pct(share["point"])
+    assert m["DependenceShareNoLZeroMissCI"] == nb.ci(share["ci_lo"], share["ci_hi"], nb.pct)
+    assert m["DependenceLeavesNoLZeroMiss"] == nb.count(share["n_hi_leaves"])
+    assert m["DependenceSubsetLeavesNoLZeroMiss"] == nb.count(share["n_dep_leaves"])
+    assert m["DependenceFramingNoLZeroMiss"] == share["framing"]
+    t15 = result["refetch"].set_index("scope").loc["all"]
+    assert m["DependenceSubsetLeavesLZeroMissed"] == \
+        nb.count(t15["n_dep_leaves"] - share["n_dep_leaves"]) != nb.count(0)
+    pi1 = t[(t["id"] == "Pi1") & (t["scope"] == "all")].iloc[0]
+    assert m["DepNoLZeroMissPiOnePoint"] == nb.pct(pi1["point"])
+    assert m["DepNoLZeroMissPiOneEpisodes"] == nb.count(pi1["n_episodes"])
+    assert m["DepNoLZeroMissPiOneWrites"] == nb.count(pi1["n_dep_writes"])
+    assert m["DepNoLZeroMissPiOneReplicates"] == nb.count(pi1["n_boot_defined"])
+    # \RefetchFraming stays T15's (the preregistered rule), whatever the variant says
+    df, lv, W = missed
+    flipped = sec.compute(df, lv.assign(write_label="missing"), W)
+    mf = parse(nb.render(sec.macros(flipped)))
+    assert mf["RefetchFraming"] == m["RefetchFraming"] == \
+        result["refetch"].set_index("scope").loc["all", "framing"]
+    assert mf["DependenceShareNoLZeroMissPoint"] == NA          # no write L0 made: not run
+    # the report page names the selection and gives the variant
+    facts = sec.report_facts(result)
+    assert any("selected on the L0 run's own outcome" in b for b in facts["bullets"])
+    assert any(r[0].startswith("§8.5 variant") for r in facts["rows"])
+
+
+def test_t16b_ci_uses_the_defined_replicates_and_t16_does_not():
+    """A replicate that draws no task with a subset write for a condition is NaN: T16b's CI and
+    p use the others (and say how many); the shared machinery (T16) gives no CI."""
+    W = stats.weights({"airline": ["0", "3"]}, n_boot=50, seed=1)
+    dist = np.linspace(-0.2, 0.4, 50)
+    dist[:7] = np.nan
+    b = stats.Boot(0.1, dist, W.key)
+    assert np.isnan(b.ci()).all() and np.isnan(b.p_two_sided())
+    d, p, p_tost, k = sec._defined(b, "two-sided", b.p_two_sided(), np.nan)
+    assert k == 43 and d.ci() == pytest.approx(stats.percentile_ci(dist[7:]))
+    assert p == pytest.approx(stats.p_two_sided(dist[7:])) and np.isnan(p_tost)
+    m = f"one-sided margin, H0: δ ≥ +{sec.MARGIN * 100:g} pp"
+    _, p, p_tost, _ = sec._defined(b, m, np.nan, np.nan)
+    assert p == pytest.approx(stats.p_margin_upper(dist[7:], sec.MARGIN))
+    assert p_tost == pytest.approx(stats.tost_p(dist[7:], sec.MARGIN))
+    _, p, _, _ = sec._defined(b, "range test", np.nan, np.nan)
+    assert np.isnan(p)                                   # needs every candidate's replicates
+    full = stats.Boot(0.1, np.linspace(-0.2, 0.4, 50), W.key)
+    same, p, _, k = sec._defined(full, "two-sided", 0.5, np.nan)
+    assert same is full and p == 0.5 and k == 50          # all defined: untouched
