@@ -3,7 +3,7 @@
 #   make test | make reproduce | make preflight MODEL=qwen3.5-9b | make pilot MODEL=qwen3-8b
 #   make sweep SEEDS=1 N_SHARDS=<from the pilot's throughput, docs/setup/delta.md>
 #   make eval RUN=results/sweep/<name> | make analysis RUN=results/sweep/<name>
-MODEL ?= qwen3-8b
+MODEL ?= qwen3.5-9b
 MANIFEST ?= manifests/core-$(MODEL).json
 SEEDS ?= 1
 OUT ?= out

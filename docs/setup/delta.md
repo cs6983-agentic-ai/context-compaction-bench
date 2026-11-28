@@ -301,7 +301,7 @@ For example X_A40 = 40 gives ceil(9.3) = 10 shards.
 ```bash
 cd ~/ccb && git pull
 accounts
-make sweep SEEDS=1 N_SHARDS=10          # MODEL=qwen3.5-9b if G1 chose it
+make sweep SEEDS=1 N_SHARDS=10          # MODEL defaults to qwen3.5-9b (G1 chose it)
 fp4jobs watch
 ```
 `make sweep` runs `sbatch --array=0-<N_SHARDS-1> --time=06:00:00

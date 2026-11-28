@@ -309,7 +309,7 @@ The heart of the study. One **stateful** manager per episode.
 ### Smaller files
 | File | Lines | What it does |
 |---|---|---|
-| `run.py` | 63 | `python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1` runs one episode; `python -m harness.run sweep|preflight|budgets|replay ...` forwards to those modules. |
+| `run.py` | 127 | `python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1` runs one episode (`--study`: the core manifest's tokenizer, budgets and step cap; thinking off for Ollama models); `python -m harness.run sweep|preflight|budgets|replay ...` forwards to those modules. |
 | `smoke.py` | 234 | the Nov 21 smoke test (spec §10): n retail tasks × {L0, L2} at seed 0, vLLM metrics before/after, projected sweep cost (`summarize`, `metric_deltas`). |
 | `reproduce.py` | 84 | `compare_budgets`, `compare_replay`: rebuilt files must equal the committed ones (`make reproduce`, spec §8, D26). |
 | `viewer.py` | 38 | trace → one HTML table, one row per record (FP3 viewer; the before/after viewer is in progress). |
