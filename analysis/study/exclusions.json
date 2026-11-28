@@ -1,5 +1,19 @@
 {
-  "doc": "Pre-registered exclusions (PREREG.md section 11; U14, U17; amendment A2). Schema and use: analysis/study/exclusions.py. Every entry applies to every condition. Add an entry only with its DEVIATIONS record. A2 entries are generated: python -m analysis.study.first_turn --run <run> ... --write.",
+  "doc": "Pre-registered exclusions (PREREG.md section 11; U14, U17; amendment A2). Schema and use: analysis/study/exclusions.py. Every entry applies to every condition. Add an entry only with its DEVIATIONS record. A2 entries are generated: python -m analysis.study.first_turn --run <run> ... --write (make a2), which also records the seeds it scanned in a2_scanned_seeds; the analysis refuses a seed missing there.",
+  "a2_scanned_seeds": {
+    "1": {
+      "runs": [
+        "results/2026-11-25-core-qwen3.5-9b-seed1-dtai"
+      ],
+      "complete_episodes": 1677
+    },
+    "2": {
+      "runs": [
+        "results/2026-11-25-core-qwen3.5-9b-seed2"
+      ],
+      "complete_episodes": 1677
+    }
+  },
   "exclusions": [
     {
       "domain": "retail",

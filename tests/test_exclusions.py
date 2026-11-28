@@ -14,9 +14,17 @@ BLOCK = {"domain": "retail", "task": "20", "rule": "U14", "scope": "block", "see
          "reason": "3 infra failures", "date": "2026-11-20"}
 
 
-def write(tmp_path, entries):
+# rule A2 scanned seeds 1-3 (first_turn --write records this; the analysis refuses a seed
+# that is missing from it)
+SCANNED = {str(s): {"runs": [f"results/seed{s}"], "complete_episodes": 10 ** 6} for s in (1, 2, 3)}
+
+
+def write(tmp_path, entries, scanned=SCANNED):
+    """An exclusions file; scanned=None writes one without the A2 scan record (old format)."""
     p = tmp_path / "exclusions.json"
-    p.write_text(json.dumps({"exclusions": entries}))
+    doc = {"exclusions": entries} if scanned is None else \
+        {"a2_scanned_seeds": scanned, "exclusions": entries}
+    p.write_text(json.dumps(doc))
     return p
 
 
@@ -27,6 +35,12 @@ def test_committed_file_is_valid():
     assert {x["rule"] for x in e.entries} <= {"A2"}
     assert e.without({"A2"}).entries == ()
     assert len(e.blocks()) == len(e.entries)
+    # rule A2 scanned the seed-1 (DeltaAI) and seed-2 runs, every complete episode
+    assert sorted(e.a2_scanned) == [1, 2]
+    assert e.a2_scanned[1] == {"runs": ["results/2026-11-25-core-qwen3.5-9b-seed1-dtai"],
+                               "complete_episodes": 1677}
+    assert e.a2_scanned[2] == {"runs": ["results/2026-11-25-core-qwen3.5-9b-seed2"],
+                               "complete_episodes": 1677}
 
 
 def test_committed_a2_blocks():
@@ -142,3 +156,29 @@ def test_study_cli_block_exclusion_keeps_the_seed_complete(tmp_path, capsys):
     f1 = pd.read_csv(out / "figures" / "F1_accuracy_vs_r.csv")
     l0 = f1[(f1["scope"] == "all") & (f1["policy"] == "L0")]
     assert l0["n_episodes"].item() == 7 * 2 - 1
+
+
+def test_a2_scan_record_is_read_and_validated(tmp_path):
+    e = ex.load(write(tmp_path, [BLOCK]))
+    assert sorted(e.a2_scanned) == [1, 2, 3]
+    assert e.without({"A2"}).a2_scanned == e.a2_scanned
+    assert ex.load(write(tmp_path, [BLOCK], scanned=None)).a2_scanned is None
+    for bad in ({"x": SCANNED["1"]}, {"1": {"runs": []}}, {"1": {"runs": ["r"]}},
+                {"1": {"runs": ["r"], "complete_episodes": -1}}, ["1"]):
+        with pytest.raises(ValueError, match="a2_scanned_seeds"):
+            ex.load(write(tmp_path, [BLOCK], scanned=bad))
+
+
+def test_check_a2_scanned(tmp_path):
+    """Every analysed seed must have been scanned by rule A2 (first_turn --write), with no more
+    episodes than the scan saw; otherwise its zero-call blocks would silently stay in."""
+    two = {s: SCANNED[s] | {"complete_episodes": 100} for s in ("1", "2")}
+    e = ex.load(write(tmp_path, [], scanned=two))
+    ex.check_a2_scanned(e, {1: 100, 2: 90}, ["results/a", "results/b"])
+    with pytest.raises(ValueError, match=r"seed 3 .*make a2 RUN=\"results/a results/c\""):
+        ex.check_a2_scanned(e, {1: 100, 3: 5}, ["results/a", "results/c"])
+    with pytest.raises(ValueError, match=r"seed 2 has 101 .* scanned 100 .*make a2 RUN="):
+        ex.check_a2_scanned(e, {2: 101}, ["results/b"])
+    old = ex.load(write(tmp_path, [], scanned=None))
+    with pytest.raises(ValueError, match=r"no a2_scanned_seeds record.*make a2 RUN=\"results/a\""):
+        ex.check_a2_scanned(old, {1: 10}, ["results/a"])

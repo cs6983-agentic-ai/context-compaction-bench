@@ -111,6 +111,11 @@ def test_cli_writes_entries_idempotently_and_keeps_other_seeds_and_rules(tmp_pat
                     "--date", "2026-12-01"]) == 0
     doc = json.loads(xfile.read_text())
     assert doc["doc"] == "d"
+    # the scanned seeds are recorded (seed 2 kept, seed 3 added), so the analysis can tell an
+    # unscanned seed from a seed with no A2 block
+    assert list(doc) == ["doc", "a2_scanned_seeds", "exclusions"]
+    assert doc["a2_scanned_seeds"] == {"2": {"runs": [str(run2)], "complete_episodes": 13},
+                                       "3": {"runs": [str(run3)], "complete_episodes": 26}}
     got = [(e["rule"], e["task"], e["seed"], e["date"]) for e in doc["exclusions"]]
     assert got == [("U14", "20", 1, "2026-11-20"), ("A2", "5", 2, "2026-11-26"),
                    ("A2", "8", 3, "2026-12-01")]
@@ -120,7 +125,24 @@ def test_cli_writes_entries_idempotently_and_keeps_other_seeds_and_rules(tmp_pat
                     "--write", "--date", "2027-01-01"]) == 0
     assert xfile.read_text() == before
     e = ex.load(xfile)
+    assert sorted(e.a2_scanned) == [2, 3]
     assert e.blocks() == {("retail", "20", 1), ("retail", "5", 2), ("retail", "8", 3)}
     assert e.without({"A2"}).blocks() == {("retail", "20", 1)}
     assert e.drops_episode("retail", "8", 3)["rule"] == "A2"
     assert e.without(ex.ANALYSIS_ONLY).drops_episode("retail", "8", 3) is None
+
+
+def test_scan_record_lists_every_folder_of_a_seed_and_only_on_write(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    write_episode(a, "retail", "5", 3, "L0", 1.0, "hi")
+    write_episode(b, "retail", "5", 3, "L1", 0.3, "hi")
+    write_episode(b, "retail", "6", 2, "L0", 1.0, "hi")
+    xfile = tmp_path / "exclusions.json"
+    xfile.write_text(json.dumps({"exclusions": []}))
+    assert ft.main(["--run", str(a), "--run", str(b), "--exclusions", str(xfile)]) == 0
+    assert "a2_scanned_seeds" not in json.loads(xfile.read_text())      # no --write
+    assert ft.main(["--run", str(a), "--run", str(b), "--exclusions", str(xfile),
+                    "--write"]) == 0
+    assert json.loads(xfile.read_text())["a2_scanned_seeds"] == {
+        "2": {"runs": [str(b)], "complete_episodes": 1},
+        "3": {"runs": [str(a), str(b)], "complete_episodes": 2}}
