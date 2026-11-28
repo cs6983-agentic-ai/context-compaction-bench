@@ -134,8 +134,13 @@ def test_numbers_tex_fills_every_computable_macro(run):
         assert not (res[t]["note"] == "not run").any(), t
     smac = sec.macros(res)
     assert {k: m[k] for k in smac} == {k: v.value for k, v in smac.items()}
-    na = sorted(k for k, v in m.items() if v == NA and k not in smac)
-    assert len(na) < (len(m) - len(smac)) // 10, na
+    # T24 (h2_instruction.py, post hoc): its strict rows need --h2-strict-labels, so they are
+    # \NA here by design; the instruction-label I is computable on the grid
+    from analysis.study import h2_instruction as h2i
+    tmac = h2i.macros(None)
+    assert m["HTwoInstrIPoint"] != NA and m["HTwoStrictIPoint"] == NA
+    na = sorted(k for k, v in m.items() if v == NA and k not in smac and k not in tmac)
+    assert len(na) < (len(m) - len(smac) - len(tmac)) // 10, na
     # §8.4, all tasks: defined on the grid (a share of 0 is a value), so never \NA
     assert [k for k in _all_tasks(smac, ("Refetch",)) if m[k] == NA] == []
     # §8.5: no L0 value of the grid is last visible > 4k tokens before its write (max ~3.8k),
