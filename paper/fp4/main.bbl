@@ -1,0 +1,233 @@
+\begin{thebibliography}{44}
+\providecommand{\natexlab}[1]{#1}
+\providecommand{\url}[1]{\texttt{#1}}
+\expandafter\ifx\csname urlstyle\endcsname\relax
+  \providecommand{\doi}[1]{doi: #1}\else
+  \providecommand{\doi}{doi: \begingroup \urlstyle{rm}\Url}\fi
+
+\bibitem[{Anthropic}(2025)]{anthropic2025context}
+{Anthropic}.
+\newblock Context editing.
+\newblock Claude API documentation, \url{https://platform.claude.com/docs/en/build-with-claude/context-editing}, 2025.
+
+\bibitem[Artstein and Poesio(2008)]{artstein2008}
+Ron Artstein and Massimo Poesio.
+\newblock Inter-coder agreement for computational linguistics.
+\newblock \emph{Computational Linguistics}, 34\penalty0 (4):\penalty0 555--596, 2008.
+
+\bibitem[Barres et~al.(2025)Barres, Dong, Ray, Si, and Narasimhan]{barres2025tau2}
+Victor Barres, Honghua Dong, Soham Ray, Xujie Si, and Karthik Narasimhan.
+\newblock $\tau^2$-bench: Evaluating conversational agents in a dual-control environment, 2025.
+\newblock arXiv:2506.07982.
+
+\bibitem[Chu(2026)]{chu2026summaries}
+W.~Chu.
+\newblock When do summaries become instructions? {U}nsupported policy in {LLM} agents' self-written handoff summaries, 2026.
+\newblock arXiv:2611.06545.
+
+\bibitem[Dabirsiaghi(2026)]{dabirsiaghi2026laundering}
+A.~Dabirsiaghi.
+\newblock Compaction laundering: Provenance destruction in context-compacting coding agents, 2026.
+\newblock arXiv:2610.29869.
+
+\bibitem[Debenedetti et~al.(2025)Debenedetti, Shumailov, Fan, Hayes, Carlini, Fabian, Kern, Shi, Terzis, and Tram{\`e}r]{debenedetti2025camel}
+Edoardo Debenedetti, Ilia Shumailov, Tianqi Fan, Jamie Hayes, Nicholas Carlini, Daniel Fabian, Christoph Kern, Chongyang Shi, Andreas Terzis, and Florian Tram{\`e}r.
+\newblock Defeating prompt injections by design, 2025.
+\newblock arXiv:2503.18813.
+
+\bibitem[Fan et~al.(2026)]{fan2026harness}
+R.-Z. Fan et~al.
+\newblock An empirical study of harness design for coding agents, 2026.
+\newblock arXiv:2609.20804.
+
+\bibitem[He et~al.(2026)]{he2026memoryarena}
+Z.~He et~al.
+\newblock {MemoryArena}: Benchmarking agent memory in interdependent multi-session agentic tasks, 2026.
+\newblock arXiv:2602.16313.
+
+\bibitem[Ho et~al.(2026)Ho, Wang, Peng, Jojic, Laban, Galley, Gao, and Qin]{ho2026agentic}
+Matthew Ho, Chenglong Wang, Baolin Peng, Nebojsa Jojic, Philippe Laban, Michel Galley, Jianfeng Gao, and Lianhui Qin.
+\newblock Agentic context management for multi-turn human-{AI} conversations, 2026.
+\newblock arXiv:2611.00518.
+
+\bibitem[Kang et~al.(2025)]{kang2025acon}
+M.~Kang et~al.
+\newblock {ACON}: Optimizing context compression for long-horizon {LLM} agents, 2025.
+\newblock arXiv:2510.00615.
+
+\bibitem[Kirgis et~al.(2026)]{kirgis2026logs}
+P.~Kirgis et~al.
+\newblock Log analysis is necessary for credible evaluation of {AI} agents, 2026.
+\newblock arXiv:2605.08545.
+
+\bibitem[Kokane et~al.(2024)]{kokane2024toolscan}
+S.~Kokane et~al.
+\newblock {ToolScan}: A benchmark for characterizing errors in tool-use {LLMs}, 2024.
+\newblock arXiv:2411.13547.
+
+\bibitem[Laban et~al.(2025)]{laban2025lost}
+P.~Laban et~al.
+\newblock {LLMs} get lost in multi-turn conversation, 2025.
+\newblock arXiv:2505.06120.
+
+\bibitem[Lindenbauer et~al.(2025)Lindenbauer, Slinko, Felder, Bogomolov, and Zharov]{lindenbauer2025complexity}
+Tobias Lindenbauer, Igor Slinko, Ludwig Felder, Egor Bogomolov, and Yaroslav Zharov.
+\newblock The complexity trap: Simple observation masking is as efficient as {LLM} summarization for agent context management.
+\newblock In \emph{NeurIPS 2025 Workshop on Deep Learning for Code}, 2025.
+\newblock arXiv:2508.21433.
+
+\bibitem[Liu et~al.(2026)Liu, Qiu, Goiri, Zhou, Fonseca, Bianchini, Lai, and Choukse]{liu2026compactionbench}
+Banruo Liu, Haoran Qiu, {\'I}{\~n}igo Goiri, Jingran Zhou, Rodrigo Fonseca, Ricardo Bianchini, Fan Lai, and Esha Choukse.
+\newblock Benchmarking long-horizon agent context compaction with {CompactionBench}.
+\newblock Preprints.org, 2026.
+\newblock doi:10.20944/preprints202611.0780.v1.
+
+\bibitem[Liu et~al.(2024)Liu, Lin, Hewitt, Paranjape, Bevilacqua, Petroni, and Liang]{liu2024lost}
+Nelson~F. Liu, Kevin Lin, John Hewitt, Ashwin Paranjape, Michele Bevilacqua, Fabio Petroni, and Percy Liang.
+\newblock Lost in the middle: How language models use long contexts.
+\newblock \emph{Transactions of the Association for Computational Linguistics}, 12:\penalty0 157--173, 2024.
+
+\bibitem[Liu(2026)]{liu2026cost}
+Shuyu Liu.
+\newblock What does context compression cost an agent? {I}nteraction costs unrevealed by task-completion metrics, 2026.
+\newblock arXiv:2608.16370.
+
+\bibitem[Lu et~al.(2025)Lu, Holleis, Zhang, Aumayer, Nan, Bai, Ma, Ma, Li, Yin, Wang, and Pang]{lu2025toolsandbox}
+Jiarui Lu, Thomas Holleis, Yizhe Zhang, Bernhard Aumayer, Feng Nan, Haoping Bai, Shuang Ma, Shen Ma, Mengyu Li, Guoli Yin, Zirui Wang, and Ruoming Pang.
+\newblock {ToolSandbox}: A stateful, conversational, interactive evaluation benchmark for {LLM} tool use capabilities.
+\newblock In \emph{Findings of the Association for Computational Linguistics: NAACL 2025}, pages 1160--1183, 2025.
+
+\bibitem[Min and Chen(2026)]{min2026prune}
+G.~Min and C.~Chen.
+\newblock Prune the summary, not the history: Source-judged compaction for long-horizon agents, 2026.
+\newblock arXiv:2610.20927.
+
+\bibitem[Min et~al.(2026)Min, Wu, Shi, He, Darbari, Hong, and Chen]{min2026pair}
+Guanghui Min, Liang Wu, Mingjia Shi, Yinhan He, Mayank Darbari, Liangjie Hong, and Chen Chen.
+\newblock Adapting context compression for long-horizon agents with counterfactual continuations, 2026.
+\newblock arXiv:2609.36526.
+
+\bibitem[Mishra et~al.(2025)]{mishra2025irma}
+V.~Mishra et~al.
+\newblock How can input reformulation improve tool usage accuracy in a complex dynamic environment? {A} study on $\tau$-bench.
+\newblock In \emph{Findings of the Association for Computational Linguistics: EMNLP 2025}, 2025.
+\newblock arXiv:2508.20931.
+
+\bibitem[{OpenAI}(2026)]{openai2026compaction}
+{OpenAI}.
+\newblock Compaction.
+\newblock OpenAI API guide, \url{https://developers.openai.com/api/docs/guides/compaction}, 2026.
+
+\bibitem[Packer et~al.(2023)Packer, Wooders, Lin, Fang, Patil, Stoica, and Gonzalez]{packer2023memgpt}
+Charles Packer, Sarah Wooders, Kevin Lin, Vivian Fang, Shishir~G. Patil, Ion Stoica, and Joseph~E. Gonzalez.
+\newblock {MemGPT}: Towards {LLMs} as operating systems, 2023.
+\newblock arXiv:2310.08560.
+
+\bibitem[Pakhomov and Nijkamp(2026)]{pakhomov2026history}
+E.~Pakhomov and E.~Nijkamp.
+\newblock Does an agent's history tell you when compaction will hurt? {A} modest, bounded effect on the {TRACE} paired-replay corpus, 2026.
+\newblock arXiv:2610.08722.
+
+\bibitem[Patil et~al.(2025)]{patil2025bfcl}
+Shishir~G. Patil et~al.
+\newblock The {Berkeley} function calling leaderboard ({BFCL}): From tool use to agentic evaluation of large language models.
+\newblock In \emph{Proceedings of the 42nd International Conference on Machine Learning (ICML)}, volume 267 of \emph{PMLR}, 2025.
+
+\bibitem[{Qwen Team}(2026)]{qwen2026qwen35}
+{Qwen Team}.
+\newblock {Qwen3.5-9B} model card.
+\newblock \url{https://huggingface.co/Qwen/Qwen3.5-9B}, 2026.
+
+\bibitem[Salle et~al.(2026)Salle, Bhatnagar, Bethge, Abdelnabi, and Andriushchenko]{salle2026friendly}
+Jeanne Salle, Hardik Bhatnagar, Matthias Bethge, Sahar Abdelnabi, and Maksym Andriushchenko.
+\newblock Benchmarks are surprisingly compaction-friendly, 2026.
+\newblock arXiv:2610.31778 (v1 22 Oct 2026, v2 20 Nov 2026).
+
+\bibitem[Satish et~al.(2026)]{satish2026beyond}
+R.~Satish et~al.
+\newblock Beyond token savings: A systematic study of context compression in {LLM} agents, 2026.
+\newblock arXiv:2609.32961.
+
+\bibitem[Sequeira et~al.(2026)Sequeira, Damianakis, Iqbal, and Psounis]{sequeira2026sentry}
+Rohan Sequeira, Stavros Damianakis, Umar Iqbal, and Konstantinos Psounis.
+\newblock {Agent-Sentry}: Bounding {LLM} agents via execution provenance, 2026.
+\newblock arXiv:2603.22868.
+
+\bibitem[Seshadri et~al.(2026)]{seshadri2026simulation}
+P.~Seshadri et~al.
+\newblock Lost in simulation: {LLM}-simulated users are unreliable proxies for human users in agentic evaluations, 2026.
+\newblock arXiv:2601.17087.
+
+\bibitem[Su et~al.(2026)Su, Fang, Li, Wang, Cai, Xie, Zhang, and Yuan]{su2026ufold}
+Jin Su, Runnan Fang, Yeqiu Li, Xiaobin Wang, Shihao Cai, Pengjun Xie, Ningyu Zhang, and Fajie Yuan.
+\newblock {U-Fold}: Dynamic intent-aware context folding for user-centric agents.
+\newblock In \emph{Findings of the Association for Computational Linguistics: ACL 2026}, 2026.
+\newblock arXiv:2601.18285.
+
+\bibitem[Sun et~al.(2026)]{sun2026compactbench}
+R.~Sun et~al.
+\newblock {Compact-Bench}: Measuring what context compaction costs long-horizon coding agents, 2026.
+\newblock arXiv:2610.31710.
+
+\bibitem[Sun et~al.(2025)]{sun2025folding}
+W.~Sun et~al.
+\newblock Scaling long-horizon {LLM} agent via context-folding, 2025.
+\newblock arXiv:2510.11967.
+
+\bibitem[Trivedi et~al.(2024)Trivedi, Khot, Hartmann, Manku, Dong, Li, Gupta, Sabharwal, and Balasubramanian]{trivedi2024appworld}
+Harsh Trivedi, Tushar Khot, Mareike Hartmann, Ruskin Manku, Vinty Dong, Edward Li, Shashank Gupta, Ashish Sabharwal, and Niranjan Balasubramanian.
+\newblock {AppWorld}: A controllable world of apps and people for benchmarking interactive coding agents.
+\newblock In \emph{Proceedings of the 62nd Annual Meeting of the Association for Computational Linguistics (ACL)}, 2024.
+
+\bibitem[Wang et~al.(2025)]{wang2025openhands}
+X.~Wang et~al.
+\newblock {OpenHands}: An open platform for {AI} software developers as generalist agents.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2025.
+\newblock arXiv:2407.16741.
+
+\bibitem[Wang et~al.(2026)Wang, Zhang, Lee, Baracaldo, and Yang]{wang2026conpact}
+Zhiqi Wang, Yichi Zhang, Dongwon Lee, Nathalie Baracaldo, and Yuchen Yang.
+\newblock Lost in context compaction: When {LLM} systems drop side constraints, 2026.
+\newblock arXiv:2608.11242.
+
+\bibitem[Wu et~al.(2024)Wu, Wang, Yu, Zhang, Chang, and Yu]{wu2024longmemeval}
+Di~Wu, Hongwei Wang, Wenhao Yu, Yuwei Zhang, Kai-Wei Chang, and Dong Yu.
+\newblock {LongMemEval}: Benchmarking chat assistants on long-term interactive memory, 2024.
+\newblock arXiv:2410.10813.
+
+\bibitem[Wu et~al.(2025)]{wu2025resum}
+X.~Wu et~al.
+\newblock {ReSum}: Unlocking long-horizon search intelligence via context summarization, 2025.
+\newblock arXiv:2509.13313.
+
+\bibitem[Xiong et~al.(2025)]{xiong2025butterfly}
+Q.~Xiong et~al.
+\newblock Butterfly effects in toolchains: A comprehensive analysis of failed parameter filling in {LLM} tool-agent systems.
+\newblock In \emph{Findings of the Association for Computational Linguistics: EMNLP 2025}, pages 16712--16729, 2025.
+
+\bibitem[Yao et~al.(2026)Yao, Zhou, Yang, Wang, Liu, Chen, and Ye]{yao2026later}
+Junwei Yao, Yongxi Zhou, Zike Yang, Zhijun Wang, Jianan Liu, Yanxian Chen, and Wenbo Ye.
+\newblock Evaluating context compaction on the questions that come later, 2026.
+\newblock arXiv:2610.27301.
+
+\bibitem[Yao et~al.(2025)Yao, Shinn, Razavi, and Narasimhan]{yao2025taubench}
+Shunyu Yao, Noah Shinn, Pedram Razavi, and Karthik Narasimhan.
+\newblock $\tau$-bench: A benchmark for tool-agent-user interaction in real-world domains.
+\newblock In \emph{International Conference on Learning Representations (ICLR)}, 2025.
+
+\bibitem[Zerhoudi et~al.(2026)]{zerhoudi2026cliff}
+S.~Zerhoudi et~al.
+\newblock The compaction cliff in long-running {AI} agent memory, 2026.
+\newblock CIKM 2026; arXiv:2608.22752.
+
+\bibitem[Zha et~al.(2026)]{zha2026rules}
+Y.~Zha et~al.
+\newblock Do agents still follow the rules? {B}enchmarking rule compliance under agent context compaction, 2026.
+\newblock arXiv:2611.03223.
+
+\bibitem[Zhang et~al.(2026)]{zhang2026masking}
+H.~Zhang et~al.
+\newblock Masking stale observations helps search agents -- until it doesn't: A regime map and its mechanism, 2026.
+\newblock arXiv:2606.00408.
+
+\end{thebibliography}

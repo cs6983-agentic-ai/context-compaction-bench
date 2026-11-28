@@ -38,7 +38,7 @@
 
 \title{\vspace{-1.2em}\Large\bfseries What Does Compaction Cost a Customer-Service Agent?\\
 Skipped Writes, Indistinguishable Policies, and No Token Savings}
-\author{Group 3\\ Kushal Krishnappa \quad Subhiksha Muthukrishnan \quad Sai Karthikeyan Sura \quad
+\author{Group 3\\ Kushal Krishnappa \quad Subhiksha Muthukrishnan\\ Sai Karthikeyan Sura \quad
 Sidhartha Yadav Vadlakonda\\ CS 6983 Agentic AI, Northeastern University, Fall 2026}
 \date{}
 
@@ -408,7 +408,7 @@ pp with 95\% bootstrap CIs; Holm-adjusted $p$ in its family; cost ratios of toke
 \toprule
 Hyp. & Deciding statistics & Why & Verdict\\
 \midrule
-H1a & L3$-$L2 at $r{=}0.5$: \ATwoPoint\pp{} \ATwoCI; margin test $p=\EOneP$; cost ratio
+H1a & L3$-$L2 at $r{=}0.5$: \ATwoPoint\pp{} \ATwoCI; margin test $p$:~\EOneP; cost ratio
 $\rho=\mathrm{TPS(L2)/TPS(L3)}=\RhoPoint$ \RhoCI &
 margin arm holds; cost arm fails (masking is not cheaper) & \HOneAVerdict\\
 H1b & gap at 0.3 $-$ gap at 0.7: \ASevenPoint\pp{} \ASevenCI, $p=\ASevenP$ &
@@ -422,7 +422,7 @@ summarization had fewer missing writes than masking (opposite of prediction); bo
 \HThreeAVerdict\\
 H3b & confusion L3$-$L1 \BThreePoint\pp{} \BThreeCI; L3$-$L2 \BFourPoint\pp{} \BFourCI;
 L3$-$L4 \BFivePoint\pp{} \BFiveCI & all CIs include 0 & \HThreeBVerdict\\
-H4 & shortfall best single $-$ L4: \SPoint\pp{} \SCI, margin $p=\ETwoP$;
+H4 & shortfall best single $-$ L4: \SPoint\pp{} \SCI, margin $p$:~\ETwoP;
 $\rho_4=\RhoFourPoint$ \RhoFourCI; $\kappa=\mathrm{TPS(L4)/TPS(L2)}=\KappaPoint$ \KappaCI &
 margin arm holds; hybrid is costlier than the best single policy & \HFourVerdict\\
 \bottomrule
@@ -605,7 +605,7 @@ an explicit pending-actions section.
   \item \emph{Margins and power.} The 10\pp{} equivalence margins were set from the expected CI
   width, not from a smallest effect of interest, and every best-minus-worst gap
   (\ASixPoint--\AFourPoint\pp) is smaller than the margin, so the margin arms held easily (E1
-  $p=\EOneP$, E2 $p=\ETwoP$). No power analysis was run before the protocol was locked. H1b would
+  $p$:~\EOneP, E2 $p$:~\ETwoP). No power analysis was run before the protocol was locked. H1b would
   need a difference in gaps of roughly 8--10\pp{} to be detectable at this sample size, and the
   largest gap is \AFourPoint\pp. H1a and H1b were noise-limited.
   \item \emph{Cost arms.} H1a's ``$\ge$25\% fewer tokens'' arm has no disconfirming condition, and
