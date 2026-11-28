@@ -43,6 +43,10 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         <out>/numbers.tex (analysis/study/numbers.py), <out>/scope.json (variant, exclusions
         applied to the analysed seeds, seeds used and excluded, task set, code commit under "git"); <out> defaults to
         <run>/analysis. Everything is regenerated on each run.
+        Also T22_cache_cost, <out>/cache_cost.json and its macros (analysis/study/cache_cost.py;
+        fp4-35k.34): tokens per success with prefix-cache hits discounted, rebuilt from the
+        run folders' traces (descriptive sensitivity, no verdict; ~10 s for two seeds, per-episode
+        counts cached in <out>/cache/; --no-cache-cost skips it).
 Merging seeds: pass one --run per sweep folder (grade each with make eval first), e.g.
     python -m analysis.study --run results/<seed1> --run results/<seed2> --run results/<seed3> \\
         --out results/<merged>/analysis            (make analysis RUN="a b c" ANALYSIS_OUT=...)
@@ -68,6 +72,7 @@ from pathlib import Path
 import pandas as pd
 
 from analysis.study import assay
+from analysis.study import cache_cost as cc
 from analysis.study import compare as cmp
 from analysis.study import exclusions as ex
 from analysis.study import figures as fg
@@ -124,6 +129,9 @@ def _args(argv):
     ap.add_argument("--no-mc-error", action="store_true",
                     help="skip the Monte Carlo error check of the Holm-deciding p (PREREG A4, "
                          "fp4-35k.9; on by default: 10 extra bootstrap evaluations)")
+    ap.add_argument("--no-cache-cost", action="store_true",
+                    help="skip the cache-aware cost sensitivity (T22, fp4-35k.34; on by default: "
+                         "re-tokenizes every prompt from the traces, ~10 s, cached in <out>/cache)")
     return ap.parse_args(argv)
 
 
@@ -533,6 +541,15 @@ def main(argv=None) -> int:
     mc.write(mc_doc, out, tabs)
     compare_macros = nb.merge(compare_macros or {},
                               mc.macros(mc_doc, SENSITIVITY_PREFIX if a.keep_a2 else ""))
+
+    # fp4-35k.34: cache-aware cost from the traces (T22; descriptive sensitivity, no verdict)
+    cache_doc = None if a.no_cache_cost else cc.run(df, a.run, W, out / "cache")
+    cc.write(cache_doc, out, tabs)
+    compare_macros = nb.merge(compare_macros,
+                              cc.macros(cache_doc, SENSITIVITY_PREFIX if a.keep_a2 else ""))
+    scope["cache_cost"] = ("skipped" if cache_doc is None else
+                           {"runtime_s": cache_doc["runtime_s"],
+                            "validation": cache_doc["validation"]})
 
     # PREREG §8 items 1, 2, 4, 5 (no verdicts): T14–T16, macros and a report page
     secondary = sec.run(df, leaves, W, tabs, label=LABELS[variant])
