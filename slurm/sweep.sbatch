@@ -15,7 +15,8 @@
 # are skipped, so resubmitting the same command continues where the last job stopped.
 # Writes $RESULTS_DIR/sweep/$RUN_NAME/ (default ~/ccb-results/sweep/<manifest name>/); the
 # Mac rsyncs it into results/sweep/ and commits it (docs/setup/delta.md step 9).
-# Submit from the repo root, one seed per submission (gate G3 sits between seeds, spec §11),
+# Submit from the repo root, one seed per submission, seeds in any order (spec §11 gate G3 was
+# waived by PREREG A2, 2026-11-26; seed 3 was added later),
 # pinning the commit the job must run (EXPECT_SHA guard below):
 #   sbatch --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),MANIFEST=manifests/core-qwen3-8b.json,SEEDS=1 slurm/sweep.sbatch
 # Half price, may be preempted (runs resume):
@@ -49,7 +50,7 @@ source slurm/serve_vllm.sh
 trap stop_vllm EXIT
 export PYTHONUNBUFFERED=1    # progress lines reach the .out as they happen
 : "${MANIFEST:?pass --export=ALL,MANIFEST=manifests/<name>.json,SEEDS=<seed>}"
-: "${SEEDS:?pass SEEDS=1 or SEEDS=2: one seed per submission (spec §11 G3)}"
+: "${SEEDS:?pass SEEDS=1, 2 or 3: one seed per submission}"
 N_SHARDS="${N_SHARDS:-10}"   # must equal the size of the full --array range (0-9)
 SHARD="${SLURM_ARRAY_TASK_ID:?submit as an array job}"
 # A partial --array (re-running some shards) is fine; anything else means the shards do not

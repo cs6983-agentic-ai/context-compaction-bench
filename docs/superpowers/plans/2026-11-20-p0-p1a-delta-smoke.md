@@ -46,7 +46,7 @@
 | `README.md` | modify | One install path; new run commands |
 | `tests/test_install.py`, `tests/test_config.py`, `tests/test_episode_wiring.py`, `tests/test_message_stats.py`, `tests/test_run_cli.py`, `tests/test_select_tasks.py`, `tests/test_smoke.py`, `tests/test_slurm_scripts.py` | create | Tests |
 
-All commands run from the worktree root `/Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4` unless a step says "on Delta".
+All commands run from the worktree root `<repo>/.claude/worktrees/fp4` unless a step says "on Delta".
 
 ---
 
@@ -1409,7 +1409,7 @@ GPU node: only reached through `sbatch` jobs. Account: `bjff-delta-gpu` (shared,
 cat >> ~/.ssh/config <<'EOF'
 Host delta
   HostName login.delta.ncsa.illinois.edu
-  User ssura1
+  User <your-delta-username>
   ControlMaster auto
   ControlPath ~/.ssh/cm-%r@%h:%p
   ControlPersist 8h
