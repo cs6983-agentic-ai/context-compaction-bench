@@ -231,7 +231,9 @@ The heart of the study. One **stateful** manager per episode.
   - `L2`: replace the oldest tool results with `placeholder(...)` text
     `[output hidden: tool({...args})]`; if still over r·B, truncate (defect 2: always, D12).
   - `L3` and `L4`, via `SummarizingManager`: fold the oldest units into a running summary.
-    L3 folds any unit; L4 folds only tool units and keeps customer and agent text verbatim.
+    L3 folds any unit; L4 folds only tool units and keeps customer turns and agent messages
+    without tool calls verbatim. Text the agent writes in a tool-call message is folded with
+    its unit (87% of live tool-call messages carry text; D20 correction).
     The summary cap C is reserved *before* the call (`_choose_fold`), the summary is
     returned by `summary_block()` and placed in the system message (D16, D17, D20).
 - **Key functions to show:** `ContextManager.compact`, `_fire`, `L2._compact_round`,

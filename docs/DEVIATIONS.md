@@ -176,6 +176,25 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **FP2 §2.3:** L4 keeps user and assistant turns verbatim and folds the oldest tool results into a running summary; if that cannot reach r·B, the oldest turns are truncated.
 - **Done:** a tool unit (the assistant call plus all its results) is folded as one, so text the agent wrote in the same message as a tool call is folded too. Assistant and customer messages without tool calls stay verbatim. Units removed by a truncation fallback (L4, a failed call, or protected-unit overshoot) are gone and are not summarized later.
 - **Effect on results:** small; Qwen agents rarely write text beside a tool call. `dropped` and `summarized` indices are logged per round, so the share of truncated content under L3/L4 is measurable.
+- **Correction (2026-11-27, fp4-35k.23):** the effect above is wrong. Qwen3.5-9B writes text beside most tool calls, and L4 folds a lot of it.
+  Measured on 2026-11-27 over all committed L4 episodes of both core seeds (387 per seed), with `uv run python -m analysis.checks.count_fold --run results/2026-11-25-core-qwen3.5-9b-seed1-dtai --run results/2026-11-25-core-qwen3.5-9b-seed2`.
+  Method: rebuild each history from `<id>.sim.json.gz`; count assistant messages with tool calls, excluding the preload (`pre_<n>` ids); a message "carries text" if its content is non-empty; it is "folded" if its index is in some compaction event's `summarized` list; tokens are `harness.tokens.count_text` on the content.
+
+  | | seed 1 | seed 2 | pooled |
+  |---|---|---|---|
+  | live agent tool-call messages | 1,587 | 1,578 | 3,165 |
+  | of these, carry text | 1,383 (87%) | 1,376 (87%) | 2,759 (87%) |
+  | texts folded into the summary | 558 | 582 | 1,140 (41% of texts) |
+  | folded text, median / max tokens | 62 / 1,802 | 61 / 1,304 | 61.5 / 1,802 |
+  | L4 rounds that folded at least one | 269 of 700 | 314 of 737 | 583 of 1,437 |
+
+  Most folded texts are airline (974 of 1,140); 973 contain a digit.
+  The text is not filler. It holds the agent's reading of the records and its arithmetic: fares per cabin, gift-card balances, refund and price-difference workings (for example airline_11).
+  No such text was truncated; every one that left the view went into the summary.
+  So L4 is not "tool output into the summary, agent prose verbatim". Its summary also absorbs agent prose and computed values from tool-call messages, and only agent messages without tool calls stay verbatim.
+  When comparing L4 with L2 (whose placeholder keeps that text visible) or with L3, treat this as part of what L4 does.
+  Review R1-2 reported the seed-2 counts (1,376 of 1,578; 582 folded; 314 of 737 rounds); these match.
+  Its token figures (median 71, max 1,621) do not. With the pinned Qwen tokenizer the seed-2 values are 61 and 1,304; R1-2 did not record its token method, so the difference is a counting method, not a data difference.
 
 ## D21 (2026-11-20): L0 is run and named with r = 1.0
 
