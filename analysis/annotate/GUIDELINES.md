@@ -141,10 +141,13 @@ Seed 20261207 (`python -m analysis.annotate leaves --out DIR` regenerates the sa
 `kappa` reports Cohen's κ between the two annotators and between each annotator and the
 labeler. It gives one κ per label (each label against the rest), one κ over all labels, and
 one for `paraphrase`. The target is κ ≥ 0.8 (Artstein & Poesio, 2008). If either annotator's κ
-with the labeler is **κ < 0.8** (or undefined) for a category, that category is flagged
-**fully hand-label**: we then label every value in that category by hand, not just the sample.
-Note that the sample already contains every `paraphrase`, `derived` and `user` value of the
-study.
+with the labeler is **κ < 0.8** (or undefined) for a category, that category is flagged.
+The `kappa` command still prints the flag as "fully hand-label", but that rule was replaced
+before any label was made (DEVIATIONS D59): a flagged category is **not** hand-labelled in full.
+Instead the paper reports its κ with a 95% CI, puts a caveat on every result that uses the
+category, and adds a sensitivity analysis that uses your adjudicated labels on the 150 sampled
+values. Note that the sample already contains every `paraphrase`, `derived` and `user` value of
+the study (as the labeler labels them).
 
 ---
 
@@ -244,7 +247,8 @@ uv run python -m analysis.annotate kappa \
 ```
 
 `kappa` writes `kappa.csv`, `adjudication.csv` and `summary.json`. The summary's `flags` are
-the categories to hand-label fully. Its `low_agreement_between_annotators` lists categories
+the categories below κ 0.8 with the labeler (they get the caveat and sensitivity of D59, not
+full hand-labelling, whatever the `action` field says). Its `low_agreement_between_annotators` lists categories
 where the two of you agree below 0.8; reread those definitions before adjudicating. The same
 command works for the `failures_*.csv` and `spotcheck_*.csv` files. Those have no labeler, so
 no `--key`. Every sampler is seeded (default 20261207), and the same inputs give identical

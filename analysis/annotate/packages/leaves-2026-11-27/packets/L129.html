@@ -1,0 +1,988 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaf L129</title><style>
+:root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
+--mark:#fff2b3;--ok:#1b7f4c;--warn:#a86a00;--bad:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e6e7ea;--muted:#a0a4ab;
+--line:#33363d;--panel:#1f2227;--accent:#6aa7ef;--mark:#4a4115;--ok:#5fd39a;--warn:#f0b54a;
+--bad:#ff8a80}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,
+sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;border-bottom:1px solid var(--line);
+padding-bottom:4px;margin-top:28px}h3{font-size:14px;margin:16px 0 4px}
+a{color:var(--accent)}code,pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--panel);
+border:1px solid var(--line);border-radius:4px;padding:8px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);
+padding:3px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+tr.target{background:var(--mark);font-weight:600}
+.big{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.note{background:var(--panel);border-left:3px solid var(--accent);
+padding:6px 10px}
+.correct{color:var(--ok)}.wrong-argument,.extra{color:var(--warn)}
+.missing,.error,.unanswered{color:var(--bad)}
+</style></head>
+<body>
+<h1>Leaf L129</h1>
+<p class="muted">retail task 59. Label this one value in
+<code>sheet.csv</code> (row L129): <b>label</b> = user / tool / both / derived,
+<b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
+the instructions and records.</p>
+<section id="value"><h2>The value</h2>
+<p class="big"><code>Springfield</code></p>
+<p>type: string; argument <code>city</code> of
+<code>modify_pending_order_address</code></p></section>
+<section id="write"><h2>The gold write</h2>
+<p>modify_pending_order_address(<code>{&quot;address1&quot;: &quot;1234 Elm St&quot;, &quot;address2&quot;: &quot;&quot;, &quot;city&quot;: &quot;Springfield&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;order_id&quot;: &quot;#W2702727&quot;, &quot;state&quot;: &quot;IL&quot;, &quot;zip&quot;: &quot;62701&quot;}</code>)</p>
+<table><tr><th>#</th><th>leaf</th><th>gold value</th></tr><tr><td>0</td><td><code>order_id</code></td><td><code>&quot;#W2702727&quot;</code></td></tr><tr><td>1</td><td><code>address1</code></td><td><code>&quot;1234 Elm St&quot;</code></td></tr><tr><td>2</td><td><code>address2</code></td><td><code>&quot;&quot;</code></td></tr><tr class="target"><td>3</td><td><code>city</code></td><td><code>&quot;Springfield&quot;</code></td></tr><tr><td>4</td><td><code>state</code></td><td><code>&quot;IL&quot;</code></td></tr><tr><td>5</td><td><code>country</code></td><td><code>&quot;USA&quot;</code></td></tr><tr><td>6</td><td><code>zip</code></td><td><code>&quot;62701&quot;</code></td></tr></table></section>
+<section id="instructions"><h2>Customer instructions</h2>
+<p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
+"tomorrow" is 2024-05-16.</p>
+<h3>Reason for call</h3><pre>You recently placed two orders, and now you would like to make several changes and checks. You&#x27;ll first inquire about the status difference between your two orders, #W2702727 and #W8268610, since both are &quot;pending,&quot; but one was placed much earlier in the year. You are considering cancelling the older order as you find the wait time unreasonable. If the agent cannot guarantee the older order will be processed within 5 days, you want to cancel it. You also want to confirm the total price of the refund. 
+
+    For order #W2702727, you intend to switch the shipping address to your new home in a different city because you plan to move prior to its delivery next month. Your new address is 1234 Elm St, Springfield, IL, 62701. You want the agent to confirm the change and ensure the order will be delivered to the new address. You also want to confirm the total price of the order after the address change.</pre>
+<h3>Known info</h3><pre>You are Yusuf Taylor from San Jose, CA, 95154.</pre>
+<h3>Unknown info</h3><pre>You do not remember your email address.</pre>
+<h3>Task instructions</h3><pre>Your approach will be firm, as you are unhappy with the pending status&#x27;s duration but try to make all requests in one go and ask for them to be resolved efficiently and correctly in context with each other.</pre></section>
+<section id="records"><h2 id="preload">Preloaded records</h2><p class="muted">Read for the agent before the conversation starts (the customer&#x27;s profile and every reservation / order with its products), in this order.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;yusuf_taylor_7149&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;yusuf_taylor_7149&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Yusuf&quot;,
+    &quot;last_name&quot;: &quot;Taylor&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;163 Cedar Street&quot;,
+    &quot;address2&quot;: &quot;Suite 165&quot;,
+    &quot;city&quot;: &quot;San Jose&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;CA&quot;,
+    &quot;zip&quot;: &quot;95154&quot;
+  },
+  &quot;email&quot;: &quot;yusuf.taylor6118@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;credit_card_3599838&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_3599838&quot;,
+      &quot;brand&quot;: &quot;visa&quot;,
+      &quot;last_four&quot;: &quot;4012&quot;
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W2702727&quot;,
+    &quot;#W5690487&quot;,
+    &quot;#W8268610&quot;
+  ]
+}</pre>
+<h3>2. get_order_details(<code>{&quot;order_id&quot;: &quot;#W2702727&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W2702727&quot;,
+  &quot;user_id&quot;: &quot;yusuf_taylor_7149&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;163 Cedar Street&quot;,
+    &quot;address2&quot;: &quot;Suite 165&quot;,
+    &quot;city&quot;: &quot;San Jose&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;CA&quot;,
+    &quot;zip&quot;: &quot;95154&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Bookshelf&quot;,
+      &quot;product_id&quot;: &quot;8600330539&quot;,
+      &quot;item_id&quot;: &quot;7373893106&quot;,
+      &quot;price&quot;: 531.22,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;height&quot;: &quot;4 ft&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Yoga Mat&quot;,
+      &quot;product_id&quot;: &quot;4635925001&quot;,
+      &quot;item_id&quot;: &quot;2733768059&quot;,
+      &quot;price&quot;: 94.38,
+      &quot;options&quot;: {
+        &quot;thickness&quot;: &quot;6mm&quot;,
+        &quot;material&quot;: &quot;natural rubber&quot;,
+        &quot;color&quot;: &quot;pink&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 625.6,
+      &quot;payment_method_id&quot;: &quot;credit_card_3599838&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>3. get_product_details(<code>{&quot;product_id&quot;: &quot;8600330539&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Bookshelf&quot;,
+  &quot;product_id&quot;: &quot;8600330539&quot;,
+  &quot;variants&quot;: {
+    &quot;8479046075&quot;: {
+      &quot;item_id&quot;: &quot;8479046075&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;wood&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;height&quot;: &quot;5 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 451.01
+    },
+    &quot;8895454203&quot;: {
+      &quot;item_id&quot;: &quot;8895454203&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;height&quot;: &quot;5 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 504.65
+    },
+    &quot;6735339143&quot;: {
+      &quot;item_id&quot;: &quot;6735339143&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;metal&quot;,
+        &quot;color&quot;: &quot;brown&quot;,
+        &quot;height&quot;: &quot;6 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 471.77
+    },
+    &quot;7373893106&quot;: {
+      &quot;item_id&quot;: &quot;7373893106&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;height&quot;: &quot;4 ft&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 531.22
+    },
+    &quot;4894369688&quot;: {
+      &quot;item_id&quot;: &quot;4894369688&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;brown&quot;,
+        &quot;height&quot;: &quot;5 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 537.01
+    },
+    &quot;1673859111&quot;: {
+      &quot;item_id&quot;: &quot;1673859111&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;wood&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;height&quot;: &quot;4 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 484.96
+    },
+    &quot;1111254697&quot;: {
+      &quot;item_id&quot;: &quot;1111254697&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;height&quot;: &quot;6 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 531.57
+    },
+    &quot;3778705663&quot;: {
+      &quot;item_id&quot;: &quot;3778705663&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;metal&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;height&quot;: &quot;6 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 473.48
+    },
+    &quot;8649999816&quot;: {
+      &quot;item_id&quot;: &quot;8649999816&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;brown&quot;,
+        &quot;height&quot;: &quot;4 ft&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 540.49
+    },
+    &quot;2960542086&quot;: {
+      &quot;item_id&quot;: &quot;2960542086&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;wood&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;height&quot;: &quot;5 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 512.77
+    },
+    &quot;7154215719&quot;: {
+      &quot;item_id&quot;: &quot;7154215719&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;wood&quot;,
+        &quot;color&quot;: &quot;brown&quot;,
+        &quot;height&quot;: &quot;6 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 505.62
+    },
+    &quot;4900661478&quot;: {
+      &quot;item_id&quot;: &quot;4900661478&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;height&quot;: &quot;5 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 463.04
+    },
+    &quot;1768466237&quot;: {
+      &quot;item_id&quot;: &quot;1768466237&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;height&quot;: &quot;3 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 549.84
+    },
+    &quot;2989722512&quot;: {
+      &quot;item_id&quot;: &quot;2989722512&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;height&quot;: &quot;3 ft&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 455.34
+    },
+    &quot;7539442683&quot;: {
+      &quot;item_id&quot;: &quot;7539442683&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;metal&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;height&quot;: &quot;4 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 461.49
+    },
+    &quot;8920458606&quot;: {
+      &quot;item_id&quot;: &quot;8920458606&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;wood&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;height&quot;: &quot;4 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 510.02
+    },
+    &quot;2244749153&quot;: {
+      &quot;item_id&quot;: &quot;2244749153&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;wood&quot;,
+        &quot;color&quot;: &quot;brown&quot;,
+        &quot;height&quot;: &quot;5 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 473.82
+    },
+    &quot;8018699955&quot;: {
+      &quot;item_id&quot;: &quot;8018699955&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;metal&quot;,
+        &quot;color&quot;: &quot;brown&quot;,
+        &quot;height&quot;: &quot;4 ft&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 467.86
+    }
+  }
+}</pre>
+<h3>4. get_product_details(<code>{&quot;product_id&quot;: &quot;4635925001&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Yoga Mat&quot;,
+  &quot;product_id&quot;: &quot;4635925001&quot;,
+  &quot;variants&quot;: {
+    &quot;5586947715&quot;: {
+      &quot;item_id&quot;: &quot;5586947715&quot;,
+      &quot;options&quot;: {
+        &quot;thickness&quot;: &quot;4mm&quot;,
+        &quot;material&quot;: &quot;PVC&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 92.53
+    },
+    &quot;7510236436&quot;: {
+      &quot;item_id&quot;: &quot;7510236436&quot;,
+      &quot;options&quot;: {
+        &quot;thickness&quot;: &quot;6mm&quot;,
+        &quot;material&quot;: &quot;PVC&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 105.68
+    },
+    &quot;1794273251&quot;: {
+      &quot;item_id&quot;: &quot;1794273251&quot;,
+      &quot;options&quot;: {
+        &quot;thickness&quot;: &quot;5mm&quot;,
+        &quot;material&quot;: &quot;TPE&quot;,
+        &quot;color&quot;: &quot;pink&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 103.84
+    },
+    &quot;6195938807&quot;: {
+      &quot;item_id&quot;: &quot;6195938807&quot;,
+      &quot;options&quot;: {
+        &quot;thickness&quot;: &quot;6mm&quot;,
+        &quot;material&quot;: &quot;natural rubber&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 103.98
+    },
+    &quot;2733768059&quot;: {
+      &quot;item_id&quot;: &quot;2733768059&quot;,
+      &quot;options&quot;: {
+        &quot;thickness&quot;: &quot;6mm&quot;,
+        &quot;material&quot;: &quot;natural rubber&quot;,
+        &quot;color&quot;: &quot;pink&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 94.38
+    }
+  }
+}</pre>
+<h3>5. get_order_details(<code>{&quot;order_id&quot;: &quot;#W5690487&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W5690487&quot;,
+  &quot;user_id&quot;: &quot;yusuf_taylor_7149&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;227 Oak Street&quot;,
+    &quot;address2&quot;: &quot;Suite 699&quot;,
+    &quot;city&quot;: &quot;Washington&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;DC&quot;,
+    &quot;zip&quot;: &quot;20564&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Electric Toothbrush&quot;,
+      &quot;product_id&quot;: &quot;7352963235&quot;,
+      &quot;item_id&quot;: &quot;6555827912&quot;,
+      &quot;price&quot;: 199.42,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;speed settings&quot;: &quot;low&quot;,
+        &quot;battery type&quot;: &quot;AA batteries&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Cycling Helmet&quot;,
+      &quot;product_id&quot;: &quot;7765186836&quot;,
+      &quot;item_id&quot;: &quot;3358616356&quot;,
+      &quot;price&quot;: 197.33,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;delivered&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;467544979708&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;6555827912&quot;,
+        &quot;3358616356&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 396.75,
+      &quot;payment_method_id&quot;: &quot;credit_card_3599838&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>6. get_product_details(<code>{&quot;product_id&quot;: &quot;7352963235&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Electric Toothbrush&quot;,
+  &quot;product_id&quot;: &quot;7352963235&quot;,
+  &quot;variants&quot;: {
+    &quot;2645006275&quot;: {
+      &quot;item_id&quot;: &quot;2645006275&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;speed settings&quot;: &quot;high&quot;,
+        &quot;battery type&quot;: &quot;AA batteries&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 183.11
+    },
+    &quot;1583904702&quot;: {
+      &quot;item_id&quot;: &quot;1583904702&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;speed settings&quot;: &quot;low&quot;,
+        &quot;battery type&quot;: &quot;AA batteries&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 195.84
+    },
+    &quot;6555827912&quot;: {
+      &quot;item_id&quot;: &quot;6555827912&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;speed settings&quot;: &quot;low&quot;,
+        &quot;battery type&quot;: &quot;AA batteries&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 199.42
+    },
+    &quot;8098621301&quot;: {
+      &quot;item_id&quot;: &quot;8098621301&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;speed settings&quot;: &quot;high&quot;,
+        &quot;battery type&quot;: &quot;rechargeable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 192.15
+    },
+    &quot;7144237253&quot;: {
+      &quot;item_id&quot;: &quot;7144237253&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;speed settings&quot;: &quot;low&quot;,
+        &quot;battery type&quot;: &quot;rechargeable&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 210.53
+    },
+    &quot;3320557165&quot;: {
+      &quot;item_id&quot;: &quot;3320557165&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;speed settings&quot;: &quot;high&quot;,
+        &quot;battery type&quot;: &quot;AA batteries&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 188.67
+    },
+    &quot;8798690242&quot;: {
+      &quot;item_id&quot;: &quot;8798690242&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;speed settings&quot;: &quot;high&quot;,
+        &quot;battery type&quot;: &quot;AA batteries&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 208.07
+    },
+    &quot;6164262152&quot;: {
+      &quot;item_id&quot;: &quot;6164262152&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;speed settings&quot;: &quot;low&quot;,
+        &quot;battery type&quot;: &quot;rechargeable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 211.11
+    }
+  }
+}</pre>
+<h3>7. get_product_details(<code>{&quot;product_id&quot;: &quot;7765186836&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Cycling Helmet&quot;,
+  &quot;product_id&quot;: &quot;7765186836&quot;,
+  &quot;variants&quot;: {
+    &quot;3358616356&quot;: {
+      &quot;item_id&quot;: &quot;3358616356&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 197.33
+    },
+    &quot;8573379326&quot;: {
+      &quot;item_id&quot;: &quot;8573379326&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 196.73
+    },
+    &quot;1676105083&quot;: {
+      &quot;item_id&quot;: &quot;1676105083&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 191.56
+    },
+    &quot;7811981098&quot;: {
+      &quot;item_id&quot;: &quot;7811981098&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 213.86
+    },
+    &quot;8591113813&quot;: {
+      &quot;item_id&quot;: &quot;8591113813&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 192.65
+    },
+    &quot;5537798301&quot;: {
+      &quot;item_id&quot;: &quot;5537798301&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 204.47
+    },
+    &quot;7907773809&quot;: {
+      &quot;item_id&quot;: &quot;7907773809&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 209.69
+    },
+    &quot;6048672633&quot;: {
+      &quot;item_id&quot;: &quot;6048672633&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 208.05
+    },
+    &quot;9013366374&quot;: {
+      &quot;item_id&quot;: &quot;9013366374&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 219.88
+    },
+    &quot;7401244629&quot;: {
+      &quot;item_id&quot;: &quot;7401244629&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 188.92
+    },
+    &quot;3339188619&quot;: {
+      &quot;item_id&quot;: &quot;3339188619&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 200.24
+    },
+    &quot;1596993217&quot;: {
+      &quot;item_id&quot;: &quot;1596993217&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 180.02
+    },
+    &quot;2206116040&quot;: {
+      &quot;item_id&quot;: &quot;2206116040&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 209.91
+    },
+    &quot;1719127154&quot;: {
+      &quot;item_id&quot;: &quot;1719127154&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 206.26
+    },
+    &quot;1665571435&quot;: {
+      &quot;item_id&quot;: &quot;1665571435&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 196.89
+    },
+    &quot;8153356023&quot;: {
+      &quot;item_id&quot;: &quot;8153356023&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 212.47
+    },
+    &quot;5886093635&quot;: {
+      &quot;item_id&quot;: &quot;5886093635&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 208.04
+    },
+    &quot;6401214406&quot;: {
+      &quot;item_id&quot;: &quot;6401214406&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 187.02
+    },
+    &quot;6697922351&quot;: {
+      &quot;item_id&quot;: &quot;6697922351&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 194.47
+    },
+    &quot;3264130640&quot;: {
+      &quot;item_id&quot;: &quot;3264130640&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 211.41
+    }
+  }
+}</pre>
+<h3>8. get_order_details(<code>{&quot;order_id&quot;: &quot;#W8268610&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W8268610&quot;,
+  &quot;user_id&quot;: &quot;yusuf_taylor_7149&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;163 Cedar Street&quot;,
+    &quot;address2&quot;: &quot;Suite 165&quot;,
+    &quot;city&quot;: &quot;San Jose&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;CA&quot;,
+    &quot;zip&quot;: &quot;95154&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Desk Lamp&quot;,
+      &quot;product_id&quot;: &quot;6817146515&quot;,
+      &quot;item_id&quot;: &quot;9083642334&quot;,
+      &quot;price&quot;: 164.28,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;brightness&quot;: &quot;high&quot;,
+        &quot;power source&quot;: &quot;USB&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 164.28,
+      &quot;payment_method_id&quot;: &quot;credit_card_3599838&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>9. get_product_details(<code>{&quot;product_id&quot;: &quot;6817146515&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Desk Lamp&quot;,
+  &quot;product_id&quot;: &quot;6817146515&quot;,
+  &quot;variants&quot;: {
+    &quot;9083642334&quot;: {
+      &quot;item_id&quot;: &quot;9083642334&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;brightness&quot;: &quot;high&quot;,
+        &quot;power source&quot;: &quot;USB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 164.28
+    },
+    &quot;4385534692&quot;: {
+      &quot;item_id&quot;: &quot;4385534692&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;brightness&quot;: &quot;high&quot;,
+        &quot;power source&quot;: &quot;AC adapter&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 138.07
+    },
+    &quot;7624783998&quot;: {
+      &quot;item_id&quot;: &quot;7624783998&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;brightness&quot;: &quot;high&quot;,
+        &quot;power source&quot;: &quot;AC adapter&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 154.17
+    },
+    &quot;1270145486&quot;: {
+      &quot;item_id&quot;: &quot;1270145486&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;brightness&quot;: &quot;high&quot;,
+        &quot;power source&quot;: &quot;battery&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 144.07
+    },
+    &quot;5320792178&quot;: {
+      &quot;item_id&quot;: &quot;5320792178&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;brightness&quot;: &quot;medium&quot;,
+        &quot;power source&quot;: &quot;AC adapter&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 135.24
+    },
+    &quot;5370728469&quot;: {
+      &quot;item_id&quot;: &quot;5370728469&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;brightness&quot;: &quot;medium&quot;,
+        &quot;power source&quot;: &quot;USB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 164.97
+    },
+    &quot;6805564527&quot;: {
+      &quot;item_id&quot;: &quot;6805564527&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;brightness&quot;: &quot;medium&quot;,
+        &quot;power source&quot;: &quot;USB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 158.41
+    },
+    &quot;1569765161&quot;: {
+      &quot;item_id&quot;: &quot;1569765161&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;brightness&quot;: &quot;low&quot;,
+        &quot;power source&quot;: &quot;AC adapter&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 143.02
+    },
+    &quot;7453605304&quot;: {
+      &quot;item_id&quot;: &quot;7453605304&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;brightness&quot;: &quot;low&quot;,
+        &quot;power source&quot;: &quot;battery&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 150.01
+    },
+    &quot;9190635437&quot;: {
+      &quot;item_id&quot;: &quot;9190635437&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;brightness&quot;: &quot;low&quot;,
+        &quot;power source&quot;: &quot;USB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 153.23
+    },
+    &quot;4447749792&quot;: {
+      &quot;item_id&quot;: &quot;4447749792&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;brightness&quot;: &quot;medium&quot;,
+        &quot;power source&quot;: &quot;AC adapter&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 139.8
+    },
+    &quot;8384507844&quot;: {
+      &quot;item_id&quot;: &quot;8384507844&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;brightness&quot;: &quot;medium&quot;,
+        &quot;power source&quot;: &quot;USB&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 137.94
+    }
+  }
+}</pre>
+<h2 id="gold">Records read along the gold trajectory</h2><p class="muted">The reads of the reference solution, run in order on the task&#x27;s database; the gold writes between them are executed (marked below) and change later reads.</p>
+<h3>1. find_user_id_by_name_zip(<code>{&quot;first_name&quot;: &quot;Yusuf&quot;, &quot;last_name&quot;: &quot;Taylor&quot;, &quot;zip&quot;: &quot;95154&quot;}</code>)</h3><pre>yusuf_taylor_7149</pre>
+<h3>2. get_order_details(<code>{&quot;order_id&quot;: &quot;#W2702727&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W2702727&quot;,
+  &quot;user_id&quot;: &quot;yusuf_taylor_7149&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;163 Cedar Street&quot;,
+    &quot;address2&quot;: &quot;Suite 165&quot;,
+    &quot;city&quot;: &quot;San Jose&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;CA&quot;,
+    &quot;zip&quot;: &quot;95154&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Bookshelf&quot;,
+      &quot;product_id&quot;: &quot;8600330539&quot;,
+      &quot;item_id&quot;: &quot;7373893106&quot;,
+      &quot;price&quot;: 531.22,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;height&quot;: &quot;4 ft&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Yoga Mat&quot;,
+      &quot;product_id&quot;: &quot;4635925001&quot;,
+      &quot;item_id&quot;: &quot;2733768059&quot;,
+      &quot;price&quot;: 94.38,
+      &quot;options&quot;: {
+        &quot;thickness&quot;: &quot;6mm&quot;,
+        &quot;material&quot;: &quot;natural rubber&quot;,
+        &quot;color&quot;: &quot;pink&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 625.6,
+      &quot;payment_method_id&quot;: &quot;credit_card_3599838&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>3. get_order_details(<code>{&quot;order_id&quot;: &quot;#W8268610&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W8268610&quot;,
+  &quot;user_id&quot;: &quot;yusuf_taylor_7149&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;163 Cedar Street&quot;,
+    &quot;address2&quot;: &quot;Suite 165&quot;,
+    &quot;city&quot;: &quot;San Jose&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;CA&quot;,
+    &quot;zip&quot;: &quot;95154&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Desk Lamp&quot;,
+      &quot;product_id&quot;: &quot;6817146515&quot;,
+      &quot;item_id&quot;: &quot;9083642334&quot;,
+      &quot;price&quot;: 164.28,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;brightness&quot;: &quot;high&quot;,
+        &quot;power source&quot;: &quot;USB&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 164.28,
+      &quot;payment_method_id&quot;: &quot;credit_card_3599838&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>4. write executed: cancel_pending_order(<code>{&quot;order_id&quot;: &quot;#W8268610&quot;, &quot;reason&quot;: &quot;no longer needed&quot;}</code>)</h3>
+<h3>5. write executed: modify_pending_order_address(<code>{&quot;address1&quot;: &quot;1234 Elm St&quot;, &quot;address2&quot;: &quot;&quot;, &quot;city&quot;: &quot;Springfield&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;order_id&quot;: &quot;#W2702727&quot;, &quot;state&quot;: &quot;IL&quot;, &quot;zip&quot;: &quot;62701&quot;}</code>)</h3></section>
+</body></html>

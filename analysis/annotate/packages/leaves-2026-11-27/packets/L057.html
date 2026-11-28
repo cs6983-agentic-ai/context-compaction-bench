@@ -1,0 +1,1945 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaf L057</title><style>
+:root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
+--mark:#fff2b3;--ok:#1b7f4c;--warn:#a86a00;--bad:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e6e7ea;--muted:#a0a4ab;
+--line:#33363d;--panel:#1f2227;--accent:#6aa7ef;--mark:#4a4115;--ok:#5fd39a;--warn:#f0b54a;
+--bad:#ff8a80}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,
+sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;border-bottom:1px solid var(--line);
+padding-bottom:4px;margin-top:28px}h3{font-size:14px;margin:16px 0 4px}
+a{color:var(--accent)}code,pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--panel);
+border:1px solid var(--line);border-radius:4px;padding:8px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);
+padding:3px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+tr.target{background:var(--mark);font-weight:600}
+.big{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.note{background:var(--panel);border-left:3px solid var(--accent);
+padding:6px 10px}
+.correct{color:var(--ok)}.wrong-argument,.extra{color:var(--warn)}
+.missing,.error,.unanswered{color:var(--bad)}
+</style></head>
+<body>
+<h1>Leaf L057</h1>
+<p class="muted">retail task 41. Label this one value in
+<code>sheet.csv</code> (row L057): <b>label</b> = user / tool / both / derived,
+<b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
+the instructions and records.</p>
+<section id="value"><h2>The value</h2>
+<p class="big"><code>Suite 394</code></p>
+<p>type: string; argument <code>address2</code> of
+<code>modify_pending_order_address</code></p></section>
+<section id="write"><h2>The gold write</h2>
+<p>modify_pending_order_address(<code>{&quot;address1&quot;: &quot;445 Maple Drive&quot;, &quot;address2&quot;: &quot;Suite 394&quot;, &quot;city&quot;: &quot;Fort Worth&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;order_id&quot;: &quot;#W9583042&quot;, &quot;state&quot;: &quot;TX&quot;, &quot;zip&quot;: &quot;76165&quot;}</code>)</p>
+<table><tr><th>#</th><th>leaf</th><th>gold value</th></tr><tr><td>0</td><td><code>order_id</code></td><td><code>&quot;#W9583042&quot;</code></td></tr><tr><td>1</td><td><code>address1</code></td><td><code>&quot;445 Maple Drive&quot;</code></td></tr><tr class="target"><td>2</td><td><code>address2</code></td><td><code>&quot;Suite 394&quot;</code></td></tr><tr><td>3</td><td><code>city</code></td><td><code>&quot;Fort Worth&quot;</code></td></tr><tr><td>4</td><td><code>state</code></td><td><code>&quot;TX&quot;</code></td></tr><tr><td>5</td><td><code>country</code></td><td><code>&quot;USA&quot;</code></td></tr><tr><td>6</td><td><code>zip</code></td><td><code>&quot;76165&quot;</code></td></tr></table></section>
+<section id="instructions"><h2>Customer instructions</h2>
+<p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
+"tomorrow" is 2024-05-16.</p>
+<h3>Reason for call</h3><pre>You just created your user id mei_patel_7272 and ordered some things, but you have two problems: first, the 1000-piece intermediate jigsaw might be too hard for your little kid, you wonder if you can change it to the easiest one with fewest pieces; second, you might have typed your address wrong. You want to check it, and potentially correct all order addresses and your user address. Make sure you mention these two problems at the same time in the same order.</pre>
+<h3>Known info</h3><pre>Your name is Mei Patel, and you live in 445 Maple Drive, Suite 394, Fort Worth, Texas, 76165.</pre>
+<h3>Unknown info</h3><pre>You do not remember your email address</pre>
+<h3>Task instructions</h3><pre>You are brief and your memory is not too good sometimes, but you are polite.</pre></section>
+<section id="records"><h2 id="preload">Preloaded records</h2><p class="muted">Read for the agent before the conversation starts (the customer&#x27;s profile and every reservation / order with its products), in this order.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;mei_patel_7272&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;mei_patel_7272&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Mei&quot;,
+    &quot;last_name&quot;: &quot;Patel&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;443 Maple Drive&quot;,
+    &quot;address2&quot;: &quot;Suite 394&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76165&quot;
+  },
+  &quot;email&quot;: &quot;mei.patel3193@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;credit_card_9503061&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_9503061&quot;,
+      &quot;brand&quot;: &quot;visa&quot;,
+      &quot;last_four&quot;: &quot;9904&quot;
+    },
+    &quot;paypal_4768213&quot;: {
+      &quot;source&quot;: &quot;paypal&quot;,
+      &quot;id&quot;: &quot;paypal_4768213&quot;
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W9583042&quot;,
+    &quot;#W4082615&quot;
+  ]
+}</pre>
+<h3>2. get_order_details(<code>{&quot;order_id&quot;: &quot;#W9583042&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W9583042&quot;,
+  &quot;user_id&quot;: &quot;mei_patel_7272&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;443 Maple Drive&quot;,
+    &quot;address2&quot;: &quot;Suite 394&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76165&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Perfume&quot;,
+      &quot;product_id&quot;: &quot;6858788497&quot;,
+      &quot;item_id&quot;: &quot;5421902839&quot;,
+      &quot;price&quot;: 328.25,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;oriental&quot;,
+        &quot;size&quot;: &quot;100ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Dumbbell Set&quot;,
+      &quot;product_id&quot;: &quot;7233192239&quot;,
+      &quot;item_id&quot;: &quot;6245231688&quot;,
+      &quot;price&quot;: 522.03,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Luggage Set&quot;,
+      &quot;product_id&quot;: &quot;5426915165&quot;,
+      &quot;item_id&quot;: &quot;7160999700&quot;,
+      &quot;price&quot;: 499.29,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;2-piece&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Garden Hose&quot;,
+      &quot;product_id&quot;: &quot;6679515468&quot;,
+      &quot;item_id&quot;: &quot;3230708338&quot;,
+      &quot;price&quot;: 99.51,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;25ft&quot;,
+        &quot;material&quot;: &quot;latex&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 1449.08,
+      &quot;payment_method_id&quot;: &quot;paypal_4768213&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>3. get_product_details(<code>{&quot;product_id&quot;: &quot;6858788497&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Perfume&quot;,
+  &quot;product_id&quot;: &quot;6858788497&quot;,
+  &quot;variants&quot;: {
+    &quot;9007697085&quot;: {
+      &quot;item_id&quot;: &quot;9007697085&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;fresh&quot;,
+        &quot;size&quot;: &quot;50ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 318.96
+    },
+    &quot;5081446110&quot;: {
+      &quot;item_id&quot;: &quot;5081446110&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;woody&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 322.52
+    },
+    &quot;1325156478&quot;: {
+      &quot;item_id&quot;: &quot;1325156478&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;oriental&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 298.52
+    },
+    &quot;1002370030&quot;: {
+      &quot;item_id&quot;: &quot;1002370030&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;woody&quot;,
+        &quot;size&quot;: &quot;50ml&quot;,
+        &quot;gender&quot;: &quot;women&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 290.25
+    },
+    &quot;3399869890&quot;: {
+      &quot;item_id&quot;: &quot;3399869890&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;woody&quot;,
+        &quot;size&quot;: &quot;100ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 312.04
+    },
+    &quot;5421902839&quot;: {
+      &quot;item_id&quot;: &quot;5421902839&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;oriental&quot;,
+        &quot;size&quot;: &quot;100ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 328.25
+    },
+    &quot;1725100896&quot;: {
+      &quot;item_id&quot;: &quot;1725100896&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;oriental&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;unisex&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 289.66
+    },
+    &quot;9447903288&quot;: {
+      &quot;item_id&quot;: &quot;9447903288&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;fresh&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 296.78
+    },
+    &quot;8316205423&quot;: {
+      &quot;item_id&quot;: &quot;8316205423&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;woody&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;women&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 288.75
+    },
+    &quot;6826843914&quot;: {
+      &quot;item_id&quot;: &quot;6826843914&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;fresh&quot;,
+        &quot;size&quot;: &quot;100ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 326.74
+    }
+  }
+}</pre>
+<h3>4. get_product_details(<code>{&quot;product_id&quot;: &quot;7233192239&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Dumbbell Set&quot;,
+  &quot;product_id&quot;: &quot;7233192239&quot;,
+  &quot;variants&quot;: {
+    &quot;8140269513&quot;: {
+      &quot;item_id&quot;: &quot;8140269513&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 528.12
+    },
+    &quot;2444431651&quot;: {
+      &quot;item_id&quot;: &quot;2444431651&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 534.84
+    },
+    &quot;8068777068&quot;: {
+      &quot;item_id&quot;: &quot;8068777068&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 507.13
+    },
+    &quot;3333391894&quot;: {
+      &quot;item_id&quot;: &quot;3333391894&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 534.14
+    },
+    &quot;4422467033&quot;: {
+      &quot;item_id&quot;: &quot;4422467033&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 483.47
+    },
+    &quot;1300392224&quot;: {
+      &quot;item_id&quot;: &quot;1300392224&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 480.74
+    },
+    &quot;6227345631&quot;: {
+      &quot;item_id&quot;: &quot;6227345631&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 483.45
+    },
+    &quot;6130713659&quot;: {
+      &quot;item_id&quot;: &quot;6130713659&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 483.66
+    },
+    &quot;6245231688&quot;: {
+      &quot;item_id&quot;: &quot;6245231688&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 522.03
+    },
+    &quot;3877338112&quot;: {
+      &quot;item_id&quot;: &quot;3877338112&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 545.68
+    },
+    &quot;6171242004&quot;: {
+      &quot;item_id&quot;: &quot;6171242004&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 462.84
+    },
+    &quot;7159180318&quot;: {
+      &quot;item_id&quot;: &quot;7159180318&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 512.88
+    },
+    &quot;3735133539&quot;: {
+      &quot;item_id&quot;: &quot;3735133539&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 508.37
+    },
+    &quot;3275928196&quot;: {
+      &quot;item_id&quot;: &quot;3275928196&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 511.63
+    },
+    &quot;2194493783&quot;: {
+      &quot;item_id&quot;: &quot;2194493783&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 471.64
+    },
+    &quot;6921939887&quot;: {
+      &quot;item_id&quot;: &quot;6921939887&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 451.62
+    },
+    &quot;7896397433&quot;: {
+      &quot;item_id&quot;: &quot;7896397433&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 457.81
+    },
+    &quot;6585768447&quot;: {
+      &quot;item_id&quot;: &quot;6585768447&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 467.69
+    }
+  }
+}</pre>
+<h3>5. get_product_details(<code>{&quot;product_id&quot;: &quot;5426915165&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Luggage Set&quot;,
+  &quot;product_id&quot;: &quot;5426915165&quot;,
+  &quot;variants&quot;: {
+    &quot;5209958006&quot;: {
+      &quot;item_id&quot;: &quot;5209958006&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;2-piece&quot;,
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;material&quot;: &quot;hardshell&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 514.72
+    },
+    &quot;6690069155&quot;: {
+      &quot;item_id&quot;: &quot;6690069155&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;3-piece&quot;,
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 466.47
+    },
+    &quot;8759627937&quot;: {
+      &quot;item_id&quot;: &quot;8759627937&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;4-piece&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 501.65
+    },
+    &quot;9692325258&quot;: {
+      &quot;item_id&quot;: &quot;9692325258&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;3-piece&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 528.63
+    },
+    &quot;6301799585&quot;: {
+      &quot;item_id&quot;: &quot;6301799585&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;3-piece&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 495.87
+    },
+    &quot;9956648681&quot;: {
+      &quot;item_id&quot;: &quot;9956648681&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;4-piece&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;material&quot;: &quot;hardshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 452.62
+    },
+    &quot;8964750292&quot;: {
+      &quot;item_id&quot;: &quot;8964750292&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;2-piece&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;material&quot;: &quot;hardshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 532.58
+    },
+    &quot;8926329222&quot;: {
+      &quot;item_id&quot;: &quot;8926329222&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;2-piece&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 452.28
+    },
+    &quot;7160999700&quot;: {
+      &quot;item_id&quot;: &quot;7160999700&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;2-piece&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 499.29
+    }
+  }
+}</pre>
+<h3>6. get_product_details(<code>{&quot;product_id&quot;: &quot;6679515468&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Garden Hose&quot;,
+  &quot;product_id&quot;: &quot;6679515468&quot;,
+  &quot;variants&quot;: {
+    &quot;5753502325&quot;: {
+      &quot;item_id&quot;: &quot;5753502325&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;25ft&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 96.35
+    },
+    &quot;8249784860&quot;: {
+      &quot;item_id&quot;: &quot;8249784860&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;50ft&quot;,
+        &quot;material&quot;: &quot;vinyl&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 96.42
+    },
+    &quot;8481719475&quot;: {
+      &quot;item_id&quot;: &quot;8481719475&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;100ft&quot;,
+        &quot;material&quot;: &quot;latex&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 98.61
+    },
+    &quot;9829827210&quot;: {
+      &quot;item_id&quot;: &quot;9829827210&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;25ft&quot;,
+        &quot;material&quot;: &quot;vinyl&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 90.43
+    },
+    &quot;1518544029&quot;: {
+      &quot;item_id&quot;: &quot;1518544029&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;100ft&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 95.39
+    },
+    &quot;3369928769&quot;: {
+      &quot;item_id&quot;: &quot;3369928769&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;25ft&quot;,
+        &quot;material&quot;: &quot;vinyl&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 97.35
+    },
+    &quot;4024196380&quot;: {
+      &quot;item_id&quot;: &quot;4024196380&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;50ft&quot;,
+        &quot;material&quot;: &quot;latex&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 102.9
+    },
+    &quot;4764314102&quot;: {
+      &quot;item_id&quot;: &quot;4764314102&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;50ft&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 96.51
+    },
+    &quot;3230708338&quot;: {
+      &quot;item_id&quot;: &quot;3230708338&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;25ft&quot;,
+        &quot;material&quot;: &quot;latex&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 99.51
+    },
+    &quot;5206946487&quot;: {
+      &quot;item_id&quot;: &quot;5206946487&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;50ft&quot;,
+        &quot;material&quot;: &quot;vinyl&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 95.08
+    }
+  }
+}</pre>
+<h3>7. get_order_details(<code>{&quot;order_id&quot;: &quot;#W4082615&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W4082615&quot;,
+  &quot;user_id&quot;: &quot;mei_patel_7272&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;443 Maple Drive&quot;,
+    &quot;address2&quot;: &quot;Suite 394&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76165&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Jigsaw Puzzle&quot;,
+      &quot;product_id&quot;: &quot;1808611083&quot;,
+      &quot;item_id&quot;: &quot;9779102705&quot;,
+      &quot;price&quot;: 54.11,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Backpack&quot;,
+      &quot;product_id&quot;: &quot;2524789262&quot;,
+      &quot;item_id&quot;: &quot;5917587651&quot;,
+      &quot;price&quot;: 212.79,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;grey&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;compartment&quot;: &quot;laptop&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Grill&quot;,
+      &quot;product_id&quot;: &quot;6819683148&quot;,
+      &quot;item_id&quot;: &quot;3876764226&quot;,
+      &quot;price&quot;: 981.47,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;side burner&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Perfume&quot;,
+      &quot;product_id&quot;: &quot;6858788497&quot;,
+      &quot;item_id&quot;: &quot;8316205423&quot;,
+      &quot;price&quot;: 288.75,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;woody&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;women&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Smart Watch&quot;,
+      &quot;product_id&quot;: &quot;6945232052&quot;,
+      &quot;item_id&quot;: &quot;2540052208&quot;,
+      &quot;price&quot;: 346.42,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 1883.54,
+      &quot;payment_method_id&quot;: &quot;paypal_4768213&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>8. get_product_details(<code>{&quot;product_id&quot;: &quot;1808611083&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Jigsaw Puzzle&quot;,
+  &quot;product_id&quot;: &quot;1808611083&quot;,
+  &quot;variants&quot;: {
+    &quot;3614853563&quot;: {
+      &quot;item_id&quot;: &quot;3614853563&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 46.99
+    },
+    &quot;4772738468&quot;: {
+      &quot;item_id&quot;: &quot;4772738468&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 53.91
+    },
+    &quot;4068787148&quot;: {
+      &quot;item_id&quot;: &quot;4068787148&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;500&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 52.01
+    },
+    &quot;3112842858&quot;: {
+      &quot;item_id&quot;: &quot;3112842858&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;fantasy&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 49.1
+    },
+    &quot;7869640094&quot;: {
+      &quot;item_id&quot;: &quot;7869640094&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 47.59
+    },
+    &quot;1096508426&quot;: {
+      &quot;item_id&quot;: &quot;1096508426&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;500&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 46.13
+    },
+    &quot;9237024510&quot;: {
+      &quot;item_id&quot;: &quot;9237024510&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;500&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 53.53
+    },
+    &quot;5546244844&quot;: {
+      &quot;item_id&quot;: &quot;5546244844&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1500&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 51.59
+    },
+    &quot;1008948180&quot;: {
+      &quot;item_id&quot;: &quot;1008948180&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 54.34
+    },
+    &quot;6245746168&quot;: {
+      &quot;item_id&quot;: &quot;6245746168&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1500&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 46.0
+    },
+    &quot;7127170374&quot;: {
+      &quot;item_id&quot;: &quot;7127170374&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;fantasy&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 52.03
+    },
+    &quot;9370300555&quot;: {
+      &quot;item_id&quot;: &quot;9370300555&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 45.9
+    },
+    &quot;9665100170&quot;: {
+      &quot;item_id&quot;: &quot;9665100170&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1500&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 45.39
+    },
+    &quot;4572024853&quot;: {
+      &quot;item_id&quot;: &quot;4572024853&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 53.72
+    },
+    &quot;5645314103&quot;: {
+      &quot;item_id&quot;: &quot;5645314103&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 46.19
+    },
+    &quot;9779102705&quot;: {
+      &quot;item_id&quot;: &quot;9779102705&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 54.11
+    },
+    &quot;9030221155&quot;: {
+      &quot;item_id&quot;: &quot;9030221155&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 51.98
+    },
+    &quot;5172162216&quot;: {
+      &quot;item_id&quot;: &quot;5172162216&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;landscape&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 48.51
+    }
+  }
+}</pre>
+<h3>9. get_product_details(<code>{&quot;product_id&quot;: &quot;2524789262&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Backpack&quot;,
+  &quot;product_id&quot;: &quot;2524789262&quot;,
+  &quot;variants&quot;: {
+    &quot;3928046918&quot;: {
+      &quot;item_id&quot;: &quot;3928046918&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;material&quot;: &quot;nylon&quot;,
+        &quot;compartment&quot;: &quot;camera&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 198.0
+    },
+    &quot;7251508981&quot;: {
+      &quot;item_id&quot;: &quot;7251508981&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;size&quot;: &quot;small&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;compartment&quot;: &quot;camera&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 212.04
+    },
+    &quot;5726859009&quot;: {
+      &quot;item_id&quot;: &quot;5726859009&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;grey&quot;,
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;material&quot;: &quot;nylon&quot;,
+        &quot;compartment&quot;: &quot;hydration&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 200.48
+    },
+    &quot;3557711149&quot;: {
+      &quot;item_id&quot;: &quot;3557711149&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;size&quot;: &quot;small&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;compartment&quot;: &quot;laptop&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 205.35
+    },
+    &quot;6309044598&quot;: {
+      &quot;item_id&quot;: &quot;6309044598&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;grey&quot;,
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;compartment&quot;: &quot;hydration&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 218.59
+    },
+    &quot;8030558068&quot;: {
+      &quot;item_id&quot;: &quot;8030558068&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;material&quot;: &quot;nylon&quot;,
+        &quot;compartment&quot;: &quot;hydration&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 186.78
+    },
+    &quot;8054888773&quot;: {
+      &quot;item_id&quot;: &quot;8054888773&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;grey&quot;,
+        &quot;size&quot;: &quot;small&quot;,
+        &quot;material&quot;: &quot;nylon&quot;,
+        &quot;compartment&quot;: &quot;laptop&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 206.03
+    },
+    &quot;7824298782&quot;: {
+      &quot;item_id&quot;: &quot;7824298782&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;size&quot;: &quot;small&quot;,
+        &quot;material&quot;: &quot;nylon&quot;,
+        &quot;compartment&quot;: &quot;laptop&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 200.38
+    },
+    &quot;2492465580&quot;: {
+      &quot;item_id&quot;: &quot;2492465580&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;navy&quot;,
+        &quot;size&quot;: &quot;small&quot;,
+        &quot;material&quot;: &quot;nylon&quot;,
+        &quot;compartment&quot;: &quot;laptop&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 201.95
+    },
+    &quot;9851293632&quot;: {
+      &quot;item_id&quot;: &quot;9851293632&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;size&quot;: &quot;small&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;compartment&quot;: &quot;camera&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 193.38
+    },
+    &quot;4947717507&quot;: {
+      &quot;item_id&quot;: &quot;4947717507&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;compartment&quot;: &quot;camera&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 218.04
+    },
+    &quot;6906307980&quot;: {
+      &quot;item_id&quot;: &quot;6906307980&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;compartment&quot;: &quot;laptop&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 202.39
+    },
+    &quot;5917587651&quot;: {
+      &quot;item_id&quot;: &quot;5917587651&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;grey&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;compartment&quot;: &quot;laptop&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 212.79
+    },
+    &quot;8084436579&quot;: {
+      &quot;item_id&quot;: &quot;8084436579&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;navy&quot;,
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;compartment&quot;: &quot;laptop&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 219.43
+    }
+  }
+}</pre>
+<h3>10. get_product_details(<code>{&quot;product_id&quot;: &quot;6819683148&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Grill&quot;,
+  &quot;product_id&quot;: &quot;6819683148&quot;,
+  &quot;variants&quot;: {
+    &quot;4404981319&quot;: {
+      &quot;item_id&quot;: &quot;4404981319&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;features&quot;: &quot;rotisserie&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1031.0
+    },
+    &quot;3876764226&quot;: {
+      &quot;item_id&quot;: &quot;3876764226&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;side burner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 981.47
+    },
+    &quot;5745575001&quot;: {
+      &quot;item_id&quot;: &quot;5745575001&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;rotisserie&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 986.65
+    },
+    &quot;5666020311&quot;: {
+      &quot;item_id&quot;: &quot;5666020311&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;features&quot;: &quot;side burner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 1058.86
+    },
+    &quot;7082455361&quot;: {
+      &quot;item_id&quot;: &quot;7082455361&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;charcoal&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;features&quot;: &quot;rotisserie&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 962.69
+    },
+    &quot;9724317332&quot;: {
+      &quot;item_id&quot;: &quot;9724317332&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;gas&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;side burner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1042.19
+    },
+    &quot;7848293342&quot;: {
+      &quot;item_id&quot;: &quot;7848293342&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;charcoal&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;features&quot;: &quot;side burner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 942.71
+    },
+    &quot;1120917161&quot;: {
+      &quot;item_id&quot;: &quot;1120917161&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;none&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 953.39
+    },
+    &quot;5105441284&quot;: {
+      &quot;item_id&quot;: &quot;5105441284&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;charcoal&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;none&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 924.5
+    },
+    &quot;5946177616&quot;: {
+      &quot;item_id&quot;: &quot;5946177616&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;gas&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;none&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1057.24
+    },
+    &quot;7717598293&quot;: {
+      &quot;item_id&quot;: &quot;7717598293&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;features&quot;: &quot;rotisserie&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 985.66
+    },
+    &quot;6589665742&quot;: {
+      &quot;item_id&quot;: &quot;6589665742&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;gas&quot;,
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;features&quot;: &quot;rotisserie&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 933.17
+    }
+  }
+}</pre>
+<h3>11. get_product_details(<code>{&quot;product_id&quot;: &quot;6858788497&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Perfume&quot;,
+  &quot;product_id&quot;: &quot;6858788497&quot;,
+  &quot;variants&quot;: {
+    &quot;9007697085&quot;: {
+      &quot;item_id&quot;: &quot;9007697085&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;fresh&quot;,
+        &quot;size&quot;: &quot;50ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 318.96
+    },
+    &quot;5081446110&quot;: {
+      &quot;item_id&quot;: &quot;5081446110&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;woody&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 322.52
+    },
+    &quot;1325156478&quot;: {
+      &quot;item_id&quot;: &quot;1325156478&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;oriental&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 298.52
+    },
+    &quot;1002370030&quot;: {
+      &quot;item_id&quot;: &quot;1002370030&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;woody&quot;,
+        &quot;size&quot;: &quot;50ml&quot;,
+        &quot;gender&quot;: &quot;women&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 290.25
+    },
+    &quot;3399869890&quot;: {
+      &quot;item_id&quot;: &quot;3399869890&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;woody&quot;,
+        &quot;size&quot;: &quot;100ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 312.04
+    },
+    &quot;5421902839&quot;: {
+      &quot;item_id&quot;: &quot;5421902839&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;oriental&quot;,
+        &quot;size&quot;: &quot;100ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 328.25
+    },
+    &quot;1725100896&quot;: {
+      &quot;item_id&quot;: &quot;1725100896&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;oriental&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;unisex&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 289.66
+    },
+    &quot;9447903288&quot;: {
+      &quot;item_id&quot;: &quot;9447903288&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;fresh&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 296.78
+    },
+    &quot;8316205423&quot;: {
+      &quot;item_id&quot;: &quot;8316205423&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;woody&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;women&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 288.75
+    },
+    &quot;6826843914&quot;: {
+      &quot;item_id&quot;: &quot;6826843914&quot;,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;fresh&quot;,
+        &quot;size&quot;: &quot;100ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 326.74
+    }
+  }
+}</pre>
+<h3>12. get_product_details(<code>{&quot;product_id&quot;: &quot;6945232052&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Smart Watch&quot;,
+  &quot;product_id&quot;: &quot;6945232052&quot;,
+  &quot;variants&quot;: {
+    &quot;4920090458&quot;: {
+      &quot;item_id&quot;: &quot;4920090458&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 381.87
+    },
+    &quot;9320099340&quot;: {
+      &quot;item_id&quot;: &quot;9320099340&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 375.03
+    },
+    &quot;2860956907&quot;: {
+      &quot;item_id&quot;: &quot;2860956907&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 315.61
+    },
+    &quot;1631806422&quot;: {
+      &quot;item_id&quot;: &quot;1631806422&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;metal&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 339.85
+    },
+    &quot;9192177173&quot;: {
+      &quot;item_id&quot;: &quot;9192177173&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;metal&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 335.99
+    },
+    &quot;4900990404&quot;: {
+      &quot;item_id&quot;: &quot;4900990404&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;band material&quot;: &quot;metal&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 336.71
+    },
+    &quot;8739626972&quot;: {
+      &quot;item_id&quot;: &quot;8739626972&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 370.87
+    },
+    &quot;1706622510&quot;: {
+      &quot;item_id&quot;: &quot;1706622510&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;metal&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 328.67
+    },
+    &quot;2540052208&quot;: {
+      &quot;item_id&quot;: &quot;2540052208&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 346.42
+    },
+    &quot;5694328282&quot;: {
+      &quot;item_id&quot;: &quot;5694328282&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 323.19
+    },
+    &quot;9408160950&quot;: {
+      &quot;item_id&quot;: &quot;9408160950&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 381.26
+    },
+    &quot;2554056026&quot;: {
+      &quot;item_id&quot;: &quot;2554056026&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;metal&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 367.38
+    },
+    &quot;1007724142&quot;: {
+      &quot;item_id&quot;: &quot;1007724142&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 382.41
+    },
+    &quot;2993891288&quot;: {
+      &quot;item_id&quot;: &quot;2993891288&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 383.08
+    },
+    &quot;9811090008&quot;: {
+      &quot;item_id&quot;: &quot;9811090008&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 370.38
+    },
+    &quot;2681513500&quot;: {
+      &quot;item_id&quot;: &quot;2681513500&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 356.23
+    }
+  }
+}</pre>
+<h2 id="gold">Records read along the gold trajectory</h2><p class="muted">The reads of the reference solution, run in order on the task&#x27;s database; the gold writes between them are executed (marked below) and change later reads.</p>
+<h3>1. find_user_id_by_name_zip(<code>{&quot;first_name&quot;: &quot;Mei&quot;, &quot;last_name&quot;: &quot;Patel&quot;, &quot;zip&quot;: &quot;76165&quot;}</code>)</h3><pre>mei_patel_7272</pre>
+<h3>2. get_user_details(<code>{&quot;user_id&quot;: &quot;mei_patel_7272&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;mei_patel_7272&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Mei&quot;,
+    &quot;last_name&quot;: &quot;Patel&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;443 Maple Drive&quot;,
+    &quot;address2&quot;: &quot;Suite 394&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76165&quot;
+  },
+  &quot;email&quot;: &quot;mei.patel3193@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;credit_card_9503061&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_9503061&quot;,
+      &quot;brand&quot;: &quot;visa&quot;,
+      &quot;last_four&quot;: &quot;9904&quot;
+    },
+    &quot;paypal_4768213&quot;: {
+      &quot;source&quot;: &quot;paypal&quot;,
+      &quot;id&quot;: &quot;paypal_4768213&quot;
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W9583042&quot;,
+    &quot;#W4082615&quot;
+  ]
+}</pre>
+<h3>3. get_order_details(<code>{&quot;order_id&quot;: &quot;#W9583042&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W9583042&quot;,
+  &quot;user_id&quot;: &quot;mei_patel_7272&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;443 Maple Drive&quot;,
+    &quot;address2&quot;: &quot;Suite 394&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76165&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Perfume&quot;,
+      &quot;product_id&quot;: &quot;6858788497&quot;,
+      &quot;item_id&quot;: &quot;5421902839&quot;,
+      &quot;price&quot;: 328.25,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;oriental&quot;,
+        &quot;size&quot;: &quot;100ml&quot;,
+        &quot;gender&quot;: &quot;men&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Dumbbell Set&quot;,
+      &quot;product_id&quot;: &quot;7233192239&quot;,
+      &quot;item_id&quot;: &quot;6245231688&quot;,
+      &quot;price&quot;: 522.03,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Luggage Set&quot;,
+      &quot;product_id&quot;: &quot;5426915165&quot;,
+      &quot;item_id&quot;: &quot;7160999700&quot;,
+      &quot;price&quot;: 499.29,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;2-piece&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Garden Hose&quot;,
+      &quot;product_id&quot;: &quot;6679515468&quot;,
+      &quot;item_id&quot;: &quot;3230708338&quot;,
+      &quot;price&quot;: 99.51,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;25ft&quot;,
+        &quot;material&quot;: &quot;latex&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 1449.08,
+      &quot;payment_method_id&quot;: &quot;paypal_4768213&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>4. get_order_details(<code>{&quot;order_id&quot;: &quot;#W4082615&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W4082615&quot;,
+  &quot;user_id&quot;: &quot;mei_patel_7272&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;443 Maple Drive&quot;,
+    &quot;address2&quot;: &quot;Suite 394&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76165&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Jigsaw Puzzle&quot;,
+      &quot;product_id&quot;: &quot;1808611083&quot;,
+      &quot;item_id&quot;: &quot;9779102705&quot;,
+      &quot;price&quot;: 54.11,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Backpack&quot;,
+      &quot;product_id&quot;: &quot;2524789262&quot;,
+      &quot;item_id&quot;: &quot;5917587651&quot;,
+      &quot;price&quot;: 212.79,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;grey&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;compartment&quot;: &quot;laptop&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Grill&quot;,
+      &quot;product_id&quot;: &quot;6819683148&quot;,
+      &quot;item_id&quot;: &quot;3876764226&quot;,
+      &quot;price&quot;: 981.47,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;side burner&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Perfume&quot;,
+      &quot;product_id&quot;: &quot;6858788497&quot;,
+      &quot;item_id&quot;: &quot;8316205423&quot;,
+      &quot;price&quot;: 288.75,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;woody&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;women&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Smart Watch&quot;,
+      &quot;product_id&quot;: &quot;6945232052&quot;,
+      &quot;item_id&quot;: &quot;2540052208&quot;,
+      &quot;price&quot;: 346.42,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 1883.54,
+      &quot;payment_method_id&quot;: &quot;paypal_4768213&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>5. write executed: modify_pending_order_address(<code>{&quot;address1&quot;: &quot;445 Maple Drive&quot;, &quot;address2&quot;: &quot;Suite 394&quot;, &quot;city&quot;: &quot;Fort Worth&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;order_id&quot;: &quot;#W9583042&quot;, &quot;state&quot;: &quot;TX&quot;, &quot;zip&quot;: &quot;76165&quot;}</code>)</h3>
+<h3>6. write executed: modify_pending_order_address(<code>{&quot;address1&quot;: &quot;445 Maple Drive&quot;, &quot;address2&quot;: &quot;Suite 394&quot;, &quot;city&quot;: &quot;Fort Worth&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;order_id&quot;: &quot;#W4082615&quot;, &quot;state&quot;: &quot;TX&quot;, &quot;zip&quot;: &quot;76165&quot;}</code>)</h3>
+<h3>7. write executed: modify_user_address(<code>{&quot;address1&quot;: &quot;445 Maple Drive&quot;, &quot;address2&quot;: &quot;Suite 394&quot;, &quot;city&quot;: &quot;Fort Worth&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;state&quot;: &quot;TX&quot;, &quot;user_id&quot;: &quot;mei_patel_7272&quot;, &quot;zip&quot;: &quot;76165&quot;}</code>)</h3>
+<h3>8. get_product_details(<code>{&quot;product_id&quot;: &quot;1808611083&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Jigsaw Puzzle&quot;,
+  &quot;product_id&quot;: &quot;1808611083&quot;,
+  &quot;variants&quot;: {
+    &quot;3614853563&quot;: {
+      &quot;item_id&quot;: &quot;3614853563&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 46.99
+    },
+    &quot;4772738468&quot;: {
+      &quot;item_id&quot;: &quot;4772738468&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 53.91
+    },
+    &quot;4068787148&quot;: {
+      &quot;item_id&quot;: &quot;4068787148&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;500&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 52.01
+    },
+    &quot;3112842858&quot;: {
+      &quot;item_id&quot;: &quot;3112842858&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;fantasy&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 49.1
+    },
+    &quot;7869640094&quot;: {
+      &quot;item_id&quot;: &quot;7869640094&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 47.59
+    },
+    &quot;1096508426&quot;: {
+      &quot;item_id&quot;: &quot;1096508426&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;500&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 46.13
+    },
+    &quot;9237024510&quot;: {
+      &quot;item_id&quot;: &quot;9237024510&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;500&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 53.53
+    },
+    &quot;5546244844&quot;: {
+      &quot;item_id&quot;: &quot;5546244844&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1500&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 51.59
+    },
+    &quot;1008948180&quot;: {
+      &quot;item_id&quot;: &quot;1008948180&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 54.34
+    },
+    &quot;6245746168&quot;: {
+      &quot;item_id&quot;: &quot;6245746168&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1500&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 46.0
+    },
+    &quot;7127170374&quot;: {
+      &quot;item_id&quot;: &quot;7127170374&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;fantasy&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 52.03
+    },
+    &quot;9370300555&quot;: {
+      &quot;item_id&quot;: &quot;9370300555&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 45.9
+    },
+    &quot;9665100170&quot;: {
+      &quot;item_id&quot;: &quot;9665100170&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1500&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 45.39
+    },
+    &quot;4572024853&quot;: {
+      &quot;item_id&quot;: &quot;4572024853&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 53.72
+    },
+    &quot;5645314103&quot;: {
+      &quot;item_id&quot;: &quot;5645314103&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 46.19
+    },
+    &quot;9779102705&quot;: {
+      &quot;item_id&quot;: &quot;9779102705&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 54.11
+    },
+    &quot;9030221155&quot;: {
+      &quot;item_id&quot;: &quot;9030221155&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 51.98
+    },
+    &quot;5172162216&quot;: {
+      &quot;item_id&quot;: &quot;5172162216&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;landscape&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 48.51
+    }
+  }
+}</pre>
+<h3>9. get_order_details(<code>{&quot;order_id&quot;: &quot;#W4082615&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W4082615&quot;,
+  &quot;user_id&quot;: &quot;mei_patel_7272&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;445 Maple Drive&quot;,
+    &quot;address2&quot;: &quot;Suite 394&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76165&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Jigsaw Puzzle&quot;,
+      &quot;product_id&quot;: &quot;1808611083&quot;,
+      &quot;item_id&quot;: &quot;9779102705&quot;,
+      &quot;price&quot;: 54.11,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Backpack&quot;,
+      &quot;product_id&quot;: &quot;2524789262&quot;,
+      &quot;item_id&quot;: &quot;5917587651&quot;,
+      &quot;price&quot;: 212.79,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;grey&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;compartment&quot;: &quot;laptop&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Grill&quot;,
+      &quot;product_id&quot;: &quot;6819683148&quot;,
+      &quot;item_id&quot;: &quot;3876764226&quot;,
+      &quot;price&quot;: 981.47,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;side burner&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Perfume&quot;,
+      &quot;product_id&quot;: &quot;6858788497&quot;,
+      &quot;item_id&quot;: &quot;8316205423&quot;,
+      &quot;price&quot;: 288.75,
+      &quot;options&quot;: {
+        &quot;scent family&quot;: &quot;woody&quot;,
+        &quot;size&quot;: &quot;30ml&quot;,
+        &quot;gender&quot;: &quot;women&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Smart Watch&quot;,
+      &quot;product_id&quot;: &quot;6945232052&quot;,
+      &quot;item_id&quot;: &quot;2540052208&quot;,
+      &quot;price&quot;: 346.42,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 1883.54,
+      &quot;payment_method_id&quot;: &quot;paypal_4768213&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>10. write executed: modify_pending_order_items(<code>{&quot;item_ids&quot;: [&quot;9779102705&quot;], &quot;new_item_ids&quot;: [&quot;1096508426&quot;], &quot;order_id&quot;: &quot;#W4082615&quot;, &quot;payment_method_id&quot;: &quot;paypal_4768213&quot;}</code>)</h3></section>
+</body></html>

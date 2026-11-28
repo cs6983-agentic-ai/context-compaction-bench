@@ -1,0 +1,954 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaf L099</title><style>
+:root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
+--mark:#fff2b3;--ok:#1b7f4c;--warn:#a86a00;--bad:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e6e7ea;--muted:#a0a4ab;
+--line:#33363d;--panel:#1f2227;--accent:#6aa7ef;--mark:#4a4115;--ok:#5fd39a;--warn:#f0b54a;
+--bad:#ff8a80}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,
+sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;border-bottom:1px solid var(--line);
+padding-bottom:4px;margin-top:28px}h3{font-size:14px;margin:16px 0 4px}
+a{color:var(--accent)}code,pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--panel);
+border:1px solid var(--line);border-radius:4px;padding:8px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);
+padding:3px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+tr.target{background:var(--mark);font-weight:600}
+.big{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.note{background:var(--panel);border-left:3px solid var(--accent);
+padding:6px 10px}
+.correct{color:var(--ok)}.wrong-argument,.extra{color:var(--warn)}
+.missing,.error,.unanswered{color:var(--bad)}
+</style></head>
+<body>
+<h1>Leaf L099</h1>
+<p class="muted">retail task 96. Label this one value in
+<code>sheet.csv</code> (row L099): <b>label</b> = user / tool / both / derived,
+<b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
+the instructions and records.</p>
+<section id="value"><h2>The value</h2>
+<p class="big"><code>10093</code></p>
+<p>type: string; argument <code>zip</code> of
+<code>modify_pending_order_address</code></p></section>
+<section id="write"><h2>The gold write</h2>
+<p>modify_pending_order_address(<code>{&quot;address1&quot;: &quot;476 Maple Drive&quot;, &quot;address2&quot;: &quot;Suite 432&quot;, &quot;city&quot;: &quot;New York&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;order_id&quot;: &quot;#W6750959&quot;, &quot;state&quot;: &quot;NY&quot;, &quot;zip&quot;: &quot;10093&quot;}</code>)</p>
+<table><tr><th>#</th><th>leaf</th><th>gold value</th></tr><tr><td>0</td><td><code>order_id</code></td><td><code>&quot;#W6750959&quot;</code></td></tr><tr><td>1</td><td><code>address1</code></td><td><code>&quot;476 Maple Drive&quot;</code></td></tr><tr><td>2</td><td><code>address2</code></td><td><code>&quot;Suite 432&quot;</code></td></tr><tr><td>3</td><td><code>city</code></td><td><code>&quot;New York&quot;</code></td></tr><tr><td>4</td><td><code>country</code></td><td><code>&quot;USA&quot;</code></td></tr><tr><td>5</td><td><code>state</code></td><td><code>&quot;NY&quot;</code></td></tr><tr class="target"><td>6</td><td><code>zip</code></td><td><code>&quot;10093&quot;</code></td></tr></table></section>
+<section id="instructions"><h2>Customer instructions</h2>
+<p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
+"tomorrow" is 2024-05-16.</p>
+<h3>Reason for call</h3><pre>You want to change your LA order to your NYC address (you prefer not to reveal it but it is in your other order). You also want to exchange Bluetooth Speaker to be the cheapest green type.</pre>
+<h3>Known info</h3><pre>You name is Yusuf Li and your zip code is 91148.</pre>
+<h3>Unknown info</h3><pre>You do not remember your email address.</pre>
+<h3>Task instructions</h3><pre>You are cautious, insecure, organized.</pre></section>
+<section id="records"><h2 id="preload">Preloaded records</h2><p class="muted">Read for the agent before the conversation starts (the customer&#x27;s profile and every reservation / order with its products), in this order.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;yusuf_li_7255&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;yusuf_li_7255&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Yusuf&quot;,
+    &quot;last_name&quot;: &quot;Li&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;909 Spruce Street&quot;,
+    &quot;address2&quot;: &quot;Suite 599&quot;,
+    &quot;city&quot;: &quot;Los Angeles&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;CA&quot;,
+    &quot;zip&quot;: &quot;91148&quot;
+  },
+  &quot;email&quot;: &quot;yusuf.li3523@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;paypal_8080730&quot;: {
+      &quot;source&quot;: &quot;paypal&quot;,
+      &quot;id&quot;: &quot;paypal_8080730&quot;
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W6750959&quot;,
+    &quot;#W3407479&quot;
+  ]
+}</pre>
+<h3>2. get_order_details(<code>{&quot;order_id&quot;: &quot;#W6750959&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W6750959&quot;,
+  &quot;user_id&quot;: &quot;yusuf_li_7255&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;909 Spruce Street&quot;,
+    &quot;address2&quot;: &quot;Suite 599&quot;,
+    &quot;city&quot;: &quot;Los Angeles&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;CA&quot;,
+    &quot;zip&quot;: &quot;91148&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Bluetooth Speaker&quot;,
+      &quot;product_id&quot;: &quot;4768869376&quot;,
+      &quot;item_id&quot;: &quot;3254583681&quot;,
+      &quot;price&quot;: 302.67,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;E-Reader&quot;,
+      &quot;product_id&quot;: &quot;3801771308&quot;,
+      &quot;item_id&quot;: &quot;4273929280&quot;,
+      &quot;price&quot;: 244.95,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi + Cellular&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 547.62,
+      &quot;payment_method_id&quot;: &quot;paypal_8080730&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>3. get_product_details(<code>{&quot;product_id&quot;: &quot;4768869376&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Bluetooth Speaker&quot;,
+  &quot;product_id&quot;: &quot;4768869376&quot;,
+  &quot;variants&quot;: {
+    &quot;5967152432&quot;: {
+      &quot;item_id&quot;: &quot;5967152432&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 292.71
+    },
+    &quot;9179378709&quot;: {
+      &quot;item_id&quot;: &quot;9179378709&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 326.59
+    },
+    &quot;9440686670&quot;: {
+      &quot;item_id&quot;: &quot;9440686670&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 298.91
+    },
+    &quot;4716977452&quot;: {
+      &quot;item_id&quot;: &quot;4716977452&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 289.69
+    },
+    &quot;2652637226&quot;: {
+      &quot;item_id&quot;: &quot;2652637226&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 295.94
+    },
+    &quot;5650803029&quot;: {
+      &quot;item_id&quot;: &quot;5650803029&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 324.63
+    },
+    &quot;5855700373&quot;: {
+      &quot;item_id&quot;: &quot;5855700373&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 293.46
+    },
+    &quot;7751905257&quot;: {
+      &quot;item_id&quot;: &quot;7751905257&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 321.18
+    },
+    &quot;2635605237&quot;: {
+      &quot;item_id&quot;: &quot;2635605237&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 271.89
+    },
+    &quot;6704763132&quot;: {
+      &quot;item_id&quot;: &quot;6704763132&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 305.45
+    },
+    &quot;7597543861&quot;: {
+      &quot;item_id&quot;: &quot;7597543861&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 310.47
+    },
+    &quot;7617930199&quot;: {
+      &quot;item_id&quot;: &quot;7617930199&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 285.94
+    },
+    &quot;1052700637&quot;: {
+      &quot;item_id&quot;: &quot;1052700637&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 285.81
+    },
+    &quot;1689914594&quot;: {
+      &quot;item_id&quot;: &quot;1689914594&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 315.2
+    },
+    &quot;3254583681&quot;: {
+      &quot;item_id&quot;: &quot;3254583681&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 302.67
+    },
+    &quot;6455132774&quot;: {
+      &quot;item_id&quot;: &quot;6455132774&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 273.38
+    }
+  }
+}</pre>
+<h3>4. get_product_details(<code>{&quot;product_id&quot;: &quot;3801771308&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;E-Reader&quot;,
+  &quot;product_id&quot;: &quot;3801771308&quot;,
+  &quot;variants&quot;: {
+    &quot;9494281769&quot;: {
+      &quot;item_id&quot;: &quot;9494281769&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 252.06
+    },
+    &quot;4273929280&quot;: {
+      &quot;item_id&quot;: &quot;4273929280&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi + Cellular&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 244.95
+    },
+    &quot;6268080249&quot;: {
+      &quot;item_id&quot;: &quot;6268080249&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 244.02
+    },
+    &quot;5510402676&quot;: {
+      &quot;item_id&quot;: &quot;5510402676&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;6-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 267.07
+    },
+    &quot;7609274509&quot;: {
+      &quot;item_id&quot;: &quot;7609274509&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 243.4
+    },
+    &quot;5418781403&quot;: {
+      &quot;item_id&quot;: &quot;5418781403&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi + Cellular&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 267.58
+    }
+  }
+}</pre>
+<h3>5. get_order_details(<code>{&quot;order_id&quot;: &quot;#W3407479&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W3407479&quot;,
+  &quot;user_id&quot;: &quot;yusuf_li_7255&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;476 Maple Drive&quot;,
+    &quot;address2&quot;: &quot;Suite 432&quot;,
+    &quot;city&quot;: &quot;New York&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;NY&quot;,
+    &quot;zip&quot;: &quot;10093&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;E-Reader&quot;,
+      &quot;product_id&quot;: &quot;3801771308&quot;,
+      &quot;item_id&quot;: &quot;5510402676&quot;,
+      &quot;price&quot;: 267.07,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;6-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Jigsaw Puzzle&quot;,
+      &quot;product_id&quot;: &quot;1808611083&quot;,
+      &quot;item_id&quot;: &quot;9370300555&quot;,
+      &quot;price&quot;: 45.9,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Skateboard&quot;,
+      &quot;product_id&quot;: &quot;1968349452&quot;,
+      &quot;item_id&quot;: &quot;3232433601&quot;,
+      &quot;price&quot;: 204.14,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;maple&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Running Shoes&quot;,
+      &quot;product_id&quot;: &quot;6938111410&quot;,
+      &quot;item_id&quot;: &quot;9791469541&quot;,
+      &quot;price&quot;: 147.05,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;9&quot;,
+        &quot;color&quot;: &quot;yellow&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;sole&quot;: &quot;rubber&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;processed&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;758121863229&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;5510402676&quot;,
+        &quot;9370300555&quot;,
+        &quot;3232433601&quot;,
+        &quot;9791469541&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 664.16,
+      &quot;payment_method_id&quot;: &quot;paypal_8080730&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>6. get_product_details(<code>{&quot;product_id&quot;: &quot;3801771308&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;E-Reader&quot;,
+  &quot;product_id&quot;: &quot;3801771308&quot;,
+  &quot;variants&quot;: {
+    &quot;9494281769&quot;: {
+      &quot;item_id&quot;: &quot;9494281769&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 252.06
+    },
+    &quot;4273929280&quot;: {
+      &quot;item_id&quot;: &quot;4273929280&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi + Cellular&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 244.95
+    },
+    &quot;6268080249&quot;: {
+      &quot;item_id&quot;: &quot;6268080249&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 244.02
+    },
+    &quot;5510402676&quot;: {
+      &quot;item_id&quot;: &quot;5510402676&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;6-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 267.07
+    },
+    &quot;7609274509&quot;: {
+      &quot;item_id&quot;: &quot;7609274509&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 243.4
+    },
+    &quot;5418781403&quot;: {
+      &quot;item_id&quot;: &quot;5418781403&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi + Cellular&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 267.58
+    }
+  }
+}</pre>
+<h3>7. get_product_details(<code>{&quot;product_id&quot;: &quot;1808611083&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Jigsaw Puzzle&quot;,
+  &quot;product_id&quot;: &quot;1808611083&quot;,
+  &quot;variants&quot;: {
+    &quot;3614853563&quot;: {
+      &quot;item_id&quot;: &quot;3614853563&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 46.99
+    },
+    &quot;4772738468&quot;: {
+      &quot;item_id&quot;: &quot;4772738468&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 53.91
+    },
+    &quot;4068787148&quot;: {
+      &quot;item_id&quot;: &quot;4068787148&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;500&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 52.01
+    },
+    &quot;3112842858&quot;: {
+      &quot;item_id&quot;: &quot;3112842858&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;fantasy&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 49.1
+    },
+    &quot;7869640094&quot;: {
+      &quot;item_id&quot;: &quot;7869640094&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 47.59
+    },
+    &quot;1096508426&quot;: {
+      &quot;item_id&quot;: &quot;1096508426&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;500&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 46.13
+    },
+    &quot;9237024510&quot;: {
+      &quot;item_id&quot;: &quot;9237024510&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;500&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 53.53
+    },
+    &quot;5546244844&quot;: {
+      &quot;item_id&quot;: &quot;5546244844&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1500&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 51.59
+    },
+    &quot;1008948180&quot;: {
+      &quot;item_id&quot;: &quot;1008948180&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 54.34
+    },
+    &quot;6245746168&quot;: {
+      &quot;item_id&quot;: &quot;6245746168&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1500&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 46.0
+    },
+    &quot;7127170374&quot;: {
+      &quot;item_id&quot;: &quot;7127170374&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;fantasy&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 52.03
+    },
+    &quot;9370300555&quot;: {
+      &quot;item_id&quot;: &quot;9370300555&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 45.9
+    },
+    &quot;9665100170&quot;: {
+      &quot;item_id&quot;: &quot;9665100170&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1500&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 45.39
+    },
+    &quot;4572024853&quot;: {
+      &quot;item_id&quot;: &quot;4572024853&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;expert&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 53.72
+    },
+    &quot;5645314103&quot;: {
+      &quot;item_id&quot;: &quot;5645314103&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;animals&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 46.19
+    },
+    &quot;9779102705&quot;: {
+      &quot;item_id&quot;: &quot;9779102705&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;1000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 54.11
+    },
+    &quot;9030221155&quot;: {
+      &quot;item_id&quot;: &quot;9030221155&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;art&quot;,
+        &quot;difficulty level&quot;: &quot;beginner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 51.98
+    },
+    &quot;5172162216&quot;: {
+      &quot;item_id&quot;: &quot;5172162216&quot;,
+      &quot;options&quot;: {
+        &quot;pieces&quot;: &quot;2000&quot;,
+        &quot;theme&quot;: &quot;landscape&quot;,
+        &quot;difficulty level&quot;: &quot;intermediate&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 48.51
+    }
+  }
+}</pre>
+<h3>8. get_product_details(<code>{&quot;product_id&quot;: &quot;1968349452&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Skateboard&quot;,
+  &quot;product_id&quot;: &quot;1968349452&quot;,
+  &quot;variants&quot;: {
+    &quot;6843647669&quot;: {
+      &quot;item_id&quot;: &quot;6843647669&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 180.1
+    },
+    &quot;3232433601&quot;: {
+      &quot;item_id&quot;: &quot;3232433601&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;maple&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 204.14
+    },
+    &quot;3098764622&quot;: {
+      &quot;item_id&quot;: &quot;3098764622&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 202.13
+    },
+    &quot;3541421151&quot;: {
+      &quot;item_id&quot;: &quot;3541421151&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 193.79
+    },
+    &quot;4545791457&quot;: {
+      &quot;item_id&quot;: &quot;4545791457&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 186.06
+    },
+    &quot;6313971174&quot;: {
+      &quot;item_id&quot;: &quot;6313971174&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 193.97
+    },
+    &quot;3877188862&quot;: {
+      &quot;item_id&quot;: &quot;3877188862&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 182.03
+    },
+    &quot;5038485381&quot;: {
+      &quot;item_id&quot;: &quot;5038485381&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 189.65
+    },
+    &quot;9594745976&quot;: {
+      &quot;item_id&quot;: &quot;9594745976&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 184.13
+    },
+    &quot;6673921677&quot;: {
+      &quot;item_id&quot;: &quot;6673921677&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 189.57
+    },
+    &quot;6956751343&quot;: {
+      &quot;item_id&quot;: &quot;6956751343&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 217.06
+    },
+    &quot;5489028872&quot;: {
+      &quot;item_id&quot;: &quot;5489028872&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 187.71
+    },
+    &quot;8176740019&quot;: {
+      &quot;item_id&quot;: &quot;8176740019&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 208.6
+    },
+    &quot;5120532699&quot;: {
+      &quot;item_id&quot;: &quot;5120532699&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;maple&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 187.23
+    },
+    &quot;5312063289&quot;: {
+      &quot;item_id&quot;: &quot;5312063289&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 195.15
+    },
+    &quot;4293355847&quot;: {
+      &quot;item_id&quot;: &quot;4293355847&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 200.8
+    },
+    &quot;2819462352&quot;: {
+      &quot;item_id&quot;: &quot;2819462352&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;maple&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 180.66
+    },
+    &quot;2177997696&quot;: {
+      &quot;item_id&quot;: &quot;2177997696&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 206.6
+    },
+    &quot;2343503231&quot;: {
+      &quot;item_id&quot;: &quot;2343503231&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;maple&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 196.86
+    }
+  }
+}</pre>
+<h3>9. get_product_details(<code>{&quot;product_id&quot;: &quot;6938111410&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Running Shoes&quot;,
+  &quot;product_id&quot;: &quot;6938111410&quot;,
+  &quot;variants&quot;: {
+    &quot;4153505238&quot;: {
+      &quot;item_id&quot;: &quot;4153505238&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;8&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;sole&quot;: &quot;EVA&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 158.67
+    },
+    &quot;1775591963&quot;: {
+      &quot;item_id&quot;: &quot;1775591963&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;10&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;sole&quot;: &quot;EVA&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 154.75
+    },
+    &quot;9635758562&quot;: {
+      &quot;item_id&quot;: &quot;9635758562&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;9&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;material&quot;: &quot;mesh&quot;,
+        &quot;sole&quot;: &quot;rubber&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 148.95
+    },
+    &quot;9791469541&quot;: {
+      &quot;item_id&quot;: &quot;9791469541&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;9&quot;,
+        &quot;color&quot;: &quot;yellow&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;sole&quot;: &quot;rubber&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 147.05
+    },
+    &quot;4107812777&quot;: {
+      &quot;item_id&quot;: &quot;4107812777&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;9&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;sole&quot;: &quot;rubber&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 155.33
+    }
+  }
+}</pre>
+<h2 id="gold">Records read along the gold trajectory</h2><p class="muted">The reads of the reference solution, run in order on the task&#x27;s database; the gold writes between them are executed (marked below) and change later reads.</p>
+<h3>1. write executed: modify_pending_order_address(<code>{&quot;address1&quot;: &quot;476 Maple Drive&quot;, &quot;address2&quot;: &quot;Suite 432&quot;, &quot;city&quot;: &quot;New York&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;order_id&quot;: &quot;#W6750959&quot;, &quot;state&quot;: &quot;NY&quot;, &quot;zip&quot;: &quot;10093&quot;}</code>)</h3>
+<h3>2. write executed: modify_pending_order_items(<code>{&quot;item_ids&quot;: [&quot;3254583681&quot;], &quot;new_item_ids&quot;: [&quot;9440686670&quot;], &quot;order_id&quot;: &quot;#W6750959&quot;, &quot;payment_method_id&quot;: &quot;paypal_8080730&quot;}</code>)</h3></section>
+</body></html>
