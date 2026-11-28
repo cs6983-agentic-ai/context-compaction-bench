@@ -142,8 +142,9 @@ ACC_WEIGHT = (f"Accuracy = mean of per-episode accuracy ({fg.EPISODE_W}: each ep
 TPS_WEIGHT = "Tokens per solved task = ratio of sums (all tokens ÷ all solved tasks)."
 MIX_WEIGHT = (f"Shares pool every required change ({fg.WRITE_W}: an episode counts once per "
               f"change), so “done right” is not the {fg.EPISODE_W} accuracy of the other figures.")
-SCORE_WEIGHT = (f"Accuracy rows {fg.EPISODE_W}; missing-share rows {fg.WRITE_W} (sums over "
-                f"required changes); H2 error rates {fg.LEAF_W} (sums over values).")
+SCORE_WEIGHT = (f"Accuracy rows {fg.EPISODE_W}; forgotten-action rows {fg.WRITE_W} (sums over "
+                f"required changes); mix-up rows a share of episodes ({fg.EPISODE_W}); H2 error "
+                f"rates {fg.LEAF_W} (sums over values).")
 
 
 def exploratory(title: str) -> str:

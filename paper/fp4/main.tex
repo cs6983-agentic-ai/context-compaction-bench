@@ -453,6 +453,8 @@ contrasts are in Appendix~\ref{app:contrasts}. No hypothesis was supported.
 \centering\small
 \caption{Pre-registered verdicts (PREREG \S7), seeds 1--2, A2 applied. Accuracy differences in
 pp with 95\% bootstrap CIs; Holm-adjusted $p$ in its family; cost ratios of tokens per success.
+Accuracy is episode-weighted (mean of per-episode accuracy), missing share write-weighted (sums
+over gold writes), H2 error rates leaf-weighted, confusion a share of episodes.
 $^\dagger$Label-dependent: inconclusive under a run-independent provenance label (see text).}
 \label{tab:verdicts}
 \begin{tabularx}{\textwidth}{@{}l X X l@{}}
@@ -532,8 +534,8 @@ ended with the simulated customer stopping the conversation.
 \begin{figure*}[t]
   \centering
   \includegraphics[width=0.72\textwidth]{F8_accuracy_drop_by_domain.pdf}
-  \caption{Change in gold-write accuracy against full history, pooled over $r$, in all tasks and by
-  domain. Seeds 1--2, A2 applied; exploratory. Source: \texttt{make analysis}, figure F8.}
+  \caption{Change in gold-write accuracy (episode-weighted: mean of per-episode accuracy) against
+  full history, pooled over $r$, in all tasks and by domain. Seeds 1--2, A2 applied; exploratory. Source: \texttt{make analysis}, figure F8.}
   \label{fig:acc}
 \end{figure*}
 
@@ -541,7 +543,8 @@ ended with the simulated customer stopping the conversation.
   \centering
   \includegraphics[width=\columnwidth]{P4_failure_mix.pdf}
   \caption{Outcome of each required write, pooled over $r$. Compaction mainly moves writes from
-  ``done right'' to ``never done''. Exploratory. Source: \texttt{make analysis}, figure P4.}
+  ``done right'' to ``never done''. Shares are write-weighted (sums over gold writes), so ``done
+  right'' is not the episode-weighted accuracy. Exploratory. Source: \texttt{make analysis}, figure P4.}
   \label{fig:mix}
 \end{figure}
 
@@ -598,8 +601,8 @@ cached tokens priced at half (post hoc), every policy's pooled difference from L
 \begin{figure}[t]
   \centering
   \includegraphics[width=\columnwidth]{F7_tokens_per_success.pdf}
-  \caption{Agent tokens (including summarizer calls) per successful episode; dashed line and band:
-  full history. Source: \texttt{make analysis}, figure F7.}
+  \caption{Agent tokens (including summarizer calls) per successful episode, a ratio of sums (all
+  tokens $\div$ all successes); dashed line and band: full history. Source: \texttt{make analysis}, figure F7.}
   \label{fig:tps}
 \end{figure}
 
@@ -793,7 +796,8 @@ independently of its author. No LLM grades results: scoring is deterministic cod
 \centering\small
 \caption{Planned contrasts (PREREG \S5), seeds 1--2, A2 applied. Family A and RQ3 Holm-adjusted
 within family; E1--E2 one-sided margin tests (H0: $\delta\ge+10$\pp), Holm across both. Range tests
-for A4--A6 test equal accuracy of L1--L4.}
+for A4--A6 test equal accuracy of L1--L4. Accuracy is episode-weighted, share missing
+write-weighted, A9 leaf-weighted, confusion a share of episodes.}
 \label{tab:contrasts}
 \begin{tabular}{@{}lllllll@{}}
 \toprule
