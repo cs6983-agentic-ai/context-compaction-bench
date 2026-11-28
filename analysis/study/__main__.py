@@ -72,6 +72,7 @@ from analysis.study import exclusions as ex
 from analysis.study import figures as fg
 from analysis.study import gee
 from analysis.study import hypotheses as hy
+from analysis.study import mc_error as mc
 from analysis.study import numbers as nb
 from analysis.study import present as pr
 from analysis.study import report as rp
@@ -118,6 +119,9 @@ def _args(argv):
     ap.add_argument("--manifest", type=Path,
                     help="study manifest whose tasks every seed must cover (default: the one "
                          "named in each <run>/runs/*/run.json)")
+    ap.add_argument("--no-mc-error", action="store_true",
+                    help="skip the Monte Carlo error check of the Holm-deciding p (PREREG A4, "
+                         "fp4-35k.9; on by default: 10 extra bootstrap evaluations)")
     return ap.parse_args(argv)
 
 
@@ -518,6 +522,13 @@ def main(argv=None) -> int:
         compare_macros = cmp.macros(comparison)
         print(f"A2 sensitivity: compared with {a.compare_with}; "
               f"{cmp.n_differ(comparison)} verdict(s) differ (tables/T13_a2_sensitivity)")
+
+    # PREREG A4 Change 3 (fp4-35k.9): MC error of every Holm-deciding p (T17; descriptive only);
+    # its macros go out with the comparison's, unprefixed, so they carry the prefix themselves
+    mc_doc = None if a.no_mc_error else mc.run(df, W, ev)
+    mc.write(mc_doc, out, tabs)
+    compare_macros = nb.merge(compare_macros or {},
+                              mc.macros(mc_doc, SENSITIVITY_PREFIX if a.keep_a2 else ""))
 
     # PREREG §8 items 1, 2, 4, 5 (no verdicts): T14–T16, macros and a report page
     secondary = sec.run(df, leaves, W, tabs, label=LABELS[variant])
