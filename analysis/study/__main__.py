@@ -27,8 +27,9 @@ Variants The PRIMARY analysis applies every exclusion, rule A2 (zero-call blocks
         <run>/analysis-keepA2, its numbers.tex macros are prefixed KeepAtwo, its figures and
         report say "Sensitivity: A2 blocks kept". <out>/scope.json records the variant.
         --compare-with <other out> (either variant, run second) diffs the two hypotheses.json:
-        tables/T13_a2_sensitivity, macros AtwoVerdictsDiffer / AtwoVerdictChanges and a report
-        line stating every verdict that differs.
+        tables/T13_a2_sensitivity, macros CompareAtwoVerdictsDiffer / CompareAtwoVerdictChanges
+        (prefixed Compare in either variant, so they never clash with KeepAtwo or primary names)
+        and a report line stating every verdict that differs.
 Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only when episodes.csv
         has every hypotheses.Columns column), <out>/figures/F1_accuracy_vs_r, F3_provenance_crossover, F5_failure_types,
         F7_tokens_per_success and the presentation figures P1–P6 (analysis/study/present.py)
