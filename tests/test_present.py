@@ -495,3 +495,52 @@ def test_recovery_costs_skip_conditions_that_are_not_paired(run):
     d = d[~((d["policy"] == "L3") & (d["r"] == 0.5))]
     got = pr.recovery_costs(d, W)
     assert set(got["relookups"]) == {"L0"}
+
+
+# --- weighting on every figure (fp4-35k.37, review R4-11) --------------------------------------
+
+# figure -> the weightings its text must state: accuracy is a mean over episodes, the missing /
+# wrong-argument shares are sums over gold writes, leaf error rates are sums over leaves
+WEIGHTINGS = {
+    "F1_accuracy_vs_r": ("episode-weighted",),
+    "F3_provenance_crossover": ("leaf-weighted",),
+    "F5_failure_types": ("write-weighted", "episode-weighted"),
+    "F7_tokens_per_success": ("ratio of sums",),
+    "F8_accuracy_drop_by_domain": ("episode-weighted",),
+    "P1_loss_vs_full": ("episode-weighted",),
+    "P2_cost_map": ("episode-weighted", "ratio of sums"),
+    "P3_loss_by_r": ("episode-weighted",),
+    "P4_failure_mix": ("write-weighted", "episode-weighted"),
+    "P5_hypotheses": ("episode-weighted", "write-weighted", "leaf-weighted"),
+    "P6_h2_crossover": ("leaf-weighted",),
+}
+
+
+def test_every_figure_states_its_weighting(run, t1, tmp_path, monkeypatch):
+    from matplotlib.text import Text
+    from analysis.study import domains as dm
+    df, W = run
+    texts, save = {}, fg.save_figure
+
+    def record(fig, out_dir, name, tight=False):
+        texts[name] = " ".join(t.get_text() for t in fig.findobj(Text)).replace("\n", " ")
+        return save(fig, out_dir, name, tight=tight)
+
+    monkeypatch.setattr(fg, "save_figure", record)
+    for f in (fg.fig_accuracy, fg.fig_provenance, fg.fig_failures, fg.fig_tokens_per_success,
+              dm.fig_accuracy_drop):
+        f(df, W, tmp_path)
+    pr.make_all(df, W, tmp_path, t1=t1, verdicts=VERDICTS, planned=(1, 2))
+    assert set(WEIGHTINGS) <= set(texts)
+    for name, words in WEIGHTINGS.items():
+        for w in words:
+            assert w in texts[name], (name, w)
+
+
+def test_make_all_counts_full_history_episodes_with_several_writes(run, tmp_path):
+    df, W = run
+    facts = pr.make_all(df, W, tmp_path, planned=(1, 2))
+    l0 = pr._frame(df, W)
+    l0 = l0[l0["policy"] == "L0"]
+    assert facts["multi_write_l0"] == {"n": int((l0["n_gold_writes"] >= 2).sum()),
+                                       "of": len(l0)}

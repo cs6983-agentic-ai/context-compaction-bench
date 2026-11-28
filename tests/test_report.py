@@ -541,3 +541,19 @@ def test_h2_bullets_with_a_missing_stratum(built):
     assert rp.page_bullets(f)["P6"][1] == "Found: not every stratum has data yet"
     f["h2"]["I"]["point"] = None
     assert rp.page_bullets(f)["P6"][2] == "Crossover: not estimable yet (predicted 5+)"
+
+
+def test_failure_page_explains_its_weighting(built):
+    """fp4-35k.37 (R4-11): P4 pools gold writes, P1-P3 average episodes; the P4 page says so,
+    with the count of full-history episodes that need two or more writes, and that a write never
+    done cannot be wrong."""
+    f = copy.deepcopy(built[0])
+    f["multi_write_l0"] = {"n": 56, "of": 129}
+    b = rp.page_bullets(f)["P4"][-1]
+    assert b.startswith("Weighting: ")
+    for words in ("write-weighted", "episode-weighted", "56 of 129", "cannot be wrong"):
+        assert words in b, words
+    assert b in rp.all_text(f)
+    del f["multi_write_l0"]                    # older facts: no count, same note
+    b = rp.page_bullets(f)["P4"][-1]
+    assert b.startswith("Weighting: ") and "cannot be wrong" in b and "56 of" not in b
