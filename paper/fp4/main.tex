@@ -61,8 +61,8 @@ wrong-argument writes rose by \WrongDiffPoint\pp{} \WrongDiffCI. The loss was
 \AccDropAirline\pp{} in airline, where the kept history often no longer held the customer's
 request, and \AccDropRetail\pp{} in retail. The four policies could not be told apart, and none
 used fewer agent tokens per successful episode than full history. Of six pre-registered
-hypotheses, none was supported, two were disconfirmed (one of them borderline) and four were
-inconclusive. Because the agent nearly always had the needed record value in view shortly before
+hypotheses, none was supported, two were disconfirmed (one borderline, one dependent on how
+argument provenance is labelled) and four were inconclusive. Because the agent nearly always had the needed record value in view shortly before
 the write, we report the study, as pre-registered, as one about the cost of recovering compacted
 state rather than about lost memory.
 \end{abstract}
@@ -107,7 +107,7 @@ robustly is different, and simpler:
   differences between them were either absent or reversed.
   \item \textbf{Compaction saved no tokens.} Point estimates of tokens per successful episode were
   higher under every policy than under full history (only the hybrid's increase has a CI excluding
-  0): a fixed prompt of about 5k tokens is sent with every call, and compacted agents made more
+  0, but every policy's does once cached prompt tokens are discounted): a fixed prompt of about 5k tokens is sent with every call, and compacted agents made more
   calls.
 \end{itemize}
 Our pre-registration contained a framing rule (PREREG \S8.4): if the agent nearly always had the
@@ -452,7 +452,8 @@ contrasts are in Appendix~\ref{app:contrasts}. No hypothesis was supported.
 \begin{table*}[t]
 \centering\small
 \caption{Pre-registered verdicts (PREREG \S7), seeds 1--2, A2 applied. Accuracy differences in
-pp with 95\% bootstrap CIs; Holm-adjusted $p$ in its family; cost ratios of tokens per success.}
+pp with 95\% bootstrap CIs; Holm-adjusted $p$ in its family; cost ratios of tokens per success.
+$^\dagger$Label-dependent: inconclusive under a run-independent provenance label (see text).}
 \label{tab:verdicts}
 \begin{tabularx}{\textwidth}{@{}l X X l@{}}
 \toprule
@@ -465,7 +466,7 @@ H1b & gap at 0.3 $-$ gap at 0.7: \ASevenPoint\pp{} \ASevenCI, $p$:~\ASevenP &
 CI includes 0 & \HOneBVerdict\\
 H2 & interaction $I=\IPoint$\pp{} \ICI; $e_\mathrm{rec}=\ERecPoint$\pp{} \ERecCI;
 $e_\mathrm{dia}=\EDiaPoint$\pp{} \EDiaCI &
-interaction below 5\pp; masking errs more than summarization in both strata & \HTwoVerdict\\
+interaction below 5\pp; masking errs more than summarization in both strata & \HTwoVerdict$^\dagger$\\
 H3a & missing share L1$-$L2: \BOnePoint\pp{} \BOneCI; L3$-$L2: \BTwoPoint\pp{} \BTwoCI, Holm
 $p$:~\BTwoP &
 summarization had fewer missing writes than masking (opposite of prediction); borderline &
@@ -491,7 +492,11 @@ gaps was \ASevenPoint\pp{} with a CI from \ASevenLo{} to \ASevenHi\pp.
 
 \textbf{H2.} There was no crossover. Masking had more leaf errors than summarization on record-only
 values ($e_\mathrm{rec}=\ERecPoint$\pp) and also on dialogue values ($e_\mathrm{dia}=\EDiaPoint$\pp,
-i.e., summarization had fewer); the interaction was \IPoint\pp{} \ICI.
+i.e., summarization had fewer); the interaction was \IPoint\pp{} \ICI. The verdict depends on the
+label: the registered one comes from the L0 run (\S\ref{sec:limits}); with a run-independent label
+from the task's user instructions (post hoc), $I=\HTwoInstrI$\pp{} \HTwoInstrICI{} would read
+inconclusive. Correcting \LabelSensRelabelled{} mislabelled gold writes (post hoc) makes
+$e_\mathrm{rec}$'s CI reach 0, so H2 stays disconfirmed only through its small-interaction arm.
 
 \textbf{H3a.} The prediction was reversed: summarization produced \emph{fewer} missing writes than
 masking (\BTwoPoint\pp), and truncation did not differ from masking. The verdict is borderline. Its
@@ -499,9 +504,11 @@ Holm-adjusted $p$ is \BTwoP{} at the pre-registered bootstrap seed, but below 0.
 \BTwoHolmSeedsBelow{} bootstrap seeds (range \BTwoHolmRange; Monte Carlo SE about \BTwoMCSE), and
 \KeepAtwoBTwoP{} with the A2 blocks kept.
 
-\textbf{H3b.} Summarization's confusion rate did not differ from any other policy's.
+\textbf{H3b.} Summarization's confusion rate did not differ from any other policy's. Without the
+payment and new-variant arguments (\ConfusionSensShare\% of confusion leaves, confusions almost by
+construction; \S\ref{sec:limits}), H3b would still read \ConfusionSensHThreeb{} (post hoc).
 
-With the A2 blocks kept, \AtwoVerdictsDiffer{} verdicts changed. \TODO{final analysis per A4:
+With the A2 blocks kept, \CompareAtwoVerdictsDiffer{} verdicts changed. \TODO{final analysis per A4:
 state whether seed 3 entered and, if so, the final verdicts beside these interim ones.}
 
 \subsection{Compaction costs accuracy through skipped writes}
@@ -509,7 +516,8 @@ state whether seed 3 entered and, if so, the final verdicts beside these interim
 The remaining results are exploratory (PREREG \S12). Every compacting policy lowered accuracy
 relative to full history: \AccLZero\% under L0 against \AccLOne\% (L1), \AccLTwo\% (L2),
 \AccLThree\% (L3) and \AccLFour\% (L4), pooled over $r$ (Figure~\ref{fig:acc}). Keeping more
-history narrowed the loss, most clearly in airline.
+history narrowed the loss, most clearly in airline (\AccDropAirlineRZeroPointThree\pp{} at $r=0.3$,
+\AccDropAirlineRZeroPointSeven\pp{} at 0.7; overlapping CIs).
 
 The loss took one form (Figure~\ref{fig:mix}). Pooled over L1--L4, the share of gold writes that
 were missing rose by \MissingDiffPoint\pp{} \MissingDiffCI{} relative to L0, while the share with a
@@ -521,13 +529,13 @@ missing share is partly built in: a missing write's view is checked at the episo
 \MissingEndMaxStepsAirline\% ran into the step cap, while in retail \MissingEndUserStopRetail\%
 ended with the simulated customer stopping the conversation.
 
-\begin{figure}[t]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\columnwidth]{F1_accuracy_vs_r.pdf}
-  \caption{Gold-write accuracy by policy and kept fraction $r$; dashed line and band: full history
-  (L0) with 95\% CI. Seeds 1--2, A2 applied. Source: \texttt{make analysis}, figure F1.}
+  \includegraphics[width=0.72\textwidth]{F8_accuracy_drop_by_domain.pdf}
+  \caption{Change in gold-write accuracy against full history, pooled over $r$, in all tasks and by
+  domain. Seeds 1--2, A2 applied; exploratory. Source: \texttt{make analysis}, figure F8.}
   \label{fig:acc}
-\end{figure}
+\end{figure*}
 
 \begin{figure}[t]
   \centering
@@ -555,7 +563,7 @@ again on the next call. Masking could not reach the target by hiding tool output
 \RetailMaskPureShare\% of retail rounds were pure masking. As a result, \AirlineMaskStubShare\% of
 airline masking rounds (\AirlineMaskStubShareRZeroPointThree\% at $r=0.3$) left no customer turn
 in view, against \RetailMaskStubShare\% in retail. The summary cap was about
-\SummaryCapAirlineRZeroPointThree{} tokens at the median airline task at $r=0.3$, and
+\QwenThreePointFiveNineBSummaryCapAirlineRZeroPointThree{} tokens at the median airline task at $r=0.3$, and
 \SummaryCutAirlineLThreeRZeroPointThree{} L3 summaries there stopped at the cap. In airline, then,
 every policy frequently removed the customer's request, and the agent was often left with records
 but no customer turn that stated what to do with them.
@@ -581,8 +589,9 @@ CIs that include 0 for L1--L3 (L1 \TPSDiffLOneCI, L2 \TPSDiffLTwoCI, L3 \TPSDiff
 exclude it for L4 (\TPSDiffLFourCI). No policy reliably reduced cost. In retail, most compacting
 conditions' point estimates lay below L0's \TPSLZeroRetail{}, with overlapping CIs; in airline they
 lay well above L0's \TPSLZeroAirline. The measure counts every prompt token without a prefix-cache
-discount, which favours compaction; with caching, full history's stable prefix would be cheaper
-still.
+discount, which favours compaction: full history only appends to its prompt, so more of it is
+prefix-cache hits (\CacheHitShareLZero\% against \CacheHitShareLThree--\CacheHitShareLOne\%). With
+cached tokens priced at half (post hoc), every policy's pooled difference from L0 has a CI above 0.
 
 \begin{figure}[t]
   \centering
@@ -596,14 +605,15 @@ still.
 \label{sec:refetch}
 PREREG \S8.4 measures how often, in L0 episodes, a needed high-information value was last visible
 more than 4k tokens before the write. That share was \RefetchSharePoint\% \RefetchShareCI, below
-the \RefetchThreshold\% threshold, so the pre-registered framing is ``\RefetchFraming''. In L0 the
+the \RefetchThreshold\% threshold, so the pre-registered framing is ``\RefetchFraming''; without
+the writes L0 itself missed (not pre-registered) it is \DependenceShareNoLZeroMissPoint\%
+\DependenceShareNoLZeroMissCI, with the same framing. In L0 the
 median value was last visible \LZeroMedianTokensSinceVisible{} tokens before its write: the agent
 re-reads or restates records close to when it uses them. Under compaction, then, the question is
 not whether the agent remembers a value seen long ago but what it costs to recover state that
 compaction removed, in extra lookups, turns and tokens, and what happens when the state cannot be
 recovered because only the customer held it. Re-lookups per episode were \RelookupsLZero{} under
-L0 and \RelookupsCompacted{} under L1--L4 \TODO{PREREG \S5.4 descriptive table not produced yet
-(fp4-35k.6)}.
+L0 and \RelookupsCompacted{} under L1--L4.
 
 % =====================================================================================
 \section{Discussion}
@@ -624,7 +634,7 @@ again. We did not measure how often it did. The nearest measure counts user rest
 turns repeating a high-information value an earlier customer turn gave), whether or not the agent
 asked, so it is common without compaction: \RestatementsLZero{} per episode under L0, with
 \RestatementsLZeroShare\% of L0 episodes having at least one. Under L1--L4 there were
-\RestatementsDiff{} more per episode than under L0. The airline regime removed the request often, and that is where the loss was
+\RestatementsDiff{} \RestatementsDiffCI{} more per episode than under L0. The airline regime removed the request often, and that is where the loss was
 largest. This is consistent with \citet{salle2026friendly}, who find compaction harmless when
 progress lives on disk and harmful for constraints stored nowhere else, and with the
 side-constraint losses of \citet{wang2026conpact}. In a service dialogue the customer is the only
@@ -646,7 +656,7 @@ The hypotheses were written as a policy comparison, and the policies turned out 
 best-minus-worst gaps of \ASixPoint--\AFourPoint\pp{} and CIs about $\pm$6\pp{} wide, H1b and the
 policy contrasts were limited by noise, and the 10\pp{} margins of H1a and H4 were wide enough to
 hold almost automatically (\S\ref{sec:limits}). The two disconfirmations carry information: H2 shows
-no provenance crossover between masking and summarization, and H3a suggests, weakly, that
+no provenance crossover between masking and summarization (under the registered label), and H3a suggests, weakly, that
 summarization keeps track of pending actions better than masking, possibly because its summary has
 an explicit pending-actions section.
 
@@ -677,8 +687,8 @@ an explicit pending-actions section.
   entry records this. The firing-rate and request-before-firing gates were therefore met by
   construction.
   \item \emph{Summary cap.} $C=\min(512,\lfloor0.25\,rB\rfloor)$ gives about
-  \SummaryCapAirlineRZeroPointThree{} tokens for airline at $r=0.3$, and most airline summaries
-  stopped at the cap.
+  \QwenThreePointFiveNineBSummaryCapAirlineRZeroPointThree{} tokens for airline at $r=0.3$, and
+  \SummaryCutShareAirlineLThree\% of airline L3 summaries stopped at the cap.
   \item \emph{Deviations versus amendments.} D45, D55 and D57 changed pre-registration-level items
   (the simulator, its sampling, and how \S8.4--8.5 are computed) as deviations rather than
   amendments, and D49 changed the summarizer after canary outcomes were visible.
@@ -689,21 +699,24 @@ an explicit pending-actions section.
   \item \emph{H2 strata.} \DialogueEchoShare\% of L0 ``dialogue'' leaves are values the customer
   repeated after the agent read them out, not values from the customer's instructions, and the L0
   label depends on the L0 outcome. H2's dialogue stratum is therefore not a clean ``customer-stated''
-  stratum.
+  stratum, and under a run-independent label H2 would be inconclusive (\S\ref{sec:results}).
   \item \emph{H3b confusion} is automatic for payment and new-variant arguments, whose valid values
   are always the customer's own records.
   \item \emph{False wrong-argument labels.} Five airline baggage writes charge \$0, so their payment
   leaf is validated but unused; and extra flight keys that \taub{} ignores make a write
-  wrong-argument. A few writes are mislabelled in each seed.
+  wrong-argument. Relabelling the affected gold writes (\LabelSensRelabelled{} in seeds 1--2; post
+  hoc) changes no verdict but makes H2's same-sign arm fail.
   \item \emph{Upstream \taub{} bug.} \texttt{modify\_pending\_order\_items} assigns every item the
   last variant checked, so success on retail tasks 20, 21, 36, 37 and 100 depends on item order
   (\TauBugEpisodes{} episodes affected over all analysed seeds). Accuracy is unaffected; task success is. We did not
   patch \taub, to stay comparable; A4's success sensitivity drops these tasks
   (\SuccessSensitivityVerdict).
   \item \emph{L4} folds the text an agent writes beside a tool call into the summary; such text
-  accompanies \LFourToolCallTextShare\% of live tool calls (1{,}140 such texts folded in seeds
+  accompanies 87\% of live tool calls (1{,}140 such texts folded in seeds
   1--2, \S\ref{sec:method}), so L4 does not keep all agent text verbatim as FP2 described; its summary
   also carries the agent's own prose and computed values.
+  % 87% = 2,759 of 3,165 live L4 agent tool-call messages with text, seeds 1-2: the same
+  % count_fold run as the D20 counts in the method (fp4-35k.23); traces only, not in numbers.tex.
   \item \emph{Provenance labels} have not yet been validated by two annotators (\AnnotationKappa).
 \end{itemize}
 

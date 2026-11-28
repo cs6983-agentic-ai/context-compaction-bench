@@ -10,6 +10,9 @@ Sources
            preflight/<model>.json, and the PREREG thresholds in hypotheses.DEFAULT_RULES.
   exclusions  ExclusionEntries, ExcludedTasks, ExcludedEpisodes, ExcludedGoldWrites from
            analysis/study/exclusions.json and <run>/eval/exclusions.json (exclusion_numbers).
+  run      descriptives the paper quotes that no other module emits (run_numbers; fp4-35k.31):
+           best single policy, Pi2 per policy, user restatements, termination of episodes with a
+           missing write, T12 cut shares, accuracy loss by kept tokens r*B, seed-to-seed noise.
 
 Macro names (macro_name): the parts are CamelCased; letters are kept with the first upper-cased,
 each digit is spelled (1 → One), "." between digits becomes Point, anything else is dropped.
