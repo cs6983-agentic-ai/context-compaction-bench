@@ -329,6 +329,7 @@ episodes and the customer had stated a request before the first firing in
 \QwenThreePointFiveNineBRequestAnyBeforeFirePooledRZeroPointFive\%.
 
 \subsection{Measures}
+\label{sec:measures}
 \textbf{Gold-write outcome (primary).} Within each episode, the agent's successful write calls are
 matched one-to-one to gold writes of the same tool and the same primary record (order or
 reservation), maximizing matched pairs and then minimizing disagreeing argument leaves (an exact
@@ -338,6 +339,17 @@ unmatched. Per-episode gold-write accuracy is the share of the task's effective 
 labelled correct; a condition's accuracy is the mean over its episodes. Unmatched agent writes are
 \emph{extra}; a wrong value that belongs to another of the same customer's records counts as
 \emph{same-customer confusion}.
+
+\textbf{Later writes.} The solver keeps the call with the fewest disagreeing leaves, so a label
+reflects the agent's best call on a record, not its last: a correct write later repeated,
+overwritten or cancelled stays correct, and the later call is extra (22 correct writes in 21
+episodes of seeds 1--2, e.g.\ airline task 37 under L4 and 23 under L3 and L4). The \taub{}
+reward instead grades the final database.
+% Rule: harness/evaluation/matching.py:10-18 (docstring) and :68-100 (assign: most pairs, then
+% least cost, then earlier call); later same-record calls are labelled extra (:362-366).
+% Count: correct gold writes followed by a later successful extra write to the same record,
+% A2 blocks excluded, seeds 1+2 eval CSVs; ~/ccb-scratch/paper-measurement/bylabel.py
+% (fp4-35k.38; review R2-9). Hard-coded, not in numbers.tex.
 
 \textbf{Argument error by provenance (H2).} Each high-information leaf of each gold write is wrong
 if its write is wrong-argument on that leaf or missing. Each leaf is labelled \emph{dialogue} if
@@ -349,10 +361,39 @@ summarizer prompt and completion tokens of a condition divided by its successes,
 prefix-cache discount); compaction rounds; re-lookups. All measures are computed from traces by
 code, with no LLM judge.
 
+\textbf{Accuracy and reward.} Full accuracy and \taub{}'s database reward of 1 coincide in
+96.8\% of the 3{,}198 analysed episodes (96.5\% with task success, which adds airline's message
+checks). Of the 102 disagreements, 98 have every write correct but reward 0: 72 made an extra
+write, 20 hit the step cap (\taub{} scores any non-stop ending 0) and 6 hit the item-order bug
+(\S\ref{sec:limits}). The other 4 have reward 1 but a write wrong only on an argument \taub{}
+ignores (a zero-charge payment method, or extra flight keys).
+% Source: results/2026-11-25-core-qwen3.5-9b-{seed1-dtai,seed2}/eval/episodes.csv, A2 blocks
+% (analysis/study/exclusions.json) dropped; agree = (accuracy == 1) == (db_reward == 1):
+% 3,096/3,198; vs success 3,086/3,198. Categories assigned in order step cap, extra write
+% (6 step-cap episodes also had one). Script ~/ccb-scratch/paper-measurement/agree.py
+% (fp4-35k.38). Premature-end rule: tau2bench/src/tau2/evaluator/evaluator.py:119-129. The 6 =
+% D60 episodes; the 4 = fp4-35k.26 (airline_22_L2_r0.5_s2 payment_id; airline_30/35 L0 s1 and
+% airline_8_L3_r0.5_s2 extra keys). Review R2 reported 96.9% (A2 blocks kept gives 96.96%).
+% Hard-coded, not in numbers.tex.
+
 \textbf{Diagnostics.} \emph{Under pressure}: before the decision call, compaction had dropped,
 masked or summarized a message holding one of the write's values (D31: even if another copy is
 still visible). \emph{Value in view}: the gold value is present in the view at the decision call.
 \emph{Dependence}: the value was last visible more than 4k tokens before the write in the L0 run.
+
+\textbf{Decision timing.} The decision call is the call that issued the matched write or, for a
+missing write, the episode's last call (PREREG \S3), so both diagnostics can misdate a choice. A
+value the agent settled before compaction fired (say, confirmed with the customer) but wrote
+afterwards still counts as under pressure (e.g.\ retail task 110, L3, $r=0.3$). A missing write
+is checked after every compaction round, so it lacks its value in view far more often than an
+issued one (36\% against 1\% for correct writes, L1--L4). The diagnostics describe what the view
+held, not what caused a decision.
+% Rule: analysis/study/PREREG.md:115 (section 3); harness/evaluation/measures.py:113-119
+% (decision_call; None -> last call) and :141-144 (lost_before, D31). Shares: gold_writes.csv
+% value_in_context, L1-L4, seeds 1+2, A2 dropped: missing 63.7% in view (n=1,321), correct 98.8%
+% (n=3,044); ~/ccb-scratch/paper-measurement/bylabel.py (fp4-35k.38; review R2-10).
+% retail_110_L3_r0.3_s1: first round at call 2, correct modify_pending_order_items issued at
+% call 5, under_pressure True. Hard-coded, not in numbers.tex.
 
 \subsection{Design and analysis}
 \label{sec:analysis}
@@ -474,8 +515,9 @@ The loss took one form (Figure~\ref{fig:mix}). Pooled over L1--L4, the share of 
 were missing rose by \MissingDiffPoint\pp{} \MissingDiffCI{} relative to L0, while the share with a
 wrong argument rose by \WrongDiffPoint\pp{} \WrongDiffCI. When a needed value was not in view at
 the decision, \NotInViewMissing\% of those writes were missing, \NotInViewWrong\% wrong and
-\NotInViewCorrect\% correct. The agent rarely guessed a value it could no longer see; it did not
-act. Episodes with a missing write ended differently by domain: in airline
+\NotInViewCorrect\% correct. The agent seldom wrote a value it could no longer see, though the
+missing share is partly built in: a missing write's view is checked at the episode's end
+(\S\ref{sec:measures}). Episodes with a missing write ended differently by domain: in airline
 \MissingEndMaxStepsAirline\% ran into the step cap, while in retail \MissingEndUserStopRetail\%
 ended with the simulated customer stopping the conversation.
 
@@ -652,7 +694,7 @@ an explicit pending-actions section.
   wrong-argument. A few writes are mislabelled in each seed.
   \item \emph{Upstream \taub{} bug.} \texttt{modify\_pending\_order\_items} assigns every item the
   last variant checked, so success on retail tasks 20, 21, 36, 37 and 100 depends on item order
-  (\TauBugEpisodes{} seed-1 episodes affected). Accuracy is unaffected; task success is. We did not
+  (\TauBugEpisodes{} episodes affected over all analysed seeds). Accuracy is unaffected; task success is. We did not
   patch \taub, to stay comparable; A4's success sensitivity drops these tasks
   (\SuccessSensitivityVerdict).
   \item \emph{L4} folds the text an agent writes beside a tool call into the summary; such text
