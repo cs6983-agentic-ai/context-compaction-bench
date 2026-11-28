@@ -10,6 +10,10 @@ is queued (DeltaAI job 3684152, pending since 2026-11-26 17:34 CST); A4 stop 202
 CST. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D58), and
 PREREG has four amendments (A1–A4, `analysis/study/PREREG.md` §14).
 
+**2026-11-28: protocol frozen.** No new amendments, hypotheses, verdict rules or review rounds;
+only bug fixes that leave `hypotheses.json` byte-identical, and write-up work. Rules and the
+A4-stop checklist: [`PROTOCOL-FREEZE.md`](PROTOCOL-FREEZE.md).
+
 ## Done
 
 **1. Agentic system**

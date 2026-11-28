@@ -16,6 +16,8 @@ Start here:
   to end, and which test proves what.
 - [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md): every departure from the FP2 method and the FP4
   spec, dated, with its effect on results.
+- [`docs/PROTOCOL-FREEZE.md`](docs/PROTOCOL-FREEZE.md): the protocol is frozen from 2026-11-28
+  (no new amendments or review rounds), working rules, and the A4-stop checklist.
 - [`docs/setup/delta.md`](docs/setup/delta.md): running on NCSA Delta.
 - Design: [`docs/superpowers/specs/2026-11-19-fp4-design.md`](docs/superpowers/specs/2026-11-19-fp4-design.md);
   method: [`paper/fp2/method.md`](paper/fp2/method.md).
