@@ -1,0 +1,1751 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaf L113</title><style>
+:root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
+--mark:#fff2b3;--ok:#1b7f4c;--warn:#a86a00;--bad:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e6e7ea;--muted:#a0a4ab;
+--line:#33363d;--panel:#1f2227;--accent:#6aa7ef;--mark:#4a4115;--ok:#5fd39a;--warn:#f0b54a;
+--bad:#ff8a80}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,
+sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;border-bottom:1px solid var(--line);
+padding-bottom:4px;margin-top:28px}h3{font-size:14px;margin:16px 0 4px}
+a{color:var(--accent)}code,pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--panel);
+border:1px solid var(--line);border-radius:4px;padding:8px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);
+padding:3px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+tr.target{background:var(--mark);font-weight:600}
+.big{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.note{background:var(--panel);border-left:3px solid var(--accent);
+padding:6px 10px}
+.correct{color:var(--ok)}.wrong-argument,.extra{color:var(--warn)}
+.missing,.error,.unanswered{color:var(--bad)}
+</style></head>
+<body>
+<h1>Leaf L113</h1>
+<p class="muted">retail task 31. Label this one value in
+<code>sheet.csv</code> (row L113): <b>label</b> = user / tool / both / derived,
+<b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
+the instructions and records.</p>
+<section id="value"><h2>The value</h2>
+<p class="big"><code>gift_card_7711863</code></p>
+<p>type: string; argument <code>payment_method_id</code> of
+<code>return_delivered_order_items</code></p></section>
+<section id="write"><h2>The gold write</h2>
+<p>return_delivered_order_items(<code>{&quot;item_ids&quot;: [&quot;6477915553&quot;], &quot;order_id&quot;: &quot;#W7449508&quot;, &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;}</code>)</p>
+<table><tr><th>#</th><th>leaf</th><th>gold value</th></tr><tr><td>0</td><td><code>order_id</code></td><td><code>&quot;#W7449508&quot;</code></td></tr><tr><td>1</td><td><code>item_ids[0]</code></td><td><code>&quot;6477915553&quot;</code></td></tr><tr class="target"><td>2</td><td><code>payment_method_id</code></td><td><code>&quot;gift_card_7711863&quot;</code></td></tr></table></section>
+<section id="instructions"><h2>Customer instructions</h2>
+<p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
+"tomorrow" is 2024-05-16.</p>
+<h3>Reason for call</h3><pre>. You just lost your tablet you just received and are in a bad mood. You want to know the tracking number of the order, and if the agent can help you refund or reorder the tablet. (You know it&#x27;s a long shot, but you want to try). If not, cancel the charger you just bought, because it goes with the tablet... Also cancel the boot and keep the kettle (if not possible, do not do anything on that order), and return the sneaker.</pre>
+<h3>Known info</h3><pre>You are Olivia Lopez, and you live in Texas in zipcode 76171.</pre>
+<h3>Unknown info</h3><pre>You don&#x27;t have an email.</pre>
+<h3>Task instructions</h3><pre>You like to do one thing at a time, and reveal minimal information about yourself.</pre></section>
+<section id="records"><h2 id="preload">Preloaded records</h2><p class="muted">Read for the agent before the conversation starts (the customer&#x27;s profile and every reservation / order with its products), in this order.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;olivia_lopez_3865&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Olivia&quot;,
+    &quot;last_name&quot;: &quot;Lopez&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;email&quot;: &quot;olivia.lopez4535@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;gift_card_7711863&quot;: {
+      &quot;source&quot;: &quot;gift_card&quot;,
+      &quot;id&quot;: &quot;gift_card_7711863&quot;,
+      &quot;balance&quot;: 44.0
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W9319364&quot;,
+    &quot;#W9373487&quot;,
+    &quot;#W2692684&quot;,
+    &quot;#W5481803&quot;,
+    &quot;#W7449508&quot;
+  ]
+}</pre>
+<h3>2. get_order_details(<code>{&quot;order_id&quot;: &quot;#W9319364&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W9319364&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Office Chair&quot;,
+      &quot;product_id&quot;: &quot;4794339885&quot;,
+      &quot;item_id&quot;: &quot;3704016729&quot;,
+      &quot;price&quot;: 487.67,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;mesh&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;processed&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;468830347216&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;3704016729&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 487.67,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>3. get_product_details(<code>{&quot;product_id&quot;: &quot;4794339885&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Office Chair&quot;,
+  &quot;product_id&quot;: &quot;4794339885&quot;,
+  &quot;variants&quot;: {
+    &quot;1793929609&quot;: {
+      &quot;item_id&quot;: &quot;1793929609&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;fabric&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 514.34
+    },
+    &quot;4274709903&quot;: {
+      &quot;item_id&quot;: &quot;4274709903&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;mesh&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 544.29
+    },
+    &quot;8426249116&quot;: {
+      &quot;item_id&quot;: &quot;8426249116&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;fabric&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 488.81
+    },
+    &quot;1071497737&quot;: {
+      &quot;item_id&quot;: &quot;1071497737&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;gray&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 483.95
+    },
+    &quot;4168944673&quot;: {
+      &quot;item_id&quot;: &quot;4168944673&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 471.82
+    },
+    &quot;3704016729&quot;: {
+      &quot;item_id&quot;: &quot;3704016729&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;mesh&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 487.67
+    },
+    &quot;8069050545&quot;: {
+      &quot;item_id&quot;: &quot;8069050545&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 499.28
+    },
+    &quot;8323284863&quot;: {
+      &quot;item_id&quot;: &quot;8323284863&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;fabric&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;adjustable&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 511.24
+    },
+    &quot;3609437808&quot;: {
+      &quot;item_id&quot;: &quot;3609437808&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 466.44
+    },
+    &quot;4648362606&quot;: {
+      &quot;item_id&quot;: &quot;4648362606&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;armrest&quot;: &quot;adjustable&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 503.76
+    },
+    &quot;2386562819&quot;: {
+      &quot;item_id&quot;: &quot;2386562819&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;mesh&quot;,
+        &quot;color&quot;: &quot;gray&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 508.21
+    },
+    &quot;3915604618&quot;: {
+      &quot;item_id&quot;: &quot;3915604618&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 487.6
+    },
+    &quot;9459890810&quot;: {
+      &quot;item_id&quot;: &quot;9459890810&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;fabric&quot;,
+        &quot;color&quot;: &quot;gray&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 510.1
+    }
+  }
+}</pre>
+<h3>4. get_order_details(<code>{&quot;order_id&quot;: &quot;#W9373487&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W9373487&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Portable Charger&quot;,
+      &quot;product_id&quot;: &quot;6942297802&quot;,
+      &quot;item_id&quot;: &quot;4063401924&quot;,
+      &quot;price&quot;: 109.27,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;20000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 109.27,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>5. get_product_details(<code>{&quot;product_id&quot;: &quot;6942297802&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Portable Charger&quot;,
+  &quot;product_id&quot;: &quot;6942297802&quot;,
+  &quot;variants&quot;: {
+    &quot;7866854614&quot;: {
+      &quot;item_id&quot;: &quot;7866854614&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;5000mAh&quot;,
+        &quot;output&quot;: &quot;USB-C&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 105.49
+    },
+    &quot;8349903180&quot;: {
+      &quot;item_id&quot;: &quot;8349903180&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;20000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 102.07
+    },
+    &quot;8827799340&quot;: {
+      &quot;item_id&quot;: &quot;8827799340&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;5000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 106.44
+    },
+    &quot;2146648441&quot;: {
+      &quot;item_id&quot;: &quot;2146648441&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;10000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 105.85
+    },
+    &quot;7884173033&quot;: {
+      &quot;item_id&quot;: &quot;7884173033&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;10000mAh&quot;,
+        &quot;output&quot;: &quot;USB-C&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 101.99
+    },
+    &quot;7903094618&quot;: {
+      &quot;item_id&quot;: &quot;7903094618&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;5000mAh&quot;,
+        &quot;output&quot;: &quot;USB-A&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 90.32
+    },
+    &quot;1178356107&quot;: {
+      &quot;item_id&quot;: &quot;1178356107&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;20000mAh&quot;,
+        &quot;output&quot;: &quot;USB-C&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 98.25
+    },
+    &quot;4063401924&quot;: {
+      &quot;item_id&quot;: &quot;4063401924&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;20000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 109.27
+    }
+  }
+}</pre>
+<h3>6. get_order_details(<code>{&quot;order_id&quot;: &quot;#W2692684&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W2692684&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Tablet&quot;,
+      &quot;product_id&quot;: &quot;8024098596&quot;,
+      &quot;item_id&quot;: &quot;3788616824&quot;,
+      &quot;price&quot;: 951.21,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;delivered&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;746342064230&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;3788616824&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 951.21,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>7. get_product_details(<code>{&quot;product_id&quot;: &quot;8024098596&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Tablet&quot;,
+  &quot;product_id&quot;: &quot;8024098596&quot;,
+  &quot;variants&quot;: {
+    &quot;3788616824&quot;: {
+      &quot;item_id&quot;: &quot;3788616824&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 951.21
+    },
+    &quot;2235648106&quot;: {
+      &quot;item_id&quot;: &quot;2235648106&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1054.43
+    },
+    &quot;7535423717&quot;: {
+      &quot;item_id&quot;: &quot;7535423717&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 904.46
+    },
+    &quot;2106335193&quot;: {
+      &quot;item_id&quot;: &quot;2106335193&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 903.95
+    },
+    &quot;6501071631&quot;: {
+      &quot;item_id&quot;: &quot;6501071631&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1018.68
+    },
+    &quot;2633090267&quot;: {
+      &quot;item_id&quot;: &quot;2633090267&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 1046.33
+    },
+    &quot;4803681337&quot;: {
+      &quot;item_id&quot;: &quot;4803681337&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 962.34
+    },
+    &quot;6065192424&quot;: {
+      &quot;item_id&quot;: &quot;6065192424&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 989.7
+    },
+    &quot;7187199153&quot;: {
+      &quot;item_id&quot;: &quot;7187199153&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 983.62
+    },
+    &quot;4913411651&quot;: {
+      &quot;item_id&quot;: &quot;4913411651&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 941.03
+    },
+    &quot;8551474201&quot;: {
+      &quot;item_id&quot;: &quot;8551474201&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 938.92
+    },
+    &quot;4615543240&quot;: {
+      &quot;item_id&quot;: &quot;4615543240&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1042.93
+    },
+    &quot;6948061616&quot;: {
+      &quot;item_id&quot;: &quot;6948061616&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 950.96
+    },
+    &quot;4131464125&quot;: {
+      &quot;item_id&quot;: &quot;4131464125&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 960.67
+    }
+  }
+}</pre>
+<h3>8. get_order_details(<code>{&quot;order_id&quot;: &quot;#W5481803&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W5481803&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Electric Kettle&quot;,
+      &quot;product_id&quot;: &quot;1075968781&quot;,
+      &quot;item_id&quot;: &quot;9472539378&quot;,
+      &quot;price&quot;: 143.72,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Hiking Boots&quot;,
+      &quot;product_id&quot;: &quot;7363354090&quot;,
+      &quot;item_id&quot;: &quot;3613716226&quot;,
+      &quot;price&quot;: 253.54,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;8&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 397.26,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>9. get_product_details(<code>{&quot;product_id&quot;: &quot;1075968781&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Electric Kettle&quot;,
+  &quot;product_id&quot;: &quot;1075968781&quot;,
+  &quot;variants&quot;: {
+    &quot;4064702754&quot;: {
+      &quot;item_id&quot;: &quot;4064702754&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 159.78
+    },
+    &quot;8142779083&quot;: {
+      &quot;item_id&quot;: &quot;8142779083&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 157.53
+    },
+    &quot;5428723833&quot;: {
+      &quot;item_id&quot;: &quot;5428723833&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 145.48
+    },
+    &quot;1240311797&quot;: {
+      &quot;item_id&quot;: &quot;1240311797&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 137.17
+    },
+    &quot;9132333852&quot;: {
+      &quot;item_id&quot;: &quot;9132333852&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 139.47
+    },
+    &quot;9472539378&quot;: {
+      &quot;item_id&quot;: &quot;9472539378&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 143.72
+    },
+    &quot;2243454707&quot;: {
+      &quot;item_id&quot;: &quot;2243454707&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 164.46
+    },
+    &quot;5268233322&quot;: {
+      &quot;item_id&quot;: &quot;5268233322&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 155.99
+    },
+    &quot;2698416822&quot;: {
+      &quot;item_id&quot;: &quot;2698416822&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 149.45
+    },
+    &quot;9335834276&quot;: {
+      &quot;item_id&quot;: &quot;9335834276&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 137.92
+    },
+    &quot;2323972008&quot;: {
+      &quot;item_id&quot;: &quot;2323972008&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 146.98
+    },
+    &quot;9624127908&quot;: {
+      &quot;item_id&quot;: &quot;9624127908&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 158.9
+    },
+    &quot;3015420423&quot;: {
+      &quot;item_id&quot;: &quot;3015420423&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 141.76
+    },
+    &quot;4458619711&quot;: {
+      &quot;item_id&quot;: &quot;4458619711&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 153.81
+    },
+    &quot;5930656038&quot;: {
+      &quot;item_id&quot;: &quot;5930656038&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 142.3
+    },
+    &quot;7602931732&quot;: {
+      &quot;item_id&quot;: &quot;7602931732&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 153.25
+    }
+  }
+}</pre>
+<h3>10. get_product_details(<code>{&quot;product_id&quot;: &quot;7363354090&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Hiking Boots&quot;,
+  &quot;product_id&quot;: &quot;7363354090&quot;,
+  &quot;variants&quot;: {
+    &quot;1615379700&quot;: {
+      &quot;item_id&quot;: &quot;1615379700&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;10&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 253.89
+    },
+    &quot;8106223139&quot;: {
+      &quot;item_id&quot;: &quot;8106223139&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;9&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 249.12
+    },
+    &quot;2658930189&quot;: {
+      &quot;item_id&quot;: &quot;2658930189&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;9&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 241.68
+    },
+    &quot;3812493782&quot;: {
+      &quot;item_id&quot;: &quot;3812493782&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;7&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 244.34
+    },
+    &quot;2648909398&quot;: {
+      &quot;item_id&quot;: &quot;2648909398&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;8&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 240.87
+    },
+    &quot;4582956489&quot;: {
+      &quot;item_id&quot;: &quot;4582956489&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;12&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 241.96
+    },
+    &quot;7228247242&quot;: {
+      &quot;item_id&quot;: &quot;7228247242&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;10&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 251.38
+    },
+    &quot;2185126308&quot;: {
+      &quot;item_id&quot;: &quot;2185126308&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;10&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 241.9
+    },
+    &quot;6159919747&quot;: {
+      &quot;item_id&quot;: &quot;6159919747&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;11&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 259.75
+    },
+    &quot;1437889264&quot;: {
+      &quot;item_id&quot;: &quot;1437889264&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;7&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 258.09
+    },
+    &quot;8277474082&quot;: {
+      &quot;item_id&quot;: &quot;8277474082&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;12&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 236.57
+    },
+    &quot;6546364613&quot;: {
+      &quot;item_id&quot;: &quot;6546364613&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;11&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 231.43
+    },
+    &quot;1262139877&quot;: {
+      &quot;item_id&quot;: &quot;1262139877&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;7&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 239.99
+    },
+    &quot;6595128475&quot;: {
+      &quot;item_id&quot;: &quot;6595128475&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;9&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 237.65
+    },
+    &quot;5676696062&quot;: {
+      &quot;item_id&quot;: &quot;5676696062&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;11&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 245.99
+    },
+    &quot;4694984344&quot;: {
+      &quot;item_id&quot;: &quot;4694984344&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;12&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 239.78
+    },
+    &quot;3613716226&quot;: {
+      &quot;item_id&quot;: &quot;3613716226&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;8&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 253.54
+    },
+    &quot;8118291112&quot;: {
+      &quot;item_id&quot;: &quot;8118291112&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;12&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 260.56
+    },
+    &quot;4127323219&quot;: {
+      &quot;item_id&quot;: &quot;4127323219&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;10&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 251.82
+    }
+  }
+}</pre>
+<h3>11. get_order_details(<code>{&quot;order_id&quot;: &quot;#W7449508&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W7449508&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Espresso Machine&quot;,
+      &quot;product_id&quot;: &quot;4354588079&quot;,
+      &quot;item_id&quot;: &quot;6200867091&quot;,
+      &quot;price&quot;: 2955.17,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Sneakers&quot;,
+      &quot;product_id&quot;: &quot;7471004230&quot;,
+      &quot;item_id&quot;: &quot;6477915553&quot;,
+      &quot;price&quot;: 186.45,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;6&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;delivered&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;194496721133&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;6200867091&quot;,
+        &quot;6477915553&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 3141.62,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>12. get_product_details(<code>{&quot;product_id&quot;: &quot;4354588079&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Espresso Machine&quot;,
+  &quot;product_id&quot;: &quot;4354588079&quot;,
+  &quot;variants&quot;: {
+    &quot;3709608322&quot;: {
+      &quot;item_id&quot;: &quot;3709608322&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2744.7
+    },
+    &quot;7407838442&quot;: {
+      &quot;item_id&quot;: &quot;7407838442&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3081.91
+    },
+    &quot;6324294385&quot;: {
+      &quot;item_id&quot;: &quot;6324294385&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2719.01
+    },
+    &quot;1157853815&quot;: {
+      &quot;item_id&quot;: &quot;1157853815&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3096.7
+    },
+    &quot;2190871011&quot;: {
+      &quot;item_id&quot;: &quot;2190871011&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3105.6
+    },
+    &quot;3714494375&quot;: {
+      &quot;item_id&quot;: &quot;3714494375&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2709.83
+    },
+    &quot;4875647558&quot;: {
+      &quot;item_id&quot;: &quot;4875647558&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2805.77
+    },
+    &quot;7441167885&quot;: {
+      &quot;item_id&quot;: &quot;7441167885&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2866.37
+    },
+    &quot;3815173328&quot;: {
+      &quot;item_id&quot;: &quot;3815173328&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2908.42
+    },
+    &quot;5839483328&quot;: {
+      &quot;item_id&quot;: &quot;5839483328&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2929.06
+    },
+    &quot;7806008610&quot;: {
+      &quot;item_id&quot;: &quot;7806008610&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2742.67
+    },
+    &quot;7774234341&quot;: {
+      &quot;item_id&quot;: &quot;7774234341&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2719.16
+    },
+    &quot;3951031513&quot;: {
+      &quot;item_id&quot;: &quot;3951031513&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3289.46
+    },
+    &quot;6242772310&quot;: {
+      &quot;item_id&quot;: &quot;6242772310&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2996.03
+    },
+    &quot;6200867091&quot;: {
+      &quot;item_id&quot;: &quot;6200867091&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2955.17
+    },
+    &quot;9884666842&quot;: {
+      &quot;item_id&quot;: &quot;9884666842&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2794.7
+    },
+    &quot;3379843752&quot;: {
+      &quot;item_id&quot;: &quot;3379843752&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3203.76
+    }
+  }
+}</pre>
+<h3>13. get_product_details(<code>{&quot;product_id&quot;: &quot;7471004230&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Sneakers&quot;,
+  &quot;product_id&quot;: &quot;7471004230&quot;,
+  &quot;variants&quot;: {
+    &quot;3631875806&quot;: {
+      &quot;item_id&quot;: &quot;3631875806&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;11&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;material&quot;: &quot;leather&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 203.82
+    },
+    &quot;9727387530&quot;: {
+      &quot;item_id&quot;: &quot;9727387530&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;11&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 207.75
+    },
+    &quot;2509076505&quot;: {
+      &quot;item_id&quot;: &quot;2509076505&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;10&quot;,
+        &quot;color&quot;: &quot;gray&quot;,
+        &quot;material&quot;: &quot;leather&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 189.5
+    },
+    &quot;6477915553&quot;: {
+      &quot;item_id&quot;: &quot;6477915553&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;6&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 186.45
+    },
+    &quot;4410138384&quot;: {
+      &quot;item_id&quot;: &quot;4410138384&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;8&quot;,
+        &quot;color&quot;: &quot;gray&quot;,
+        &quot;material&quot;: &quot;canvas&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 197.37
+    }
+  }
+}</pre>
+<h2 id="gold">Records read along the gold trajectory</h2><p class="muted">The reads of the reference solution, run in order on the task&#x27;s database; the gold writes between them are executed (marked below) and change later reads.</p>
+<h3>1. find_user_id_by_name_zip(<code>{&quot;first_name&quot;: &quot;Olivia&quot;, &quot;last_name&quot;: &quot;Lopez&quot;, &quot;zip&quot;: &quot;76171&quot;}</code>)</h3><pre>olivia_lopez_3865</pre>
+<h3>2. get_user_details(<code>{&quot;user_id&quot;: &quot;olivia_lopez_3865&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Olivia&quot;,
+    &quot;last_name&quot;: &quot;Lopez&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;email&quot;: &quot;olivia.lopez4535@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;gift_card_7711863&quot;: {
+      &quot;source&quot;: &quot;gift_card&quot;,
+      &quot;id&quot;: &quot;gift_card_7711863&quot;,
+      &quot;balance&quot;: 44.0
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W9319364&quot;,
+    &quot;#W9373487&quot;,
+    &quot;#W2692684&quot;,
+    &quot;#W5481803&quot;,
+    &quot;#W7449508&quot;
+  ]
+}</pre>
+<h3>3. get_order_details(<code>{&quot;order_id&quot;: &quot;#W9319364&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W9319364&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Office Chair&quot;,
+      &quot;product_id&quot;: &quot;4794339885&quot;,
+      &quot;item_id&quot;: &quot;3704016729&quot;,
+      &quot;price&quot;: 487.67,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;mesh&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;processed&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;468830347216&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;3704016729&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 487.67,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>4. get_order_details(<code>{&quot;order_id&quot;: &quot;#W9373487&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W9373487&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Portable Charger&quot;,
+      &quot;product_id&quot;: &quot;6942297802&quot;,
+      &quot;item_id&quot;: &quot;4063401924&quot;,
+      &quot;price&quot;: 109.27,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;20000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 109.27,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>5. get_order_details(<code>{&quot;order_id&quot;: &quot;#W2692684&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W2692684&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Tablet&quot;,
+      &quot;product_id&quot;: &quot;8024098596&quot;,
+      &quot;item_id&quot;: &quot;3788616824&quot;,
+      &quot;price&quot;: 951.21,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;delivered&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;746342064230&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;3788616824&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 951.21,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>6. get_order_details(<code>{&quot;order_id&quot;: &quot;#W5481803&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W5481803&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Electric Kettle&quot;,
+      &quot;product_id&quot;: &quot;1075968781&quot;,
+      &quot;item_id&quot;: &quot;9472539378&quot;,
+      &quot;price&quot;: 143.72,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Hiking Boots&quot;,
+      &quot;product_id&quot;: &quot;7363354090&quot;,
+      &quot;item_id&quot;: &quot;3613716226&quot;,
+      &quot;price&quot;: 253.54,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;8&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 397.26,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>7. get_order_details(<code>{&quot;order_id&quot;: &quot;#W7449508&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W7449508&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Espresso Machine&quot;,
+      &quot;product_id&quot;: &quot;4354588079&quot;,
+      &quot;item_id&quot;: &quot;6200867091&quot;,
+      &quot;price&quot;: 2955.17,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Sneakers&quot;,
+      &quot;product_id&quot;: &quot;7471004230&quot;,
+      &quot;item_id&quot;: &quot;6477915553&quot;,
+      &quot;price&quot;: 186.45,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;6&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;delivered&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;194496721133&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;6200867091&quot;,
+        &quot;6477915553&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 3141.62,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>8. get_order_details(<code>{&quot;order_id&quot;: &quot;#W9373487&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W9373487&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Portable Charger&quot;,
+      &quot;product_id&quot;: &quot;6942297802&quot;,
+      &quot;item_id&quot;: &quot;4063401924&quot;,
+      &quot;price&quot;: 109.27,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;20000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 109.27,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>9. write executed: cancel_pending_order(<code>{&quot;order_id&quot;: &quot;#W9373487&quot;, &quot;reason&quot;: &quot;no longer needed&quot;}</code>)</h3>
+<h3>10. get_order_details(<code>{&quot;order_id&quot;: &quot;#W5481803&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W5481803&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Electric Kettle&quot;,
+      &quot;product_id&quot;: &quot;1075968781&quot;,
+      &quot;item_id&quot;: &quot;9472539378&quot;,
+      &quot;price&quot;: 143.72,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Hiking Boots&quot;,
+      &quot;product_id&quot;: &quot;7363354090&quot;,
+      &quot;item_id&quot;: &quot;3613716226&quot;,
+      &quot;price&quot;: 253.54,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;8&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 397.26,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>11. get_order_details(<code>{&quot;order_id&quot;: &quot;#W7449508&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W7449508&quot;,
+  &quot;user_id&quot;: &quot;olivia_lopez_3865&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;310 Laurel Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 480&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76171&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Espresso Machine&quot;,
+      &quot;product_id&quot;: &quot;4354588079&quot;,
+      &quot;item_id&quot;: &quot;6200867091&quot;,
+      &quot;price&quot;: 2955.17,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Sneakers&quot;,
+      &quot;product_id&quot;: &quot;7471004230&quot;,
+      &quot;item_id&quot;: &quot;6477915553&quot;,
+      &quot;price&quot;: 186.45,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;6&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;delivered&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;194496721133&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;6200867091&quot;,
+        &quot;6477915553&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 3141.62,
+      &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>12. write executed: return_delivered_order_items(<code>{&quot;item_ids&quot;: [&quot;6477915553&quot;], &quot;order_id&quot;: &quot;#W7449508&quot;, &quot;payment_method_id&quot;: &quot;gift_card_7711863&quot;}</code>)</h3></section>
+</body></html>

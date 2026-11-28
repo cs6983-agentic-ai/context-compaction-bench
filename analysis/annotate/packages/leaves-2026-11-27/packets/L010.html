@@ -1,0 +1,608 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaf L010</title><style>
+:root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
+--mark:#fff2b3;--ok:#1b7f4c;--warn:#a86a00;--bad:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e6e7ea;--muted:#a0a4ab;
+--line:#33363d;--panel:#1f2227;--accent:#6aa7ef;--mark:#4a4115;--ok:#5fd39a;--warn:#f0b54a;
+--bad:#ff8a80}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,
+sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;border-bottom:1px solid var(--line);
+padding-bottom:4px;margin-top:28px}h3{font-size:14px;margin:16px 0 4px}
+a{color:var(--accent)}code,pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--panel);
+border:1px solid var(--line);border-radius:4px;padding:8px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);
+padding:3px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+tr.target{background:var(--mark);font-weight:600}
+.big{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.note{background:var(--panel);border-left:3px solid var(--accent);
+padding:6px 10px}
+.correct{color:var(--ok)}.wrong-argument,.extra{color:var(--warn)}
+.missing,.error,.unanswered{color:var(--bad)}
+</style></head>
+<body>
+<h1>Leaf L010</h1>
+<p class="muted">retail task 39. Label this one value in
+<code>sheet.csv</code> (row L010): <b>label</b> = user / tool / both / derived,
+<b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
+the instructions and records.</p>
+<section id="value"><h2>The value</h2>
+<p class="big"><code>fatima_taylor_3452</code></p>
+<p>type: string; argument <code>user_id</code> of
+<code>modify_user_address</code></p></section>
+<section id="write"><h2>The gold write</h2>
+<p>modify_user_address(<code>{&quot;address1&quot;: &quot;157 Oak Street&quot;, &quot;address2&quot;: &quot;Suite 258&quot;, &quot;city&quot;: &quot;Phoenix&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;state&quot;: &quot;AZ&quot;, &quot;user_id&quot;: &quot;fatima_taylor_3452&quot;, &quot;zip&quot;: &quot;85033&quot;}</code>)</p>
+<table><tr><th>#</th><th>leaf</th><th>gold value</th></tr><tr class="target"><td>0</td><td><code>user_id</code></td><td><code>&quot;fatima_taylor_3452&quot;</code></td></tr><tr><td>1</td><td><code>address1</code></td><td><code>&quot;157 Oak Street&quot;</code></td></tr><tr><td>2</td><td><code>address2</code></td><td><code>&quot;Suite 258&quot;</code></td></tr><tr><td>3</td><td><code>city</code></td><td><code>&quot;Phoenix&quot;</code></td></tr><tr><td>4</td><td><code>state</code></td><td><code>&quot;AZ&quot;</code></td></tr><tr><td>5</td><td><code>country</code></td><td><code>&quot;USA&quot;</code></td></tr><tr><td>6</td><td><code>zip</code></td><td><code>&quot;85033&quot;</code></td></tr></table></section>
+<section id="instructions"><h2>Customer instructions</h2>
+<p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
+"tomorrow" is 2024-05-16.</p>
+<h3>Reason for call</h3><pre>You just moved from Florida to Phoenix. Unfortunately your address is still the old one, and you want to update it. Your current address should be in your recent order (you can mention this to the agent), and you do not want to reveal it. Also, you want to know what is the price of the cheapest available t-shirt right now, and if you can order it through the agent.</pre>
+<h3>Known info</h3><pre>You are fatima_taylor_3452, and you just moved from Florida (32169) to Phoenix (85033).</pre>
+<h3>Unknown info</h3><pre>You do not remember your email address</pre>
+<h3>Task instructions</h3><pre>You are a funny person with lots of jokes, and you want to make the agent laugh.</pre></section>
+<section id="records"><h2 id="preload">Preloaded records</h2><p class="muted">Read for the agent before the conversation starts (the customer&#x27;s profile and every reservation / order with its products), in this order.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;fatima_taylor_3452&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;fatima_taylor_3452&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Fatima&quot;,
+    &quot;last_name&quot;: &quot;Taylor&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;922 Pine Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 395&quot;,
+    &quot;city&quot;: &quot;Jacksonville&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;FL&quot;,
+    &quot;zip&quot;: &quot;32169&quot;
+  },
+  &quot;email&quot;: &quot;fatima.taylor7676@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;credit_card_7952624&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_7952624&quot;,
+      &quot;brand&quot;: &quot;visa&quot;,
+      &quot;last_four&quot;: &quot;7684&quot;
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W5285031&quot;
+  ]
+}</pre>
+<h3>2. get_order_details(<code>{&quot;order_id&quot;: &quot;#W5285031&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W5285031&quot;,
+  &quot;user_id&quot;: &quot;fatima_taylor_3452&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;157 Oak Street&quot;,
+    &quot;address2&quot;: &quot;Suite 258&quot;,
+    &quot;city&quot;: &quot;Phoenix&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;AZ&quot;,
+    &quot;zip&quot;: &quot;85033&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Wireless Earbuds&quot;,
+      &quot;product_id&quot;: &quot;9924732112&quot;,
+      &quot;item_id&quot;: &quot;4063058357&quot;,
+      &quot;price&quot;: 243.34,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;4 hours&quot;,
+        &quot;water resistance&quot;: &quot;not resistant&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Tablet&quot;,
+      &quot;product_id&quot;: &quot;8024098596&quot;,
+      &quot;item_id&quot;: &quot;2235648106&quot;,
+      &quot;price&quot;: 1054.43,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Gaming Mouse&quot;,
+      &quot;product_id&quot;: &quot;5713490933&quot;,
+      &quot;item_id&quot;: &quot;8214883393&quot;,
+      &quot;price&quot;: 150.58,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;sensor type&quot;: &quot;laser&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;delivered&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;517174610452&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;4063058357&quot;,
+        &quot;2235648106&quot;,
+        &quot;8214883393&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 1448.35,
+      &quot;payment_method_id&quot;: &quot;credit_card_7952624&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>3. get_product_details(<code>{&quot;product_id&quot;: &quot;9924732112&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Wireless Earbuds&quot;,
+  &quot;product_id&quot;: &quot;9924732112&quot;,
+  &quot;variants&quot;: {
+    &quot;9580569596&quot;: {
+      &quot;item_id&quot;: &quot;9580569596&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;4 hours&quot;,
+        &quot;water resistance&quot;: &quot;IPX7&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 257.38
+    },
+    &quot;2499294441&quot;: {
+      &quot;item_id&quot;: &quot;2499294441&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;8 hours&quot;,
+        &quot;water resistance&quot;: &quot;IPX7&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 258.36
+    },
+    &quot;1646531091&quot;: {
+      &quot;item_id&quot;: &quot;1646531091&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;6 hours&quot;,
+        &quot;water resistance&quot;: &quot;IPX4&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 232.49
+    },
+    &quot;8555936349&quot;: {
+      &quot;item_id&quot;: &quot;8555936349&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;8 hours&quot;,
+        &quot;water resistance&quot;: &quot;IPX4&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 226.49
+    },
+    &quot;5565631513&quot;: {
+      &quot;item_id&quot;: &quot;5565631513&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;6 hours&quot;,
+        &quot;water resistance&quot;: &quot;IPX7&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 267.9
+    },
+    &quot;6077640618&quot;: {
+      &quot;item_id&quot;: &quot;6077640618&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;8 hours&quot;,
+        &quot;water resistance&quot;: &quot;not resistant&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 242.92
+    },
+    &quot;9270970345&quot;: {
+      &quot;item_id&quot;: &quot;9270970345&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;6 hours&quot;,
+        &quot;water resistance&quot;: &quot;not resistant&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 259.03
+    },
+    &quot;4063058357&quot;: {
+      &quot;item_id&quot;: &quot;4063058357&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;4 hours&quot;,
+        &quot;water resistance&quot;: &quot;not resistant&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 243.34
+    },
+    &quot;3694871183&quot;: {
+      &quot;item_id&quot;: &quot;3694871183&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;battery life&quot;: &quot;8 hours&quot;,
+        &quot;water resistance&quot;: &quot;IPX4&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 256.67
+    },
+    &quot;6452271382&quot;: {
+      &quot;item_id&quot;: &quot;6452271382&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;4 hours&quot;,
+        &quot;water resistance&quot;: &quot;IPX4&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 258.84
+    },
+    &quot;2052249669&quot;: {
+      &quot;item_id&quot;: &quot;2052249669&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;battery life&quot;: &quot;4 hours&quot;,
+        &quot;water resistance&quot;: &quot;not resistant&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 237.14
+    },
+    &quot;2757705742&quot;: {
+      &quot;item_id&quot;: &quot;2757705742&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;4 hours&quot;,
+        &quot;water resistance&quot;: &quot;IPX7&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 258.97
+    }
+  }
+}</pre>
+<h3>4. get_product_details(<code>{&quot;product_id&quot;: &quot;8024098596&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Tablet&quot;,
+  &quot;product_id&quot;: &quot;8024098596&quot;,
+  &quot;variants&quot;: {
+    &quot;3788616824&quot;: {
+      &quot;item_id&quot;: &quot;3788616824&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 951.21
+    },
+    &quot;2235648106&quot;: {
+      &quot;item_id&quot;: &quot;2235648106&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1054.43
+    },
+    &quot;7535423717&quot;: {
+      &quot;item_id&quot;: &quot;7535423717&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 904.46
+    },
+    &quot;2106335193&quot;: {
+      &quot;item_id&quot;: &quot;2106335193&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 903.95
+    },
+    &quot;6501071631&quot;: {
+      &quot;item_id&quot;: &quot;6501071631&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1018.68
+    },
+    &quot;2633090267&quot;: {
+      &quot;item_id&quot;: &quot;2633090267&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 1046.33
+    },
+    &quot;4803681337&quot;: {
+      &quot;item_id&quot;: &quot;4803681337&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 962.34
+    },
+    &quot;6065192424&quot;: {
+      &quot;item_id&quot;: &quot;6065192424&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 989.7
+    },
+    &quot;7187199153&quot;: {
+      &quot;item_id&quot;: &quot;7187199153&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 983.62
+    },
+    &quot;4913411651&quot;: {
+      &quot;item_id&quot;: &quot;4913411651&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 941.03
+    },
+    &quot;8551474201&quot;: {
+      &quot;item_id&quot;: &quot;8551474201&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 938.92
+    },
+    &quot;4615543240&quot;: {
+      &quot;item_id&quot;: &quot;4615543240&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1042.93
+    },
+    &quot;6948061616&quot;: {
+      &quot;item_id&quot;: &quot;6948061616&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 950.96
+    },
+    &quot;4131464125&quot;: {
+      &quot;item_id&quot;: &quot;4131464125&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 960.67
+    }
+  }
+}</pre>
+<h3>5. get_product_details(<code>{&quot;product_id&quot;: &quot;5713490933&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Gaming Mouse&quot;,
+  &quot;product_id&quot;: &quot;5713490933&quot;,
+  &quot;variants&quot;: {
+    &quot;8896479688&quot;: {
+      &quot;item_id&quot;: &quot;8896479688&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;sensor type&quot;: &quot;optical&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 143.15
+    },
+    &quot;8214883393&quot;: {
+      &quot;item_id&quot;: &quot;8214883393&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;sensor type&quot;: &quot;laser&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 150.58
+    },
+    &quot;7420906769&quot;: {
+      &quot;item_id&quot;: &quot;7420906769&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;sensor type&quot;: &quot;laser&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 138.47
+    },
+    &quot;2193628750&quot;: {
+      &quot;item_id&quot;: &quot;2193628750&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;sensor type&quot;: &quot;laser&quot;,
+        &quot;connectivity&quot;: &quot;wired&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 162.15
+    },
+    &quot;2880340443&quot;: {
+      &quot;item_id&quot;: &quot;2880340443&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;sensor type&quot;: &quot;optical&quot;,
+        &quot;connectivity&quot;: &quot;wired&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 137.22
+    },
+    &quot;5019835484&quot;: {
+      &quot;item_id&quot;: &quot;5019835484&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;RGB&quot;,
+        &quot;sensor type&quot;: &quot;laser&quot;,
+        &quot;connectivity&quot;: &quot;wired&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 138.73
+    },
+    &quot;3330317167&quot;: {
+      &quot;item_id&quot;: &quot;3330317167&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;sensor type&quot;: &quot;optical&quot;,
+        &quot;connectivity&quot;: &quot;wired&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 137.32
+    },
+    &quot;5796612084&quot;: {
+      &quot;item_id&quot;: &quot;5796612084&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;RGB&quot;,
+        &quot;sensor type&quot;: &quot;optical&quot;,
+        &quot;connectivity&quot;: &quot;wired&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 158.89
+    }
+  }
+}</pre>
+<h2 id="gold">Records read along the gold trajectory</h2><p class="muted">The reads of the reference solution, run in order on the task&#x27;s database; the gold writes between them are executed (marked below) and change later reads.</p>
+<h3>1. find_user_id_by_name_zip(<code>{&quot;first_name&quot;: &quot;Fatima&quot;, &quot;last_name&quot;: &quot;Taylor&quot;, &quot;zip&quot;: &quot;32169&quot;}</code>)</h3><pre>fatima_taylor_3452</pre>
+<h3>2. get_user_details(<code>{&quot;user_id&quot;: &quot;fatima_taylor_3452&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;fatima_taylor_3452&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Fatima&quot;,
+    &quot;last_name&quot;: &quot;Taylor&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;922 Pine Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 395&quot;,
+    &quot;city&quot;: &quot;Jacksonville&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;FL&quot;,
+    &quot;zip&quot;: &quot;32169&quot;
+  },
+  &quot;email&quot;: &quot;fatima.taylor7676@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;credit_card_7952624&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_7952624&quot;,
+      &quot;brand&quot;: &quot;visa&quot;,
+      &quot;last_four&quot;: &quot;7684&quot;
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W5285031&quot;
+  ]
+}</pre>
+<h3>3. get_order_details(<code>{&quot;order_id&quot;: &quot;#W5285031&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W5285031&quot;,
+  &quot;user_id&quot;: &quot;fatima_taylor_3452&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;157 Oak Street&quot;,
+    &quot;address2&quot;: &quot;Suite 258&quot;,
+    &quot;city&quot;: &quot;Phoenix&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;AZ&quot;,
+    &quot;zip&quot;: &quot;85033&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Wireless Earbuds&quot;,
+      &quot;product_id&quot;: &quot;9924732112&quot;,
+      &quot;item_id&quot;: &quot;4063058357&quot;,
+      &quot;price&quot;: 243.34,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;4 hours&quot;,
+        &quot;water resistance&quot;: &quot;not resistant&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Tablet&quot;,
+      &quot;product_id&quot;: &quot;8024098596&quot;,
+      &quot;item_id&quot;: &quot;2235648106&quot;,
+      &quot;price&quot;: 1054.43,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Gaming Mouse&quot;,
+      &quot;product_id&quot;: &quot;5713490933&quot;,
+      &quot;item_id&quot;: &quot;8214883393&quot;,
+      &quot;price&quot;: 150.58,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;sensor type&quot;: &quot;laser&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;delivered&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;517174610452&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;4063058357&quot;,
+        &quot;2235648106&quot;,
+        &quot;8214883393&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 1448.35,
+      &quot;payment_method_id&quot;: &quot;credit_card_7952624&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>4. write executed: modify_user_address(<code>{&quot;address1&quot;: &quot;157 Oak Street&quot;, &quot;address2&quot;: &quot;Suite 258&quot;, &quot;city&quot;: &quot;Phoenix&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;state&quot;: &quot;AZ&quot;, &quot;user_id&quot;: &quot;fatima_taylor_3452&quot;, &quot;zip&quot;: &quot;85033&quot;}</code>)</h3></section>
+</body></html>
