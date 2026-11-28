@@ -14,7 +14,7 @@ Qwen3.5-9B is both the agent and the user simulator.
 | Cost | 3.51 SU (interactive GH200, 2 SU per GPU-hour) |
 | Deviations | D53 (DeltaAI), D55 (simulator sampling), D56 (zero-call blocks; seed 2 ran before seed 1) |
 
-Size: 51 MB on disk (`du -sh`), just over the 50 MB guide in `results/README.md`.
+Size: 56 MB on disk (51 MB before `eval/` was added) (`du -sh`), just over the 50 MB guide in `results/README.md`.
 
 ## Files
 
@@ -22,6 +22,8 @@ Size: 51 MB on disk (`du -sh`), just over the 50 MB guide in `results/README.md`
 |---|---|
 | `episodes/` | one `.sim.json.gz`, `.trace.jsonl.gz` and `.result.json` per episode |
 | `runs/20261125T195431Z-j3678714_0/` | `run.json` (provenance, counts, SU) and `attempts.csv` |
+| `run.json`, `attempts.csv` | `make collect RUN=results/2026-11-25-core-qwen3.5-9b-seed2 MANIFEST=manifests/core-qwen3.5-9b.json` (2026-11-27, offline from `runs/`); its `progress` counts every seed of the manifest, and only seed 2 is in this folder |
+| `eval/` | `make eval` output (2026-11-27): the four CSVs of `docs/evaluation-csv.md` and `exclusions.json`, whose `git` field is the code commit that wrote them; the CSVs are byte-identical to the uncommitted 2026-11-26 grading behind the interim look |
 | `logs/3678714_0/` | `vllm.log`, `server.json` (what was served), `git.txt` |
 | `slurm-fp4-core-s2-3678714_0.out` | Slurm log |
 
