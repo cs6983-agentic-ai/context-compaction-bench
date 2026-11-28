@@ -130,7 +130,8 @@ Then run G2 as in `delta.md`'s pilot runbook.
 
 ## 6. Sweep
 
-One seed per launch: seed 1, then seed 2 after G3.
+One seed per launch (1, 2 or 3). Gate G3 no longer applies (PREREG A2, 2026-11-26), so the
+seeds can run in any order.
 ```bash
 cloud/run.sh sweep manifests/core-qwen3.5-9b.json 1          # one shard per GPU on this machine
 HOURS=10 cloud/run.sh sweep manifests/core-qwen3.5-9b.json 1 # start no episode after 10 h
