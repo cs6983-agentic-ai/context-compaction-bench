@@ -33,7 +33,7 @@ def test_reproduce_covers_both_models():
 
 def test_sweep_local_is_a_tiny_run():
     out = make("-n", "sweep-local", "LOCAL_MODEL=hosted_vllm/m").stdout
-    assert "harness.sweep run --manifest manifests/core-qwen3-8b.json" in out
+    assert "harness.sweep run --manifest manifests/core-qwen3.5-9b.json" in out
     assert "--limit 2" in out and "--model hosted_vllm/m" in out and "--out out/sweep-local" in out
 
 
