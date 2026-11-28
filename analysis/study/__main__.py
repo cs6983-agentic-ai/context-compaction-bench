@@ -77,6 +77,7 @@ import pandas as pd
 from analysis.study import assay
 from analysis.study import cache_cost as cc
 from analysis.study import compare as cmp
+from analysis.study import domains as dm
 from analysis.study import exclusions as ex
 from analysis.study import figures as fg
 from analysis.study import gee
@@ -587,7 +588,9 @@ def main(argv=None) -> int:
     (out / "presentation.json").write_text(json.dumps(facts, indent=2, allow_nan=False) + "\n")
     print(rp.build(out / "report.pdf", figs, facts))
     gee.run(df, tabs)
-    sec_macros = nb.merge(sec.macros(secondary), assay.macros(not_in_view))
+    # fp4-35k.6 (PREREG §4.4, §4.5, §5.4, §8 item 3; A4 change 3): T19, T20, F8 and macros
+    by_domain = dm.run(df, W, figs, tabs, label=LABELS[variant])
+    sec_macros = nb.merge(sec.macros(secondary), assay.macros(not_in_view), dm.macros(by_domain))
     sec_macros = nb.merge(sec_macros, label_sens.macros(lab_sens))    # prefixed with the results
     print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex', ev=ev, exclusions=excluded,
                                   prefix=SENSITIVITY_PREFIX if a.keep_a2 else '',
