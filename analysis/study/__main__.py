@@ -58,6 +58,10 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         fp4-35k.7, PREREG §5.4 overshoot counts): per-round overshoot, above-B, back-to-back,
         rule mix, stub and protected-unit counts from the traces (descriptive; per-episode
         counts cached in <out>/cache/; --no-regime skips it).
+        With --human-labels PATH (human_labels.csv from `python -m analysis.annotate kappa ...
+        --adjudicated`): T28_annotation_sensitivity and the AnnotationKappa…/AnnotationSens…
+        macros (analysis/study/annotation_sens.py; DEVIATIONS D59, no verdict). Without it
+        nothing is written and those macros are \\NA.
 Merging seeds: pass one --run per sweep folder (grade each with make eval first), e.g.
     python -m analysis.study --run results/<seed1> --run results/<seed2> --run results/<seed3> \\
         --out results/<merged>/analysis            (make analysis RUN="a b c" ANALYSIS_OUT=...)
@@ -82,6 +86,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from analysis.study import annotation_sens as ann_sens
 from analysis.study import assay
 from analysis.study import cache_cost as cc
 from analysis.study import compare as cmp
@@ -148,6 +153,9 @@ def _args(argv):
     ap.add_argument("--h2-strict-labels", type=Path,
                     help="strict L0 labels CSV for T24 (python -m analysis.study.h2_instruction; "
                          "fp4-35k.24, post hoc); without it T24's strict rows are not run")
+    ap.add_argument("--human-labels", type=Path,
+                    help="adjudicated leaf labels (human_labels.csv from analysis.annotate kappa "
+                         "--adjudicated) for the D59 sensitivity T28; without it T28 is not run")
     ap.add_argument("--no-cache-cost", action="store_true",
                     help="skip the cache-aware cost sensitivity (T22, fp4-35k.34; on by default: "
                          "re-tokenizes every prompt from the traces, ~10 s, cached in <out>/cache)")
@@ -601,6 +609,10 @@ def main(argv=None) -> int:
     # fp4-35k.25: H3b confusion without payment / new-variant leaves (T25; post hoc, no verdict)
     conf = conf_sens.run(df, leaves, W, ev, tabs, label=LABELS[variant])
     scope["confusion_sensitivity"] = conf_sens.status(conf)
+    # D59 (fp4-35k.47): κ macros and the human-label sensitivity, T28 (no-op without the flag)
+    ann = ann_sens.run(df, leaves, W, ev, tabs, a.human_labels, label=LABELS[variant])
+    if a.human_labels is not None:
+        scope["annotation_sensitivity"] = ann_sens.status(ann)
     scope_path.write_text(json.dumps(scope, indent=2) + "\n")
 
     facts = pr.make_all(df, W, figs, t1=t1, verdicts=verdicts, planned=a.planned_seeds,
@@ -625,7 +637,9 @@ def main(argv=None) -> int:
                                       h2i.macros(h2_instr,
                                                  SENSITIVITY_PREFIX if a.keep_a2 else ''),
                                       conf_sens.macros(
-                                          conf, SENSITIVITY_PREFIX if a.keep_a2 else '')),
+                                          conf, SENSITIVITY_PREFIX if a.keep_a2 else ''),
+                                      ann_sens.macros(
+                                          ann, SENSITIVITY_PREFIX if a.keep_a2 else '')),
                                   secondary=sec_macros)}")
     for d in (figs, tabs):
         print(f"{d}: {', '.join(sorted(p.name for p in d.iterdir()))}")

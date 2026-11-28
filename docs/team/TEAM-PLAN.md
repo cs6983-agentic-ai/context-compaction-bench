@@ -71,15 +71,34 @@ Swap rows freely; the point is one section and one area each, with no gaps.
    ```
 
    It refuses a sheet with blanks or unknown values and names the rows; send those back.
-   It writes `kappa.csv`, `summary.json` and `adjudication.csv`. Read every flag as D59's
-   caveat and sensitivity, not "fully hand-label".
+   It writes `kappa.csv` (every κ with its 95% percentile bootstrap CI: 2,000 replicates of the
+   150 items, seed 20261207; `n_boot_undefined` counts replicates where κ is undefined),
+   `summary.json` and `adjudication.csv`. A flagged category (κ < 0.8 or undefined against the
+   labeler) gets D59's caveat and sensitivity, not full hand-labelling; the command says so.
 4. Commit `key.csv` (copied from `~/ccb-annotation-key/`), `kappa.csv`, `summary.json` and
    `adjudication.csv` to `analysis/annotate/labels/leaves/`.
 5. Subhiksha and Sidhartha fill `adjudicated_*`, `adjudicator` and `rationale` in
-   `adjudication.csv` together (about an hour); commit it. Any `gold_defect` flag goes to the
-   PREREG §11 rule 3 task-packet review.
-6. Still to build before the paper uses κ: the bootstrap CI for each κ and the D59 sensitivity
-   (both small changes, in `analysis/annotate/` and the H2 code).
+   `adjudication.csv` together (about an hour); commit it. Rows where they agreed with each other
+   but not with the labeler may keep `adjudicated_*` empty (their common label is used); rows
+   where they disagree may not. Any `gold_defect` flag goes to the PREREG §11 rule 3 task-packet
+   review.
+6. Human labels and the labeler's error rates (re-weighted to the 1,058 high-information leaves by
+   the sampling fractions in `manifest.json`):
+
+   ```bash
+   uv run python -m analysis.annotate kappa \
+       --labels analysis/annotate/labels/leaves/leaves_sm.csv analysis/annotate/labels/leaves/leaves_syv.csv \
+       --key analysis/annotate/labels/leaves/key.csv --out analysis/annotate/labels/leaves \
+       --adjudicated analysis/annotate/labels/leaves/adjudication.csv
+   ```
+
+   It reads `adjudication.csv` (never rewrites it), refuses a disagreement left open, and writes
+   `human_labels.csv` and `error_rates.csv` (and adds the rates to `summary.json`). Commit them.
+7. The D59 sensitivity and the κ macros: add `HUMAN_LABELS=analysis/annotate/labels/leaves/human_labels.csv`
+   to both `make analysis` runs (primary and keepA2). That writes `tables/T28_annotation_sensitivity`
+   (H2 e_rec, e_dia, I/A9; §8 items 1, 2 and 4; the F3 stratum error rates, with the disagreeing
+   sampled leaves dropped; no verdict) and fills the `\AnnotationKappa…`, `\AnnotationErrorRate…`
+   and `\AnnotationSens…` macros of `numbers.tex` (all `\NA` without it).
 
 ## Dates
 

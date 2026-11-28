@@ -97,9 +97,9 @@ eval: ## grade a run (RUN=results/<run>) -> <run>/eval/*.csv; no GPU, no LLM [TO
 	@test -n "$(RUN)" || { echo "usage: make eval RUN=results/<run> [TOKENIZER=...] [EXCLUSIONS=...]" >&2; exit 2; }
 	$(PY) -m harness.evaluation.run_eval --run $(RUN) $(if $(TOKENIZER),--tokenizer $(TOKENIZER)) $(if $(EXCLUSIONS),--exclusions $(EXCLUSIONS))
 
-analysis: ## figures, tables, numbers.tex, report from <run>/eval; RUN="a b c" merges seed folders; KEEP_A2=1 = sensitivity [ANALYSIS_OUT= COMPARE_WITH= N_BOOT=]
-	@test -n "$(RUN)" || { echo "usage: make analysis RUN=\"results/<run> [results/<run2> ...]\" [ANALYSIS_OUT=...] [KEEP_A2=1 [COMPARE_WITH=<primary out>]] [N_BOOT=...] [EXCLUSIONS=...] [PLANNED_SEEDS=1,2,3]" >&2; exit 2; }
-	$(PY) -m analysis.study $(foreach r,$(RUN),--run $(r)) $(if $(ANALYSIS_OUT),--out $(ANALYSIS_OUT)) $(if $(filter 1,$(KEEP_A2)),--keep-a2) $(if $(COMPARE_WITH),--compare-with $(COMPARE_WITH)) $(if $(N_BOOT),--n-boot $(N_BOOT)) $(if $(EXCLUSIONS),--exclusions $(EXCLUSIONS)) $(if $(PLANNED_SEEDS),--planned-seeds $(PLANNED_SEEDS))
+analysis: ## figures, tables, numbers.tex, report from <run>/eval; RUN="a b c" merges seed folders; KEEP_A2=1 = sensitivity [ANALYSIS_OUT= COMPARE_WITH= N_BOOT= HUMAN_LABELS=]
+	@test -n "$(RUN)" || { echo "usage: make analysis RUN=\"results/<run> [results/<run2> ...]\" [ANALYSIS_OUT=...] [KEEP_A2=1 [COMPARE_WITH=<primary out>]] [N_BOOT=...] [EXCLUSIONS=...] [PLANNED_SEEDS=1,2,3] [HUMAN_LABELS=<human_labels.csv>]" >&2; exit 2; }
+	$(PY) -m analysis.study $(foreach r,$(RUN),--run $(r)) $(if $(ANALYSIS_OUT),--out $(ANALYSIS_OUT)) $(if $(filter 1,$(KEEP_A2)),--keep-a2) $(if $(COMPARE_WITH),--compare-with $(COMPARE_WITH)) $(if $(N_BOOT),--n-boot $(N_BOOT)) $(if $(EXCLUSIONS),--exclusions $(EXCLUSIONS)) $(if $(PLANNED_SEEDS),--planned-seeds $(PLANNED_SEEDS)) $(if $(HUMAN_LABELS),--human-labels $(HUMAN_LABELS))
 
 a2: ## regenerate exclusion rule A2 (zero-call blocks) from RUN="<run> ..." -> analysis/study/exclusions.json
 	@test -n "$(RUN)" || { echo "usage: make a2 RUN=\"results/<run> [results/<run2> ...]\"" >&2; exit 2; }
