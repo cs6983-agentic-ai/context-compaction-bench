@@ -144,9 +144,14 @@ def test_numbers_tex_fills_every_computable_macro(run):
     from analysis.study import cache_cost as cc
     cmac = cc.macros(None)
     assert all(m[k] == NA for k in cmac)
+    # annotation κ and the D59 sensitivity (fp4-35k.47) need --human-labels: \NA by design
+    from analysis.study import annotation_sens as asn
+    amac = asn.macros(None)
+    assert all(m[k] == NA for k in amac)
     na = sorted(k for k, v in m.items()
-                if v == NA and k not in smac and k not in cmac and k not in tmac)
-    assert len(na) < (len(m) - len(smac) - len(cmac) - len(tmac)) // 10, na
+                if v == NA and k not in smac and k not in cmac and k not in tmac
+                and k not in amac)
+    assert len(na) < (len(m) - len(smac) - len(cmac) - len(tmac) - len(amac)) // 10, na
     # §8.4, all tasks: defined on the grid (a share of 0 is a value), so never \NA
     assert [k for k in _all_tasks(smac, ("Refetch",)) if m[k] == NA] == []
     # §8.5: no L0 value of the grid is last visible > 4k tokens before its write (max ~3.8k),

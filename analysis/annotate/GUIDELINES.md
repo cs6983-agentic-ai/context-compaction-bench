@@ -140,13 +140,12 @@ Seed 20261207 (`python -m analysis.annotate leaves --out DIR` regenerates the sa
 
 `kappa` reports Cohen's κ between the two annotators and between each annotator and the
 labeler. It gives one κ per label (each label against the rest), one κ over all labels, and
-one for `paraphrase`. The target is κ ≥ 0.8 (Artstein & Poesio, 2008). If either annotator's κ
-with the labeler is **κ < 0.8** (or undefined) for a category, that category is flagged.
-The `kappa` command still prints the flag as "fully hand-label", but that rule was replaced
-before any label was made (DEVIATIONS D59): a flagged category is **not** hand-labelled in full.
-Instead the paper reports its κ with a 95% CI, puts a caveat on every result that uses the
-category, and adds a sensitivity analysis that uses your adjudicated labels on the 150 sampled
-values. Note that the sample already contains every `paraphrase`, `derived` and `user` value of
+one for `paraphrase`, each with a 95% bootstrap CI over the 150 values. The target is κ ≥ 0.8
+(Artstein & Poesio, 2008). If either annotator's κ with the labeler is **κ < 0.8** (or undefined)
+for a category, that category is flagged. A flagged category is **not** hand-labelled in full
+(DEVIATIONS D59, decided before any label was made): the paper reports its κ with the CI, puts a
+caveat on every result that uses the category, and adds a sensitivity analysis that uses your
+adjudicated labels on the 150 sampled values. Note that the sample already contains every `paraphrase`, `derived` and `user` value of
 the study (as the labeler labels them).
 
 ---
@@ -244,12 +243,25 @@ uv run python -m analysis.annotate spotcheck --run results/<run> --out <dir>
 uv run python -m analysis.annotate kappa \
     --labels analysis/annotate/labels/leaves/leaves_aa.csv analysis/annotate/labels/leaves/leaves_bb.csv \
     --key <dir>/key.csv --out analysis/annotate/labels/leaves
+# After adjudication (leaves): human labels and the labeler's error rates; adjudication.csv is
+# read, not rewritten
+uv run python -m analysis.annotate kappa \
+    --labels analysis/annotate/labels/leaves/leaves_aa.csv analysis/annotate/labels/leaves/leaves_bb.csv \
+    --key <dir>/key.csv --out analysis/annotate/labels/leaves \
+    --adjudicated analysis/annotate/labels/leaves/adjudication.csv
+# The D59 sensitivity (T28) and the κ macros in the analysis
+make analysis RUN="..." ANALYSIS_OUT=... HUMAN_LABELS=analysis/annotate/labels/leaves/human_labels.csv
 ```
 
-`kappa` writes `kappa.csv`, `adjudication.csv` and `summary.json`. The summary's `flags` are
-the categories below κ 0.8 with the labeler (they get the caveat and sensitivity of D59, not
-full hand-labelling, whatever the `action` field says). Its `low_agreement_between_annotators` lists categories
-where the two of you agree below 0.8; reread those definitions before adjudicating. The same
-command works for the `failures_*.csv` and `spotcheck_*.csv` files. Those have no labeler, so
-no `--key`. Every sampler is seeded (default 20261207), and the same inputs give identical
-files.
+`kappa` writes `kappa.csv` (every κ with its 95% percentile bootstrap CI: 2,000 replicates of
+the items, seed 20261207; `n_boot_undefined` counts the replicates where κ is undefined),
+`adjudication.csv` and `summary.json`. The summary's `flags` are the categories below κ 0.8 with
+the labeler; they get the caveat and sensitivity of D59 (not full hand-labelling). Its
+`low_agreement_between_annotators` lists categories where the two of you agree below 0.8; reread
+those definitions before adjudicating. With `--adjudicated` it also writes `human_labels.csv`
+(the final human label of every value: the adjudicated one, else the two annotators' common one;
+it refuses a disagreement left open) and `error_rates.csv` (the labeler's error rate per
+category, re-weighted to the 1,058 high-information values by the sampling fractions in
+`manifest.json`). The same command works for the `failures_*.csv` and `spotcheck_*.csv` files.
+Those have no labeler, so no `--key`. Every sampler is seeded (default 20261207), and the same
+inputs give identical files.

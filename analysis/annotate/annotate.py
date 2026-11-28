@@ -5,9 +5,14 @@ Leaf sample   150 high-information gold-write leaves of the study tasks, stratif
               annotators/sheet.csv is blind to every automatic label; key.csv holds them.
               Each item has a self-contained HTML packet (annotators/packets/<item>.html).
 Agreement     Cohen's κ (analysis/study/stats.py) between the two annotators and between each
-              annotator and the labeler, per category (one-vs-rest) and overall; a category
-              whose annotator-labeler κ is < 0.8 (or undefined) is flagged "fully hand-label";
-              adjudication.csv lists every disagreement.
+              annotator and the labeler, per category (one-vs-rest) and overall, each with a 95%
+              percentile bootstrap CI over the items (2,000 replicates, seed 20261207;
+              replicates with undefined κ counted); a category whose annotator-labeler κ is
+              < 0.8 (or undefined) is flagged for DEVIATIONS D59's caveat and sensitivity (not
+              full hand-labelling); adjudication.csv lists every disagreement. With the filled
+              adjudication sheet (leaves): human_labels.csv (adjudicated label of every item,
+              joined to the key) and the labeler's error rate per category re-weighted to the
+              high-information population by the sampling fractions (manifest.json).
 Failures      40 failed episodes (success == 0 in eval/episodes.csv), 8 per policy, for the
               error taxonomy (FAILURE_CODES, a proposal: FP2 and the spec name no codes).
 Spot-check    20 episodes (10 per domain) for simulator errors (FP2 §2.7).
@@ -22,6 +27,8 @@ import os
 import random
 from collections import Counter
 from pathlib import Path
+
+import numpy as np
 
 SEED = 20261207                       # as analysis/study/stats.weights
 
@@ -465,7 +472,17 @@ KINDS = {
 }
 KIND_BY_COLUMN = {"label": "leaves", "code": "failures", "sim_error": "spotcheck"}
 KAPPA_COLUMNS = ["pair", "rater_1", "rater_2", "column", "category", "n", "n_rater_1",
-                 "n_rater_2", "agree", "kappa", "below_target"]
+                 "n_rater_2", "agree", "kappa", "ci_lo", "ci_hi", "n_boot", "n_boot_undefined",
+                 "below_target"]
+# D59: 95% percentile bootstrap CI of every κ over the items (resampled with replacement, the
+# same replicates for every pair and category); replicates with undefined κ are dropped from the
+# percentiles and counted.
+N_BOOT_KAPPA = 2000
+BOOT_SEED = SEED
+CI_LEVEL = 0.95
+D59_ACTION = ("D59: report κ with its 95% CI, caveat every result that uses the category, "
+              "sensitivity with the adjudicated labels (no full hand-labelling)")
+MANIFEST = Path(__file__).parent / "labels" / "leaves" / "manifest.json"
 _ALIASES = {"y": "yes", "n": "no", "true": "yes", "false": "no"}
 
 
@@ -586,12 +603,47 @@ def _below(k: float) -> bool:
     return k != k or k < TARGET_KAPPA - 1e-9          # NaN counts as below (conservative)
 
 
-def agreement(raters: dict, kind: str = None) -> list[dict]:
+def bootstrap_indices(n: int, n_boot: int = N_BOOT_KAPPA, seed: int = BOOT_SEED) -> np.ndarray:
+    """[n_boot, n] item indices drawn with replacement (numpy default_rng(seed))."""
+    return np.random.default_rng(seed).integers(0, n, size=(n_boot, n))
+
+
+def kappa_replicates(a: list, b: list, labels, idx: np.ndarray) -> np.ndarray:
+    """Cohen's κ (as stats.cohen_kappa) on each bootstrap replicate idx[k] of the paired labels
+    a, b; NaN where it is undefined (p_e = 1)."""
+    pos = {lab: i for i, lab in enumerate(labels)}
+    ia, ib = np.array([pos[x] for x in a]), np.array([pos[y] for y in b])
+    ra, rb = ia[idx], ib[idx]
+    n = idx.shape[1]
+    po = (ra == rb).mean(axis=1)
+    pe = sum((ra == k).sum(axis=1) * (rb == k).sum(axis=1) for k in range(len(labels))) / n**2
+    undefined = np.isclose(pe, 1.0)
+    with np.errstate(divide="ignore", invalid="ignore"):
+        k = (po - pe) / (1 - pe)
+    k[undefined] = np.nan
+    return k
+
+
+def kappa_ci(ks: np.ndarray, level: float = CI_LEVEL) -> tuple[float, float, int]:
+    """(lo, hi, n undefined): percentile CI over the defined replicates (NaN if none)."""
+    ok = ks[~np.isnan(ks)]
+    if not len(ok):
+        return float("nan"), float("nan"), len(ks)
+    tail = (1 - level) / 2 * 100
+    return (float(np.percentile(ok, tail)), float(np.percentile(ok, 100 - tail)),
+            int(len(ks) - len(ok)))
+
+
+def agreement(raters: dict, kind: str = None, n_boot: int = N_BOOT_KAPPA,
+              seed: int = BOOT_SEED) -> list[dict]:
     """κ rows (KAPPA_COLUMNS) for every pair and scored column: the overall K×K κ (category
-    "(all)") and, for columns with more than two values, one-vs-rest κ per category."""
+    "(all)") and, for columns with more than two values, one-vs-rest κ per category; each with
+    its percentile bootstrap CI (n_boot replicates of the items, shared by every row; n_boot 0:
+    no CI)."""
     kind = kind or raters["_kind"]
     names = _raters(raters)
     items = sorted(raters[names[0]])
+    idx = bootstrap_indices(len(items), n_boot, seed) if n_boot else None
     rows = []
     for x, y in pairs(names):
         for col, allowed in KINDS[kind]["scored"].items():
@@ -603,12 +655,15 @@ def agreement(raters: dict, kind: str = None) -> list[dict]:
                           ["yes" if v == c else "no" for v in b]) for c in allowed]
             for cat, labels, a2, b2 in cats:
                 k = _kappa(a2, b2, labels)
+                lo, hi, und = (kappa_ci(kappa_replicates(a2, b2, labels, idx)) if n_boot
+                               else (float("nan"), float("nan"), 0))
                 rows.append({"pair": f"{x}-{y}", "rater_1": x, "rater_2": y, "column": col,
                              "category": cat, "n": len(items),
                              "n_rater_1": None if cat == ALL else a2.count("yes"),
                              "n_rater_2": None if cat == ALL else b2.count("yes"),
                              "agree": sum(u == v for u, v in zip(a2, b2)) / len(items),
-                             "kappa": k, "below_target": _below(k)})
+                             "kappa": k, "ci_lo": lo, "ci_hi": hi, "n_boot": n_boot,
+                             "n_boot_undefined": und, "below_target": _below(k)})
     return rows
 
 
@@ -629,14 +684,20 @@ def _flag_rows(rows: list, labeler_pairs: bool) -> list[dict]:
         rs = [r for r in keep if (r["column"], r["category"]) == (col, cat)]
         if any(_below(r["kappa"]) for r in rs):
             out.append({"column": col, "category": cat,
-                        "kappas": {r["pair"]: _json_float(r["kappa"]) for r in rs}})
+                        "kappas": {r["pair"]: _json_float(r["kappa"]) for r in rs},
+                        "ci": {r["pair"]: [_json_float(r.get("ci_lo")),
+                                           _json_float(r.get("ci_hi"))] for r in rs},
+                        "n_boot_undefined": {r["pair"]: r.get("n_boot_undefined")
+                                             for r in rs}})
     return out
 
 
-def hand_label_flags(rows: list) -> list[dict]:
-    """Categories (per column) where any annotator-labeler κ is < 0.8 or undefined: every
-    leaf of that category is hand-labeled (FP2 §2.5). Binary columns count as one category."""
-    return [dict(f, action="fully hand-label") for f in _flag_rows(rows, True)]
+def d59_flags(rows: list) -> list[dict]:
+    """Categories (per column) where any annotator-labeler κ (point estimate) is < 0.8 or
+    undefined. PREREG §1 / FP2 §2.5 said "fully hand-label"; DEVIATIONS D59 replaced that, before
+    any κ existed, with κ + CI, a caveat on every result that uses the category and a
+    sensitivity with the adjudicated labels. Binary columns count as one category."""
+    return [dict(f, action=D59_ACTION) for f in _flag_rows(rows, True)]
 
 
 def low_agreement(rows: list) -> list[dict]:
@@ -695,21 +756,160 @@ def adjudication_columns(raters: dict, kind: str = None) -> list:
                "adjudicator", "rationale"])
 
 
-def run_agreement(paths: list, out, key=None, names: list = None) -> dict:
-    """Write out/kappa.csv, out/adjudication.csv and out/summary.json; return the summary."""
+def final_labels(raters: dict, adjudicated, kind: str = None) -> dict:
+    """{item_id: {scored column: final human value}}: the adjudicated_<column> of the filled
+    adjudication sheet (a path or its rows) where given, else the annotators' common value.
+    Raises ValueError naming every item whose annotators disagree with no adjudicated value, or
+    whose adjudicated value is not allowed."""
+    kind = kind or raters["_kind"]
+    spec = KINDS[kind]
+    ann = [n for n in _raters(raters) if n != LABELER]
+    rows = read_csv(adjudicated) if isinstance(adjudicated, (str, os.PathLike)) else adjudicated
+    adj = {r["item_id"]: r for r in rows or []}
+    unknown = sorted(set(adj) - set(raters[ann[0]]))
+    if unknown:
+        raise ValueError(f"adjudication rows for items not in the sheets: {', '.join(unknown)}")
+    out, bad = {}, []
+    for item in sorted(raters[ann[0]]):
+        out[item] = {}
+        for col, allowed in spec["scored"].items():
+            given = adj.get(item, {}).get(f"adjudicated_{col}", "")
+            v = _norm(given, allowed)
+            if v:
+                if v not in allowed:
+                    bad.append(f"{item} adjudicated_{col}={given!r} (allowed: {list(allowed)})")
+                out[item][col] = v
+                continue
+            vals = {raters[n][item][col] for n in ann}
+            if len(vals) != 1:
+                bad.append(f"{item} {col}: annotators disagree, adjudicated_{col} empty")
+            out[item][col] = vals.pop() if len(vals) == 1 else ""
+    if bad:
+        raise ValueError("adjudication incomplete: " + "; ".join(bad))
+    return out
+
+
+HUMAN_LABEL_COLUMNS = ["item_id", "domain", "task", "gold_index", "tool", "leaf_index", "leaf",
+                       "value", "stratum", "labeler_label", "labeler_paraphrase", "human_label",
+                       "human_paraphrase"]
+
+
+def human_label_rows(final: dict, key_rows: list) -> list[dict]:
+    """HUMAN_LABEL_COLUMNS rows: the key's join columns (domain, task, effective gold-write index,
+    leaf index) and stratum, the labeler's label and paraphrase, the adjudicated human ones."""
+    labeler = {r["item_id"]: r for r in key_rows}
+    missing = sorted(set(final) ^ set(labeler))
+    if missing:
+        raise ValueError(f"items in only one of the sheets and the key: {', '.join(missing)}")
+    out = []
+    for item in sorted(final):
+        k = labeler[item]
+        out.append({"item_id": item, **{c: k[c] for c in ("domain", "task", "gold_index", "tool",
+                                                          "leaf_index", "leaf", "value",
+                                                          "stratum")},
+                    "labeler_label": k["label"],
+                    "labeler_paraphrase": "yes" if str(k["user_fuzzy"]).lower() in
+                    ("true", "1") else "no",
+                    "human_label": final[item]["label"],
+                    "human_paraphrase": final[item]["paraphrase"]})
+    return out
+
+
+ERROR_RATE_COLUMNS = ["category", "n_sample", "n_sample_labeler", "n_sample_human",
+                      "n_disagree_sample", "error_rate", "est_leaves_wrong", "false_rate",
+                      "missed_rate", "population"]
+
+
+def labeler_error_rates(rows: list, manifest: dict) -> list[dict]:
+    """The labeler's error rate per category (D59 item 2) from the adjudicated human labels,
+    re-weighted to the high-information population by the sampling fractions: an item of
+    stratum s weighs available[s] / drawn[s] (manifest.json). Per category c (one-vs-rest;
+    "(all)": the label differs; paraphrase: the paraphrase flag differs):
+      error_rate        weighted share of the population whose c-membership the labeler gets
+                        wrong (est_leaves_wrong: the same as a count of leaves);
+      false_rate        of the leaves the labeler puts in c, the weighted share humans do not;
+      missed_rate       of the leaves humans put in c, the weighted share the labeler does not
+                        (NaN when no sampled leaf is in c by that rater)."""
+    avail, drawn = manifest["available"], manifest["drawn"]
+    w = []
+    for r in rows:
+        s = r["stratum"]
+        if not drawn.get(s):
+            raise ValueError(f"{r['item_id']}: stratum {s!r} not drawn in the manifest")
+        w.append(avail[s] / drawn[s])
+    w = np.array(w, dtype=float)
+    pop = float(w.sum())
+
+    def member(c):
+        if c == "paraphrase":
+            return (np.array([r["labeler_paraphrase"] == "yes" for r in rows]),
+                    np.array([r["human_paraphrase"] == "yes" for r in rows]))
+        return (np.array([r["labeler_label"] == c for r in rows]),
+                np.array([r["human_label"] == c for r in rows]))
+
+    def share(num, den):
+        d = float(w[den].sum())
+        return float(w[num & den].sum()) / d if d > 0 else float("nan")
+
+    out = []
+    for c in (ALL, *LEAF_LABELS, "paraphrase"):
+        if c == ALL:
+            lab = hum = None
+            wrong = np.array([r["labeler_label"] != r["human_label"] for r in rows])
+        else:
+            lab, hum = member(c)
+            wrong = lab != hum
+        out.append({"category": c, "n_sample": len(rows),
+                    "n_sample_labeler": None if lab is None else int(lab.sum()),
+                    "n_sample_human": None if hum is None else int(hum.sum()),
+                    "n_disagree_sample": int(wrong.sum()),
+                    "error_rate": float(w[wrong].sum()) / pop,
+                    "est_leaves_wrong": float(w[wrong].sum()),
+                    "false_rate": float("nan") if lab is None else share(~hum, lab),
+                    "missed_rate": float("nan") if hum is None else share(~lab, hum),
+                    "population": pop})
+    return out
+
+
+def run_agreement(paths: list, out, key=None, names: list = None, adjudicated=None,
+                  manifest=None, n_boot: int = N_BOOT_KAPPA, seed: int = BOOT_SEED) -> dict:
+    """Write out/kappa.csv, out/adjudication.csv and out/summary.json; return the summary.
+    adjudicated (leaves, needs key): the filled adjudication sheet. It is then an input, not
+    rewritten; out/human_labels.csv (HUMAN_LABEL_COLUMNS) and out/error_rates.csv
+    (labeler_error_rates, sampling fractions from manifest, default MANIFEST) are written and
+    summarized."""
+    if adjudicated is not None and key is None:
+        raise ValueError("--adjudicated needs --key (leaves: the labeler's key.csv)")
     raters = load_raters(paths, key, names)
     kind = raters["_kind"]
-    rows = agreement(raters)
+    rows = agreement(raters, n_boot=n_boot, seed=seed)
     adj = adjudication(raters)
     out = Path(out)
     write_csv(out / "kappa.csv", KAPPA_COLUMNS,
-              [dict(r, kappa=_json_float(r["kappa"]), agree=round(r["agree"], 4))
+              [dict(r, kappa=_json_float(r["kappa"]), agree=round(r["agree"], 4),
+                    ci_lo=_json_float(r["ci_lo"]), ci_hi=_json_float(r["ci_hi"]))
                for r in rows])
-    write_csv(out / "adjudication.csv", adjudication_columns(raters), adj)
+    if adjudicated is None:
+        write_csv(out / "adjudication.csv", adjudication_columns(raters), adj)
     summary = {"kind": kind, "raters": _raters(raters), "n_items": len(raters[_raters(raters)[0]]),
-               "target": TARGET_KAPPA, "flags": hand_label_flags(rows),
+               "target": TARGET_KAPPA, "ci": {"level": CI_LEVEL, "method": "percentile",
+                                              "n_boot": n_boot, "seed": seed},
+               "flags": d59_flags(rows),
                "low_agreement_between_annotators": low_agreement(rows),
                "n_adjudication": len(adj)}
+    if adjudicated is not None:
+        final = final_labels(raters, adjudicated)
+        human = human_label_rows(final, read_csv(key))
+        write_csv(out / "human_labels.csv", HUMAN_LABEL_COLUMNS, human)
+        mpath = Path(manifest) if manifest is not None else MANIFEST
+        rates = labeler_error_rates(human, json.loads(mpath.read_text(encoding="utf-8")))
+        write_csv(out / "error_rates.csv", ERROR_RATE_COLUMNS,
+                  [{k: _json_float(v) if isinstance(v, float) else v for k, v in r.items()}
+                   for r in rates])
+        summary.update(human_labels="human_labels.csv", manifest=str(mpath),
+                       error_rates={r["category"]: {k: _json_float(v) if isinstance(v, float)
+                                                    else v for k, v in r.items()
+                                                    if k != "category"} for r in rates})
     _write_json(out / "summary.json", summary)
     return summary
 
