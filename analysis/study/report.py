@@ -2,7 +2,9 @@
 
 Built from the facts present.make_all returns and the P*.png it writes, so every number and
 claim regenerates with the data: a sentence that states a claim
-is written only when the same kind of rule as the figure titles finds the data support it.
+is written only when the same kind of rule as the figure titles finds the data support it. Claims
+read the 95% ranges, not the points, and a verdict reads "not yet decided" only while a planned
+seed is pending; a disconfirmation names the PREREG §7 arm that held (fp4-35k.30).
 The title, a cover line and the key findings follow the PREREG §8.4 framing (facts["framing"]):
 below the threshold the report leads with what recovering compacted state costs and presents H2
 as the test of lost memory (fp4-35k.5).
@@ -106,6 +108,14 @@ def _name(p):
     return pr.SHORT[p].lower()
 
 
+def _names(ps) -> str:
+    return pr._join(_name(p) for p in ps)
+
+
+def _is_pending(f) -> bool:
+    return bool(_pending(f))
+
+
 def _list(changes: dict) -> str:
     def fmt(x):
         x = _num(x)
@@ -179,16 +189,55 @@ def recovery_findings(f) -> list[str]:
         span = f"{min(pol):.0f}k" if round(min(pol)) == round(max(pol)) \
             else f"{min(pol):.0f}k to {max(pol):.0f}k"
         out.append(f"Recovery cost: tokens per solved task {l0 / 1e3:.0f}k with full history vs "
-                   f"{span} under the four policies")
+                   f"{span} under the four policies" + _tps_clause(f))
     return out
+
+
+def _tps_clause(f) -> str:
+    """The exploratory comparison behind the tokens level, read from the 95% ranges of the
+    difference from full history (fp4-35k.30); empty when the difference is not defined."""
+    pols, cheaper, dearer, unclear = _tps_split(f.get("tps_diff") or {})
+    if not pols or (not cheaper and not dearer and len(_finite(_pts(f["tps_diff"]))) < len(pols)):
+        return ""
+    if dearer == pols:
+        return (" (exploratory: every policy's 95% range of the difference is above zero, so "
+                "shrinking memory <b>does not save tokens</b>)")
+    if not cheaper and not dearer:
+        return " (exploratory: every 95% range of the difference includes zero)"
+    parts = [f"{side} for {_names(ps)}" for ps, side in
+             ((dearer, "above zero"), (cheaper, "below zero"), (unclear, "includes zero")) if ps]
+    head = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
+    return f" (exploratory: the 95% range of the difference is {head})"
+
+
+def _arms(f, h) -> dict:
+    return (((f.get("verdict_detail") or {}).get(h) or {}).get("arms")) or {}
+
+
+def _h2_why(f, rules=hy.DEFAULT_RULES) -> list[str]:
+    """What each H2 disconfirmation arm that held shows, in words (empty when none is known)."""
+    arms, h2 = _arms(f, "H2"), f.get("h2") or {}
+    why = []
+    if arms.get("disconfirm_small_interaction"):
+        hi = _num((h2.get("I") or {}).get("hi"))
+        why.append(f"the crossover's 95% range lies below +{rules.h2_disconfirm_ci_hi * 100:g} "
+                   f"points" + (f" (upper bound {hi * 100:+.1f})" if _finite([hi]) else ""))
+    if arms.get("disconfirm_same_sign"):
+        who = pr.h2_worse_on_both(h2.get("e_rec"))
+        whom = (f"{_name(who)} errs more than {_name('L3' if who == 'L2' else 'L2')}" if who
+                else "one policy errs more")
+        why.append(f"{whom} on both kinds of fact (both 95% ranges exclude zero)")
+    return why
 
 
 def _h2_test(f) -> list[str]:
     v = (f.get("verdicts") or {}).get("H2")
     if not v:
         return []
-    word = dict(pr._COUNT_ORDER).get(v, "not yet decided")
-    return [f"{H2_TEST}: " + (word if v == "inconclusive" else f"<b>{word}</b>")]
+    word = pr.verdict_word(v, _is_pending(f))
+    text = word if v == "inconclusive" else f"<b>{word}</b>"
+    why = _disconfirmed_by(f, "H2") if v == "disconfirmed" else []   # short: the cover is full
+    return [f"{H2_TEST}: {text}" + (f" ({'; '.join(why)})" if why else "")]
 
 
 # --- cover -------------------------------------------------------------------------------------
@@ -205,30 +254,57 @@ def _loss_finding(f) -> str:
     return f"Exploratory: change in accuracy vs full history: {_list(loss)}"
 
 
+def _tps_split(diff) -> tuple[list, list, list, list]:
+    """(policies, cheaper, costlier, unclear) by the 95% range of tokens per solved task minus
+    full history: below zero, above zero, or reaching zero (a bound at exactly 0 reaches it)."""
+    pols = [p for p in POLICIES if p in diff]
+    cheaper = [p for p in pols if _hi(diff[p]) < 0]
+    dearer = [p for p in pols if _lo(diff[p]) > 0]
+    return pols, cheaper, dearer, [p for p in pols if p not in cheaper and p not in dearer]
+
+
 def _tokens_finding(f) -> list[str]:
-    tps = f["tps_diff"]
-    cheaper = [p for p in POLICIES if p in tps and _hi(tps[p]) < 0]
-    if cheaper:
-        verb = "costs" if len(cheaper) == 1 else "cost"
-        return [f"Exploratory: {pr._join(_name(p) for p in cheaper)} {verb} fewer tokens "
-                f"per solved task than full history"]
-    if all(x >= 0 for x in _pts(tps)):
-        return ["Exploratory: shrinking memory <b>does not save tokens</b> per solved task"]
-    return []
+    """'Does not save tokens' only when every policy's range is above zero (fp4-35k.30);
+    otherwise each policy whose range excludes zero is named, and the rest are named as
+    including zero."""
+    pols, cheaper, dearer, unclear = _tps_split(f["tps_diff"])
+    head = "Exploratory (unadjusted 95% ranges): "
+    if not pols:
+        return []
+    if dearer == pols:
+        return [head + "shrinking memory <b>does not save tokens</b> per solved task: every "
+                       "policy costs more than full history"]
+    if not cheaper and not dearer:
+        if len(_finite(_pts(f["tps_diff"]))) < len(pols):
+            return []                 # tokens per solved task not defined for every policy
+        return [head + "no policy differs clearly from full history in tokens per solved task "
+                       "(every range includes zero)"]
+    parts = []
+    for ps, word in ((cheaper, "fewer"), (dearer, "more")):
+        if ps:
+            verb = "costs" if len(ps) == 1 else "cost"
+            parts.append(f"{_names(ps)} <b>{verb} {word} tokens</b>"
+                         + ("" if parts else " per solved task than full history"))
+    if unclear:
+        parts.append(f"for {_names(unclear)} the range includes zero")
+    return [head + "; ".join(parts)]
 
 
 def key_findings(f) -> list[str]:
     """Cover bullets. Under the §8.4 recovery framing they lead with what recovery costs
-    (re-lookups, agent calls, tokens per solved task), then accuracy, then H2 as the test of lost
-    memory; otherwise accuracy first, as before."""
-    if framing(f) == RECOVERY:
-        out = [*recovery_findings(f), *_tokens_finding(f), _loss_finding(f), *_h2_test(f)]
+    (re-lookups, agent calls, tokens per solved task with its CI-gated comparison), then accuracy,
+    then H2 as the test of lost memory; otherwise accuracy first, as before."""
+    if framing(f) == RECOVERY:   # the tokens comparison rides on the recovery tokens level
+        rec = recovery_findings(f)
+        tokens = [] if any(x.startswith("Recovery cost: tokens") for x in rec) \
+            else _tokens_finding(f)
+        out = [*rec, *tokens, _loss_finding(f), *_h2_test(f)]
     else:
         out = [_loss_finding(f), *_tokens_finding(f)]
     if f.get("verdicts"):
         v = f["verdicts"]
         parts = []
-        for key, label in pr._COUNT_ORDER:
+        for key, label in pr.count_order(_is_pending(f)):
             hs = [h for h in HYPOTHESES if v.get(h) == key]
             if not hs:
                 continue
@@ -315,15 +391,20 @@ def _p2(f):
              f"policies {min(pol):.0f}k to {max(pol):.0f}k"]
     else:
         b = ["Tokens per solved task: not defined for every condition (no solved task)"]
-    cheaper = [p for p in POLICIES if p in diff and _hi(diff[p]) < 0]
-    if all(x > 0 for x in _pts(diff)):
-        unclear = [_name(p) for p in POLICIES if p in diff and _lo(diff[p]) < 0]
-        b.append("Every policy uses more tokens per solved task than full history"
-                 + (f" (not yet clear for {pr._join(unclear)})" if unclear else ""))
-    elif cheaper:
-        verb = "uses" if len(cheaper) == 1 else "use"
-        b.append(f"{pr._cap(pr._join(_name(p) for p in cheaper))} {verb} fewer tokens per "
-                 f"solved task than full history")
+    pols, cheaper, dearer, unclear = _tps_split(diff)
+    if pols and dearer == pols:
+        b.append("Every policy uses more tokens per solved task than full history (every 95% "
+                 "range is above zero)")
+    elif cheaper or dearer:
+        parts = []
+        for ps, word in ((cheaper, "fewer"), (dearer, "more")):
+            if ps:
+                verb = "uses" if len(ps) == 1 else "use"
+                parts.append(f"{_names(ps)} {verb} {word}"
+                             + ("" if parts else " tokens per solved task than full history"))
+        if unclear:
+            parts.append(f"for {_names(unclear)} the 95% range includes zero")
+        b.append(pr._cap("; ".join(parts)))
     else:
         b.append("No clear difference in tokens per solved task from full history")
     return b
@@ -331,8 +412,14 @@ def _p2(f):
 
 def _p3(f):
     lo, hi = pr._pct(min(f["rs"])), pr._pct(max(f["rs"]))
-    b = [("Every policy" if f["by_r_narrows"] else "Not every policy")
-         + f" does better at {hi} kept than at {lo}"]
+    if f["by_r_narrows"] and f.get("by_r_separates"):
+        b = [f"Every policy does better at {hi} kept than at {lo} (the two 95% ranges do not "
+             f"overlap)"]
+    elif f["by_r_narrows"]:           # points only: say so (fp4-35k.30)
+        b = [f"Point estimates: every policy is closer to full history at {hi} kept than at "
+             f"{lo}, but the 95% ranges overlap"]
+    else:
+        b = [f"Not every policy does better at {hi} kept than at {lo}"]
     rows = {f"{_name(r['policy'])} at {pr._pct(r['r'])}": r for r in f["by_r"]}
     close = [f"{lab} ({_num(rows[lab]['point']) * 100:+.1f} points; range includes zero)"
              for lab in f["by_r_close"] if lab in rows]
@@ -341,11 +428,29 @@ def _p3(f):
     return b
 
 
+def _rows(d) -> dict:
+    """Policy rows {point, lo, hi}; a bare point (no range) has an unbounded range."""
+    return {p: d[p] if isinstance(d[p], dict) else {"point": d[p]} for p in POLICIES if p in d}
+
+
+def _growth(d, label) -> tuple[str, str]:
+    """(text, range note) of one failure kind: 'grows' only when every policy's range is above
+    zero (fp4-35k.30), else the signed span and the policies whose range reaches zero."""
+    rows = _rows(d)
+    pts = _pts(rows)
+    up = [p for p in rows if _lo(rows[p]) > 0]
+    if rows and len(up) == len(rows):
+        return f"{label} grows by {_span(pts, False)}", "every 95% range above zero"
+    reach = [p for p in rows if p not in up]
+    who = "every policy" if len(reach) == len(rows) else _names(reach)
+    return f"{label} changes by {_span(pts, True)}", f"the 95% range includes zero for {who}"
+
+
 def _p4(f):
-    m, w = _pts(f["missing_diff"]), _pts(f["wrong_diff"])
-    signed = not all(x > 0 for x in m + w)
-    verb = "changes by" if signed else "grows by"
-    b = [f'"Never done" {verb} {_span(m, signed)} points; "wrong details" by {_span(w, signed)}']
+    (mt, mn), (wt, wn) = (_growth(f["missing_diff"], '"Never done"'),
+                          _growth(f["wrong_diff"], '"wrong details"'))
+    mt += " points"
+    b = [f"{mt}; {wt} ({wn})" if mn == wn else f"{mt} ({mn}); {wt} ({wn})"]
     correct = {}
     for r in f["mix"]:
         correct.setdefault(r["scope"], {})[r["policy"]] = r["correct"]
@@ -366,29 +471,85 @@ def _p4(f):
     return b
 
 
-def _p6(f, rules=hy.DEFAULT_RULES):
-    st = {(r["policy"], r["stratum"]): _num(r["point"]) for r in f["h2"]["strata"]}
-    m = [st.get(("L2", s), float("nan")) for s in ("dialogue", "record-only")]
-    s_ = [st.get(("L3", s), float("nan")) for s in ("dialogue", "record-only")]
+def _ci_text(e) -> str:
+    lo, hi = _lo(e) * 100, _hi(e) * 100
+    fmt = (lambda x: f"{x:+.1f}" if _finite([x]) else "n/a")
+    return f"[{fmt(lo)}, {fmt(hi)}]"
+
+
+DB, SAID = "facts only in the database", "facts the customer said"
+
+
+def _h2_found(f) -> str:
+    """Masking minus summarization error on each kind of fact; a claim only from the paired 95%
+    ranges of H2's simple effects (fp4-35k.30), points alone are labelled as such."""
+    h2 = f["h2"]
+    st = {(r["policy"], r["stratum"]): _num(r["point"]) for r in h2["strata"]}
+    m = [st.get(("L2", s), float("nan")) for s in ("record-only", "dialogue")]
+    s_ = [st.get(("L3", s), float("nan")) for s in ("record-only", "dialogue")]
     if len(_finite(m + s_)) < 4:
-        found = "Found: not every stratum has data yet"
-    elif all(a > b for a, b in zip(m, s_)):
-        found = "Found: masking errs more on <b>both</b> kinds of fact"
-    elif all(b > a for a, b in zip(m, s_)):
-        found = "Found: summarization errs more on <b>both</b> kinds of fact"
-    else:
-        found = "Found: the two policies err on different kinds of fact"
+        return "Found: not every stratum has data yet"
+    er, ed = h2.get("e_rec"), h2.get("e_dia")
+    if not (er and ed):
+        a, b = (m[0] - s_[0]) * 100, (m[1] - s_[1]) * 100
+        return (f"Found (point estimates): masking minus summarization error {a:+.1f} points on "
+                f"{DB}, {b:+.1f} on {SAID}")
+    # e_rec = masking - summarization on record-only facts; e_dia the reverse on dialogue facts
+    a = {"point": _num(er.get("point")), "lo": er.get("lo"), "hi": er.get("hi")}
+    b = {"point": -_num(ed.get("point")),
+         "lo": None if ed.get("hi") is None else -ed["hi"],
+         "hi": None if ed.get("lo") is None else -ed["lo"]}
+    head = (f"Found: masking minus summarization error {a['point'] * 100:+.1f} points "
+            f"{_ci_text(a)} on {DB}, {b['point'] * 100:+.1f} {_ci_text(b)} on {SAID}")
+    up = [_lo(a) > 0, _lo(b) > 0]
+    down = [_hi(a) < 0, _hi(b) < 0]
+    clear = "(both 95% ranges exclude zero)"
+    if all(up):
+        return f"{head}; masking errs more on <b>both</b> kinds of fact {clear}"
+    if all(down):
+        return f"{head}; summarization errs more on <b>both</b> kinds of fact {clear}"
+    if up[0] and down[1]:
+        return f"{head}; the two policies err on different kinds of fact, as predicted {clear}"
+    if down[0] and up[1]:
+        return (f"{head}; the two policies err on different kinds of fact, opposite to the "
+                f"prediction {clear}")
+    reach = [k for k, u, d in ((DB, up[0], down[0]), (SAID, up[1], down[1])) if not (u or d)]
+    if len(reach) == 2:
+        return f"{head}; both 95% ranges include zero"
+    return f"{head}; the 95% range on {reach[0]} includes zero"
+
+
+def _h2_verdict_bullet(f, rules=hy.DEFAULT_RULES) -> str:
+    """Explains the verdict the page shows (fp4-35k.30: not "Inconclusive" under a
+    disconfirmation): the arm that held, or why the rule did not decide."""
+    v = f["h2"].get("verdict")
+    if v == "disconfirmed":
+        why = _h2_why(f, rules)
+        return ("Disconfirmed by the PREREG §7.3 rule: " + " and ".join(why) if why
+                else "Disconfirmed by the PREREG §7.3 rule (a disconfirmation arm held)")
+    if v == "supported":
+        return (f"Supported by the PREREG §7.3 rule: both simple effects at least "
+                f"{rules.h2_simple_min * 100:g} points with 95% ranges above zero, and the "
+                f"crossover significantly above zero (Holm-adjusted)")
+    if v == "partial":
+        return (f"Partly supported by the PREREG §7.3 rule: the crossover at least "
+                f"{rules.h2_partial_min * 100:g} points and significantly above zero "
+                f"(Holm-adjusted), both simple effects positive")
+    pend = _pending(f)
+    tail = f"; seed {pr._join(pend)} will narrow it" if pend else " with every planned seed in"
+    return ('"Inconclusive" means the PREREG §7.3 rule (Holm-adjusted p of the crossover, ranges '
+            f'of the two simple effects) decided neither way{tail}')
+
+
+def _p6(f, rules=hy.DEFAULT_RULES):
+    found = _h2_found(f)
     inter = _num(f["h2"]["I"]["point"])
     need = f"predicted {rules.h2_partial_min * 100:g}+"
     cross = f"Crossover {inter * 100:+.1f} points ({need})" if _finite([inter]) \
         else f"Crossover: not estimable yet ({need})"
-    pend = _pending(f)
-    tail = (f"; seed {pr._join(pend)} will narrow it" if pend else "")
     return ["Predicted: masking errs on facts only in the database; summarization errs on facts "
             "the customer said",
-            found, cross,
-            f'"Inconclusive" means the PREREG §7 rule (Holm-adjusted p, margin and cost arms, '
-            f'precondition) did not decide{tail}']
+            found, cross, _h2_verdict_bullet(f, rules)]
 
 
 EXPLORATORY_BULLET = ("Exploratory (PREREG §12): vs full history with unadjusted 95% ranges; "
@@ -413,6 +574,73 @@ def _ratio_text(r, cheaper_than=""):
         return ""
     pct = round(abs(r - 1) * 100)
     return f"{pct}% {'cheaper' if r < 1 else 'more expensive'}{cheaper_than}"
+
+
+def _arm_words(rules=hy.DEFAULT_RULES) -> dict:
+    """{hypothesis: {arm: plain words}} for the arms hypotheses.py reports (PREREG §7)."""
+    rivals = {f"vs_{k}_{side}": f"summarization mixes up {word} records than {_name(k)}"
+              for k in rules.h3b_rivals for side, word in (("below", "fewer"), ("above", "more"))}
+    lo, hi = pr._pct(rules.h1b_r_lo), pr._pct(rules.h1b_r_hi)
+    return {
+        "H1a": {"disconfirm": "summarization clearly more accurate than masking",
+                "margin": "the margin arm", "cost": "the cost arm"},
+        "H1b": {"above": f"policies differ more at {lo} kept than at {hi}",
+                "below": f"policies differ less at {lo} kept than at {hi}"},
+        "H2": {"disconfirm_small_interaction":
+               f"crossover range below +{rules.h2_disconfirm_ci_hi * 100:g} points",
+               "disconfirm_same_sign": "one policy errs more on both kinds of fact",
+               "simple_effects_large": "both simple effects large",
+               "interaction_above_0": "crossover above zero", "partial_band": "partial band"},
+        "H3a": {"b1_below": "truncation forgets fewer actions than masking",
+                "b2_below": "summarization forgets fewer actions than masking",
+                "b1_above": "truncation forgets more actions than masking",
+                "b2_above": "summarization forgets more actions than masking"},
+        "H3b": rivals,
+        "H4": {"disconfirm_accuracy": "hybrid trails the best single policy by more than "
+                                      f"{rules.h4_shortfall_max * 100:g} points",
+               "disconfirm_cost": "hybrid clearly costlier than masking",
+               "margin": "the margin arm", "cost": "the cost arm"},
+    }
+
+
+def _disconfirm_arms(h, rules=hy.DEFAULT_RULES) -> tuple:
+    return {"H1a": ("disconfirm",), "H1b": ("below",),
+            "H2": ("disconfirm_small_interaction", "disconfirm_same_sign"),
+            "H3a": ("b1_below", "b2_below"),
+            "H3b": tuple(f"vs_{k}_below" for k in rules.h3b_rivals),
+            "H4": ("disconfirm_accuracy", "disconfirm_cost")}.get(h, ())
+
+
+def _disconfirmed_by(f, h, rules=hy.DEFAULT_RULES) -> list[str]:
+    """Short words for each disconfirmation arm of h that held (hypotheses.json arms)."""
+    arms, words = _arms(f, h), _arm_words(rules).get(h, {})
+    who = pr.h2_worse_on_both((f.get("h2") or {}).get("e_rec")) if h == "H2" else None
+    return [f"{_name(who)} errs more on both kinds of fact"
+            if k == "disconfirm_same_sign" and who else words.get(k, k)
+            for k in _disconfirm_arms(h, rules) if arms.get(k)]
+
+
+def verdict_text(f, h, rules=hy.DEFAULT_RULES) -> str:
+    """The scorecard table's verdict: its label ("Not yet decided" only while a planned seed is
+    pending), then for a disconfirmation the arm(s) that held, and for an undecided verdict the
+    arms that held without deciding it or the reason the rule did not run (fp4-35k.30)."""
+    v = (f.get("verdicts") or {}).get(h)
+    if v is None:
+        return "Not decided"
+    label = pr._cap(pr.verdict_word(v, _is_pending(f))) if v == "inconclusive" \
+        else pr.VERDICT_MARK[v][1]
+    det = (f.get("verdict_detail") or {}).get(h) or {}
+    arms, words = det.get("arms") or {}, _arm_words(rules).get(h, {})
+    if v == "disconfirmed":
+        said = _disconfirmed_by(f, h, rules)
+        return f"{label}: " + "; ".join(said) if said else label
+    if v == "inconclusive":
+        reason = det.get("reason") or ""
+        if reason and not reason.startswith("arms holding"):
+            return f"{label}: {reason}"
+        held = [words.get(k, k) for k, x in arms.items() if x]
+        return f"{label}: only {pr._join(held)} held" if held else label
+    return label
 
 
 def hypothesis_table(f, rules=hy.DEFAULT_RULES) -> list[tuple]:
@@ -441,9 +669,7 @@ def hypothesis_table(f, rules=hy.DEFAULT_RULES) -> list[tuple]:
     found["H4"] = "not run" if nr("A8") else (
         f"Hybrid {_pp(c, 'A8'):+.1f} points vs best single policy"
         + (f"; {_ratio_text(rho4)}" if rho4 is not None else ""))
-    v = f.get("verdicts", {})
-    return [(h, PREDICTED[h], found[h], pr.VERDICT_MARK.get(v.get(h), ("", "Not decided"))[1])
-            for h in HYPOTHESES]
+    return [(h, PREDICTED[h], found[h], verdict_text(f, h, rules)) for h in HYPOTHESES]
 
 
 def _pages(f, fig_dir=None) -> list[str]:
@@ -540,9 +766,11 @@ def build(pdf_path, fig_dir, facts) -> Path:
             data = [[Paragraph(ascii_safe(c), CELLB if (i == 0 or j == 0) else CELL)
                      for j, c in enumerate(r)] for i, r in enumerate(rows)]
             for i in range(1, len(rows)):
-                color = "#C0392B" if rows[i][3] == "Disconfirmed" else "#555555"
-                data[i][3] = Paragraph(f'<font color="{color}"><b>{rows[i][3]}</b></font>', CELL)
-            t = Table(data, colWidths=[0.55 * inch, 4.0 * inch, 3.55 * inch, 1.6 * inch])
+                word, _, why = rows[i][3].partition(": ")
+                color = "#C0392B" if word == "Disconfirmed" else "#555555"
+                data[i][3] = Paragraph(f'<font color="{color}"><b>{ascii_safe(word)}</b>'
+                                       + (f": {ascii_safe(why)}" if why else "") + "</font>", CELL)
+            t = Table(data, colWidths=[0.55 * inch, 3.4 * inch, 3.25 * inch, 2.5 * inch])
             t.setStyle(TableStyle([
                 ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#DDDDDD")),
                 ("LINEBELOW", (0, 0), (-1, 0), 0.9, INK), ("VALIGN", (0, 0), (-1, -1), "TOP"),
