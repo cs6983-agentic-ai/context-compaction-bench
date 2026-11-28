@@ -1,0 +1,6 @@
+# Loop state written next to the scripts when run in place; never commit it
+/state.gh
+/state.none
+/loop.log
+/*.lockdir/
+/nohup.out

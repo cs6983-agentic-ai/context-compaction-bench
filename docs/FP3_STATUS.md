@@ -6,7 +6,8 @@ The FP3 deadline moved to 2026-11-30, so this submission carries all of the FP4 
 The harness, runner, evaluator and analysis are built and tested. The Qwen3.5-9B smoke test ran
 on Delta on 2026-11-23 and passed gate G1; the pilot and canary ran on 2026-11-24 and passed
 gate G2. Core sweep seed 2 finished on DeltaAI on 2026-11-25 and seed 1 on 2026-11-26; seed 3
-is running. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D58), and
+is queued (DeltaAI job 3684152, pending since 2026-11-26 17:34 CST); A4 stop 2026-12-01 12:00
+CST. Every departure from FP2 is logged in [`DEVIATIONS.md`](DEVIATIONS.md) (D1–D58), and
 PREREG has four amendments (A1–A4, `analysis/study/PREREG.md` §14).
 
 ## Done
@@ -71,7 +72,8 @@ PREREG has four amendments (A1–A4, `analysis/study/PREREG.md` §14).
   1,677/1,677 episodes, one 2 h job (3679358) on a DeltaAI GH200, 3.38 SU (D54). The 113
   seed-1 episodes first run on a Delta A40 (`results/2026-11-24-core-qwen3.5-9b/`) are kept
   apart as a cross-check.
-- **Core sweep seed 3: running** (D56, PREREG A2). Its folder will be
+- **Core sweep seed 3: queued** (DeltaAI job 3684152, pending since 2026-11-26 17:34 CST; A4 stop
+  2026-12-01 12:00 CST; D56, PREREG A2). Its folder will be
   `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/` (planned name).
 - **PREREG amendments**: A1 (one summarizer request per round, D49), A2 (zero-call blocks
   excluded, a third seed, seed order and gate G3, D56), A3 (request-lexicon hand-check recorded), A4 (seed-3 stop at 2026-12-01 12:00 CST or
@@ -86,7 +88,8 @@ PREREG has four amendments (A1–A4, `analysis/study/PREREG.md` §14).
 ## Plan for FP4
 
 - Core sweep: 13 conditions × 129 tasks × 3 seeds = 5,031 episodes on Qwen3.5-9B (seed 3 added
-  by PREREG A2). Seeds 1 and 2 are done; seed 3 is running.
+  by PREREG A2). Seeds 1 and 2 are done; seed 3 is queued (DeltaAI job 3684152,
+  pending since 2026-11-26 17:34 CST); A4 stop 2026-12-01 12:00 CST.
 - Runs as 2 h interactive jobs on one DeltaAI GH200 each (D53, D54, D56), not the 1 h A40 jobs
   first planned (D47). Gate G3 no longer applies (A2).
 - The final analysis runs at 2026-12-01 12:00 CST or when seed 3 is complete, whichever comes
