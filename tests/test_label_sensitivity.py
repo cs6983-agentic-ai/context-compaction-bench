@@ -278,3 +278,22 @@ def test_macros_have_stable_names_and_na_when_not_run(data, tmp_path):
     from analysis.study import numbers as nb
     text = nb.render(m)
     assert parse(text)["LabelSensAccDiffMax"] == m["LabelSensAccDiffMax"].value
+
+
+def test_verdict_text_names_flipped_arms_and_verdicts():
+    cond = pd.DataFrame({"accuracy_change": [0.012, -0.001]})
+    st = pd.DataFrame({"key": ["B1", "B2"], "sens": [-0.019, -0.049], "primary": [-0.019, -0.05]})
+    arms = pd.DataFrame([
+        {"hypothesis": "H2", "arm": "disconfirm_same_sign", "primary": True, "sens": False,
+         "flips": True},
+        {"hypothesis": "H2", "arm": "verdict", "primary": "disconfirmed", "sens": "disconfirmed",
+         "flips": False}])
+    text = ls.verdict_text(st, arms, cond)
+    assert "1 rule arm(s) cross their threshold (H2 disconfirm_same_sign holds -> fails)" in text
+    assert "no verdict or precondition changes" in text
+    assert "at most 1.2 pp" in text and "B2 -4.9 pp (primary -5.0 pp)" in text
+    arms.loc[1, ["sens", "flips"]] = ["inconclusive", True]
+    assert "verdicts that would change: H2 disconfirmed -> inconclusive" in \
+        ls.verdict_text(st, arms, cond)
+    none = arms.assign(flips=False)
+    assert ls.verdict_text(st, none, cond).startswith("no verdict-relevant threshold is crossed")

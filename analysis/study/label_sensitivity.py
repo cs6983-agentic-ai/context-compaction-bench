@@ -450,7 +450,7 @@ def statistic_table(ev: hy.Evaluation, ev2: hy.Evaluation, rules) -> pd.DataFram
     readers = _readers(rules)
     rows = []
     for key in STAT_KEYS:
-        row = {"key": key, "read_by": readers.get(key, "family A (Holm)")}
+        row = {"key": key, "read_by": readers.get(key, "Holm family A")}
         for tag, e in (("primary", ev), ("sens", ev2)):
             est = e.contrasts.get(key)
             row[tag] = np.nan if est is None else est.point
@@ -481,10 +481,13 @@ def arm_table(ev: hy.Evaluation, ev2: hy.Evaluation) -> pd.DataFrame:
 
 def verdict_text(stats_: pd.DataFrame | None, arms: pd.DataFrame | None,
                  cond: pd.DataFrame) -> str:
-    """One sentence: does any verdict-relevant threshold flip; B1-B5 under the sensitivity
-    (primary in brackets); the largest change of accuracy in any condition."""
+    """One sentence: which rule arms and verdicts would flip (or none); B1-B5 under the
+    sensitivity (primary in brackets); the largest change of accuracy in any condition."""
     def pp(x):
         return "n/a" if pd.isna(x) else f"{x * 100:+.1f} pp"
+
+    def state(v):
+        return {True: "holds", False: "fails"}.get(v, str(v))
 
     ch = cond["accuracy_change"].abs()
     tail = (f"accuracy changes by at most {ch.max() * 100:.1f} pp in any condition"
@@ -494,13 +497,18 @@ def verdict_text(stats_: pd.DataFrame | None, arms: pd.DataFrame | None,
     st = stats_.set_index("key")
     vals = "; ".join(f"{k} {pp(st.loc[k, 'sens'])} (primary {pp(st.loc[k, 'primary'])})"
                      for k in ("B1", "B2", "B3", "B4", "B5") if k in st.index)
-    flips = arms[arms["flips"]]
-    if flips.empty:
+    top = arms["arm"].isin(["verdict", "met"])
+    flips, verdicts = arms[arms["flips"] & ~top], arms[arms["flips"] & top]
+    if flips.empty and verdicts.empty:
         return f"no verdict-relevant threshold is crossed: {vals}; {tail}"
-    said = "; ".join(f"{r.hypothesis} {r.arm} {r.primary} -> {r.sens}"
-                     for r in flips.itertuples())
-    return (f"would flip under the sensitivity: {said} (descriptive only, no verdict "
-            f"changes; PREREG A4); {vals}; {tail}")
+    arm_s = "; ".join(f"{r.hypothesis} {r.arm} {state(r.primary)} -> {state(r.sens)}"
+                      for r in flips.itertuples())
+    head = (f"{len(flips)} rule arm(s) cross their threshold ({arm_s})" if len(flips) else
+            "no rule arm crosses its threshold")
+    ver = ("no verdict or precondition changes" if verdicts.empty else
+           "verdicts that would change: " + "; ".join(
+               f"{r.hypothesis} {r.primary} -> {r.sens}" for r in verdicts.itertuples()))
+    return f"{head}; {ver} (descriptive only, PREREG A4); {vals}; {tail}"
 
 
 def compute(df: pd.DataFrame, W: stats.BootWeights, ev: hy.Evaluation | None,
@@ -618,7 +626,7 @@ def run(df, leaves, W, ev, runs, out_dir, label: str = "") -> dict | None:
     res["n_leaves_dropped"] = len(lv) - len(lv2)
     write_table(res, out_dir, label)
     n_re = int(changes["rematched"].sum())
-    print(f"label sensitivity (post hoc, D62): {len(changes)} gold writes relabelled "
+    print(f"label sensitivity (post hoc, D62): {_by(changes)['total']} gold writes relabelled "
           f"({_by(changes, REASON_ZERO_CHARGE)['total']} zero-charge payment_id, "
           f"{_by(changes, REASON_FLIGHT_KEYS)['total']} flight keys; {n_re} re-matched), "
           f"{res['changed_episodes']} episodes change; {res['verdict']} (tables/{TABLE})")
@@ -639,7 +647,10 @@ def status(res: dict | None) -> dict:
     return {"relabelled": _by(ch), "zero_charge": _by(ch, REASON_ZERO_CHARGE),
             "flight_keys": _by(ch, REASON_FLIGHT_KEYS),
             "rematched": int(ch["rematched"].sum()),
-            "relabelled_writes": [f"{r.episode_id}#{r.gold_index}" for r in ch.itertuples()],
+            "relabelled_writes": [f"{r.episode_id}#{r.gold_index}" for r in ch.itertuples()
+                                  if r.relabelled],
+            "cost_only_writes": [f"{r.episode_id}#{r.gold_index}" for r in ch.itertuples()
+                                 if not r.relabelled],
             "changed_episodes": res["changed_episodes"],
             "leaves_dropped": res.get("n_leaves_dropped"),
             "acc_below_1_db_reward_1": res.get("acc_low_db_one"),
