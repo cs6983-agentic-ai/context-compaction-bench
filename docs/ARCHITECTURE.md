@@ -430,6 +430,7 @@ Makefile targets (`make help` lists them):
 | `smoke`, `sweep SEEDS=1` | Delta login node | `sbatch` the smoke job / the sweep array |
 | `collect RUN=...` | anywhere | merge a sweep's per-invocation logs |
 | `eval RUN=...` | laptop | `run_eval` → `<run>/eval/*.csv` + `eval/exclusions.json` (`TOKENIZER=`, `EXCLUSIONS=`) |
+| `a2 RUN=...` | laptop | `analysis.study.first_turn --write` → rule A2 entries and the scanned seeds (`a2_scanned_seeds`) in `analysis/study/exclusions.json`; `analysis` refuses a seed not scanned |
 | `analysis RUN=...` | laptop | `analysis.study` → `<run>/analysis/` figures, tables, `hypotheses.json`, `numbers.tex` (`N_BOOT=`) |
 
 ---

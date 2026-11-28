@@ -7,6 +7,7 @@ import pytest
 
 from analysis.study import present as pr
 from analysis.study.__main__ import main
+from tests.test_exclusions import SCANNED, write
 from tests.test_figures import make_run
 from tests.test_numbers import parse
 
@@ -53,10 +54,8 @@ def _seed_folders(tmp_path, seed3=None, real_ids=False):
     return out
 
 
-def _xfile(tmp_path, entries):
-    p = tmp_path / "exclusions.json"
-    p.write_text(json.dumps({"exclusions": entries}))
-    return p
+def _xfile(tmp_path, entries, scanned=SCANNED):
+    return write(tmp_path, entries, scanned)
 
 
 def _run(runs, out, *extra, exclusions):
@@ -104,6 +103,37 @@ def test_complete_seed_3_is_used(tmp_path, capsys):
     assert scope["seeds_used"] == [1, 2, 3] and scope["n_episodes"] == 273
     t1 = pd.read_csv(out / "tables" / "T1_contrasts.csv", dtype={"seeds": str})
     assert set(t1["seeds"].dropna()) == {"1,2,3"}
+
+
+def test_seed_not_scanned_by_rule_a2_is_refused(tmp_path):
+    """Review 2026-11-27 (fp4-35k.11): seed 3 is analysed but make a2 never scanned it, so its
+    zero-call blocks would silently stay in. Both variants refuse and name the fix."""
+    runs = _seed_folders(tmp_path, seed3=lambda e: e)
+    two = {s: SCANNED[s] for s in ("1", "2")}
+    hint = 'make a2 RUN="' + " ".join(str(r) for r in runs) + '"'
+    for extra in ((), ("--keep-a2",)):
+        with pytest.raises(SystemExit, match="seed 3") as err:
+            _run(runs, tmp_path / f"out{len(extra)}", *extra,
+                 exclusions=_xfile(tmp_path, [], scanned=two))
+        assert hint in str(err.value)
+    # scanned: the analysis runs
+    assert _run(runs, tmp_path / "ok", exclusions=_xfile(tmp_path, [])) == 0
+
+
+def test_exclusions_file_without_a2_scan_record_is_refused(tmp_path):
+    """An exclusions file written before first_turn recorded its scans cannot show that any
+    seed was scanned: regenerate it with make a2."""
+    runs = _seed_folders(tmp_path)
+    with pytest.raises(SystemExit, match=r"no a2_scanned_seeds record.*make a2 RUN="):
+        _run(runs, tmp_path / "out", exclusions=_xfile(tmp_path, [], scanned=None))
+
+
+def test_seed_with_more_episodes_than_the_a2_scan_is_refused(tmp_path):
+    """make a2 ran on a partial seed 3; more episodes were evaluated since: scan again."""
+    runs = _seed_folders(tmp_path, seed3=lambda e: e)
+    stale = {**SCANNED, "3": {"runs": ["s3"], "complete_episodes": 40}}
+    with pytest.raises(SystemExit, match=r"seed 3 has 91 .* scanned 40"):
+        _run(runs, tmp_path / "out", exclusions=_xfile(tmp_path, [], scanned=stale))
 
 
 def _manifest(tmp_path, domains):

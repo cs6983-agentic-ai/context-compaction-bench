@@ -48,7 +48,8 @@ Merging seeds: pass one --run per sweep folder (grade each with make eval first)
         --out results/<merged>/analysis            (make analysis RUN="a b c" ANALYSIS_OUT=...)
     python -m analysis.study --run ... --keep-a2 --out results/<merged>/analysis-keepA2 \\
         --compare-with results/<merged>/analysis   (make analysis ... KEEP_A2=1 COMPARE_WITH=...)
-    The A2 entries of a new seed come from python -m analysis.study.first_turn (make a2).
+    The A2 entries of a new seed come from python -m analysis.study.first_turn (make a2), which
+    also records the seeds it scanned; every seed in the data must be among them (both variants).
 One bootstrap weight matrix (stats.weights, default 2000 replicates, seed 20261207) serves every
 figure and table, so all numbers are paired. Figures and contrasts use the seeds in which their
 conditions are complete against the global task set (PREREG U15, review B2).
@@ -191,6 +192,21 @@ def _exclusions(recs: list, path, keep_a2: bool):
             sys.exit(f"error: eval/ dropped {len(a2_ids)} episodes of A2 blocks (e.g. "
                      f"{a2_ids[0]}): run make eval again to evaluate them")
     return full, excl
+
+
+def _check_a2_scanned(full, episodes, recs, runs) -> None:
+    """Exit unless make a2 scanned every seed in the data (review 2026-11-27): an unscanned seed
+    looks like one with no A2 block. Both variants need it: the sensitivity reports the A2
+    blocks it keeps (T13, KeepAtwo macros), which an unscanned seed would understate."""
+    counts = episodes["seed"].astype(int).value_counts().to_dict()
+    for rec in recs:       # episodes run_eval dropped (other rules) were scanned as well
+        for i in (rec or {}).get("excluded_episodes", []):
+            if (k := _parse_eid(i)) is not None:
+                counts[k[2]] = counts.get(k[2], 0) + 1
+    try:
+        ex.check_a2_scanned(full, counts, runs)
+    except ValueError as e:
+        sys.exit(f"error: {e}")
 
 
 def _drop_excluded(excl, episodes, leaves):
@@ -437,6 +453,7 @@ def main(argv=None) -> int:
     print(f"analysis variant: {variant} ({LABELS[variant]})")
 
     full, excl = _exclusions(recs, a.exclusions, a.keep_a2)
+    _check_a2_scanned(full, episodes, recs, a.run)
     expected, design_conds, task_source = _study_design(a.run, a.manifest, excl)
     print(f"global task set: {task_source}" + ("" if expected is None else
                                                f" ({len(expected)} tasks)"))

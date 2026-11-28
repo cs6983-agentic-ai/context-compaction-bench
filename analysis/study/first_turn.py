@@ -16,7 +16,10 @@ message). BLINDING: no reward, success or evaluation output is read or printed.
 
 --write replaces the A2 entries of the scanned seeds in the exclusions file (other rules and the
 A2 entries of other seeds are kept; an unchanged block keeps its date), so seed 3 is added by
-re-running with its folder. Without --write the blocks are only printed.
+re-running with its folder. It also records each scanned seed's run folders and number of
+complete episodes under "a2_scanned_seeds" (other seeds' records are kept): python -m
+analysis.study refuses a seed that is not recorded there, or has more episodes than the scan saw.
+Without --write the blocks are only printed.
 """
 
 from __future__ import annotations
@@ -150,6 +153,34 @@ def merge_entries(doc: dict, new: list[dict], seeds) -> dict:
     return {**doc, "exclusions": [e for e in kept if e.get("rule") != RULE] + a2}
 
 
+def _shown(run) -> str:
+    try:
+        return str(Path(run).resolve().relative_to(ex.ROOT))
+    except ValueError:
+        return str(run)
+
+
+def scanned(rows_by_run: list[tuple]) -> dict:
+    """{"<seed>": {"runs": [...], "complete_episodes": n}} of [(run, rows of scan_run)]."""
+    out: dict = {}
+    for run, rows in rows_by_run:
+        for row in rows:
+            rec = out.setdefault(row["seed"], {"runs": [], "complete_episodes": 0})
+            if _shown(run) not in rec["runs"]:
+                rec["runs"].append(_shown(run))
+            rec["complete_episodes"] += 1
+    return {str(s): out[s] for s in sorted(out)}
+
+
+def merge_scanned(doc: dict, new: dict) -> dict:
+    """`doc` with the a2_scanned_seeds records of the seeds in `new` replaced (others kept),
+    placed before "exclusions"."""
+    rec = {**(doc.get("a2_scanned_seeds") or {}), **new}
+    head = {k: v for k, v in doc.items() if k not in ("a2_scanned_seeds", "exclusions")}
+    return {**head, "a2_scanned_seeds": {s: rec[s] for s in sorted(rec, key=int)},
+            "exclusions": doc["exclusions"]}
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(prog="python -m analysis.study.first_turn",
                                  description=__doc__.split("\n")[0])
@@ -163,12 +194,13 @@ def main(argv=None) -> int:
                     help="date of new entries (default today)")
     a = ap.parse_args(argv)
 
-    rows = []
+    rows, by_run = [], []
     for run in a.run:
         got = scan_run(run)
         if not got:
             sys.exit(f"error: {run}: no complete episodes")
         rows += got
+        by_run.append((run, got))
     ids = [r["episode_id"] for r in rows]
     if len(set(ids)) != len(ids):
         sys.exit("error: an episode id is in more than one run folder")
@@ -182,11 +214,12 @@ def main(argv=None) -> int:
     new = entries(found, a.date)
     if a.write:
         doc = json.loads(a.exclusions.read_text())
-        doc = merge_entries(doc, new, seeds)
+        doc = merge_scanned(merge_entries(doc, new, seeds), scanned(by_run))
         for i, e in enumerate(doc["exclusions"]):
             ex._validate(i, e)
         a.exclusions.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
-        print(f"wrote {len(new)} A2 entries for seeds {seeds} to {a.exclusions}")
+        print(f"wrote {len(new)} A2 entries for seeds {seeds} to {a.exclusions} (seeds "
+              f"scanned: {sorted(map(int, doc['a2_scanned_seeds']))})")
     return 0
 
 

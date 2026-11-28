@@ -13,6 +13,7 @@ from analysis.study import numbers as nb
 from analysis.study import report as rp
 from analysis.study import secondary as sec
 from analysis.study import stats
+from tests.test_exclusions import SCANNED
 from tests.test_figures import make_run
 from tests.test_numbers import NA, parse
 
@@ -346,7 +347,7 @@ def _cli(tmp_path, eps, lv, *extra, entries=(A2_BLOCK,)):
         eps.to_csv(run / "eval" / "episodes.csv", index=False)
         lv.to_csv(run / "eval" / "leaves.csv", index=False)
     x = tmp_path / "exclusions.json"
-    x.write_text(json.dumps({"exclusions": list(entries)}))
+    x.write_text(json.dumps({"a2_scanned_seeds": SCANNED, "exclusions": list(entries)}))
     return main(["--run", str(run), "--n-boot", "60", "--exclusions", str(x), *extra])
 
 

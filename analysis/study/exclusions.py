@@ -20,6 +20,12 @@ analysis/study/exclusions.json = {"exclusions": [entry, ...]} (an empty list tod
   reason     evidence (str, required); date "YYYY-MM-DD" (required); deviation "D<n>" (optional)
 No entry names a policy or r: every exclusion applies to every condition (PREREG §11.3).
 
+The file also records which seeds rule A2 scanned (written by first_turn --write, i.e. make a2):
+  "a2_scanned_seeds": {"<seed>": {"runs": [run folders], "complete_episodes": n}, ...}
+An unscanned seed would otherwise look like a seed with no A2 block, so python -m analysis.study
+refuses (check_a2_scanned) any seed in its data that is not listed, or that has more episodes
+than the scan saw; a file without the record is refused too.
+
 Rules in ANALYSIS_ONLY (A2) are not applied by run_eval: their episodes are evaluated, and
 python -m analysis.study drops them (primary analysis) or keeps them (--keep-a2, the
 sensitivity analysis). run_eval drops the other excluded episodes before evaluation, removes gold_write exclusions from the
@@ -49,6 +55,7 @@ class Exclusions:
     entries: tuple            # validated dicts, file order
     path: str
     sha256: str
+    a2_scanned: dict | None = None   # {seed: {"runs", "complete_episodes"}}; None: no record
 
     def _match(self, domain, task) -> list:
         return [e for e in self.entries if e["domain"] == domain and e["task"] == str(task)]
@@ -70,7 +77,7 @@ class Exclusions:
         {"A2"} for the sensitivity analysis). path and sha256 still name the whole file."""
         rules = set(rules)
         return Exclusions(tuple(e for e in self.entries if e["rule"] not in rules), self.path,
-                          self.sha256)
+                          self.sha256, self.a2_scanned)
 
     def blocks(self) -> frozenset:
         """(domain, task, seed) of every scope-"block" entry (U14, A2), for
@@ -115,6 +122,25 @@ def _validate(i: int, e: dict) -> dict:
     return out
 
 
+def _scanned(p, rec) -> dict | None:
+    """The validated "a2_scanned_seeds" record as {int seed: {...}} (None if absent)."""
+    if rec is None:
+        return None
+    bad = f"{p}: a2_scanned_seeds must map seed -> {{\"runs\": [...], \"complete_episodes\": n}}"
+    if not isinstance(rec, dict):
+        raise ValueError(bad)
+    out = {}
+    for seed, v in rec.items():
+        if not str(seed).isdigit() or not isinstance(v, dict):
+            raise ValueError(f"{bad}; got {seed!r}")
+        runs, n = v.get("runs"), v.get("complete_episodes")
+        if not (isinstance(runs, list) and runs and all(isinstance(r, str) for r in runs)) \
+                or not (isinstance(n, int) and n >= 0):
+            raise ValueError(f"{bad}; got {seed!r}: {v!r}")
+        out[int(seed)] = {"runs": runs, "complete_episodes": n}
+    return out
+
+
 def load(path=None) -> Exclusions:
     """Read and validate an exclusions file (default analysis/study/exclusions.json)."""
     p = Path(path) if path else DEFAULT_PATH
@@ -127,7 +153,33 @@ def load(path=None) -> Exclusions:
         shown = str(p.resolve().relative_to(ROOT))
     except ValueError:
         shown = str(p)
-    return Exclusions(entries, shown, hashlib.sha256(raw).hexdigest())
+    return Exclusions(entries, shown, hashlib.sha256(raw).hexdigest(),
+                      _scanned(p, doc.get("a2_scanned_seeds")))
+
+
+def check_a2_scanned(excl: Exclusions, episodes_by_seed: dict, runs) -> None:
+    """Raise ValueError unless rule A2 scanned every seed in `episodes_by_seed` ({seed: episodes
+    evaluated, including those run_eval dropped}) with at least that many complete episodes.
+    PREREG A2 applies the rule to seeds 1, 2 and 3; without this an unscanned seed (seed 3 when
+    it lands) would keep its zero-call blocks. `runs`: the analysed folders, for the fix."""
+    fix = f'make a2 RUN="{" ".join(str(r) for r in runs)}" and commit {excl.path}'
+    seeds = sorted(int(s) for s in episodes_by_seed)
+    if excl.a2_scanned is None:
+        raise ValueError(f"{excl.path} has no a2_scanned_seeds record (written before make a2 "
+                         f"recorded the seeds it scanned), so rule A2 cannot be shown to cover "
+                         f"seeds {seeds}: run {fix}")
+    missing = [s for s in seeds if s not in excl.a2_scanned]
+    if missing:
+        raise ValueError(f"rule A2 (zero-call blocks) was never scanned for seed "
+                         f"{', '.join(map(str, missing))} ({excl.path} records seeds "
+                         f"{sorted(excl.a2_scanned)}), so its zero-call blocks would stay in: "
+                         f"run {fix}")
+    for s in seeds:
+        n, rec = int(episodes_by_seed[s]), excl.a2_scanned[s]
+        if n > rec["complete_episodes"]:
+            raise ValueError(f"seed {s} has {n} evaluated episodes but rule A2 scanned "
+                             f"{rec['complete_episodes']} (in {', '.join(rec['runs'])}): "
+                             f"episodes were added since; run {fix}")
 
 
 def check_gold_writes(excl: Exclusions, record: dict | None) -> None:

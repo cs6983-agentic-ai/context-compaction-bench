@@ -76,12 +76,15 @@ The study, step by step (`MODEL` is `qwen3-8b` or `qwen3.5-9b`):
 | Sweep, one seed per submission | `make sweep MODEL=qwen3-8b SEEDS=1` | Delta login node |
 | Merge a sweep's logs | `make collect RUN=results/2026-11-25-core-qwen3.5-9b-seed2 MODEL=qwen3.5-9b` | anywhere |
 | Evaluate one seed folder → `eval/*.csv` (applies `analysis/study/exclusions.json`) | `make eval RUN=results/2026-11-25-core-qwen3.5-9b-seed2` | laptop |
+| Rule A2 (zero-call blocks) for every seed folder → `analysis/study/exclusions.json` | `make a2 RUN="results/2026-11-25-core-qwen3.5-9b-seed1-dtai results/2026-11-25-core-qwen3.5-9b-seed2"` | laptop |
 | Figures, tables, `hypotheses.json`, `numbers.tex` from the seed folders' `eval/*.csv` (primary: A2 zero-call blocks excluded) | `make analysis RUN="results/2026-11-25-core-qwen3.5-9b-seed1-dtai results/2026-11-25-core-qwen3.5-9b-seed2" ANALYSIS_OUT=results/<merged>/analysis` | laptop |
 | Same with the A2 blocks kept (sensitivity), listing verdicts that differ | add `KEEP_A2=1 ANALYSIS_OUT=results/<merged>/analysis-keepA2 COMPARE_WITH=results/<merged>/analysis` | laptop |
 | Rebuild eval and analysis of one committed run as well | `make reproduce RUN=results/2026-11-25-core-qwen3.5-9b-seed2` | laptop |
 
 Run `make eval` on each seed folder before `make analysis`. With more than one folder,
-`ANALYSIS_OUT` is required.
+`ANALYSIS_OUT` is required. `make a2` records the seeds it scanned in `exclusions.json`, and
+`make analysis` stops on any seed it has not scanned (e.g. a new seed 3): run `make a2` with
+every seed folder and commit the file.
 
 Episode specs and shards can be listed without running anything:
 `uv run python -m harness.sweep list --manifest manifests/core-qwen3-8b.json --shard 0/10`.
