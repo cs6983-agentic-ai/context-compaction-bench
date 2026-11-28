@@ -340,7 +340,9 @@ slurm/sweep.sbatch`.
 - **Progress and SU.** After the rsync in step 8:
   `make collect RUN=results/sweep/core-qwen3-8b MODEL=qwen3-8b` prints episodes done per
   seed and the SU used (an estimate; `accounts` is the authority).
-- **Seed 2** only after gate G3 (spec §11): the same command with `SEEDS=2`.
+- **Other seeds:** the same command with `SEEDS=2` (or `SEEDS=3`). Gate G3 (spec §11) no
+  longer applies (PREREG A2, 2026-11-26). Seeds 1 and 2 ran on DeltaAI, seed 2 first (D53,
+  D54). Before each seed-3 submission, run `accounts` and record the DeltaAI balance (A2).
 
 ## Useful commands
 
