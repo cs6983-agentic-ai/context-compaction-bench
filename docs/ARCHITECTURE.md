@@ -105,7 +105,7 @@ the gold writes from it (spec §7).
 | Resumable sweep, `run.json`, `attempts.csv`, SLURM scripts | MUST | built |
 | Offline firing replay + `make reproduce` for budgets and replay | MUST | built; `results/replay/` committed |
 | Smoke test runner (`harness/smoke.py`, `slurm/smoke.sbatch`) | MUST | built; run in `results/2026-11-23-smoke-qwen3.5-9b/` (gate G1) |
-| Pilot and sweep runs | MUST | pilot + canary in `results/2026-11-24-pilot-qwen3.5-9b/` (gate G2); sweep seeds 1 and 2 done (`results/2026-11-25-core-qwen3.5-9b-seed1-dtai/`, `-seed2/`); seed 3 running (D56) |
+| Pilot and sweep runs | MUST | pilot + canary in `results/2026-11-24-pilot-qwen3.5-9b/` (gate G2); sweep seeds 1 and 2 done (`results/2026-11-25-core-qwen3.5-9b-seed1-dtai/`, `-seed2/`); seed 3 queued (DeltaAI job 3684152, pending since 2026-11-26 17:34 CST; A4 stop 2026-12-01 12:00 CST; D56) |
 | Evaluator: matching, labels, leaf scoring | MUST | built (`matching.py`) |
 | Evaluator: instruction-level provenance, `CustomerIndex` | MUST | built (`provenance.py`) |
 | Evaluator: per-episode provenance label (H2's primary stratifier) | MUST | built (`provenance.episode_labels`) |
