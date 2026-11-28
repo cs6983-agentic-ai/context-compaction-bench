@@ -45,10 +45,22 @@ Readings chosen where PREREG §8 is not explicit:
     same for every condition of a (task, seed)). "All accuracy contrasts" = every contrast of
     §5–§6 on accuracy: A1–A8, the margin statistics E1 and E2 (one-sided margin p and TOST p,
     unadjusted) and the precondition contrast Π1; A8 is also given at each r (§4.4).
+ 4. The item-5 subset is selected on the L0 run's own outcome (review R3-3, fp4-35k.28): a
+    missing write's "decision call" is the episode's last call (PREREG §3), so the writes L0
+    missed are far likelier to have a value last seen > 4k tokens earlier, and on seeds 1-2
+    most of the subset's leaves are L0 misses. Any contrast with L0 in it (Π1) then regresses
+    to the mean against L0 and is not an effect of compaction; T16's caption says so. A
+    variant that is not preregistered (T16b) drops from the subset, for every condition, the
+    gold writes whose L0-run write is missing (unknown when the L0 episode is not in the
+    analysed table: dropped too), and their leaves from both sums of the §8.4 share. It still
+    conditions on L0's outcome, now in L0's favour (no L0 write in it is missing), so its Π1
+    brackets the selection from the other side; neither is a compaction effect. Its share
+    feeds no rule: the framing stays T15's (\\RefetchFraming); T16b shows the framing its own
+    share would give, as a check.
 
-Outputs (write_tables): tables/T14_h2_sensitivity, T15_refetch_framing, T16_dependence_subset
-(.csv raw numbers, .tex, .md in pp); macros (numbers.tex) for the all-tasks rows; the report
-page rows (report_facts). An analysis whose columns are absent (no leaves.csv, CSVs from an
+Outputs (write_tables): tables/T14_h2_sensitivity, T15_refetch_framing, T16_dependence_subset,
+T16b_dependence_no_l0_miss (.csv raw numbers, .tex, .md in pp); macros (numbers.tex) for the
+all-tasks rows; the report page rows (report_facts). An analysis whose columns are absent (no leaves.csv, CSVs from an
 older evaluator) is skipped with a printed reason, and its macros are \\NA.
 """
 
@@ -72,6 +84,9 @@ LEAF_COLUMNS = ("episode_id", "gold_index", "write_label", "matched", "right_mat
 MATCHED = ("wrong_rec_matched", "n_rec_matched", "wrong_dia_matched", "n_dia_matched")
 REFETCH = ("n_dep_leaves", "n_hi_leaves")
 DEPENDENCE = ("acc_dep", "has_dep", "n_dep_writes")
+# the same without the gold writes the L0 run missed (reading 4); suffix of their columns
+NO_L0_MISS = "L0-missed writes dropped"
+NOMISS = "_nomiss"
 
 # (key, item, label, kind, (wrong_rec, n_rec, wrong_dia, n_dia))
 H2_VARIANTS = (
@@ -116,7 +131,8 @@ def prepare(df: pd.DataFrame, leaves: pd.DataFrame | None) -> tuple[pd.DataFrame
     not right_matched); n_hi_leaves, n_dep_leaves (high-information leaves that are not
     derived by the L0-run label, and those with dependence_l0); n_dep_writes (gold writes
     with a high-information dependence leaf), acc_dep (correct ones ÷ n_dep_writes, 0 if
-    none) and has_dep (n_dep_writes > 0)."""
+    none) and has_dep (n_dep_writes > 0); and the same five with suffix _nomiss, without the
+    gold writes whose L0-run write is missing (reading 4)."""
     out = df.copy()
     skipped = {}
     own = H2_VARIANTS[2][4]
@@ -171,7 +187,36 @@ def prepare(df: pd.DataFrame, leaves: pd.DataFrame | None) -> tuple[pd.DataFrame
     out["n_dep_correct"] = n_c
     out["has_dep"] = (n_w > 0).astype(int)
     out["acc_dep"] = np.where(n_w > 0, n_c / np.maximum(n_w, 1), 0.0)
+
+    # reading 4: the same without the gold writes the L0 run of the (task, seed) missed
+    keep = _l0_made(out, hi).to_numpy()
+    out["n_hi_leaves" + NOMISS] = _per_episode(
+        out, hi[nd & keep].groupby("episode_id").size()).astype(int)
+    out["n_dep_leaves" + NOMISS] = _per_episode(
+        out, dep[nd & keep].groupby(hi["episode_id"][nd & keep]).sum()).astype(int)
+    w = pd.DataFrame({"episode_id": hi["episode_id"], "gold_index": hi["gold_index"],
+                      "dep": dep & keep, "correct": hi["write_label"] == "correct"})
+    w = w.groupby(["episode_id", "gold_index"]).agg(dep=("dep", "any"), correct=("correct", "all"))
+    w = w[w["dep"]].reset_index()
+    n_w = _per_episode(out, w.groupby("episode_id").size()).astype(int)
+    n_c = _per_episode(out, w.groupby("episode_id")["correct"].sum()).astype(int)
+    out["n_dep_writes" + NOMISS] = n_w
+    out["n_dep_correct" + NOMISS] = n_c
+    out["has_dep" + NOMISS] = (n_w > 0).astype(int)
+    out["acc_dep" + NOMISS] = np.where(n_w > 0, n_c / np.maximum(n_w, 1), 0.0)
     return out, skipped
+
+
+def _l0_made(df: pd.DataFrame, lv: pd.DataFrame) -> pd.Series:
+    """Per leaf row of lv: the L0 run of its (domain, task, seed) made its gold write (label
+    not "missing"); False when L0 missed it or the L0 episode is not in df."""
+    meta = df.set_index("episode_id")[["domain", "task", "seed", "policy"]]
+    key = ["domain", "task", "seed", "gold_index"]
+    x = lv[["episode_id", "gold_index", "write_label"]].join(meta, on="episode_id")
+    l0 = x[x["policy"] == "L0"].drop_duplicates(key)
+    made = l0.set_index(key)["write_label"] != "missing"
+    idx = pd.MultiIndex.from_frame(x[key])
+    return pd.Series(made.reindex(idx).fillna(False).astype(bool).to_numpy(), index=lv.index)
 
 
 # --- helpers -------------------------------------------------------------------------------------
@@ -260,10 +305,11 @@ def framing(share: float) -> str:
     return FRAMING[bool(share < DEPENDENCE_SHARE_MIN)]
 
 
-def refetch_table(df: pd.DataFrame, W: stats.BootWeights) -> pd.DataFrame:
+def refetch_table(df: pd.DataFrame, W: stats.BootWeights, suffix: str = "") -> pd.DataFrame:
     """Share of high-information, non-derived gold-write leaves in the dependence subset,
     sweep L0 episodes (ratio of sums), all tasks (decides the framing) and per domain
-    (descriptive)."""
+    (descriptive). suffix NOMISS: leaves of the writes L0 missed dropped (reading 4)."""
+    num, den = "n_dep_leaves" + suffix, "n_hi_leaves" + suffix
     rows = []
     for scope in _scopes(df):
         sub, Ws = _scope(df, W, scope)
@@ -273,12 +319,12 @@ def refetch_table(df: pd.DataFrame, W: stats.BootWeights) -> pd.DataFrame:
         if d is None:
             rows.append({**base, "framing": "", "note": "not run"})
             continue
-        b = stats.boot_ratio(d, "n_dep_leaves", "n_hi_leaves", C("L0"), Ws)
+        b = stats.boot_ratio(d, num, den, C("L0"), Ws)
         used = _rows_of(d, [C("L0")])
         rows.append({**base, **_ci(b),
                      "framing": framing(b.point) if scope == "all" else "",
-                     "n_episodes": len(used), "n_hi_leaves": int(used["n_hi_leaves"].sum()),
-                     "n_dep_leaves": int(used["n_dep_leaves"].sum()), "seeds": seeds,
+                     "n_episodes": len(used), "n_hi_leaves": int(used[den].sum()),
+                     "n_dep_leaves": int(used[num].sum()), "seeds": seeds,
                      "note": "framing rule on the all-tasks point estimate (< 5%)"
                      if scope == "all" else "per domain: descriptive"})
     return pd.DataFrame(rows, columns=REFETCH_COLUMNS)
@@ -291,20 +337,22 @@ DEP_COLUMNS = ["item", "id", "contrast", "scope", "r", "test", "point", "ci_lo",
 MARGIN = fg.MARGIN
 
 
-def _dep_specs(rs):
+def _dep_specs(rs, suffix=""):
     """(id, label, r label, test, conds, fn(d, W) -> (Boot, p, p_tost)), T1's accuracy rows
-    (figures._contrast_specs) with accuracy restricted to the dependence subset."""
+    (figures._contrast_specs) with accuracy restricted to the dependence subset (columns
+    acc_dep, has_dep; with suffix NOMISS, the variant of reading 4)."""
     pooled = tuple(rs)
     lo, mid, hi = rs[0], rs[len(rs) // 2], rs[-1]
+    acc, den = "acc_dep" + suffix, "has_dep" + suffix
 
     def means(d, W, conds):
-        return stats.boot_means(d, "acc_dep", conds, W, den="has_dep")
+        return stats.boot_means(d, acc, conds, W, den=den)
 
     def two(b):
         return b, b.p_two_sided(), np.nan
 
     def diff(a, b):
-        return lambda d, W: two(stats.contrast(d, "acc_dep", a, b, W, den="has_dep"))
+        return lambda d, W: two(stats.contrast(d, acc, a, b, W, den=den))
 
     four = lambda r: [C(p, r) for p in fg.POLICIES]  # noqa: E731
 
@@ -341,8 +389,8 @@ def _dep_specs(rs):
               for r in (pooled, *rs)]
     specs += [("E1", "L3 - L2 (H1a margin statistic)", f"{mid:g}", m_test,
                [C("L3", mid), C("L2", mid)],
-               margin(lambda d, W: stats.contrast(d, "acc_dep", C("L3", mid), C("L2", mid), W,
-                                                  den="has_dep"))),
+               margin(lambda d, W: stats.contrast(d, acc, C("L3", mid), C("L2", mid), W,
+                                                  den=den))),
               ("E2", "best single - L4 (H4 shortfall)", "pooled", m_test, four(pooled),
                margin(lambda d, W: -hybrid_vs_best(pooled)(d, W))),
               ("Pi1", "L0 - L1 (precondition contrast)", f"{lo:g}", "two-sided",
@@ -350,11 +398,31 @@ def _dep_specs(rs):
     return specs
 
 
-def dependence_table(df: pd.DataFrame, W: stats.BootWeights) -> pd.DataFrame:
+def _defined(b, test, p, p_tost):
+    """(Boot over the replicates where b is defined, p, p_tost, their number): a replicate that
+    draws no task with a subset write for one of the conditions is undefined (NaN), and the
+    shared machinery then gives no CI. Two-sided and margin p are recomputed on the defined
+    replicates; a range-test p (it needs every candidate) stays as given."""
+    ok = ~np.isnan(b.dist)
+    if ok.all() or not ok.any():
+        return b, p, p_tost, int(ok.sum())
+    d = stats.Boot(b.point, b.dist[ok], b.wkey)
+    if test == "two-sided":
+        p = d.p_two_sided()
+    elif test.startswith("one-sided margin"):
+        p, p_tost = stats.p_margin_upper(d.dist, MARGIN), stats.tost_p(d.dist, MARGIN)
+    return d, p, p_tost, int(ok.sum())
+
+
+def dependence_table(df: pd.DataFrame, W: stats.BootWeights, suffix: str = "",
+                     defined_only: bool = False) -> pd.DataFrame:
     """Every accuracy contrast (A1–A8, E1, E2, Π1) with accuracy restricted to the dependence
-    subset, all tasks and per domain; each on the seeds where its conditions are complete."""
+    subset, all tasks and per domain; each on the seeds where its conditions are complete.
+    suffix NOMISS: the subset without the writes L0 missed (reading 4). defined_only: CI and p
+    over the replicates where the statistic is defined (_defined), their number in
+    n_boot_defined (T16b only; T16 keeps the shared machinery as preregistered)."""
     rows = []
-    specs = _dep_specs(fg.r_values(df))
+    specs = _dep_specs(fg.r_values(df), suffix)
     for scope in _scopes(df):
         sub, Ws = _scope(df, W, scope)
         for cid, label, r, test, conds, fn in specs:
@@ -365,11 +433,47 @@ def dependence_table(df: pd.DataFrame, W: stats.BootWeights) -> pd.DataFrame:
                 rows.append({**base, "note": "not run"})
                 continue
             b, p, p_tost = fn(d, Ws)
+            extra = {}
+            if defined_only:
+                b, p, p_tost, k = _defined(b, test, p, p_tost)
+                extra = {"n_boot_defined": k}
             used = _rows_of(d, conds)
             rows.append({**base, **_ci(b), "p": p, "p_tost": p_tost, "seeds": seeds,
-                         "n_episodes": int(used["has_dep"].sum()),
-                         "n_dep_writes": int(used["n_dep_writes"].sum()), "note": NO_VERDICT})
-    return pd.DataFrame(rows, columns=DEP_COLUMNS)
+                         "n_episodes": int(used["has_dep" + suffix].sum()),
+                         "n_dep_writes": int(used["n_dep_writes" + suffix].sum()),
+                         "note": NO_VERDICT, **extra})
+    return pd.DataFrame(rows, columns=DEP_COLUMNS + (["n_boot_defined"] if defined_only else []))
+
+
+# --- reading 4: the dependence subset without the writes L0 missed (T16b) ----------------------
+
+NOMISS_COLUMNS = ["item", "variant", "id", "contrast", "scope", "r", "test", "point", "ci_lo",
+                  "ci_hi", "p", "p_tost", "seeds", "n_episodes", "n_dep_writes", "n_hi_leaves",
+                  "n_dep_leaves", "framing", "n_boot_defined", "n_boot", "note"]
+SELECTED = ("selected on the L0 run's own outcome (a missing write is timed at the episode's "
+            "last call, so writes L0 missed are far likelier to be in it), so a contrast with L0 "
+            "in it (Pi1) regresses to the mean against L0 and is not an effect of compaction")
+
+
+def no_l0_miss_table(df: pd.DataFrame, W: stats.BootWeights) -> pd.DataFrame:
+    """T16b: the §8.4 leaf share (sweep L0, ratio of sums; the framing it would give, as a
+    check) and every T16 contrast, without the gold writes whose L0-run write is missing."""
+    share = refetch_table(df, W, NOMISS)
+    share = share.assign(id="share", contrast="dependence leaf share, L0 episodes",
+                         r="", test="ratio of sums", n_dep_writes=np.nan,
+                         note=["descriptive: the framing stays T15's" if n != "not run" else n
+                               for n in share["note"]])
+    share["framing"] = [framing(x) if sc == "all" and n != "not run" else ""
+                        for x, sc, n in zip(share["point"], share["scope"], share["note"])]
+    dep = dependence_table(df, W, NOMISS, defined_only=True)
+    out = pd.concat([share.reindex(columns=NOMISS_COLUMNS),
+                     dep.reindex(columns=NOMISS_COLUMNS)], ignore_index=True)
+    out["item"] = "8.5 variant"
+    out["variant"] = NO_L0_MISS
+    out["n_boot"] = W.n_boot
+    for c in ("n_episodes", "n_dep_writes", "n_hi_leaves", "n_dep_leaves", "n_boot_defined"):
+        out[c] = out[c].astype("Int64")                  # counts, empty where they do not apply
+    return out[NOMISS_COLUMNS]
 
 
 # --- run -----------------------------------------------------------------------------------------
@@ -391,7 +495,8 @@ def _ci_text(t):
 
 
 def write_tables(tables: dict, out_dir, label: str = "") -> None:
-    """T14_h2_sensitivity, T15_refetch_framing, T16_dependence_subset (.csv, .tex, .md)."""
+    """T14_h2_sensitivity, T15_refetch_framing, T16_dependence_subset,
+    T16b_dependence_no_l0_miss (.csv, .tex, .md)."""
     tail = f" {label.rstrip('.')}." if label else ""
     t = tables.get("h2")
     if t is not None:
@@ -429,11 +534,41 @@ def write_tables(tables: dict, out_dir, label: str = "") -> None:
                        caption="Accuracy contrasts restricted to the dependence subset (PREREG "
                                "§8 item 5; no verdicts): gold writes with a high-information "
                                "value last visible > 4k tokens before the write in the L0 run. "
-                               "Unadjusted p (margin p one-sided for E1, E2)." + tail)
+                               "Unadjusted p (margin p one-sided for E1, E2). The subset is "
+                               + SELECTED + "; T16b drops the writes L0 missed." + tail)
+    t = tables.get("dependence_no_l0_miss")
+    if t is not None:
+        share = (t["id"] == "share").to_numpy()
+        leaves = [f"{int(a)} of {int(b)}" if s and pd.notna(a) else ""
+                  for s, a, b in zip(share, t["n_dep_leaves"], t["n_hi_leaves"])]
+        shown = pd.DataFrame({
+            "ID": t["id"], "Statistic": t["contrast"], "Scope": t["scope"], "r": t["r"],
+            "Estimate (pp; share %)": t["point"].map(_pp), "95% CI": _ci_text(t),
+            "p (unadj.)": t["p"].map(_pv), "Test": t["test"],
+            "Episodes": t["n_episodes"], "Writes": t["n_dep_writes"].map(
+                lambda x: "" if pd.isna(x) else str(int(x))),
+            "Leaves in subset": leaves, "Framing (check)": t["framing"].fillna(""),
+            "Replicates": [f"{int(k)} of {int(n)}" if pd.notna(k) and k < n else ""
+                           for k, n in zip(t["n_boot_defined"], t["n_boot"])],
+            "Seeds": t["seeds"]})
+        fg.write_table(t, out_dir, "T16b_dependence_no_l0_miss", display=shown,
+                       caption="Dependence subset without the writes L0 missed (not "
+                               "preregistered; review R3-3; no verdicts): T16 and the T15 share "
+                               "with every gold write whose L0-run write is missing dropped, "
+                               "for every condition, and its leaves from both sums of the share "
+                               "(sweep L0 episodes, ratio of sums, %). The framing stays T15's; "
+                               "the column shows what this share would give. This subset still "
+                               "conditions on L0's outcome, in L0's favour, so its Pi1 is not "
+                               "an effect of compaction either. Contrasts in pp, unadjusted p; "
+                               "a replicate that draws no task with a subset write for one of "
+                               "the conditions is undefined, and CI and p use the others "
+                               "(Replicates; range-test p needs them all)."
+                       + tail)
 
 
 def compute(df: pd.DataFrame, leaves: pd.DataFrame | None, W: stats.BootWeights) -> dict:
-    """Every table that its columns allow: {"h2", "refetch", "dependence": DataFrame or None,
+    """Every table that its columns allow: {"h2", "refetch", "dependence",
+    "dependence_no_l0_miss": DataFrame or None,
     "skipped": {analysis: reason}}."""
     d, skipped = prepare(df, leaves)
     variants = [k for k, *_ in H2_VARIANTS if k not in skipped]
@@ -441,6 +576,7 @@ def compute(df: pd.DataFrame, leaves: pd.DataFrame | None, W: stats.BootWeights)
     out["h2"] = h2_table(d, W, variants) if set(variants) - {"primary"} else None
     out["refetch"] = None if "refetch" in skipped else refetch_table(d, W)
     out["dependence"] = None if "dependence" in skipped else dependence_table(d, W)
+    out["dependence_no_l0_miss"] = None if "dependence" in skipped else no_l0_miss_table(d, W)
     return out
 
 
@@ -458,9 +594,11 @@ def status(res: dict) -> dict:
     """{table: {"rows": n, "skipped": {analysis: reason}}} for scope.json."""
     sk = res.get("skipped", {})
     parts = {"T14_h2_sensitivity": ("matched_only", "own_trace"),
-             "T15_refetch_framing": ("refetch",), "T16_dependence_subset": ("dependence",)}
+             "T15_refetch_framing": ("refetch",), "T16_dependence_subset": ("dependence",),
+             "T16b_dependence_no_l0_miss": ("dependence",)}
     tabs = {"T14_h2_sensitivity": "h2", "T15_refetch_framing": "refetch",
-            "T16_dependence_subset": "dependence"}
+            "T16_dependence_subset": "dependence",
+            "T16b_dependence_no_l0_miss": "dependence_no_l0_miss"}
     return {n: {"rows": 0 if res.get(tabs[n]) is None else len(res[tabs[n]]),
                 "skipped": {k: sk[k] for k in parts[n] if k in sk}} for n in parts}
 
@@ -558,6 +696,44 @@ def macros(res: dict | None, rs=None) -> dict:
             p_doc="one-sided margin p, unadjusted" if margin else
             ("range-test p" if cid in ("A4", "A5", "A6") else "unadjusted two-sided p"),
             tost=margin)
+
+    # reading 4 (T16b): the share and the contrasts without the writes L0 missed
+    nm = res.get("dependence_no_l0_miss")
+    row = find(nm, id="share", scope="all")
+    ok = row is not None and row.get("note") != "not run"
+    where = "without the writes L0 missed (T16b; not preregistered)"
+    est("DependenceShareNoLZeroMiss", row, f"PREREG 8.4 share {where}, sweep L0, %",
+        p_doc=None)
+    add("DependenceLeavesNoLZeroMiss", nb.count(row["n_hi_leaves"]) if ok else nb.NA,
+        f"high-information non-derived gold-write leaves {where}, sweep L0")
+    add("DependenceSubsetLeavesNoLZeroMiss", nb.count(row["n_dep_leaves"]) if ok else nb.NA,
+        f"of them in the dependence subset ({where})")
+    full = find(rf, scope="all")
+    okf = ok and full is not None and full.get("note") != "not run"
+    add("DependenceSubsetLeavesLZeroMissed",
+        nb.count(full["n_dep_leaves"] - row["n_dep_leaves"]) if okf else nb.NA,
+        "PREREG 8.4 dependence-subset leaves (RefetchDependenceLeaves) of writes L0 missed")
+    add("DependenceFramingNoLZeroMiss", row["framing"] if ok else nb.NA,
+        f"framing this share would give {where}; a check: the framing is RefetchFraming")
+    for cid, r in keys:
+        row = find(nm, id=cid, scope="all", r=r)
+        per_r = cid == "A8" and r != "pooled"
+        name = nb.macro_name("DepNoLZeroMiss", cid, *(["r", float(r)] if per_r else []))
+        margin = cid in ("E1", "E2")
+        doc = f"PREREG 8.5 {cid} {where}" + (f" at r = {r}" if per_r else "") + ", pp"
+        est(name, row, doc,
+            p_doc="one-sided margin p, unadjusted" if margin else
+            ("range-test p" if cid in ("A4", "A5", "A6") else "unadjusted two-sided p"),
+            tost=margin)
+        okc = row is not None and row.get("note") != "not run"
+        add(name + "Episodes", nb.count(row["n_episodes"]) if okc else nb.NA,
+            f"{doc}: episodes with a write in the subset")
+        add(name + "Writes", nb.count(row["n_dep_writes"]) if okc else nb.NA,
+            f"{doc}: gold writes in the subset")
+        add(name + "Replicates", nb.count(row["n_boot_defined"]) if okc and
+            pd.notna(row["n_boot_defined"]) else nb.NA,
+            f"{doc}: bootstrap replicates CI and p use (defined: a subset write for every "
+            "condition)")
     return out
 
 
@@ -608,6 +784,19 @@ def report_facts(res: dict | None) -> dict | None:
             e, c = pp(row)
             rows.append(["§8.5 Dependence subset", f"{row['id']} {row['contrast']}, r {row['r']}"
                          " (pp)", e, c, row["seeds"] if isinstance(row["seeds"], str) else ""])
+    bullets = []
+    nm = res.get("dependence_no_l0_miss")
+    if nm is not None:
+        bullets.append("§8.5: the dependence subset is " + SELECTED + ". The variant drops "
+                       "the writes L0 missed (not preregistered; it favours L0 instead).")
+        top = nm[nm["scope"] == "all"]
+        for _, row in top[top["id"].isin(["share", "Pi1"])].iterrows():
+            share = row["id"] == "share"
+            e, c = pp(row, signed=not share)
+            what = ("share in dependence subset, L0" if share
+                    else f"{row['id']} {row['contrast']}, r {row['r']} (pp)")
+            rows.append([f"§8.5 variant ({NO_L0_MISS})", what, e, c,
+                         row["seeds"] if isinstance(row["seeds"], str) else ""])
     skipped = res.get("skipped") or {}
-    return {"rows": rows, "skipped": [f"{k}: {v}" for k, v in sorted(skipped.items())
-                                      if k != "primary"]}
+    return {"rows": rows, "bullets": bullets,
+            "skipped": [f"{k}: {v}" for k, v in sorted(skipped.items()) if k != "primary"]}

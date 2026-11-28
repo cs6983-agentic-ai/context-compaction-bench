@@ -139,8 +139,14 @@ def test_numbers_tex_fills_every_computable_macro(run):
     from analysis.study import h2_instruction as h2i
     tmac = h2i.macros(None)
     assert m["HTwoInstrIPoint"] != NA and m["HTwoStrictIPoint"] == NA
-    na = sorted(k for k, v in m.items() if v == NA and k not in smac and k not in tmac)
-    assert len(na) < (len(m) - len(smac) - len(tmac)) // 10, na
+    # cache-aware cost (fp4-35k.34): the grid's traces use cl100k (no chat template), so T22 is
+    # skipped and its macros are \NA by design
+    from analysis.study import cache_cost as cc
+    cmac = cc.macros(None)
+    assert all(m[k] == NA for k in cmac)
+    na = sorted(k for k, v in m.items()
+                if v == NA and k not in smac and k not in cmac and k not in tmac)
+    assert len(na) < (len(m) - len(smac) - len(cmac) - len(tmac)) // 10, na
     # §8.4, all tasks: defined on the grid (a share of 0 is a value), so never \NA
     assert [k for k in _all_tasks(smac, ("Refetch",)) if m[k] == NA] == []
     # §8.5: no L0 value of the grid is last visible > 4k tokens before its write (max ~3.8k),
