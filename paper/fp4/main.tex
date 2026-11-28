@@ -60,7 +60,7 @@ the share of missing writes rose by \MissingDiffPoint\pp{} \MissingDiffCI, while
 wrong-argument writes rose by \WrongDiffPoint\pp{} \WrongDiffCI. The loss was
 \AccDropAirline\pp{} in airline, where the kept history often no longer held the customer's
 request, and \AccDropRetail\pp{} in retail. The four policies could not be told apart, and none
-reduced agent tokens per successful episode relative to full history. Of six pre-registered
+used fewer agent tokens per successful episode than full history. Of six pre-registered
 hypotheses, none was supported, two were disconfirmed (one of them borderline) and four were
 inconclusive. Because the agent nearly always had the needed record value in view shortly before
 the write, we report the study, as pre-registered, as one about the cost of recovering compacted
@@ -105,9 +105,10 @@ robustly is different, and simpler:
   several times the loss in retail.
   \item \textbf{The four policies were statistically indistinguishable}, and the predicted
   differences between them were either absent or reversed.
-  \item \textbf{Compaction saved no tokens.} Tokens per successful episode were higher under
-  every policy than under full history: a fixed prompt of about 5k tokens is sent with every call,
-  and compacted agents made more calls.
+  \item \textbf{Compaction saved no tokens.} Point estimates of tokens per successful episode were
+  higher under every policy than under full history (only the hybrid's increase has a CI excluding
+  0): a fixed prompt of about 5k tokens is sent with every call, and compacted agents made more
+  calls.
 \end{itemize}
 Our pre-registration contained a framing rule (PREREG \S8.4): if the agent nearly always had the
 needed value recently in view, the study would be reported as one about the cost of recovering
