@@ -549,3 +549,38 @@ def test_section86_deterministic_and_row_order_free(sl):
     b = gee.fit_provenance(df.sample(frac=1, random_state=3), lv.sample(frac=1, random_state=4)
                            ).table
     pd.testing.assert_frame_equal(a, b)
+
+
+def test_section86_falls_back_to_independence_when_exchangeable_diverges(sl, monkeypatch,
+                                                                        tmp_path):
+    """On the real leaves, statsmodels' exchangeable GEE diverges (D64); the fit then uses the
+    independence working correlation and says so, rather than reporting NaN estimates."""
+    real = gee._estimate
+
+    def diverging(y, X, groups, outcome, cov_struct, alpha, maxiter):
+        table, params, cov, facts = real(y, X, groups, outcome, cov_struct, alpha, maxiter)
+        if cov_struct == "exchangeable":
+            facts = dict(facts, converged=False, warnings=["overflow encountered in exp"])
+            params = params * np.nan
+        return table, params, cov, facts
+
+    monkeypatch.setattr(gee, "_estimate", diverging)
+    f = gee.fit_provenance(*sl)
+    assert f.info["cov_struct"] == "independence"
+    assert f.info["cov_struct_requested"] == "exchangeable"
+    assert f.info["converged"] is True and np.isfinite(f.params).all()
+    assert "exchangeable working correlation did not converge (overflow" in f.info["note"]
+    m = gee.section86_tables({"leaf_error": f}, tmp_path)
+    assert m["T10c_gee_models"].loc[0, "note"].startswith("exchangeable working correlation")
+
+
+def test_section86_no_converging_fit_is_degenerate(sl, monkeypatch):
+    real = gee._estimate
+
+    def never(*a):
+        table, params, cov, facts = real(*a)
+        return table, params, cov, dict(facts, converged=False)
+
+    monkeypatch.setattr(gee, "_estimate", never)
+    with pytest.raises(gee.GEEDegenerateError, match="neither"):
+        gee.fit_write_tool(*sl)
