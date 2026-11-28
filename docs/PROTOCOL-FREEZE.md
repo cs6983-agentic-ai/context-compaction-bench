@@ -45,7 +45,8 @@ pipeline already reproduces end to end; the remaining risk is the paper, not the
 ## Checklist for the A4 stop
 
 1. Commit every seed folder that enters the analysis (seed 3 too, complete or not), in a clean checkout.
-2. `make a2 RUN="$SEEDS"` with all complete seeds; commit `analysis/study/exclusions.json`.
+2. `make a2 RUN="$SEEDS"` with every committed seed folder (the analysis refuses any seed rule A2 has not
+   scanned; A4 then decides whether seed 3 counts); commit `analysis/study/exclusions.json`.
 3. `make eval RUN=<folder>` for each folder; commit each `eval/`.
 4. `make analysis` primary, then again with `KEEP_A2=1` and `COMPARE_WITH=` the primary output
    (paths in `results/README.md`).
