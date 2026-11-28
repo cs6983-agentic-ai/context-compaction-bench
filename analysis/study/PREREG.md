@@ -617,3 +617,50 @@ sections above.
   (blind review M2). The rows are τ² reference trajectories (gpt-4.1), not study episodes, so no
   study outcome informed it.
 - No hypothesis, threshold, gate, exclusion rule or analysis changes.
+
+### A4 (2026-11-27): Seed-3 stopping rule; interim looks disclosed; added reports (DEVIATIONS D58)
+
+- **Change 1: a fixed stop for seed 3 (replaces A2's "complete when the final analysis runs").**
+  - The final confirmatory analysis runs at **2026-12-01 12:00 CST**, or as soon as seed 3 is
+    complete, whichever comes first.
+  - Seed 3 enters the primary analysis only if it is complete at that moment. Complete means
+    what A2 and `stats.complete_seeds` already define: every block of the global task set, in
+    all 13 conditions, apart from excluded blocks (§11 U14 and rule 8).
+  - Otherwise the primary analysis is seeds 1 and 2. Seed 3 is then reported only as a count of
+    episodes run.
+  - No later run with more seed-3 data replaces the primary result.
+- **Change 2: the interim look is reported.** The paper reports the seeds-1+2 verdicts as an
+  interim look, beside the final result, whichever way they differ. If seed 3 is left out, the
+  two are the same, and the paper says so.
+- **Change 3: added reports.** Descriptive or sensitivity only: no verdicts, no Holm family, no
+  change to any decision rule. They are fixed now, before seed 3 has any data.
+  - Monte Carlo error of every Holm-deciding p: the replicate count, and the spread of each p
+    over bootstrap seeds 1–10 (fp4-35k.9). Verdicts still use seed 20261207 and 2,000 replicates.
+  - The share of decisions with no gold value in view, reported beside Π2 (fp4-35k.8).
+  - A table of T1 and Π2 per domain and per r, as §4.4, §4.5 and §8 item 3 already require
+    (fp4-35k.6).
+  - A success sensitivity without retail tasks 20, 21, 36, 37 and 100. These multi-item modify
+    tasks are hit by an upstream τ² bug in `modify_pending_order_items` (every item gets the last
+    variant), so their success depends on item order (fp4-35k.10).
+- **Outcome looks before this amendment.**
+  1. 2026-11-25: the user unblinded seed 2. The interim report (23:39 PST,
+     `docs/notes/interim-results.pdf`) showed accuracy by condition with CIs and a direction per
+     hypothesis (p. 5: H1a "Summarization 4.8 points ahead", H3a "Reverse"). It was emailed to
+     the team (committed late with its file time and hash: `docs/notes/README-late-commits.md`).
+     A2 records this look as "accuracy by condition"; it also showed directions. The seed-2
+     verdicts were also kept in a tracker memory that every agent session loads.
+  2. 2026-11-26 22:46 PST (2026-11-27 00:46 CST): a full verdict run on seeds 1 and 2, primary
+     and A2-kept (`results/interim-2026-11-27-seeds12/`; not yet in git). It came after A2 was
+     committed, and no amendment mentioned it until now.
+  3. 2026-11-27: a full project review (`docs/notes/2026-11-27-project-review.md`, branch
+     `review/2026-11-27`) read seeds-1+2 outcomes by condition. Its merged verdicts: H1a, H1b,
+     H3b and H4 inconclusive; H2 disconfirmed; H3a disconfirmed but borderline; precondition met.
+- **Data seen when this amendment was written.** Seed-1 and seed-2 outcomes by condition, and the
+  verdicts above, were seen before A4 was written. So A4 was written knowing them. Seed 3
+  (DeltaAI job 3684152, submitted 2026-11-26 17:34 CST) is still pending and has no outcome.
+- **Reasons.** A2 set no date. The team could have waited, looked at both the seeds-1+2 and the
+  seeds-1–3 answers, and picked one (optional stopping). A fixed stop, and reporting the interim
+  look either way, removes that choice. The added reports answer findings of the 2026-11-27
+  review; fixing them now keeps seed-3 data from shaping them.
+- No hypothesis, verdict rule, threshold, margin, contrast, Holm family, exclusion rule,
+  bootstrap seed (20261207) or replicate count (2,000) changes.

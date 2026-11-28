@@ -46,7 +46,7 @@ def test_cover_numbers_come_from_facts(built):
     assert "3 airline + 4 retail tasks" in setup and "30%, 50% or 70%" in setup
     assert cover["status"][0] == "All planned seeds are analysed"
     assert "the agent model as a customer-service agent" in setup        # no run.json model
-    assert "amendments A1-A3 were made after data were seen" in setup
+    assert "amendments A1-A4 were made after data were seen" in setup
     assert rp.cover({**facts, "model": "Qwen3.5-9B"})["setup"][0].startswith("Agent: Qwen3.5-9B")
     s2 = rp.cover(_seed2(facts))
     assert s2["title"].endswith("interim results")
