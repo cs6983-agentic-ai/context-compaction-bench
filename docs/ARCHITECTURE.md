@@ -581,7 +581,7 @@ integration` adds the tokenizer calibration and the all-129-task checks.
 | Summarizer prompts | `harness/prompts/summarize_L3.txt`, `summarize_L4.txt` | hash in every trace's meta |
 | vLLM flags | `slurm/serve_vllm.sh`, `slurm/models/*.env` | recorded per job in `logs/.../server.json` |
 | Pre-registration | `analysis/study/PREREG.md` (approved 2026-11-20, frozen) | spec §9 |
-| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D56 |
+| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D58 |
 | Runs | `results/<run>/` (see `results/README.md`) | immutable once committed |
 
 ---

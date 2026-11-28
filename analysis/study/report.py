@@ -183,7 +183,7 @@ def cover(f) -> dict:
             f"<b>full history</b>",
             "Score: % of required database changes done exactly right",
             "Predictions and analysis rules were pre-registered (PREREG.md) before the sweep; "
-            "amendments A1-A3 were made after data were seen and are reported with it",
+            "amendments A1-A4 were made after data were seen and are reported with it",
         ],
         "findings": key_findings(f),
         "status": status,
