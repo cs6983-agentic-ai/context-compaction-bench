@@ -1267,6 +1267,25 @@
 \newcommand{\FirstFireCall}{2}  % median model call of the first compacting round, L1-L4 episodes that compacted
 \newcommand{\LZeroMedianTokensSinceVisible}{40}  % L0: median tokens between a high-information value's last visible copy and its write (T15 leaves)
 
+% --- Simulator non-determinism (fp4-35k.33, descriptive) ---
+\newcommand{\FirstUserMsgDiffersSeedOne}{89}  % seed 1: blocks whose first user-simulator message differs between conditions
+\newcommand{\FirstUserMsgBlocksSeedOne}{129}  % seed 1: blocks with a complete episode in every condition
+\newcommand{\FirstUserMsgDiffersShareSeedOne}{69.0}  % seed 1: share of blocks whose first user message differs, %
+\newcommand{\FirstUserMsgDiffersSeedTwo}{82}  % seed 2: blocks whose first user-simulator message differs between conditions
+\newcommand{\FirstUserMsgBlocksSeedTwo}{129}  % seed 2: blocks with a complete episode in every condition
+\newcommand{\FirstUserMsgDiffersShareSeedTwo}{63.6}  % seed 2: share of blocks whose first user message differs, %
+\newcommand{\FirstUserMsgDiffersSeedThree}{\NA}  % seed 3: blocks whose first user-simulator message differs between conditions
+\newcommand{\FirstUserMsgBlocksSeedThree}{\NA}  % seed 3: blocks with a complete episode in every condition
+\newcommand{\FirstUserMsgDiffersShareSeedThree}{\NA}  % seed 3: share of blocks whose first user message differs, %
+\newcommand{\FirstUserMsgCrossGPUSame}{49}  % cross-check episodes (other GPU) with the same first user message as the analysed run
+\newcommand{\FirstUserMsgCrossGPUEpisodes}{113}  % cross-check episodes compared
+\newcommand{\EngineBatchedTokens}{8{,}192}  % vLLM resolved max_num_batched_tokens (analysed jobs; \NA unless they agree)
+\newcommand{\EngineDecodeGraphMax}{512}  % vLLM resolved largest decode batch with a captured CUDA graph (analysed jobs; \NA unless they agree)
+\newcommand{\EngineKVCacheTokens}{1{,}815{,}387}  % vLLM resolved KV cache size, tokens (analysed jobs; \NA unless they agree)
+\newcommand{\CrossGPUBatchedTokens}{2{,}048}  % vLLM resolved max_num_batched_tokens (cross-check jobs; \NA unless they agree)
+\newcommand{\CrossGPUDecodeGraphMax}{256}  % vLLM resolved largest decode batch with a captured CUDA graph (cross-check jobs; \NA unless they agree)
+\newcommand{\CrossGPUKVCacheTokens}{625{,}952}  % vLLM resolved KV cache size, tokens (cross-check jobs; \NA unless they agree)
+
 % --- Success sensitivity (PREREG A4 Change 3; fp4-35k.10) ---
 \newcommand{\TauBugEpisodes}{6}  % episodes on retail 20/21/36/37/100: all gold writes right, no extra write, normal end, success 0 (tau2 modify_pending_order_items bug), analysed seeds
 \newcommand{\TauBugEpisodesSeedOne}{6}  % tau2 bug episodes, seed 1 (n/a if not analysed)
