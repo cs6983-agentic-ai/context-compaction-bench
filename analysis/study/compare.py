@@ -4,7 +4,8 @@ verdict that differs from the primary analysis stated.
 Input: the two hypotheses.json files (hypotheses.to_json) of the primary (A2 applied) and the
 sensitivity (A2 blocks kept, python -m analysis.study --keep-a2) runs. Output:
   tables/T13_a2_sensitivity.{csv,tex,md}  one row per hypothesis: both verdicts, differs (0/1)
-  macros AtwoVerdictsDiffer (count) and AtwoVerdictChanges (text, "none" if no change)
+  macros CompareAtwoVerdictsDiffer (count) and CompareAtwoVerdictChanges (text, "none" if no
+    change); prefixed Compare in either variant, since only the run made second defines them
   report_line(...)   the sentence the report prints.
 python -m analysis.study --compare-with <other variant's out> runs this on its own outputs;
     python -m analysis.study.compare PRIMARY_OUT SENSITIVITY_OUT [--out DIR]
@@ -64,10 +65,10 @@ def report_line(t: pd.DataFrame) -> str:
 def macros(t: pd.DataFrame) -> dict:
     sec = "A2 sensitivity (PREREG 8 item 8)"
     out: dict = {}
-    nb._add(out, "AtwoVerdictsDiffer", nb.count(n_differ(t)),
+    nb._add(out, "CompareAtwoVerdictsDiffer", nb.count(n_differ(t)),
             "verdicts that differ between A2 applied and A2 blocks kept", sec)
     text = "; ".join(changes(t)) or "none"
-    nb._add(out, "AtwoVerdictChanges", text.replace("_", r"\_"),
+    nb._add(out, "CompareAtwoVerdictChanges", text.replace("_", r"\_"),
             "each verdict that differs (A2 applied vs kept)", sec)
     return out
 

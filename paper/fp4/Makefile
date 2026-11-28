@@ -1,10 +1,10 @@
 # Build the FP4 paper. Needs a TeX distribution with pdflatex, bibtex and latexmk.
-# numbers.tex, numbers-keepA2.tex and figures/{F1,F7,P4}*.{pdf,png} are copies of `make analysis`
+# numbers.tex, numbers-keepA2.tex and figures/{F8,F7,P4}*.{pdf,png} are copies of `make analysis`
 # outputs (see README.md). Refresh them with:
 #   make numbers ANALYSIS=<analysis out dir> ANALYSIS_KEEP=<keepA2 out dir>
 ANALYSIS ?=
 ANALYSIS_KEEP ?=
-FIGS := F1_accuracy_vs_r F7_tokens_per_success P4_failure_mix
+FIGS := F8_accuracy_drop_by_domain F7_tokens_per_success P4_failure_mix
 
 main.pdf: main.tex references.bib numbers.tex numbers-keepA2.tex missing-macros.tex $(wildcard figures/*)
 	latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
