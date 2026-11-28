@@ -257,7 +257,7 @@ def test_primary_equals_sensitivity_without_a2_entries(tmp_path, capsys):
     t13 = pd.read_csv(s / "tables" / "T13_a2_sensitivity.csv")
     assert t13["differs"].sum() == 0 and len(t13) == len(hp["hypotheses"])
     m = parse((s / "numbers.tex").read_text())
-    assert (m["AtwoVerdictsDiffer"], m["AtwoVerdictChanges"]) == ("0", "none")
+    assert (m["CompareAtwoVerdictsDiffer"], m["CompareAtwoVerdictChanges"]) == ("0", "none")
     facts = json.loads((s / "presentation.json").read_text())
     assert facts["a2_compare"].endswith("no verdict differs with the A2 blocks kept")
 
@@ -272,8 +272,8 @@ def test_compare_states_every_verdict_that_differs():
     assert cmp.report_line(t).endswith(
         "verdicts that differ: H1a: supported (A2 applied) vs inconclusive (A2 blocks kept)")
     m = cmp.macros(t)
-    assert m["AtwoVerdictsDiffer"].value == "1"
-    assert "H1a: supported (A2 applied) vs inconclusive" in m["AtwoVerdictChanges"].value
+    assert m["CompareAtwoVerdictsDiffer"].value == "1"
+    assert "H1a: supported (A2 applied) vs inconclusive" in m["CompareAtwoVerdictChanges"].value
 
 
 def test_compare_with_needs_the_other_variant(tmp_path):

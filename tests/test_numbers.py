@@ -359,3 +359,113 @@ def test_study_cli_writes_hypotheses_json_for_t9(tmp_path, capsys):
     for h in doc["hypotheses"]:
         assert m[nb.macro_name(h["hypothesis"], "Verdict")] == h["verdict"]
     assert doc["bootstrap"] == {"n_boot": 100, "seed": 20261207}
+
+
+# --- run descriptives the paper quotes (fp4-35k.31) ---------------------------------------------
+
+def _run_df():
+    import numpy as np
+
+    from tests.test_hypotheses import FOR, make_df
+    df = make_df(FOR)
+    rng = np.random.default_rng(5)
+    n = len(df)
+    df["n_reasks"] = rng.poisson(1.0, n) + (df["policy"] != "L0").astype(int) * rng.binomial(1, .2, n)
+    df["termination"] = rng.choice(["max_steps", "user_stop", "too_many_errors"], n, p=[.3, .6, .1])
+    df["agent_length_cuts"] = rng.binomial(1, 0.1, n)
+    df["n_model_calls"] = 10
+    summ = df["policy"].isin(["L3", "L4"])
+    df["summarizer_calls"] = summ.astype(int) * 4
+    df["summary_length_cuts"] = summ.astype(int) * rng.binomial(4, 0.6, n)
+    return df
+
+
+@pytest.fixture(scope="module")
+def run_macros():
+    from analysis.study import stats
+    from tests.test_hypotheses import TBD
+    df = _run_df()
+    W = stats.weights(TBD, n_boot=300, seed=3)
+    targets = {(d, t): {0.3: 900.0, 0.5: 1500.0, 0.7: 2100.0} if d == "airline" else
+               {0.3: 2500.0, 0.5: 4000.0, 0.7: 6000.0} for d in TBD for t in TBD[d]}
+    return df, nb.run_numbers(df, W, targets=targets)
+
+
+def test_run_numbers_without_data_are_na_with_the_same_names(run_macros):
+    _, full = run_macros
+    empty = nb.run_numbers(None)
+    assert list(empty) == list(full)
+    assert all(m.value == NA for m in empty.values())
+    assert all(re.fullmatch(r"[A-Za-z]+", k) for k in full)
+
+
+def test_run_numbers_values(run_macros):
+    import numpy as np
+    import pandas as pd
+    df, m = run_macros
+    v = {k: x.value for k, x in m.items()}
+    l0, comp = df[df["policy"] == "L0"], df[df["policy"] != "L0"]
+    assert v["RestatementsLZero"] == nb.dec2(l0["n_reasks"].mean())
+    assert v["RestatementsLZeroShare"] == nb.pct((l0["n_reasks"] >= 1).mean())
+    assert v["RestatementsCompacted"] == nb.dec2(comp["n_reasks"].mean())
+    assert v["RestatementsDiff"] == nb.dec2(comp["n_reasks"].mean() - l0["n_reasks"].mean())
+    assert v["RestatementsDiffCI"].startswith("[")
+    acc = {p: df.loc[df["policy"] == p, "accuracy"].mean() for p in ("L1", "L2", "L3")}
+    assert v["BestSinglePolicy"] == max(acc, key=acc.get)
+    for p in ("L1", "L4"):
+        s = df[df["policy"] == p]
+        assert v[nb.macro_name("PiTwo", p, "Point")] == nb.pct(s["n_pressure"].sum()
+                                                                / s["n_gold_writes"].sum())
+    miss = comp[(comp["domain"] == "retail") & (comp["n_missing"] > 0)]
+    assert v["MissingEndUserStopRetail"] == nb.pct((miss["termination"] == "user_stop").mean())
+    assert v["MissingEndEpisodesRetail"] == nb.count(len(miss))
+    s = df[(df["domain"] == "airline") & (df["policy"] == "L3") & np.isclose(df["r"], 0.3)]
+    assert v["SummaryCutAirlineLThreeRZeroPointThree"] == \
+        f"{s['summary_length_cuts'].sum()} of {s['summarizer_calls'].sum()}"
+    assert v["SummaryCutShareRetailLFour"] != NA and v["AgentCutShareLZero"] != NA
+    # kept-token bins: airline r=0.3 (900) is the only <= 1k cell; 2k-3k holds airline 0.7 and
+    # retail 0.3; nothing above 5k but retail 0.7
+    air = comp[(comp["domain"] == "airline") & np.isclose(comp["r"], 0.3)]
+    base = l0.set_index(["domain", "task", "seed"])["accuracy"]
+    loss = (base.reindex(pd.MultiIndex.from_frame(air[["domain", "task", "seed"]])).to_numpy()
+            - air["accuracy"].to_numpy()).mean()
+    assert v["LossKeptLeOneK"] == nb.pct(loss)
+    assert v["LossKeptLeOneKAirlineShare"] == "100.0"
+    assert v["LossKeptTwoThreeKEpisodes"] == nb.count(4 * 12 * 2 + 4 * 24 * 2)
+    assert v["LossKeptGtFiveKAirlineShare"] == "0.0"
+    piv = l0.pivot_table(index=["domain", "task"], columns="seed", values="accuracy")
+    assert v["LZeroSeedCorr"] == nb.dec2(piv[1].corr(piv[2]))
+    cell = df.assign(rr=df["r"].fillna(-1)).groupby(["domain", "task", "policy", "rr"])[
+        "accuracy"].transform("mean")
+    ss = ((df["accuracy"] - df["accuracy"].mean()) ** 2).sum()
+    assert v["SeedResidualShare"] == nb.pct(((df["accuracy"] - cell) ** 2).sum() / ss)
+
+
+def test_run_numbers_skip_absent_columns():
+    from analysis.study import stats
+    from tests.test_hypotheses import FOR, TBD, make_df
+    m = nb.run_numbers(make_df(FOR), stats.weights(TBD, n_boot=100, seed=1))
+    assert m["RestatementsLZero"].value == NA and m["MissingEndMaxStepsAirline"].value == NA
+    assert m["LossKeptLeOneK"].value == NA          # no budget targets
+    assert m["BestSinglePolicy"].value in ("L1", "L2", "L3")
+    assert m["PiTwoLOnePoint"].value != NA
+
+
+def test_summary_cap_matches_the_harness():
+    from harness.summarizer import summary_cap
+    for B in (1965, 2000, 3001, 9000, 40000):
+        for r in (0.3, 0.5, 0.7):
+            assert nb.summary_cap(B, r) == summary_cap(B, r)
+
+
+def test_design_summary_cap_is_the_median_over_tasks(design):
+    tasks = _load("budgets", "qwen3.5-9b.json")["tasks"]["airline"].values()
+    want = statistics.median(nb.summary_cap(t["B"], 0.3) for t in tasks)
+    assert design["QwenThreePointFiveNineBSummaryCapAirlineRZeroPointThree"].value == nb.count(want)
+
+
+def test_budget_targets_from_the_committed_budgets():
+    t = nb._budget_targets(nb.ROOT, "Qwen3.5-9B")
+    assert t[("airline", "11")][0.3] == 589
+    assert nb._budget_targets(nb.ROOT, None) is None
+    assert nb._budget_targets(nb.ROOT, "no-such-model") is None
