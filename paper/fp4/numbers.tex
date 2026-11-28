@@ -1185,6 +1185,88 @@
 \newcommand{\CacheHitShareLThree}{64.4}  % share of L3's prompt tokens that are prefix-cache hits, percent
 \newcommand{\CacheHitShareLFour}{64.7}  % share of L4's prompt tokens that are prefix-cache hits, percent
 
+% --- Compaction regime (fp4-35k.7; PREREG 5.4 overshoot counts, descriptive) ---
+\newcommand{\AirlineOvershootRZeroPointThree}{60.5}  % airline rounds (L1-L4) at r=0.3 ending above r*B, %
+\newcommand{\AirlineOvershootRZeroPointThreeCI}{[52.7, 67.5]}  % airline rounds (L1-L4) at r=0.3 ending above r*B, %, 95% CI
+\newcommand{\AirlineOvershootRZeroPointThreeSeedOne}{57.2}  % airline rounds (L1-L4) at r=0.3 ending above r*B, seed 1, %
+\newcommand{\AirlineOvershootRZeroPointThreeSeedTwo}{63.4}  % airline rounds (L1-L4) at r=0.3 ending above r*B, seed 2, %
+\newcommand{\AirlineOvershootRZeroPointFive}{37.3}  % airline rounds (L1-L4) at r=0.5 ending above r*B, %
+\newcommand{\AirlineOvershootRZeroPointFiveCI}{[27.6, 45.6]}  % airline rounds (L1-L4) at r=0.5 ending above r*B, %, 95% CI
+\newcommand{\AirlineOvershootRZeroPointFiveSeedOne}{33.8}  % airline rounds (L1-L4) at r=0.5 ending above r*B, seed 1, %
+\newcommand{\AirlineOvershootRZeroPointFiveSeedTwo}{40.4}  % airline rounds (L1-L4) at r=0.5 ending above r*B, seed 2, %
+\newcommand{\AirlineOvershootRZeroPointSeven}{21.5}  % airline rounds (L1-L4) at r=0.7 ending above r*B, %
+\newcommand{\AirlineOvershootRZeroPointSevenCI}{[11.7, 31.3]}  % airline rounds (L1-L4) at r=0.7 ending above r*B, %, 95% CI
+\newcommand{\AirlineOvershootRZeroPointSevenSeedOne}{20.3}  % airline rounds (L1-L4) at r=0.7 ending above r*B, seed 1, %
+\newcommand{\AirlineOvershootRZeroPointSevenSeedTwo}{22.7}  % airline rounds (L1-L4) at r=0.7 ending above r*B, seed 2, %
+\newcommand{\AirlineOvershootMax}{60.5}  % airline: largest share over r of rounds (L1-L4) ending above r*B, %
+\newcommand{\AirlineOvershootMaxSeedOne}{57.2}  % airline: largest share over r of rounds ending above r*B, seed 1, %
+\newcommand{\AirlineOvershootMaxSeedTwo}{63.4}  % airline: largest share over r of rounds ending above r*B, seed 2, %
+\newcommand{\AirlineAboveBShare}{12.5}  % airline rounds (L1-L4, r pooled) ending above B, %
+\newcommand{\AirlineAboveBShareCI}{[4.1, 21.6]}  % airline rounds (L1-L4, r pooled) ending above B, %, 95% CI
+\newcommand{\AirlineRefireShare}{26.4}  % airline rounds (L1-L4, r pooled) fired at the call right after another round, %
+\newcommand{\AirlineRefireShareCI}{[17.5, 35.2]}  % airline rounds (L1-L4, r pooled) fired at the call right after another round, %, 95% CI
+\newcommand{\AirlineProtectedOverShare}{85.6}  % airline overshoot rounds whose protected units alone exceed r*B, %
+\newcommand{\AirlineProtectedOverShareCI}{[80.8, 89.2]}  % airline overshoot rounds whose protected units alone exceed r*B, %, 95% CI
+\newcommand{\AirlineFloorOverShare}{99.0}  % airline overshoot rounds whose protected units plus the summary block exceed r*B, %
+\newcommand{\AirlineFloorOverShareCI}{[98.2, 99.7]}  % airline overshoot rounds whose protected units plus the summary block exceed r*B, %, 95% CI
+\newcommand{\AirlineRounds}{3{,}080}  % airline (L1-L4, r pooled): rounds
+\newcommand{\AirlineOvershootRounds}{1{,}220}  % airline (L1-L4, r pooled): rounds ending above r*B
+\newcommand{\AirlineAboveBRounds}{384}  % airline (L1-L4, r pooled): rounds ending above B
+\newcommand{\AirlineOvershootRefiredRounds}{1{,}053}  % airline (L1-L4, r pooled): overshoot rounds followed by another round
+\newcommand{\AirlineProtectedOverRounds}{1{,}044}  % airline (L1-L4, r pooled): overshoot rounds whose protected units alone exceed r*B
+\newcommand{\AirlineFloorOverRounds}{1{,}208}  % airline (L1-L4, r pooled): overshoot rounds whose protected units plus the summary block exceed r*B
+\newcommand{\AirlineViewFloorRounds}{1{,}220}  % airline (L1-L4, r pooled): overshoot rounds whose view after the round held only the protected units
+\newcommand{\AirlineMaskTruncShare}{86.9}  % airline L2 rounds whose rule includes truncation, %
+\newcommand{\AirlineMaskTruncShareCI}{[83.3, 90.0]}  % airline L2 rounds whose rule includes truncation, %, 95% CI
+\newcommand{\AirlineMaskPureShare}{13.1}  % airline L2 rounds that only masked, %
+\newcommand{\AirlineMaskPureShareCI}{[10.0, 16.7]}  % airline L2 rounds that only masked, %, 95% CI
+\newcommand{\AirlineMaskStubShare}{38.3}  % airline L2 rounds leaving no customer turn in view (stub), %
+\newcommand{\AirlineMaskStubShareCI}{[33.2, 43.6]}  % airline L2 rounds leaving no customer turn in view (stub), %, 95% CI
+\newcommand{\AirlineMaskStubShareRZeroPointThree}{51.3}  % airline L2 rounds at r=0.3 leaving no customer turn in view, %
+\newcommand{\AirlineMaskStubShareRZeroPointFive}{38.1}  % airline L2 rounds at r=0.5 leaving no customer turn in view, %
+\newcommand{\AirlineMaskStubShareRZeroPointSeven}{24.7}  % airline L2 rounds at r=0.7 leaving no customer turn in view, %
+\newcommand{\RetailOvershootRZeroPointThree}{4.2}  % retail rounds (L1-L4) at r=0.3 ending above r*B, %
+\newcommand{\RetailOvershootRZeroPointThreeCI}{[0.9, 8.3]}  % retail rounds (L1-L4) at r=0.3 ending above r*B, %, 95% CI
+\newcommand{\RetailOvershootRZeroPointThreeSeedOne}{3.5}  % retail rounds (L1-L4) at r=0.3 ending above r*B, seed 1, %
+\newcommand{\RetailOvershootRZeroPointThreeSeedTwo}{4.8}  % retail rounds (L1-L4) at r=0.3 ending above r*B, seed 2, %
+\newcommand{\RetailOvershootRZeroPointFive}{1.4}  % retail rounds (L1-L4) at r=0.5 ending above r*B, %
+\newcommand{\RetailOvershootRZeroPointFiveCI}{[0.0, 3.7]}  % retail rounds (L1-L4) at r=0.5 ending above r*B, %, 95% CI
+\newcommand{\RetailOvershootRZeroPointFiveSeedOne}{1.6}  % retail rounds (L1-L4) at r=0.5 ending above r*B, seed 1, %
+\newcommand{\RetailOvershootRZeroPointFiveSeedTwo}{1.1}  % retail rounds (L1-L4) at r=0.5 ending above r*B, seed 2, %
+\newcommand{\RetailOvershootRZeroPointSeven}{0.4}  % retail rounds (L1-L4) at r=0.7 ending above r*B, %
+\newcommand{\RetailOvershootRZeroPointSevenCI}{[0.0, 1.2]}  % retail rounds (L1-L4) at r=0.7 ending above r*B, %, 95% CI
+\newcommand{\RetailOvershootRZeroPointSevenSeedOne}{0.4}  % retail rounds (L1-L4) at r=0.7 ending above r*B, seed 1, %
+\newcommand{\RetailOvershootRZeroPointSevenSeedTwo}{0.4}  % retail rounds (L1-L4) at r=0.7 ending above r*B, seed 2, %
+\newcommand{\RetailOvershootMax}{4.2}  % retail: largest share over r of rounds (L1-L4) ending above r*B, %
+\newcommand{\RetailOvershootMaxSeedOne}{3.5}  % retail: largest share over r of rounds ending above r*B, seed 1, %
+\newcommand{\RetailOvershootMaxSeedTwo}{4.8}  % retail: largest share over r of rounds ending above r*B, seed 2, %
+\newcommand{\RetailAboveBShare}{0.0}  % retail rounds (L1-L4, r pooled) ending above B, %
+\newcommand{\RetailAboveBShareCI}{[0.0, 0.0]}  % retail rounds (L1-L4, r pooled) ending above B, %, 95% CI
+\newcommand{\RetailRefireShare}{0.1}  % retail rounds (L1-L4, r pooled) fired at the call right after another round, %
+\newcommand{\RetailRefireShareCI}{[0.0, 0.4]}  % retail rounds (L1-L4, r pooled) fired at the call right after another round, %, 95% CI
+\newcommand{\RetailProtectedOverShare}{58.8}  % retail overshoot rounds whose protected units alone exceed r*B, %
+\newcommand{\RetailProtectedOverShareCI}{[0.0, 76.3]}  % retail overshoot rounds whose protected units alone exceed r*B, %, 95% CI
+\newcommand{\RetailFloorOverShare}{96.1}  % retail overshoot rounds whose protected units plus the summary block exceed r*B, %
+\newcommand{\RetailFloorOverShareCI}{[90.9, 100.0]}  % retail overshoot rounds whose protected units plus the summary block exceed r*B, %, 95% CI
+\newcommand{\RetailRounds}{2{,}735}  % retail (L1-L4, r pooled): rounds
+\newcommand{\RetailOvershootRounds}{51}  % retail (L1-L4, r pooled): rounds ending above r*B
+\newcommand{\RetailAboveBRounds}{0}  % retail (L1-L4, r pooled): rounds ending above B
+\newcommand{\RetailOvershootRefiredRounds}{29}  % retail (L1-L4, r pooled): overshoot rounds followed by another round
+\newcommand{\RetailProtectedOverRounds}{30}  % retail (L1-L4, r pooled): overshoot rounds whose protected units alone exceed r*B
+\newcommand{\RetailFloorOverRounds}{49}  % retail (L1-L4, r pooled): overshoot rounds whose protected units plus the summary block exceed r*B
+\newcommand{\RetailViewFloorRounds}{51}  % retail (L1-L4, r pooled): overshoot rounds whose view after the round held only the protected units
+\newcommand{\RetailMaskTruncShare}{20.6}  % retail L2 rounds whose rule includes truncation, %
+\newcommand{\RetailMaskTruncShareCI}{[13.4, 28.2]}  % retail L2 rounds whose rule includes truncation, %, 95% CI
+\newcommand{\RetailMaskPureShare}{79.4}  % retail L2 rounds that only masked, %
+\newcommand{\RetailMaskPureShareCI}{[71.8, 86.6]}  % retail L2 rounds that only masked, %, 95% CI
+\newcommand{\RetailMaskStubShare}{4.4}  % retail L2 rounds leaving no customer turn in view (stub), %
+\newcommand{\RetailMaskStubShareCI}{[1.1, 8.1]}  % retail L2 rounds leaving no customer turn in view (stub), %, 95% CI
+\newcommand{\RetailMaskStubShareRZeroPointThree}{9.1}  % retail L2 rounds at r=0.3 leaving no customer turn in view, %
+\newcommand{\RetailMaskStubShareRZeroPointFive}{3.5}  % retail L2 rounds at r=0.5 leaving no customer turn in view, %
+\newcommand{\RetailMaskStubShareRZeroPointSeven}{1.2}  % retail L2 rounds at r=0.7 leaving no customer turn in view, %
+\newcommand{\FirstFireCall}{2}  % median model call of the first compacting round, L1-L4 episodes that compacted
+\newcommand{\LZeroMedianTokensSinceVisible}{40}  % L0: median tokens between a high-information value's last visible copy and its write (T15 leaves)
+
 % --- Success sensitivity (PREREG A4 Change 3; fp4-35k.10) ---
 \newcommand{\TauBugEpisodes}{6}  % episodes on retail 20/21/36/37/100: all gold writes right, no extra write, normal end, success 0 (tau2 modify_pending_order_items bug), analysed seeds
 \newcommand{\TauBugEpisodesSeedOne}{6}  % tau2 bug episodes, seed 1 (n/a if not analysed)

@@ -555,10 +555,10 @@ seed 2 \AccDropAirlineSeedTwo) and \AccDropRetail\pp{} in retail (seed 1 \AccDro
 
 In the airline regime, compaction often could not do what it is designed to do. Airline budgets
 are small, and a single flight-search result or a long agent reply can exceed $r\cdot B$ on its
-own. In seed 2, \AirlineOvershootRZeroPointThree\% of airline rounds at $r=0.3$ ended above the
-target (\AirlineOvershootRZeroPointFive\% at 0.5, \AirlineOvershootRZeroPointSeven\% at 0.7),
-against at most \RetailOvershootMax\% in retail, and many ended above $B$, so compaction fired
-again on the next call. Masking could not reach the target by hiding tool outputs:
+own (T26, D63). Over seeds 1--2, \AirlineOvershootRZeroPointThree\% of airline rounds at $r=0.3$
+ended above the target (\AirlineOvershootRZeroPointFive\% at 0.5, \AirlineOvershootRZeroPointSeven\%
+at 0.7), against at most \RetailOvershootMax\% in retail, and \AirlineAboveBShare\% ended above $B$,
+so compaction fired again on the next call. Masking could not reach the target by hiding tool outputs:
 \AirlineMaskTruncShare\% of airline masking rounds fell back to truncation, while
 \RetailMaskPureShare\% of retail rounds were pure masking. As a result, \AirlineMaskStubShare\% of
 airline masking rounds (\AirlineMaskStubShareRZeroPointThree\% at $r=0.3$) left no customer turn
@@ -566,7 +566,9 @@ in view, against \RetailMaskStubShare\% in retail. The summary cap was about
 \QwenThreePointFiveNineBSummaryCapAirlineRZeroPointThree{} tokens at the median airline task at $r=0.3$, and
 \SummaryCutAirlineLThreeRZeroPointThree{} L3 summaries there stopped at the cap. In airline, then,
 every policy frequently removed the customer's request, and the agent was often left with records
-but no customer turn that stated what to do with them.
+but no customer turn that stated what to do with them. Airline is a request-eviction regime for
+every policy; FP2's premise that masking keeps every dialogue turn, on which H2's crossover rests,
+holds only in retail.
 
 Domain and budget size are confounded. Loss against absolute tokens kept was \LossKeptLeOneK\pp{}
 when at most 1k tokens were kept, \LossKeptOneTwoK\pp{} at 1--2k and \LossKeptThreeFiveK\pp{} at

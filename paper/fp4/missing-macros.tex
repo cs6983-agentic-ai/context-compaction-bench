@@ -11,26 +11,8 @@
 % \TODO{text}: a number or passage with no value yet.
 %
 % fp4-35k.31 (2026-11-28) removed every placeholder that `make analysis` now generates; the ones left
-% need data the analysis does not read yet (traces) or work not done. Groups: (R) compaction-regime
-% numbers from the traces (analysis/study/regime.py, T26; fp4-35k.7, in progress); (N) needs new
-% code or work.
-
-% ---------------------------------------------------------------- PREREG 8.4 (R)
-% median tokens between a high-information value's last visible copy and its write, L0
-\providecommand{\LZeroMedianTokensSinceVisible}{\TODOnum{LZeroMedianTokensSinceVisible}{40}}
-
-% ---------------------------------------------------------------- compaction regime (R; fp4-35k.7)
-\providecommand{\FirstFireCall}{\TODOnum{FirstFireCall}{2}}
-\providecommand{\AirlineMaskTruncShare}{\TODOnum{AirlineMaskTruncShare}{86.9}}
-\providecommand{\RetailMaskPureShare}{\TODOnum{RetailMaskPureShare}{79.4}}
-\providecommand{\AirlineMaskStubShare}{\TODOnum{AirlineMaskStubShare}{38}}
-\providecommand{\AirlineMaskStubShareRZeroPointThree}{\TODOnum{AirlineMaskStubShareRZeroPointThree}{51}}
-\providecommand{\RetailMaskStubShare}{\TODOnum{RetailMaskStubShare}{4}}
-% share of airline rounds ending above r*B (seed 2), %
-\providecommand{\AirlineOvershootRZeroPointThree}{\TODOnum{AirlineOvershootRZeroPointThree}{63}}
-\providecommand{\AirlineOvershootRZeroPointFive}{\TODOnum{AirlineOvershootRZeroPointFive}{40}}
-\providecommand{\AirlineOvershootRZeroPointSeven}{\TODOnum{AirlineOvershootRZeroPointSeven}{23}}
-\providecommand{\RetailOvershootMax}{\TODOnum{RetailOvershootMax}{5}}
+% need data the analysis does not read yet (the sim files) or work not done (N). The compaction-regime
+% placeholders went when analysis/study/regime.py (T26, D63; fp4-35k.7) was merged.
 
 % ---------------------------------------------------------------- noise and validation (N)
 % simulator non-determinism (fp4-35k.33): blocks (of 129) whose first user message differs between
