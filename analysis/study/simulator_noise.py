@@ -163,6 +163,9 @@ def run(runs: Sequence[Path], seeds: Sequence[int], n_conds: int | None = None, 
         log(f"skip T27 (simulator noise): {type(e).__name__}: {e}")
         return None
     rows = [x for _, rs in by_run for x in rs]
+    if not rows:
+        log("skip T27 (simulator noise): no complete episode files in the run folders")
+        return None
     blocks = [block_counts(rows, int(s), n_conds, tasks) for s in sorted(seeds)]
     engine = [x for r in runs for x in engine_rows(r, "analysed")]
     checks = []
