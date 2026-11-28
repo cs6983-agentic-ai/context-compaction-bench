@@ -1,0 +1,77 @@
+{
+  "kind": "mechanism",
+  "exploratory": "PREREG §12; ticket fp4-35k.35",
+  "seed": 20261207,
+  "runs": [
+    "2026-11-25-core-qwen3.5-9b-seed1-dtai",
+    "2026-11-25-core-qwen3.5-9b-seed2"
+  ],
+  "population": "episodes with >= 1 missing gold write, exclusions.json applied (A2 blocks dropped)",
+  "n_population": 998,
+  "cells": {
+    "airline L0": {
+      "quota": 5,
+      "available": 8,
+      "drawn": 5
+    },
+    "airline L1": {
+      "quota": 8,
+      "available": 74,
+      "drawn": 8
+    },
+    "airline L2": {
+      "quota": 8,
+      "available": 77,
+      "drawn": 8
+    },
+    "airline L3": {
+      "quota": 7,
+      "available": 60,
+      "drawn": 7
+    },
+    "airline L4": {
+      "quota": 7,
+      "available": 70,
+      "drawn": 7
+    },
+    "retail L0": {
+      "quota": 5,
+      "available": 45,
+      "drawn": 5
+    },
+    "retail L1": {
+      "quota": 7,
+      "available": 164,
+      "drawn": 7
+    },
+    "retail L2": {
+      "quota": 7,
+      "available": 179,
+      "drawn": 7
+    },
+    "retail L3": {
+      "quota": 8,
+      "available": 157,
+      "drawn": 8
+    },
+    "retail L4": {
+      "quota": 8,
+      "available": 164,
+      "drawn": 8
+    }
+  },
+  "n_episodes": 70,
+  "n_episodes_by_stratum": {
+    "contrast": 10,
+    "main": 60
+  },
+  "n_items": 92,
+  "n_items_by_stratum": {
+    "contrast": 14,
+    "main": 78
+  },
+  "n_distinct_tasks": {
+    "airline": 17,
+    "retail": 26
+  }
+}
