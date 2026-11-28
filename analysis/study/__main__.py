@@ -39,7 +39,8 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         T15_refetch_framing, T16_dependence_subset (analysis/study/secondary.py; no verdicts;
         skipped with a printed reason when their columns are absent), the post-hoc label
         sensitivity T23_label_sensitivity (analysis/study/label_sensitivity.py, D62; also reads
-        eval/gold_writes.csv and agent_writes.csv, skipped when absent), the GEE robustness tables T10_gee, T10_gee_models, T11_gee_contrasts
+        eval/gold_writes.csv and agent_writes.csv, skipped when absent), the post-hoc H2
+        instruction-label sensitivity T24 (analysis/study/h2_instruction.py), the GEE robustness tables T10_gee, T10_gee_models, T11_gee_contrasts
         (analysis/study/gee.py; outcomes whose columns are absent are skipped), T12_length_cuts
         (agent replies cut at the completion cap per condition, D48) and
         <out>/numbers.tex (analysis/study/numbers.py), <out>/scope.json (variant, exclusions
@@ -79,6 +80,7 @@ from analysis.study import compare as cmp
 from analysis.study import exclusions as ex
 from analysis.study import figures as fg
 from analysis.study import gee
+from analysis.study import h2_instruction as h2i
 from analysis.study import hypotheses as hy
 from analysis.study import label_sensitivity as label_sens
 from analysis.study import mc_error as mc
@@ -132,6 +134,9 @@ def _args(argv):
     ap.add_argument("--no-mc-error", action="store_true",
                     help="skip the Monte Carlo error check of the Holm-deciding p (PREREG A4, "
                          "fp4-35k.9; on by default: 10 extra bootstrap evaluations)")
+    ap.add_argument("--h2-strict-labels", type=Path,
+                    help="strict L0 labels CSV for T24 (python -m analysis.study.h2_instruction; "
+                         "fp4-35k.24, post hoc); without it T24's strict rows are not run")
     ap.add_argument("--no-cache-cost", action="store_true",
                     help="skip the cache-aware cost sensitivity (T22, fp4-35k.34; on by default: "
                          "re-tokenizes every prompt from the traces, ~10 s, cached in <out>/cache)")
@@ -567,6 +572,9 @@ def main(argv=None) -> int:
     # post hoc (D62, fp4-35k.26): labels without zero-charge payment_id / FlightInfo-dropped keys
     lab_sens = label_sens.run(df, leaves, W, ev, a.run, tabs, label=LABELS[variant])
     scope["label_sensitivity"] = label_sens.status(lab_sens)
+    # fp4-35k.24 (post hoc; no verdict): H2 by the run-independent instruction label, T24
+    h2_instr = h2i.run(df, leaves, W, tabs, label=LABELS[variant], strict_path=a.h2_strict_labels)
+    scope["h2_instruction"] = h2i.status(h2_instr)
     scope_path.write_text(json.dumps(scope, indent=2) + "\n")
 
     facts = pr.make_all(df, W, figs, t1=t1, verdicts=verdicts, planned=a.planned_seeds,
@@ -584,7 +592,9 @@ def main(argv=None) -> int:
     print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex', ev=ev, exclusions=excluded,
                                   prefix=SENSITIVITY_PREFIX if a.keep_a2 else '',
                                   extra=nb.merge(compare_macros or {}, success_sens.macros(
-                                      succ, SENSITIVITY_PREFIX if a.keep_a2 else '')),
+                                      succ, SENSITIVITY_PREFIX if a.keep_a2 else ''),
+                                      h2i.macros(h2_instr,
+                                                 SENSITIVITY_PREFIX if a.keep_a2 else '')),
                                   secondary=sec_macros)}")
     for d in (figs, tabs):
         print(f"{d}: {', '.join(sorted(p.name for p in d.iterdir()))}")
