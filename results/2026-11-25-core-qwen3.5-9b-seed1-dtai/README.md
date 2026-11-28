@@ -13,7 +13,7 @@ the 113 earlier A40 episodes in `results/2026-11-24-core-qwen3.5-9b/` are kept a
 | Episodes | 1,677 of 1,677 done; 0 timeouts, exceptions or retries (`runs/*/run.json`) |
 | New episodes start until | 6,900 s after job start (the sweep's `STOP_AFTER=6629` counts from its own start, after the first-turn probe) |
 | Cost | 3.38 SU (interactive GH200, 2 SU per GPU-hour) |
-| Deviations | D54 (all of seed 1 on DeltaAI), D55 (simulator sampling), D56 (zero-call blocks; first-turn probe, whose output is not committed) |
+| Deviations | D54 (all of seed 1 on DeltaAI), D55 (simulator sampling), D56 (zero-call blocks; first-turn probe, output in `probe/`, committed late on 2026-11-27) |
 
 Size: 52 MB on disk (`du -sh`), just over the 50 MB guide in `results/README.md`.
 
@@ -25,6 +25,7 @@ Size: 52 MB on disk (`du -sh`), just over the 50 MB guide in `results/README.md`
 | `runs/20261126T175625Z-j3679358_0/` | `run.json` (provenance, counts, SU) and `attempts.csv` |
 | `logs/3679358_0/` | `vllm.log`, `server.json` (what was served), `git.txt` |
 | `slurm-fp4-core-s1-3679358_0.out` | Slurm log (it also shows the first-turn probe) |
+| `probe/` | first-turn probe output, copied from DeltaAI on 2026-11-27 (see `probe/README.md`) |
 
 ## Evaluate and analyse
 
