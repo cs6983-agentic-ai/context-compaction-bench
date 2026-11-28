@@ -1,0 +1,10 @@
+hypothesis,id,label,point,lo,hi,verdict,note,zone_side,zone_edge
+H1a,A2,Summarization − Masking (r = 0.5),0.022286821705426285,-0.03908268733850118,0.0868959948320414,inconclusive,,below,0.1
+H1b,A7,Policy spread at 30% − at 70%,0.018992248062015493,-0.046585917312661373,0.07772125322997411,inconclusive,,above,0.0
+H2,A9,Crossover size (masking vs summ.),-0.012479827501772872,-0.03758947596779117,0.013585050346882637,disconfirmed,,above,0.05
+H3a,B1,Truncation − Masking: forgotten actions,-0.016442451420029924,-0.04750778816199375,0.01562675168161434,disconfirmed,,above,0.0
+H3a,B2,Summarization − Masking: forgotten actions,-0.045590433482810166,-0.08003689261949175,-0.008769298245614076,disconfirmed,,above,0.0
+H3b,B3,Summarization − Truncation: record mix-ups,0.009043927648578809,-0.015503875968992248,0.034883720930232565,inconclusive,,above,0.0
+H3b,B4,Summarization − Masking: record mix-ups,0.015503875968992248,-0.011627906976744186,0.043927648578811374,inconclusive,,above,0.0
+H3b,B5,Summarization − Hybrid: record mix-ups,-0.005167958656330754,-0.033591731266149866,0.021963824289405687,inconclusive,,above,0.0
+H4,A8,Hybrid − best single policy,-0.020068906115417784,-0.05740740740740746,0.015634151593453847,inconclusive,,above,-0.1

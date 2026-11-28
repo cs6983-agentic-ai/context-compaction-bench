@@ -41,7 +41,7 @@ Writes  <out>/hypotheses.json (hypotheses.evaluate → hypotheses.to_json; only 
         (analysis/study/gee.py; outcomes whose columns are absent are skipped), T12_length_cuts
         (agent replies cut at the completion cap per condition, D48) and
         <out>/numbers.tex (analysis/study/numbers.py), <out>/scope.json (variant, exclusions
-        applied to the analysed seeds, seeds used and excluded, task set); <out> defaults to
+        applied to the analysed seeds, seeds used and excluded, task set, code commit under "git"); <out> defaults to
         <run>/analysis. Everything is regenerated on each run.
 Merging seeds: pass one --run per sweep folder (grade each with make eval first), e.g.
     python -m analysis.study --run results/<seed1> --run results/<seed2> --run results/<seed3> \\
@@ -477,6 +477,8 @@ def main(argv=None) -> int:
         "bootstrap": {"n_boot": W.n_boot, "n_clusters": len(W.tasks), "seed": W.seed},
         "seeds_used": seeds, "seeds_excluded_incomplete": {str(s): g for s, g in dropped.items()},
         "planned_seeds": list(a.planned_seeds), "n_episodes": len(df)}
+    from harness import gitstamp
+    scope["git"] = gitstamp.stamp()     # code version (fp4-35k.4)
     if other is not None:
         _same_design(other, scope, a.compare_with)
     scope_path.write_text(json.dumps(scope, indent=2) + "\n")

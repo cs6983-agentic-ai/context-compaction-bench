@@ -15,7 +15,7 @@ the 113 earlier A40 episodes in `results/2026-11-24-core-qwen3.5-9b/` are kept a
 | Cost | 3.38 SU (interactive GH200, 2 SU per GPU-hour) |
 | Deviations | D54 (all of seed 1 on DeltaAI), D55 (simulator sampling), D56 (zero-call blocks; first-turn probe, output in `probe/`, committed late on 2026-11-27) |
 
-Size: 52 MB on disk (`du -sh`), just over the 50 MB guide in `results/README.md`.
+Size: 57 MB on disk (52 MB before `eval/` was added) (`du -sh`), just over the 50 MB guide in `results/README.md`.
 
 ## Files
 
@@ -23,6 +23,8 @@ Size: 52 MB on disk (`du -sh`), just over the 50 MB guide in `results/README.md`
 |---|---|
 | `episodes/` | one `.sim.json.gz`, `.trace.jsonl.gz` and `.result.json` per episode |
 | `runs/20261126T175625Z-j3679358_0/` | `run.json` (provenance, counts, SU) and `attempts.csv` |
+| `run.json`, `attempts.csv` | `make collect RUN=results/2026-11-25-core-qwen3.5-9b-seed1-dtai MANIFEST=manifests/core-qwen3.5-9b.json` (2026-11-27, offline from `runs/`); its `progress` counts every seed of the manifest, and only seed 1 is in this folder |
+| `eval/` | `make eval` output (2026-11-27): the four CSVs of `docs/evaluation-csv.md` and `exclusions.json`, whose `git` field is the code commit that wrote them; the CSVs are byte-identical to the uncommitted 2026-11-26 grading behind the interim look |
 | `logs/3679358_0/` | `vllm.log`, `server.json` (what was served), `git.txt` |
 | `slurm-fp4-core-s1-3679358_0.out` | Slurm log (it also shows the first-turn probe) |
 | `probe/` | first-turn probe output, copied from DeltaAI on 2026-11-27 (see `probe/README.md`) |
