@@ -67,6 +67,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from analysis.study import assay
 from analysis.study import compare as cmp
 from analysis.study import exclusions as ex
 from analysis.study import figures as fg
@@ -536,6 +537,8 @@ def main(argv=None) -> int:
     # PREREG §8 items 1, 2, 4, 5 (no verdicts): T14–T16, macros and a report page
     secondary = sec.run(df, leaves, W, tabs, label=LABELS[variant])
     scope["secondary"] = sec.status(secondary)
+    # PREREG A4 Change 3 (fp4-35k.8): value not in view beside Π2, T18 (no verdict)
+    not_in_view = assay.run(df, leaves, W, tabs, label=LABELS[variant])
     scope_path.write_text(json.dumps(scope, indent=2) + "\n")
     # PREREG A4 Change 3: success without retail 20, 21, 36, 37, 100 (τ² bug; no verdicts)
     succ = success_sens.run(df, W, ev, tabs, label=LABELS[variant])
@@ -548,14 +551,16 @@ def main(argv=None) -> int:
                  a2_kept=excl_record["a2_blocks_kept"],
                  a2_compare=None if comparison is None else cmp.report_line(comparison),
                  secondary=sec.report_facts(secondary))
+    assay.add_report_facts(facts, not_in_view)
     (out / "presentation.json").write_text(json.dumps(facts, indent=2, allow_nan=False) + "\n")
     print(rp.build(out / "report.pdf", figs, facts))
     gee.run(df, tabs)
+    sec_macros = nb.merge(sec.macros(secondary), assay.macros(not_in_view))
     print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex', ev=ev, exclusions=excluded,
                                   prefix=SENSITIVITY_PREFIX if a.keep_a2 else '',
                                   extra=nb.merge(compare_macros or {}, success_sens.macros(
                                       succ, SENSITIVITY_PREFIX if a.keep_a2 else '')),
-                                  secondary=sec.macros(secondary))}")
+                                  secondary=sec_macros)}")
     for d in (figs, tabs):
         print(f"{d}: {', '.join(sorted(p.name for p in d.iterdir()))}")
     return 0

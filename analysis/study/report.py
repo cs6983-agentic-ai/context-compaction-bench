@@ -378,7 +378,8 @@ def secondary_page(f) -> tuple[str, list[str], list[list[str]]] | None:
     sec = f.get("secondary")
     if not sec or not sec.get("rows"):
         return None
-    bullets = list(SECONDARY_BULLETS) + [f"Not run: {x}" for x in sec.get("skipped", [])]
+    bullets = list(SECONDARY_BULLETS) + list(sec.get("bullets", []))   # A4 (fp4-35k.8)
+    bullets += [f"Not run: {x}" for x in sec.get("skipped", [])]
     return SECONDARY, bullets, [list(map(str, r)) for r in sec["rows"]]
 
 
