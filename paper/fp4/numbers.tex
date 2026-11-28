@@ -1399,3 +1399,86 @@
 \newcommand{\ConfusionSensPaymentMethodIdWrong}{69}  % wrong payment_method_id leaves (high-information, matched writes)
 \newcommand{\ConfusionSensNewItemIdsFlagged}{161}  % wrong new_item_ids[] leaves flagged as confusion
 \newcommand{\ConfusionSensNewItemIdsWrong}{184}  % wrong new_item_ids[] leaves (high-information, matched writes)
+
+% --- Annotation agreement and sensitivity (DEVIATIONS D59; no verdict) ---
+\newcommand{\AnnotationKappa}{\NA}  % Cohen's kappa, provenance label (4 categories), annotator vs annotator
+\newcommand{\AnnotationKappaCI}{\NA}  % its 95% percentile bootstrap CI (2,000 replicates of the 150 items)
+\newcommand{\AnnotationKappaAllAnnotators}{\NA}  % kappa, label = (all), annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaAllAnnotatorsCI}{\NA}  % AnnotationKappaAllAnnotators: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaAllLabelerA}{\NA}  % kappa, label = (all), annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaAllLabelerACI}{\NA}  % AnnotationKappaAllLabelerA: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaAllLabelerB}{\NA}  % kappa, label = (all), annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaAllLabelerBCI}{\NA}  % AnnotationKappaAllLabelerB: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaUserAnnotators}{\NA}  % kappa, label = user, annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaUserAnnotatorsCI}{\NA}  % AnnotationKappaUserAnnotators: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaUserLabelerA}{\NA}  % kappa, label = user, annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaUserLabelerACI}{\NA}  % AnnotationKappaUserLabelerA: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaUserLabelerB}{\NA}  % kappa, label = user, annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaUserLabelerBCI}{\NA}  % AnnotationKappaUserLabelerB: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaToolAnnotators}{\NA}  % kappa, label = tool, annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaToolAnnotatorsCI}{\NA}  % AnnotationKappaToolAnnotators: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaToolLabelerA}{\NA}  % kappa, label = tool, annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaToolLabelerACI}{\NA}  % AnnotationKappaToolLabelerA: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaToolLabelerB}{\NA}  % kappa, label = tool, annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaToolLabelerBCI}{\NA}  % AnnotationKappaToolLabelerB: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaBothAnnotators}{\NA}  % kappa, label = both, annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaBothAnnotatorsCI}{\NA}  % AnnotationKappaBothAnnotators: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaBothLabelerA}{\NA}  % kappa, label = both, annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaBothLabelerACI}{\NA}  % AnnotationKappaBothLabelerA: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaBothLabelerB}{\NA}  % kappa, label = both, annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaBothLabelerBCI}{\NA}  % AnnotationKappaBothLabelerB: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaDerivedAnnotators}{\NA}  % kappa, label = derived, annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaDerivedAnnotatorsCI}{\NA}  % AnnotationKappaDerivedAnnotators: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaDerivedLabelerA}{\NA}  % kappa, label = derived, annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaDerivedLabelerACI}{\NA}  % AnnotationKappaDerivedLabelerA: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaDerivedLabelerB}{\NA}  % kappa, label = derived, annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaDerivedLabelerBCI}{\NA}  % AnnotationKappaDerivedLabelerB: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaParaphraseAnnotators}{\NA}  % kappa, paraphrase = (all), annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaParaphraseAnnotatorsCI}{\NA}  % AnnotationKappaParaphraseAnnotators: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaParaphraseLabelerA}{\NA}  % kappa, paraphrase = (all), annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaParaphraseLabelerACI}{\NA}  % AnnotationKappaParaphraseLabelerA: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaParaphraseLabelerB}{\NA}  % kappa, paraphrase = (all), annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\AnnotationKappaParaphraseLabelerBCI}{\NA}  % AnnotationKappaParaphraseLabelerB: 95% percentile bootstrap CI
+\newcommand{\AnnotationKappaFlags}{\NA}  % categories with kappa < 0.8 (or undefined) against the labeler (D59 caveat)
+\newcommand{\AnnotationNItems}{\NA}  % adjudicated leaves in the human labels file
+\newcommand{\AnnotationErrorRateAll}{\NA}  % labeler error rate, (all): share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\AnnotationErrorRateUser}{\NA}  % labeler error rate, user: share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\AnnotationFalseRateUser}{\NA}  % of the leaves the labeler labels user, the re-weighted share humans do not, %
+\newcommand{\AnnotationErrorRateTool}{\NA}  % labeler error rate, tool: share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\AnnotationFalseRateTool}{\NA}  % of the leaves the labeler labels tool, the re-weighted share humans do not, %
+\newcommand{\AnnotationErrorRateBoth}{\NA}  % labeler error rate, both: share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\AnnotationFalseRateBoth}{\NA}  % of the leaves the labeler labels both, the re-weighted share humans do not, %
+\newcommand{\AnnotationErrorRateDerived}{\NA}  % labeler error rate, derived: share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\AnnotationFalseRateDerived}{\NA}  % of the leaves the labeler labels derived, the re-weighted share humans do not, %
+\newcommand{\AnnotationErrorRateParaphrase}{\NA}  % labeler error rate, paraphrase: share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\AnnotationFalseRateParaphrase}{\NA}  % of the leaves the labeler labels paraphrase, the re-weighted share humans do not, %
+\newcommand{\AnnotationSensFlaggedNItems}{\NA}  % sampled leaves dropped (flagged variant)
+\newcommand{\AnnotationSensFlaggedNLeafRows}{\NA}  % leaf rows dropped over episodes, conditions and seeds (flagged variant)
+\newcommand{\AnnotationSensFlaggedERecPoint}{\NA}  % H2 e_rec with the human labels (flagged variant), pp / %
+\newcommand{\AnnotationSensFlaggedERecCI}{\NA}  % H2 e_rec (flagged variant): 95% CI
+\newcommand{\AnnotationSensFlaggedEDiaPoint}{\NA}  % H2 e_dia with the human labels (flagged variant), pp / %
+\newcommand{\AnnotationSensFlaggedEDiaCI}{\NA}  % H2 e_dia (flagged variant): 95% CI
+\newcommand{\AnnotationSensFlaggedIPoint}{\NA}  % H2 I (A9) with the human labels (flagged variant), pp / %
+\newcommand{\AnnotationSensFlaggedICI}{\NA}  % H2 I (A9) (flagged variant): 95% CI
+\newcommand{\AnnotationSensFlaggedIP}{\NA}  % its Holm-adjusted p (family A), descriptive
+\newcommand{\AnnotationSensFlaggedHTwoMatchedIPoint}{\NA}  % matched_only I with the human labels (flagged variant), pp / %
+\newcommand{\AnnotationSensFlaggedHTwoMatchedICI}{\NA}  % matched_only I (flagged variant): 95% CI
+\newcommand{\AnnotationSensFlaggedHTwoOwnIPoint}{\NA}  % own_trace I with the human labels (flagged variant), pp / %
+\newcommand{\AnnotationSensFlaggedHTwoOwnICI}{\NA}  % own_trace I (flagged variant): 95% CI
+\newcommand{\AnnotationSensFlaggedDepSharePoint}{\NA}  % dependence share, L0 with the human labels (flagged variant), pp / %
+\newcommand{\AnnotationSensFlaggedDepShareCI}{\NA}  % dependence share, L0 (flagged variant): 95% CI
+\newcommand{\AnnotationSensAnyNItems}{\NA}  % sampled leaves dropped (any variant)
+\newcommand{\AnnotationSensAnyNLeafRows}{\NA}  % leaf rows dropped over episodes, conditions and seeds (any variant)
+\newcommand{\AnnotationSensAnyERecPoint}{\NA}  % H2 e_rec with the human labels (any variant), pp / %
+\newcommand{\AnnotationSensAnyERecCI}{\NA}  % H2 e_rec (any variant): 95% CI
+\newcommand{\AnnotationSensAnyEDiaPoint}{\NA}  % H2 e_dia with the human labels (any variant), pp / %
+\newcommand{\AnnotationSensAnyEDiaCI}{\NA}  % H2 e_dia (any variant): 95% CI
+\newcommand{\AnnotationSensAnyIPoint}{\NA}  % H2 I (A9) with the human labels (any variant), pp / %
+\newcommand{\AnnotationSensAnyICI}{\NA}  % H2 I (A9) (any variant): 95% CI
+\newcommand{\AnnotationSensAnyIP}{\NA}  % its Holm-adjusted p (family A), descriptive
+\newcommand{\AnnotationSensAnyHTwoMatchedIPoint}{\NA}  % matched_only I with the human labels (any variant), pp / %
+\newcommand{\AnnotationSensAnyHTwoMatchedICI}{\NA}  % matched_only I (any variant): 95% CI
+\newcommand{\AnnotationSensAnyHTwoOwnIPoint}{\NA}  % own_trace I with the human labels (any variant), pp / %
+\newcommand{\AnnotationSensAnyHTwoOwnICI}{\NA}  % own_trace I (any variant): 95% CI
+\newcommand{\AnnotationSensAnyDepSharePoint}{\NA}  % dependence share, L0 with the human labels (any variant), pp / %
+\newcommand{\AnnotationSensAnyDepShareCI}{\NA}  % dependence share, L0 (any variant): 95% CI

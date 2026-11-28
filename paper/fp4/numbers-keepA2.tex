@@ -909,6 +909,24 @@
 \newcommand{\KeepAtwoWrongDiffAirlineCI}{[\ensuremath{-}7.3, 13.7]}  % share wrong-argument over L1-L4 minus L0, airline, pp, 95% CI
 \newcommand{\KeepAtwoWrongDiffRetail}{0.7}  % share wrong-argument over L1-L4 minus L0, retail, pp
 \newcommand{\KeepAtwoWrongDiffRetailCI}{[\ensuremath{-}2.4, 3.6]}  % share wrong-argument over L1-L4 minus L0, retail, pp, 95% CI
+\newcommand{\KeepAtwoWrongGivenMatchedLZero}{15.3}  % wrong-argument given matched L0, all, % of matched writes
+\newcommand{\KeepAtwoWrongGivenMatchedLZeroCI}{[10.7, 20.8]}  % wrong-argument given matched L0, all, % of matched writes, 95% CI
+\newcommand{\KeepAtwoWrongGivenMatchedCompacted}{19.1}  % wrong-argument given matched L1-L4, all, % of matched writes
+\newcommand{\KeepAtwoWrongGivenMatchedCompactedCI}{[14.9, 23.7]}  % wrong-argument given matched L1-L4, all, % of matched writes, 95% CI
+\newcommand{\KeepAtwoWrongGivenMatchedLZeroAirline}{13.4}  % wrong-argument given matched L0, airline, % of matched writes
+\newcommand{\KeepAtwoWrongGivenMatchedLZeroAirlineCI}{[2.8, 25.6]}  % wrong-argument given matched L0, airline, % of matched writes, 95% CI
+\newcommand{\KeepAtwoWrongGivenMatchedCompactedAirline}{25.8}  % wrong-argument given matched L1-L4, airline, % of matched writes
+\newcommand{\KeepAtwoWrongGivenMatchedCompactedAirlineCI}{[12.7, 38.8]}  % wrong-argument given matched L1-L4, airline, % of matched writes, 95% CI
+\newcommand{\KeepAtwoWrongGivenMatchedLZeroRetail}{15.9}  % wrong-argument given matched L0, retail, % of matched writes
+\newcommand{\KeepAtwoWrongGivenMatchedLZeroRetailCI}{[10.9, 21.6]}  % wrong-argument given matched L0, retail, % of matched writes, 95% CI
+\newcommand{\KeepAtwoWrongGivenMatchedCompactedRetail}{17.6}  % wrong-argument given matched L1-L4, retail, % of matched writes
+\newcommand{\KeepAtwoWrongGivenMatchedCompactedRetailCI}{[13.6, 21.9]}  % wrong-argument given matched L1-L4, retail, % of matched writes, 95% CI
+\newcommand{\KeepAtwoWrongGivenMatchedDiffPoint}{3.8}  % wrong-argument given matched over L1-L4 minus L0, pp
+\newcommand{\KeepAtwoWrongGivenMatchedDiffCI}{[\ensuremath{-}0.4, 7.8]}  % wrong-argument given matched over L1-L4 minus L0, pp, 95% CI
+\newcommand{\KeepAtwoWrongGivenMatchedDiffAirline}{12.4}  % wrong-argument given matched over L1-L4 minus L0, airline, pp
+\newcommand{\KeepAtwoWrongGivenMatchedDiffAirlineCI}{[\ensuremath{-}2.6, 24.4]}  % wrong-argument given matched over L1-L4 minus L0, airline, pp, 95% CI
+\newcommand{\KeepAtwoWrongGivenMatchedDiffRetail}{1.8}  % wrong-argument given matched over L1-L4 minus L0, retail, pp
+\newcommand{\KeepAtwoWrongGivenMatchedDiffRetailCI}{[\ensuremath{-}2.2, 5.5]}  % wrong-argument given matched over L1-L4 minus L0, retail, pp, 95% CI
 \newcommand{\KeepAtwoATwoAirlinePoint}{5.4}  % A2 at r = 0.5, airline
 \newcommand{\KeepAtwoATwoAirlineCI}{[\ensuremath{-}9.0, 19.1]}  % A2 at r = 0.5, airline, 95% CI
 \newcommand{\KeepAtwoASevenAirlinePoint}{\ensuremath{-}7.4}  % A7 at r = 0.3 vs 0.7, airline
@@ -1385,3 +1403,86 @@
 \newcommand{\KeepAtwoConfusionSensPaymentMethodIdWrong}{69}  % wrong payment_method_id leaves (high-information, matched writes)
 \newcommand{\KeepAtwoConfusionSensNewItemIdsFlagged}{162}  % wrong new_item_ids[] leaves flagged as confusion
 \newcommand{\KeepAtwoConfusionSensNewItemIdsWrong}{185}  % wrong new_item_ids[] leaves (high-information, matched writes)
+
+% --- Annotation agreement and sensitivity (DEVIATIONS D59; no verdict) ---
+\newcommand{\KeepAtwoAnnotationKappa}{\NA}  % Cohen's kappa, provenance label (4 categories), annotator vs annotator
+\newcommand{\KeepAtwoAnnotationKappaCI}{\NA}  % its 95% percentile bootstrap CI (2,000 replicates of the 150 items)
+\newcommand{\KeepAtwoAnnotationKappaAllAnnotators}{\NA}  % kappa, label = (all), annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaAllAnnotatorsCI}{\NA}  % AnnotationKappaAllAnnotators: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaAllLabelerA}{\NA}  % kappa, label = (all), annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaAllLabelerACI}{\NA}  % AnnotationKappaAllLabelerA: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaAllLabelerB}{\NA}  % kappa, label = (all), annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaAllLabelerBCI}{\NA}  % AnnotationKappaAllLabelerB: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaUserAnnotators}{\NA}  % kappa, label = user, annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaUserAnnotatorsCI}{\NA}  % AnnotationKappaUserAnnotators: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaUserLabelerA}{\NA}  % kappa, label = user, annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaUserLabelerACI}{\NA}  % AnnotationKappaUserLabelerA: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaUserLabelerB}{\NA}  % kappa, label = user, annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaUserLabelerBCI}{\NA}  % AnnotationKappaUserLabelerB: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaToolAnnotators}{\NA}  % kappa, label = tool, annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaToolAnnotatorsCI}{\NA}  % AnnotationKappaToolAnnotators: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaToolLabelerA}{\NA}  % kappa, label = tool, annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaToolLabelerACI}{\NA}  % AnnotationKappaToolLabelerA: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaToolLabelerB}{\NA}  % kappa, label = tool, annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaToolLabelerBCI}{\NA}  % AnnotationKappaToolLabelerB: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaBothAnnotators}{\NA}  % kappa, label = both, annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaBothAnnotatorsCI}{\NA}  % AnnotationKappaBothAnnotators: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaBothLabelerA}{\NA}  % kappa, label = both, annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaBothLabelerACI}{\NA}  % AnnotationKappaBothLabelerA: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaBothLabelerB}{\NA}  % kappa, label = both, annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaBothLabelerBCI}{\NA}  % AnnotationKappaBothLabelerB: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaDerivedAnnotators}{\NA}  % kappa, label = derived, annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaDerivedAnnotatorsCI}{\NA}  % AnnotationKappaDerivedAnnotators: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaDerivedLabelerA}{\NA}  % kappa, label = derived, annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaDerivedLabelerACI}{\NA}  % AnnotationKappaDerivedLabelerA: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaDerivedLabelerB}{\NA}  % kappa, label = derived, annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaDerivedLabelerBCI}{\NA}  % AnnotationKappaDerivedLabelerB: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaParaphraseAnnotators}{\NA}  % kappa, paraphrase = (all), annotator A vs annotator B (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaParaphraseAnnotatorsCI}{\NA}  % AnnotationKappaParaphraseAnnotators: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaParaphraseLabelerA}{\NA}  % kappa, paraphrase = (all), annotator A vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaParaphraseLabelerACI}{\NA}  % AnnotationKappaParaphraseLabelerA: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaParaphraseLabelerB}{\NA}  % kappa, paraphrase = (all), annotator B vs the labeler (A, B: summary.json raters order)
+\newcommand{\KeepAtwoAnnotationKappaParaphraseLabelerBCI}{\NA}  % AnnotationKappaParaphraseLabelerB: 95% percentile bootstrap CI
+\newcommand{\KeepAtwoAnnotationKappaFlags}{\NA}  % categories with kappa < 0.8 (or undefined) against the labeler (D59 caveat)
+\newcommand{\KeepAtwoAnnotationNItems}{\NA}  % adjudicated leaves in the human labels file
+\newcommand{\KeepAtwoAnnotationErrorRateAll}{\NA}  % labeler error rate, (all): share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\KeepAtwoAnnotationErrorRateUser}{\NA}  % labeler error rate, user: share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\KeepAtwoAnnotationFalseRateUser}{\NA}  % of the leaves the labeler labels user, the re-weighted share humans do not, %
+\newcommand{\KeepAtwoAnnotationErrorRateTool}{\NA}  % labeler error rate, tool: share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\KeepAtwoAnnotationFalseRateTool}{\NA}  % of the leaves the labeler labels tool, the re-weighted share humans do not, %
+\newcommand{\KeepAtwoAnnotationErrorRateBoth}{\NA}  % labeler error rate, both: share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\KeepAtwoAnnotationFalseRateBoth}{\NA}  % of the leaves the labeler labels both, the re-weighted share humans do not, %
+\newcommand{\KeepAtwoAnnotationErrorRateDerived}{\NA}  % labeler error rate, derived: share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\KeepAtwoAnnotationFalseRateDerived}{\NA}  % of the leaves the labeler labels derived, the re-weighted share humans do not, %
+\newcommand{\KeepAtwoAnnotationErrorRateParaphrase}{\NA}  % labeler error rate, paraphrase: share of the high-information leaves whose membership it gets wrong, re-weighted by the sampling fractions, %
+\newcommand{\KeepAtwoAnnotationFalseRateParaphrase}{\NA}  % of the leaves the labeler labels paraphrase, the re-weighted share humans do not, %
+\newcommand{\KeepAtwoAnnotationSensFlaggedNItems}{\NA}  % sampled leaves dropped (flagged variant)
+\newcommand{\KeepAtwoAnnotationSensFlaggedNLeafRows}{\NA}  % leaf rows dropped over episodes, conditions and seeds (flagged variant)
+\newcommand{\KeepAtwoAnnotationSensFlaggedERecPoint}{\NA}  % H2 e_rec with the human labels (flagged variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensFlaggedERecCI}{\NA}  % H2 e_rec (flagged variant): 95% CI
+\newcommand{\KeepAtwoAnnotationSensFlaggedEDiaPoint}{\NA}  % H2 e_dia with the human labels (flagged variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensFlaggedEDiaCI}{\NA}  % H2 e_dia (flagged variant): 95% CI
+\newcommand{\KeepAtwoAnnotationSensFlaggedIPoint}{\NA}  % H2 I (A9) with the human labels (flagged variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensFlaggedICI}{\NA}  % H2 I (A9) (flagged variant): 95% CI
+\newcommand{\KeepAtwoAnnotationSensFlaggedIP}{\NA}  % its Holm-adjusted p (family A), descriptive
+\newcommand{\KeepAtwoAnnotationSensFlaggedHTwoMatchedIPoint}{\NA}  % matched_only I with the human labels (flagged variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensFlaggedHTwoMatchedICI}{\NA}  % matched_only I (flagged variant): 95% CI
+\newcommand{\KeepAtwoAnnotationSensFlaggedHTwoOwnIPoint}{\NA}  % own_trace I with the human labels (flagged variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensFlaggedHTwoOwnICI}{\NA}  % own_trace I (flagged variant): 95% CI
+\newcommand{\KeepAtwoAnnotationSensFlaggedDepSharePoint}{\NA}  % dependence share, L0 with the human labels (flagged variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensFlaggedDepShareCI}{\NA}  % dependence share, L0 (flagged variant): 95% CI
+\newcommand{\KeepAtwoAnnotationSensAnyNItems}{\NA}  % sampled leaves dropped (any variant)
+\newcommand{\KeepAtwoAnnotationSensAnyNLeafRows}{\NA}  % leaf rows dropped over episodes, conditions and seeds (any variant)
+\newcommand{\KeepAtwoAnnotationSensAnyERecPoint}{\NA}  % H2 e_rec with the human labels (any variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensAnyERecCI}{\NA}  % H2 e_rec (any variant): 95% CI
+\newcommand{\KeepAtwoAnnotationSensAnyEDiaPoint}{\NA}  % H2 e_dia with the human labels (any variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensAnyEDiaCI}{\NA}  % H2 e_dia (any variant): 95% CI
+\newcommand{\KeepAtwoAnnotationSensAnyIPoint}{\NA}  % H2 I (A9) with the human labels (any variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensAnyICI}{\NA}  % H2 I (A9) (any variant): 95% CI
+\newcommand{\KeepAtwoAnnotationSensAnyIP}{\NA}  % its Holm-adjusted p (family A), descriptive
+\newcommand{\KeepAtwoAnnotationSensAnyHTwoMatchedIPoint}{\NA}  % matched_only I with the human labels (any variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensAnyHTwoMatchedICI}{\NA}  % matched_only I (any variant): 95% CI
+\newcommand{\KeepAtwoAnnotationSensAnyHTwoOwnIPoint}{\NA}  % own_trace I with the human labels (any variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensAnyHTwoOwnICI}{\NA}  % own_trace I (any variant): 95% CI
+\newcommand{\KeepAtwoAnnotationSensAnyDepSharePoint}{\NA}  % dependence share, L0 with the human labels (any variant), pp / %
+\newcommand{\KeepAtwoAnnotationSensAnyDepShareCI}{\NA}  % dependence share, L0 (any variant): 95% CI
