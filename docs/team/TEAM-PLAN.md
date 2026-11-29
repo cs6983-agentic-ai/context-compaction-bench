@@ -14,7 +14,7 @@ code without help.
 | Member | Paper section (FP4) | Code area to own and explain (FP7) | FP5 part |
 |---|---|---|---|
 | Subhiksha Muthukrishnan | Introduction and Related work (start from FP2's related work, `paper/fp2/related_work.md`) | The five context policies: `harness/context_manager.py`, `harness/summarizer.py`, `harness/prompts/`, `harness/agent.py` | The problem and what L0–L4 do |
-| Sai Karthikeyan Sura | Method: setup (tasks, budgets, conditions, seeds, compute) | Running the study: `harness/sweep.py`, `harness/episode.py`, `harness/tau2_adapter.py`, `harness/budgets.py`, `harness/preflight.py`, `slurm/`, `cloud/` | How the experiment ran (Delta/DeltaAI, 129 tasks × 13 conditions × seeds) |
+| Sai Karthikeyan Sura | Method: setup (tasks, budgets, conditions, seeds, compute) | Running the study: `harness/sweep.py`, `harness/episode.py`, `harness/tau2_adapter.py`, `harness/budgets.py`, `harness/preflight.py`, `slurm/` | How the experiment ran (Delta/DeltaAI, 129 tasks × 13 conditions × seeds) |
 | Sidhartha Yadav Vadlakonda | Method: measures; Discussion and limitations (incl. the deviations and the annotation result) | Scoring: `harness/evaluation/` (`matching.py`, `provenance.py`, `measures.py`, `run_eval.py`) and `analysis/annotate/` | How an episode is scored, and the label check (κ) |
 | Kushal Krishnappa | Results, abstract, final edit | Analysis: `analysis/study/` (`stats.py`, `hypotheses.py`, `secondary.py`, `figures.py`, `PREREG.md`), `Makefile`, `harness/reproduce.py` | Results and what they mean |
 

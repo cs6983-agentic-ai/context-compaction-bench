@@ -8,7 +8,7 @@ row in a CSV. Every function and file named here exists in the repo at the time 
 
 The design behind it is `docs/superpowers/specs/2026-11-19-fp4-design.md` (cited "spec §n").
 The method it implements is `paper/fp2/method.md` (cited "FP2 §n"). Every place where the code
-departs from either one is listed in `docs/DEVIATIONS.md` (cited "D1"–"D56").
+departs from either one is listed in `docs/DEVIATIONS.md` (cited "D1"–"D66").
 
 *Update 2026-11-26:* the state table in §2 and the run and seed lines below are current as of
 commit `0014cfe`. Other sections still describe the code at `6879b64`.
@@ -105,7 +105,7 @@ the gold writes from it (spec §7).
 | Resumable sweep, `run.json`, `attempts.csv`, SLURM scripts | MUST | built |
 | Offline firing replay + `make reproduce` for budgets and replay | MUST | built; `results/replay/` committed |
 | Smoke test runner (`harness/smoke.py`, `slurm/smoke.sbatch`) | MUST | built; run in `results/2026-11-23-smoke-qwen3.5-9b/` (gate G1) |
-| Pilot and sweep runs | MUST | pilot + canary in `results/2026-11-24-pilot-qwen3.5-9b/` (gate G2); sweep seeds 1 and 2 done (`results/2026-11-25-core-qwen3.5-9b-seed1-dtai/`, `-seed2/`); seed 3 queued (DeltaAI job 3684152, pending since 2026-11-26 17:34 CST; A4 stop 2026-12-01 12:00 CST; D56) |
+| Pilot and sweep runs | MUST | pilot + canary in `results/2026-11-24-pilot-qwen3.5-9b/` (gate G2); sweep seeds 1–3 done (`results/2026-11-25-core-qwen3.5-9b-seed1-dtai/`, `-seed2/`, `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/`; D53, D54, D56); final analysis in `results/final-2026-11-28/` (PREREG A4) |
 | Evaluator: matching, labels, leaf scoring | MUST | built (`matching.py`) |
 | Evaluator: instruction-level provenance, `CustomerIndex` | MUST | built (`provenance.py`) |
 | Evaluator: per-episode provenance label (H2's primary stratifier) | MUST | built (`provenance.episode_labels`) |
@@ -172,7 +172,7 @@ context_manager → summarizer → agent → errors → trace → sweep. The res
   cap from the file and refuses a file built with another tokenizer or another preload
   (`BudgetMismatch`). This replaced FP3's hard-coded `d_ref_tokens=1900`, `max_steps=30`
   (defect 5).
-- **CLI:** `python -m harness.budgets --tokenizer qwen3-8b --out budgets/qwen3-8b.json`.
+- **CLI:** `python -m harness.budgets --tokenizer qwen3.5-9b --out budgets/qwen3.5-9b.json`.
 - **Spec:** §6.2, §6.6; FP2 §2.4; D5, D6, D7.
 
 ### `replay.py` — does compaction actually fire? (164 lines)
@@ -442,9 +442,9 @@ Makefile targets (`make help` lists them):
 
 ## 7. The life of one episode
 
-Take `retail_0_L2_r0.5_s1`: retail task 0, observation masking, r = 0.5, seed 1, Qwen3-8B.
-From `budgets/qwen3-8b.json`: P = 12,490, D_ref = 1,806, so B = 12,490 + ⌊0.25 × 1,806⌋ = 12,941
-and the target is r·B = 6,470 tokens.
+Take `retail_0_L2_r0.5_s1`: retail task 0, observation masking, r = 0.5, seed 1, Qwen3.5-9B.
+From `budgets/qwen3.5-9b.json`: P = 12,587, D_ref = 1,863, so B = 12,587 + ⌊0.25 × 1,863⌋ = 13,052
+and the target is r·B = 6,526 tokens.
 
 ```
 manifest row ──► sweep.expand / select ──► sweep.run_config ──► RunConfig
@@ -503,15 +503,15 @@ Step by step, with file:line at commit `6879b64`:
 
 ```
 visible history tokens (view + summary)
-     B = 12,941 ┤        ╱│        ╱│        ╱│       fires when the view is over B
+     B = 13,052 ┤        ╱│        ╱│        ╱│       fires when the view is over B
                 │      ╱  │      ╱  │      ╱  │
                 │    ╱    │    ╱    │    ╱    │
                 │  ╱      │  ╱      │  ╱      │
                 │╱        │╱        │╱        │╱
-  r·B = 6,470   ┤         └ round 1 └ round 2 └ round 3   compacted to <= r·B
+  r·B = 6,526   ┤         └ round 1 └ round 2 └ round 3   compacted to <= r·B
                 │
                 └──────────────────────────────────────► model calls
-   (P alone is 12,490, so the first round must compact part of the preload itself)
+   (P alone is 12,587, so the first round must compact part of the preload itself)
 ```
 
 Between rounds the view grows by about (1 − r)·B tokens, so r controls both how much is kept
@@ -582,13 +582,13 @@ integration` adds the tokenizer calibration and the all-129-task checks.
 |---|---|---|
 | τ²-bench version | `harness/config.py: TAU2_SHA`, `scripts/setup_tau2.sh` | D1 |
 | Budgets per task + step cap | `budgets/qwen3-8b.json`, `budgets/qwen3.5-9b.json` | commit `cb6a00e`; sha256 pinned in each manifest |
-| Preflight reports (all 129 tasks, `ok`) | `preflight/qwen3-8b.json`, `preflight/qwen3.5-9b.json` | commit `8eacae5`; the sweep refuses to start without them |
-| Manifests (`core-qwen3-8b`: 3,354 episodes; `core-qwen3.5-9b`: 5,031; seed 3 reached fp4 in `0014cfe`, same content as `7a71618` on `sweep-seed3`) | `manifests/core-qwen3-8b.json`, `manifests/core-qwen3.5-9b.json` | model ids and HF revisions, budgets sha256 |
+| Preflight reports (all 129 tasks, `ok`) | `preflight/qwen3.5-9b.json` | commit `8eacae5`; the sweep refuses to start without them |
+| Manifest (`core-qwen3.5-9b`: 5,031 episodes; seed 3 reached fp4 in `0014cfe`, same content as `7a71618` on `sweep-seed3`) | `manifests/core-qwen3.5-9b.json` | model ids and HF revisions, budgets sha256 |
 | Firing replay | `results/replay/<model>.json`, `.first_fire.csv`; hand-check `results/replay/qwen3.5-9b.handcheck.md` (done, PREREG A3) | `make reproduce` |
 | Summarizer prompts | `harness/prompts/summarize_L3.txt`, `summarize_L4.txt` | hash in every trace's meta |
 | vLLM flags | `slurm/serve_vllm.sh`, `slurm/models/*.env` | recorded per job in `logs/.../server.json` |
 | Pre-registration | `analysis/study/PREREG.md` (approved 2026-11-20, frozen) | spec §9 |
-| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D58 |
+| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D66 |
 | Runs | `results/<run>/` (see `results/README.md`) | immutable once committed |
 
 ---

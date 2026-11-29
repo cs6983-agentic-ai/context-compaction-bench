@@ -44,7 +44,6 @@ make analysis RUN="$SEEDS" ANALYSIS_OUT=out/final-check   # compare with results
 
 Start here:
 
-- [`docs/FP3_STATUS.md`](docs/FP3_STATUS.md): what is done and what is pending.
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): a guided tour of the code, one episode end
   to end, and which test proves what.
 - [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md): every departure from the FP2 method and the FP4
@@ -101,23 +100,23 @@ Against a vLLM server, with the study's tokenizer and frozen budgets:
 
 ```bash
 uv run python -m harness.run --task 0 --policy L3 --r 0.5 \
-    --model hosted_vllm/qwen3-8b --api-base http://127.0.0.1:8000/v1 \
-    --tokenizer qwen3-8b --budgets budgets/qwen3-8b.json
+    --model hosted_vllm/qwen3.5-9b --api-base http://127.0.0.1:8000/v1 \
+    --tokenizer qwen3.5-9b --budgets budgets/qwen3.5-9b.json
 ```
 
 Policies: **L0** full history, **L1** truncation, **L2** observation masking, **L3** LLM
 summarization, **L4** mask-and-summarize. Compaction fires when the visible history exceeds the
 task's budget B and cuts it to r·B, r ∈ {0.3, 0.5, 0.7}.
 
-The study, step by step (`MODEL` is `qwen3-8b` or `qwen3.5-9b`):
+The study, step by step (`MODEL` defaults to `qwen3.5-9b`, the only model swept):
 
 | Step | Command | Where |
 |---|---|---|
-| Preflight (all 129 tasks) | `make preflight MODEL=qwen3-8b` | laptop |
+| Preflight (all 129 tasks) | `make preflight MODEL=qwen3.5-9b` | laptop |
 | Rebuild budgets + firing replay, compare with the committed files | `make reproduce` | laptop |
 | First few sweep episodes against a server | `make sweep-local API_BASE=http://127.0.0.1:8000/v1 LIMIT=2` | laptop + server |
 | Smoke test | `make smoke` | Delta login node |
-| Sweep, one seed per submission | `make sweep MODEL=qwen3-8b SEEDS=1` | Delta login node |
+| Sweep, one seed per submission (seeds 1–3 ran as single-shard 2 h DeltaAI interactive jobs instead: [`scripts/deltaai/README.md`](scripts/deltaai/README.md)) | `make sweep MODEL=qwen3.5-9b SEEDS=1` | Delta login node |
 | Merge a sweep's logs | `make collect RUN=results/2026-11-25-core-qwen3.5-9b-seed2 MODEL=qwen3.5-9b` | anywhere |
 | Evaluate one seed folder → `eval/*.csv` (applies `analysis/study/exclusions.json`) | `make eval RUN=results/2026-11-25-core-qwen3.5-9b-seed2` | laptop |
 | Rule A2 (zero-call blocks) for every seed folder → `analysis/study/exclusions.json` | `make a2 RUN="results/2026-11-25-core-qwen3.5-9b-seed1-dtai results/2026-11-25-core-qwen3.5-9b-seed2"` | laptop |
@@ -131,7 +130,7 @@ Run `make eval` on each seed folder before `make analysis`. With more than one f
 every seed folder and commit the file.
 
 Episode specs and shards can be listed without running anything:
-`uv run python -m harness.sweep list --manifest manifests/core-qwen3-8b.json --shard 0/10`.
+`uv run python -m harness.sweep list --manifest manifests/core-qwen3.5-9b.json --shard 0/10`.
 
 ## Runs
 
@@ -144,10 +143,12 @@ data stays exactly as the runs wrote it.
 |---|---|
 | [`results/2026-11-25-core-qwen3.5-9b-seed1-dtai/`](results/2026-11-25-core-qwen3.5-9b-seed1-dtai/) | Seed 1, all 1,677 episodes, DeltaAI GH200 (D54) |
 | [`results/2026-11-25-core-qwen3.5-9b-seed2/`](results/2026-11-25-core-qwen3.5-9b-seed2/) | Seed 2, all 1,677 episodes, DeltaAI GH200 (D53) |
-| `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/` (planned name) | Seed 3, DeltaAI GH200 (D56, PREREG A2): queued (DeltaAI job 3684152, pending since 2026-11-26 17:34 CST); A4 stop 2026-12-01 12:00 CST; the folder will be added when it is done |
+| [`results/2026-11-26-core-qwen3.5-9b-seed3-dtai/`](results/2026-11-26-core-qwen3.5-9b-seed3-dtai/) | Seed 3, all 1,677 episodes, DeltaAI GH200, job 3684152, done 2026-11-28 (D56, PREREG A2) |
 | [`results/2026-11-24-core-qwen3.5-9b/`](results/2026-11-24-core-qwen3.5-9b/) | 113 seed-1 episodes on a Delta A40: a cross-check, not analysed (D54) |
 | [`results/2026-11-23-smoke-qwen3.5-9b/`](results/2026-11-23-smoke-qwen3.5-9b/) | Smoke test, gate G1 |
 | [`results/2026-11-24-pilot-qwen3.5-9b/`](results/2026-11-24-pilot-qwen3.5-9b/) | Pilot and canary, gate G2 |
+| [`results/2026-11-22-serve-check/`](results/2026-11-22-serve-check/) | Delta serve check (A100 40 GB) of Qwen3-8B and Qwen3.5-9B: both passed |
+| [`results/replay/`](results/replay/) | Firing replay on τ²'s reference trajectories: compaction fires in every episode, both models, every r (gate ≥ 70%) |
 
 ## Layout
 
@@ -160,9 +161,9 @@ data stays exactly as the runs wrote it.
 | `budgets/`, `preflight/`, `manifests/` | Frozen inputs of the sweep, one file per model |
 | `slurm/` | Delta job scripts and the exact vLLM flags |
 | `tests/` | Tests (`uv run pytest -q`) |
-| `paper/` | FP2 paper sources |
+| `paper/` | `fp2/`: FP2 method and related work; `fp4/`: the FP4 paper (LaTeX) |
 | `results/` | Finished runs, tracked in git (see its README) |
-| `docs/` | Architecture, deviations, design spec and plans, Delta guide, notes, course handouts and submissions |
+| `docs/` | Architecture, deviations, protocol freeze, design spec and plans, Delta guide, notes, the FP1/FP2 submissions (`submissions/`) and the FP2 handout (`handouts/`) |
 
 ## AI use
 
