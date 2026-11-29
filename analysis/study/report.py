@@ -582,11 +582,11 @@ def _pp(c, k):
     return None if x is None else x * 100
 
 
-def _ratio_text(r, cheaper_than=""):
+def _ratio_text(r):
     if r is None:
         return ""
     pct = round(abs(r - 1) * 100)
-    return f"{pct}% {'cheaper' if r < 1 else 'more expensive'}{cheaper_than}"
+    return f"{pct}% {'cheaper' if r < 1 else 'more expensive'}"
 
 
 def _arm_words(rules=hy.DEFAULT_RULES) -> dict:

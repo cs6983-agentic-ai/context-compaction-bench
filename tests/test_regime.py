@@ -253,7 +253,7 @@ PAPER = ("AirlineOvershootRZeroPointThree", "AirlineOvershootRZeroPointFive",
 def _doc(W):
     df, counts = _df()
     d = rg.attach(df, counts)
-    return rg.document(d, counts, None, W, runtime_s=0.1)
+    return rg.document(d, counts, None, W)
 
 
 def test_macros_same_names_with_and_without_data(W):

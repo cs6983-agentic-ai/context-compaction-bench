@@ -352,8 +352,7 @@ def validation(counts: pd.DataFrame, df: pd.DataFrame) -> dict:
             "first_call_mismatch_episodes": int(first_bad)}
 
 
-def document(d: pd.DataFrame, counts: pd.DataFrame, leaves, W: stats.BootWeights,
-             runtime_s: float | None = None) -> dict:
+def document(d: pd.DataFrame, counts: pd.DataFrame, leaves, W: stats.BootWeights) -> dict:
     return {"description": "Descriptive (fp4-35k.7; PREREG 5.4 overshoot counts), not a "
                            "verdict: per-round compaction outcomes rebuilt from the traces. "
                            "See analysis/study/regime.py for the definitions.",
@@ -361,7 +360,7 @@ def document(d: pd.DataFrame, counts: pd.DataFrame, leaves, W: stats.BootWeights
             "estimates": estimates(d, W), "by_seed": by_seed(d),
             "first_fire_call_median": first_fire_median(d),
             "l0_median_tokens_since_visible": l0_median_tokens_since_visible(d, leaves),
-            "bootstrap": {"n_boot": W.n_boot, "seed": W.seed}, "runtime_s": runtime_s}
+            "bootstrap": {"n_boot": W.n_boot, "seed": W.seed}, "runtime_s": None}
 
 
 def run(df: pd.DataFrame, leaves, runs: Sequence[Path], W: stats.BootWeights,
