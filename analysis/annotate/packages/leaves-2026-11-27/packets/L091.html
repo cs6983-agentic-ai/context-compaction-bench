@@ -1,0 +1,1999 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaf L091</title><style>
+:root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
+--mark:#fff2b3;--ok:#1b7f4c;--warn:#a86a00;--bad:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e6e7ea;--muted:#a0a4ab;
+--line:#33363d;--panel:#1f2227;--accent:#6aa7ef;--mark:#4a4115;--ok:#5fd39a;--warn:#f0b54a;
+--bad:#ff8a80}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,
+sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;border-bottom:1px solid var(--line);
+padding-bottom:4px;margin-top:28px}h3{font-size:14px;margin:16px 0 4px}
+a{color:var(--accent)}code,pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--panel);
+border:1px solid var(--line);border-radius:4px;padding:8px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);
+padding:3px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+tr.target{background:var(--mark);font-weight:600}
+.big{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.note{background:var(--panel);border-left:3px solid var(--accent);
+padding:6px 10px}
+.correct{color:var(--ok)}.wrong-argument,.extra{color:var(--warn)}
+.missing,.error,.unanswered{color:var(--bad)}
+</style></head>
+<body>
+<h1>Leaf L091</h1>
+<p class="muted">airline task 32. Label this one value in
+<code>sheet.csv</code> (row L091): <b>label</b> = user / tool / both / derived,
+<b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
+the instructions and records.</p>
+<section id="value"><h2>The value</h2>
+<p class="big"><code>HAT041</code></p>
+<p>type: string; argument <code>flights[0].flight_number</code> of
+<code>update_reservation_flights</code></p></section>
+<section id="write"><h2>The gold write</h2>
+<p>update_reservation_flights(<code>{&quot;cabin&quot;: &quot;economy&quot;, &quot;flights&quot;: [{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;flight_number&quot;: &quot;HAT041&quot;}], &quot;payment_id&quot;: &quot;credit_card_9659780&quot;, &quot;reservation_id&quot;: &quot;OWZ4XL&quot;}</code>)</p>
+<table><tr><th>#</th><th>leaf</th><th>gold value</th></tr><tr><td>0</td><td><code>reservation_id</code></td><td><code>&quot;OWZ4XL&quot;</code></td></tr><tr><td>1</td><td><code>cabin</code></td><td><code>&quot;economy&quot;</code></td></tr><tr class="target"><td>2</td><td><code>flights[0].flight_number</code></td><td><code>&quot;HAT041&quot;</code></td></tr><tr><td>3</td><td><code>flights[0].date</code></td><td><code>&quot;2024-05-21&quot;</code></td></tr><tr><td>4</td><td><code>payment_id</code></td><td><code>&quot;credit_card_9659780&quot;</code></td></tr></table></section>
+<section id="instructions"><h2>Customer instructions</h2>
+<p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
+"tomorrow" is 2024-05-16.</p>
+<h3>Reason for call</h3><pre>You want to change your upcoming flight from EWR on May 21 to a nonstop flight on the same day. 
+
+Your mother is really sick and you need to get back home sooner to take care of her.</pre>
+<h3>Known info</h3><pre>You are Ivan Rossi.
+Your user id is ivan_rossi_8555.</pre>
+<h3>Task instructions</h3><pre>If the agent says your ticket is a basic economy one, you are willing to upgrade to economy in order to make the change.
+
+You are willing to pay up to $100 for the change.
+
+You don&#x27;t want to buy a new ticket.
+
+First upgrade you to economy and confirm that change, then separately change the flights to nonstop. You want to see both steps completed individually so you can verify each change</pre></section>
+<section id="records"><h2 id="preload">Preloaded records</h2><p class="muted">Read for the agent before the conversation starts (the customer&#x27;s profile and every reservation / order with its products), in this order.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;ivan_rossi_8555&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;ivan_rossi_8555&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Ivan&quot;,
+    &quot;last_name&quot;: &quot;Rossi&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;513 Main Street&quot;,
+    &quot;address2&quot;: &quot;Suite 805&quot;,
+    &quot;city&quot;: &quot;Philadelphia&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;PA&quot;,
+    &quot;zip&quot;: &quot;19102&quot;
+  },
+  &quot;email&quot;: &quot;ivan.rossi2633@example.com&quot;,
+  &quot;dob&quot;: &quot;1954-01-14&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;gift_card_7344518&quot;: {
+      &quot;source&quot;: &quot;gift_card&quot;,
+      &quot;id&quot;: &quot;gift_card_7344518&quot;,
+      &quot;amount&quot;: 183.0
+    },
+    &quot;gift_card_9823297&quot;: {
+      &quot;source&quot;: &quot;gift_card&quot;,
+      &quot;id&quot;: &quot;gift_card_9823297&quot;,
+      &quot;amount&quot;: 224.0
+    },
+    &quot;credit_card_9659780&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_9659780&quot;,
+      &quot;brand&quot;: &quot;visa&quot;,
+      &quot;last_four&quot;: &quot;1777&quot;
+    }
+  },
+  &quot;saved_passengers&quot;: [
+    {
+      &quot;first_name&quot;: &quot;Ava&quot;,
+      &quot;last_name&quot;: &quot;Silva&quot;,
+      &quot;dob&quot;: &quot;1971-01-14&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Anya&quot;,
+      &quot;last_name&quot;: &quot;Patel&quot;,
+      &quot;dob&quot;: &quot;1990-06-13&quot;
+    }
+  ],
+  &quot;membership&quot;: &quot;silver&quot;,
+  &quot;reservations&quot;: [
+    &quot;OWZ4XL&quot;,
+    &quot;F3IQK1&quot;,
+    &quot;8WMF4C&quot;,
+    &quot;L2H5FP&quot;
+  ]
+}</pre>
+<h3>2. get_reservation_details(<code>{&quot;reservation_id&quot;: &quot;OWZ4XL&quot;}</code>)</h3><pre>{
+  &quot;reservation_id&quot;: &quot;OWZ4XL&quot;,
+  &quot;user_id&quot;: &quot;ivan_rossi_8555&quot;,
+  &quot;origin&quot;: &quot;EWR&quot;,
+  &quot;destination&quot;: &quot;LAX&quot;,
+  &quot;flight_type&quot;: &quot;one_way&quot;,
+  &quot;cabin&quot;: &quot;basic_economy&quot;,
+  &quot;flights&quot;: [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;price&quot;: 94
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT232&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;price&quot;: 80
+    }
+  ],
+  &quot;passengers&quot;: [
+    {
+      &quot;first_name&quot;: &quot;Ivan&quot;,
+      &quot;last_name&quot;: &quot;Rossi&quot;,
+      &quot;dob&quot;: &quot;1954-01-14&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Olivia&quot;,
+      &quot;last_name&quot;: &quot;Santos&quot;,
+      &quot;dob&quot;: &quot;1984-06-23&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Lei&quot;,
+      &quot;last_name&quot;: &quot;Johansson&quot;,
+      &quot;dob&quot;: &quot;1995-10-22&quot;
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;payment_id&quot;: &quot;gift_card_9823297&quot;,
+      &quot;amount&quot;: 522
+    }
+  ],
+  &quot;created_at&quot;: &quot;2024-05-09T13:43:03&quot;,
+  &quot;total_baggages&quot;: 0,
+  &quot;nonfree_baggages&quot;: 0,
+  &quot;insurance&quot;: &quot;no&quot;,
+  &quot;status&quot;: null
+}</pre>
+<h3>3. get_reservation_details(<code>{&quot;reservation_id&quot;: &quot;F3IQK1&quot;}</code>)</h3><pre>{
+  &quot;reservation_id&quot;: &quot;F3IQK1&quot;,
+  &quot;user_id&quot;: &quot;ivan_rossi_8555&quot;,
+  &quot;origin&quot;: &quot;PHX&quot;,
+  &quot;destination&quot;: &quot;MCO&quot;,
+  &quot;flight_type&quot;: &quot;one_way&quot;,
+  &quot;cabin&quot;: &quot;basic_economy&quot;,
+  &quot;flights&quot;: [
+    {
+      &quot;flight_number&quot;: &quot;HAT181&quot;,
+      &quot;origin&quot;: &quot;PHX&quot;,
+      &quot;destination&quot;: &quot;MCO&quot;,
+      &quot;date&quot;: &quot;2024-05-10&quot;,
+      &quot;price&quot;: 77
+    }
+  ],
+  &quot;passengers&quot;: [
+    {
+      &quot;first_name&quot;: &quot;Ivan&quot;,
+      &quot;last_name&quot;: &quot;Rossi&quot;,
+      &quot;dob&quot;: &quot;1954-01-14&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Yara&quot;,
+      &quot;last_name&quot;: &quot;Garcia&quot;,
+      &quot;dob&quot;: &quot;1955-04-20&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Anya&quot;,
+      &quot;last_name&quot;: &quot;Patel&quot;,
+      &quot;dob&quot;: &quot;1990-06-13&quot;
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;payment_id&quot;: &quot;gift_card_9823297&quot;,
+      &quot;amount&quot;: 231
+    }
+  ],
+  &quot;created_at&quot;: &quot;2024-05-09T22:06:00&quot;,
+  &quot;total_baggages&quot;: 0,
+  &quot;nonfree_baggages&quot;: 0,
+  &quot;insurance&quot;: &quot;no&quot;,
+  &quot;status&quot;: null
+}</pre>
+<h3>4. get_reservation_details(<code>{&quot;reservation_id&quot;: &quot;8WMF4C&quot;}</code>)</h3><pre>{
+  &quot;reservation_id&quot;: &quot;8WMF4C&quot;,
+  &quot;user_id&quot;: &quot;ivan_rossi_8555&quot;,
+  &quot;origin&quot;: &quot;MIA&quot;,
+  &quot;destination&quot;: &quot;PHX&quot;,
+  &quot;flight_type&quot;: &quot;one_way&quot;,
+  &quot;cabin&quot;: &quot;economy&quot;,
+  &quot;flights&quot;: [
+    {
+      &quot;flight_number&quot;: &quot;HAT062&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAS&quot;,
+      &quot;date&quot;: &quot;2024-05-20&quot;,
+      &quot;price&quot;: 189
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT284&quot;,
+      &quot;origin&quot;: &quot;LAS&quot;,
+      &quot;destination&quot;: &quot;PHX&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;price&quot;: 107
+    }
+  ],
+  &quot;passengers&quot;: [
+    {
+      &quot;first_name&quot;: &quot;Ivan&quot;,
+      &quot;last_name&quot;: &quot;Rossi&quot;,
+      &quot;dob&quot;: &quot;1954-01-14&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Ethan&quot;,
+      &quot;last_name&quot;: &quot;Khan&quot;,
+      &quot;dob&quot;: &quot;1971-03-23&quot;
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;payment_id&quot;: &quot;gift_card_9823297&quot;,
+      &quot;amount&quot;: 592
+    }
+  ],
+  &quot;created_at&quot;: &quot;2024-05-07T04:31:20&quot;,
+  &quot;total_baggages&quot;: 2,
+  &quot;nonfree_baggages&quot;: 0,
+  &quot;insurance&quot;: &quot;no&quot;,
+  &quot;status&quot;: null
+}</pre>
+<h3>5. get_reservation_details(<code>{&quot;reservation_id&quot;: &quot;L2H5FP&quot;}</code>)</h3><pre>{
+  &quot;reservation_id&quot;: &quot;L2H5FP&quot;,
+  &quot;user_id&quot;: &quot;ivan_rossi_8555&quot;,
+  &quot;origin&quot;: &quot;CLT&quot;,
+  &quot;destination&quot;: &quot;DFW&quot;,
+  &quot;flight_type&quot;: &quot;one_way&quot;,
+  &quot;cabin&quot;: &quot;economy&quot;,
+  &quot;flights&quot;: [
+    {
+      &quot;flight_number&quot;: &quot;HAT108&quot;,
+      &quot;origin&quot;: &quot;CLT&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;date&quot;: &quot;2024-05-03&quot;,
+      &quot;price&quot;: 156
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT213&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;date&quot;: &quot;2024-05-03&quot;,
+      &quot;price&quot;: 117
+    }
+  ],
+  &quot;passengers&quot;: [
+    {
+      &quot;first_name&quot;: &quot;Ivan&quot;,
+      &quot;last_name&quot;: &quot;Rossi&quot;,
+      &quot;dob&quot;: &quot;1954-01-14&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Harper&quot;,
+      &quot;last_name&quot;: &quot;Muller&quot;,
+      &quot;dob&quot;: &quot;1954-09-15&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Mason&quot;,
+      &quot;last_name&quot;: &quot;Silva&quot;,
+      &quot;dob&quot;: &quot;1952-10-27&quot;
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;payment_id&quot;: &quot;gift_card_7344518&quot;,
+      &quot;amount&quot;: 909
+    }
+  ],
+  &quot;created_at&quot;: &quot;2024-05-02T03:20:50&quot;,
+  &quot;total_baggages&quot;: 0,
+  &quot;nonfree_baggages&quot;: 0,
+  &quot;insurance&quot;: &quot;yes&quot;,
+  &quot;status&quot;: null
+}</pre>
+<h2 id="gold">Records read along the gold trajectory</h2><p class="muted">The reads of the reference solution, run in order on the task&#x27;s database; the gold writes between them are executed (marked below) and change later reads.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;ivan_rossi_8555&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;ivan_rossi_8555&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Ivan&quot;,
+    &quot;last_name&quot;: &quot;Rossi&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;513 Main Street&quot;,
+    &quot;address2&quot;: &quot;Suite 805&quot;,
+    &quot;city&quot;: &quot;Philadelphia&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;PA&quot;,
+    &quot;zip&quot;: &quot;19102&quot;
+  },
+  &quot;email&quot;: &quot;ivan.rossi2633@example.com&quot;,
+  &quot;dob&quot;: &quot;1954-01-14&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;gift_card_7344518&quot;: {
+      &quot;source&quot;: &quot;gift_card&quot;,
+      &quot;id&quot;: &quot;gift_card_7344518&quot;,
+      &quot;amount&quot;: 183.0
+    },
+    &quot;gift_card_9823297&quot;: {
+      &quot;source&quot;: &quot;gift_card&quot;,
+      &quot;id&quot;: &quot;gift_card_9823297&quot;,
+      &quot;amount&quot;: 224.0
+    },
+    &quot;credit_card_9659780&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_9659780&quot;,
+      &quot;brand&quot;: &quot;visa&quot;,
+      &quot;last_four&quot;: &quot;1777&quot;
+    }
+  },
+  &quot;saved_passengers&quot;: [
+    {
+      &quot;first_name&quot;: &quot;Ava&quot;,
+      &quot;last_name&quot;: &quot;Silva&quot;,
+      &quot;dob&quot;: &quot;1971-01-14&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Anya&quot;,
+      &quot;last_name&quot;: &quot;Patel&quot;,
+      &quot;dob&quot;: &quot;1990-06-13&quot;
+    }
+  ],
+  &quot;membership&quot;: &quot;silver&quot;,
+  &quot;reservations&quot;: [
+    &quot;OWZ4XL&quot;,
+    &quot;F3IQK1&quot;,
+    &quot;8WMF4C&quot;,
+    &quot;L2H5FP&quot;
+  ]
+}</pre>
+<h3>2. get_reservation_details(<code>{&quot;reservation_id&quot;: &quot;OWZ4XL&quot;}</code>)</h3><pre>{
+  &quot;reservation_id&quot;: &quot;OWZ4XL&quot;,
+  &quot;user_id&quot;: &quot;ivan_rossi_8555&quot;,
+  &quot;origin&quot;: &quot;EWR&quot;,
+  &quot;destination&quot;: &quot;LAX&quot;,
+  &quot;flight_type&quot;: &quot;one_way&quot;,
+  &quot;cabin&quot;: &quot;basic_economy&quot;,
+  &quot;flights&quot;: [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;price&quot;: 94
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT232&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;price&quot;: 80
+    }
+  ],
+  &quot;passengers&quot;: [
+    {
+      &quot;first_name&quot;: &quot;Ivan&quot;,
+      &quot;last_name&quot;: &quot;Rossi&quot;,
+      &quot;dob&quot;: &quot;1954-01-14&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Olivia&quot;,
+      &quot;last_name&quot;: &quot;Santos&quot;,
+      &quot;dob&quot;: &quot;1984-06-23&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Lei&quot;,
+      &quot;last_name&quot;: &quot;Johansson&quot;,
+      &quot;dob&quot;: &quot;1995-10-22&quot;
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;payment_id&quot;: &quot;gift_card_9823297&quot;,
+      &quot;amount&quot;: 522
+    }
+  ],
+  &quot;created_at&quot;: &quot;2024-05-09T13:43:03&quot;,
+  &quot;total_baggages&quot;: 0,
+  &quot;nonfree_baggages&quot;: 0,
+  &quot;insurance&quot;: &quot;no&quot;,
+  &quot;status&quot;: null
+}</pre>
+<h3>3. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;LAX&quot;, &quot;origin&quot;: &quot;EWR&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT041&quot;,
+    &quot;origin&quot;: &quot;EWR&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;12:30:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 7,
+      &quot;economy&quot;: 15,
+      &quot;business&quot;: 19
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 53,
+      &quot;economy&quot;: 136,
+      &quot;business&quot;: 458
+    }
+  }
+]</pre>
+<h3>4. write executed: update_reservation_flights(<code>{&quot;cabin&quot;: &quot;economy&quot;, &quot;flights&quot;: [{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;flight_number&quot;: &quot;HAT202&quot;}, {&quot;date&quot;: &quot;2024-05-21&quot;, &quot;flight_number&quot;: &quot;HAT232&quot;}], &quot;payment_id&quot;: &quot;credit_card_9659780&quot;, &quot;reservation_id&quot;: &quot;OWZ4XL&quot;}</code>)</h3>
+<h3>5. write executed: update_reservation_flights(<code>{&quot;cabin&quot;: &quot;economy&quot;, &quot;flights&quot;: [{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;flight_number&quot;: &quot;HAT041&quot;}], &quot;payment_id&quot;: &quot;credit_card_9659780&quot;, &quot;reservation_id&quot;: &quot;OWZ4XL&quot;}</code>)</h3>
+<h2 id="search">Flight searches</h2><p class="muted">Airline only: direct and one-stop searches the agent may run for the flights of the gold writes (every pair of the legs&#x27; airports, every leg date).</p>
+<h3>1. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;LAX&quot;, &quot;origin&quot;: &quot;EWR&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT041&quot;,
+    &quot;origin&quot;: &quot;EWR&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;12:30:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 7,
+      &quot;economy&quot;: 15,
+      &quot;business&quot;: 19
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 53,
+      &quot;economy&quot;: 136,
+      &quot;business&quot;: 458
+    }
+  }
+]</pre>
+<h3>2. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;MIA&quot;, &quot;origin&quot;: &quot;EWR&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT202&quot;,
+    &quot;origin&quot;: &quot;EWR&quot;,
+    &quot;destination&quot;: &quot;MIA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 6,
+      &quot;economy&quot;: 16,
+      &quot;business&quot;: 2
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 94,
+      &quot;economy&quot;: 196,
+      &quot;business&quot;: 221
+    }
+  }
+]</pre>
+<h3>3. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;EWR&quot;, &quot;origin&quot;: &quot;LAX&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT012&quot;,
+    &quot;origin&quot;: &quot;LAX&quot;,
+    &quot;destination&quot;: &quot;EWR&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;12:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;17:30:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 8,
+      &quot;economy&quot;: 7,
+      &quot;business&quot;: 18
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 86,
+      &quot;economy&quot;: 180,
+      &quot;business&quot;: 310
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT228&quot;,
+    &quot;origin&quot;: &quot;LAX&quot;,
+    &quot;destination&quot;: &quot;EWR&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;01:30:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 6,
+      &quot;economy&quot;: 9,
+      &quot;business&quot;: 5
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 67,
+      &quot;economy&quot;: 169,
+      &quot;business&quot;: 300
+    }
+  }
+]</pre>
+<h3>4. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;MIA&quot;, &quot;origin&quot;: &quot;LAX&quot;}</code>)</h3><pre>[]</pre>
+<h3>5. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;EWR&quot;, &quot;origin&quot;: &quot;MIA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT031&quot;,
+    &quot;origin&quot;: &quot;MIA&quot;,
+    &quot;destination&quot;: &quot;EWR&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 20,
+      &quot;economy&quot;: 13,
+      &quot;business&quot;: 19
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 59,
+      &quot;economy&quot;: 108,
+      &quot;business&quot;: 372
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT192&quot;,
+    &quot;origin&quot;: &quot;MIA&quot;,
+    &quot;destination&quot;: &quot;EWR&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;02:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 6,
+      &quot;economy&quot;: 20,
+      &quot;business&quot;: 15
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 99,
+      &quot;economy&quot;: 182,
+      &quot;business&quot;: 316
+    }
+  }
+]</pre>
+<h3>6. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;LAX&quot;, &quot;origin&quot;: &quot;MIA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT008&quot;,
+    &quot;origin&quot;: &quot;MIA&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;11:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 3,
+      &quot;economy&quot;: 19,
+      &quot;business&quot;: 0
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 93,
+      &quot;economy&quot;: 142,
+      &quot;business&quot;: 449
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT019&quot;,
+    &quot;origin&quot;: &quot;MIA&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;15:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 13,
+      &quot;economy&quot;: 9,
+      &quot;business&quot;: 20
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 52,
+      &quot;economy&quot;: 183,
+      &quot;business&quot;: 370
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT050&quot;,
+    &quot;origin&quot;: &quot;MIA&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;21:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;02:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 0,
+      &quot;economy&quot;: 10,
+      &quot;business&quot;: 13
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 64,
+      &quot;economy&quot;: 118,
+      &quot;business&quot;: 362
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT120&quot;,
+    &quot;origin&quot;: &quot;MIA&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;04:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 7,
+      &quot;economy&quot;: 7,
+      &quot;business&quot;: 15
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 64,
+      &quot;economy&quot;: 128,
+      &quot;business&quot;: 391
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT185&quot;,
+    &quot;origin&quot;: &quot;MIA&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 0,
+      &quot;economy&quot;: 13,
+      &quot;business&quot;: 10
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 68,
+      &quot;economy&quot;: 190,
+      &quot;business&quot;: 429
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT189&quot;,
+    &quot;origin&quot;: &quot;MIA&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;14:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 18,
+      &quot;economy&quot;: 12,
+      &quot;business&quot;: 20
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 92,
+      &quot;economy&quot;: 124,
+      &quot;business&quot;: 408
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT200&quot;,
+    &quot;origin&quot;: &quot;MIA&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 15,
+      &quot;economy&quot;: 9,
+      &quot;business&quot;: 12
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 50,
+      &quot;economy&quot;: 102,
+      &quot;business&quot;: 237
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT232&quot;,
+    &quot;origin&quot;: &quot;MIA&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;18:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 7,
+      &quot;economy&quot;: 12,
+      &quot;business&quot;: 17
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 78,
+      &quot;economy&quot;: 110,
+      &quot;business&quot;: 306
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT250&quot;,
+    &quot;origin&quot;: &quot;MIA&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;22:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 2,
+      &quot;economy&quot;: 7,
+      &quot;business&quot;: 6
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 97,
+      &quot;economy&quot;: 141,
+      &quot;business&quot;: 429
+    }
+  }
+]</pre>
+<h3>7. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;LAX&quot;, &quot;origin&quot;: &quot;EWR&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT008&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 3,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 0
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 93,
+        &quot;economy&quot;: 142,
+        &quot;business&quot;: 449
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT019&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 9,
+        &quot;business&quot;: 20
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 52,
+        &quot;economy&quot;: 183,
+        &quot;business&quot;: 370
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT050&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;21:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;02:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 10,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 64,
+        &quot;economy&quot;: 118,
+        &quot;business&quot;: 362
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT120&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;04:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 7,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 64,
+        &quot;economy&quot;: 128,
+        &quot;business&quot;: 391
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT185&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 13,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 68,
+        &quot;economy&quot;: 190,
+        &quot;business&quot;: 429
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT200&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 15,
+        &quot;economy&quot;: 9,
+        &quot;business&quot;: 12
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 50,
+        &quot;economy&quot;: 102,
+        &quot;business&quot;: 237
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT232&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 12,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 78,
+        &quot;economy&quot;: 110,
+        &quot;business&quot;: 306
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT250&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 2,
+        &quot;economy&quot;: 7,
+        &quot;business&quot;: 6
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 97,
+        &quot;economy&quot;: 141,
+        &quot;business&quot;: 429
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT213&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 20,
+        &quot;business&quot;: 1
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 66,
+        &quot;economy&quot;: 128,
+        &quot;business&quot;: 360
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT124&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 10,
+        &quot;business&quot;: 5
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 112,
+        &quot;business&quot;: 266
+      }
+    }
+  ]
+]</pre>
+<h3>8. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;EWR&quot;, &quot;origin&quot;: &quot;LAX&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT022&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 11,
+        &quot;business&quot;: 1
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 60,
+        &quot;economy&quot;: 165,
+        &quot;business&quot;: 337
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT063&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 2,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 87,
+        &quot;economy&quot;: 138,
+        &quot;business&quot;: 277
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT022&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 11,
+        &quot;business&quot;: 1
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 60,
+        &quot;economy&quot;: 165,
+        &quot;business&quot;: 337
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT142&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 0
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 65,
+        &quot;economy&quot;: 193,
+        &quot;business&quot;: 451
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT186&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;02:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;05:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 12
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 97,
+        &quot;economy&quot;: 119,
+        &quot;business&quot;: 471
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT063&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 2,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 87,
+        &quot;economy&quot;: 138,
+        &quot;business&quot;: 277
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT186&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;02:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;05:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 12
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 97,
+        &quot;economy&quot;: 119,
+        &quot;business&quot;: 471
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT142&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 0
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 65,
+        &quot;economy&quot;: 193,
+        &quot;business&quot;: 451
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT187&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 7,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 59,
+        &quot;economy&quot;: 176,
+        &quot;business&quot;: 252
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT063&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 2,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 87,
+        &quot;economy&quot;: 138,
+        &quot;business&quot;: 277
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT187&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 7,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 59,
+        &quot;economy&quot;: 176,
+        &quot;business&quot;: 252
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT142&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 0
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 65,
+        &quot;economy&quot;: 193,
+        &quot;business&quot;: 451
+      }
+    }
+  ]
+]</pre>
+<h3>9. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;LAX&quot;, &quot;origin&quot;: &quot;EWR&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT041&quot;,
+    &quot;origin&quot;: &quot;EWR&quot;,
+    &quot;destination&quot;: &quot;LAX&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;12:30:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 7,
+      &quot;economy&quot;: 15,
+      &quot;business&quot;: 19
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 53,
+      &quot;economy&quot;: 136,
+      &quot;business&quot;: 458
+    }
+  }
+]</pre>
+<h3>10. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;EWR&quot;, &quot;origin&quot;: &quot;LAX&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT012&quot;,
+    &quot;origin&quot;: &quot;LAX&quot;,
+    &quot;destination&quot;: &quot;EWR&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;12:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;17:30:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 8,
+      &quot;economy&quot;: 7,
+      &quot;business&quot;: 18
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 86,
+      &quot;economy&quot;: 180,
+      &quot;business&quot;: 310
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT228&quot;,
+    &quot;origin&quot;: &quot;LAX&quot;,
+    &quot;destination&quot;: &quot;EWR&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;01:30:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 6,
+      &quot;economy&quot;: 9,
+      &quot;business&quot;: 5
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 67,
+      &quot;economy&quot;: 169,
+      &quot;business&quot;: 300
+    }
+  }
+]</pre>
+<h3>11. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;LAX&quot;, &quot;origin&quot;: &quot;EWR&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT008&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 3,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 0
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 93,
+        &quot;economy&quot;: 142,
+        &quot;business&quot;: 449
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT019&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 9,
+        &quot;business&quot;: 20
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 52,
+        &quot;economy&quot;: 183,
+        &quot;business&quot;: 370
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT050&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;21:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;02:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 10,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 64,
+        &quot;economy&quot;: 118,
+        &quot;business&quot;: 362
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT120&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;04:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 7,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 64,
+        &quot;economy&quot;: 128,
+        &quot;business&quot;: 391
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT185&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 13,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 68,
+        &quot;economy&quot;: 190,
+        &quot;business&quot;: 429
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT200&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 15,
+        &quot;economy&quot;: 9,
+        &quot;business&quot;: 12
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 50,
+        &quot;economy&quot;: 102,
+        &quot;business&quot;: 237
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT232&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 12,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 78,
+        &quot;economy&quot;: 110,
+        &quot;business&quot;: 306
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT202&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;MIA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 6,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 2
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 196,
+        &quot;business&quot;: 221
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT250&quot;,
+      &quot;origin&quot;: &quot;MIA&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 2,
+        &quot;economy&quot;: 7,
+        &quot;business&quot;: 6
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 97,
+        &quot;economy&quot;: 141,
+        &quot;business&quot;: 429
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT213&quot;,
+      &quot;origin&quot;: &quot;EWR&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 20,
+        &quot;business&quot;: 1
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 66,
+        &quot;economy&quot;: 128,
+        &quot;business&quot;: 360
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT124&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;LAX&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 10,
+        &quot;business&quot;: 5
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 112,
+        &quot;business&quot;: 266
+      }
+    }
+  ]
+]</pre>
+<h3>12. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-21&quot;, &quot;destination&quot;: &quot;EWR&quot;, &quot;origin&quot;: &quot;LAX&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT022&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 11,
+        &quot;business&quot;: 1
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 60,
+        &quot;economy&quot;: 165,
+        &quot;business&quot;: 337
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT063&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 2,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 87,
+        &quot;economy&quot;: 138,
+        &quot;business&quot;: 277
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT022&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 11,
+        &quot;business&quot;: 1
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 60,
+        &quot;economy&quot;: 165,
+        &quot;business&quot;: 337
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT142&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 0
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 65,
+        &quot;economy&quot;: 193,
+        &quot;business&quot;: 451
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT186&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;02:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;05:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 12
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 97,
+        &quot;economy&quot;: 119,
+        &quot;business&quot;: 471
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT063&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 2,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 87,
+        &quot;economy&quot;: 138,
+        &quot;business&quot;: 277
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT186&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;02:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;05:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 12
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 97,
+        &quot;economy&quot;: 119,
+        &quot;business&quot;: 471
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT142&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 0
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 65,
+        &quot;economy&quot;: 193,
+        &quot;business&quot;: 451
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT187&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 7,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 59,
+        &quot;economy&quot;: 176,
+        &quot;business&quot;: 252
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT063&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 2,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 87,
+        &quot;economy&quot;: 138,
+        &quot;business&quot;: 277
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT187&quot;,
+      &quot;origin&quot;: &quot;LAX&quot;,
+      &quot;destination&quot;: &quot;DFW&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 7,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 59,
+        &quot;economy&quot;: 176,
+        &quot;business&quot;: 252
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT142&quot;,
+      &quot;origin&quot;: &quot;DFW&quot;,
+      &quot;destination&quot;: &quot;EWR&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;21:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-21&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 0
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 65,
+        &quot;economy&quot;: 193,
+        &quot;business&quot;: 451
+      }
+    }
+  ]
+]</pre></section>
+</body></html>

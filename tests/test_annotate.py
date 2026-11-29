@@ -106,7 +106,7 @@ def test_guidelines_document_every_label_code_quota_and_file_name():
     text = an.GUIDELINES.read_text()
     for lab in an.LEAF_LABELS:
         assert f"`{lab}`" in text
-    for code, (name, _) in {**an.FAILURE_CODES, **an.SIM_ERROR_TYPES}.items():
+    for code, (name, _) in an.FAILURE_CODES.items():
         assert f"`{code}` {name}" in text, code
     for s, q in an.LEAF_QUOTAS.items():
         assert f"| {s} | {q} |" in text, s

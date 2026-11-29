@@ -1,0 +1,265 @@
+{
+  "variant": "sensitivity",
+  "label": "Sensitivity: A2 blocks kept",
+  "a2": "kept",
+  "runs": [
+    "results/2026-11-25-core-qwen3.5-9b-seed1-dtai",
+    "results/2026-11-25-core-qwen3.5-9b-seed2",
+    "results/2026-11-26-core-qwen3.5-9b-seed3-dtai"
+  ],
+  "model": "Qwen3.5-9B",
+  "exclusions": {
+    "file": "analysis/study/exclusions.json",
+    "sha256": "697abcf65c283921e92da2a1781693353f97e47c2148381b203ba9b12808e1f4",
+    "entries_applied": 0,
+    "blocks_by_rule": {},
+    "a2_blocks_kept": 17,
+    "episodes_excluded": 0,
+    "a2_episodes_excluded": 0,
+    "gold_writes_removed": 0
+  },
+  "task_set": "manifest manifests/core-qwen3.5-9b.json",
+  "n_tasks_expected": 129,
+  "bootstrap": {
+    "n_boot": 2000,
+    "n_clusters": 129,
+    "seed": 20261207
+  },
+  "seeds_used": [
+    1,
+    2,
+    3
+  ],
+  "seeds_excluded_incomplete": {},
+  "planned_seeds": [
+    1,
+    2,
+    3
+  ],
+  "n_episodes": 5031,
+  "git": {
+    "sha": "8fdeced3ae5cc6aac1367be422dbd04a71e62c86",
+    "dirty": false,
+    "dirty_files": []
+  },
+  "cache_cost": {
+    "runtime_s": 21.3,
+    "validation": {
+      "n_episodes": 5031,
+      "n_agent_calls": 44086,
+      "offset_min": 0,
+      "offset_max": 0,
+      "summarizer_offset_min": 0,
+      "summarizer_offset_max": 0,
+      "token_mismatch_episodes": 0
+    }
+  },
+  "regime": {
+    "runtime_s": 10.2,
+    "validation": {
+      "n_episodes": 5031,
+      "n_rounds": 8838,
+      "round_mismatch_episodes": 0,
+      "first_call_mismatch_episodes": 0
+    }
+  },
+  "simulator_noise": {
+    "blocks": [
+      {
+        "seed": 1,
+        "blocks": 129,
+        "differ": 89
+      },
+      {
+        "seed": 2,
+        "blocks": 129,
+        "differ": 82
+      },
+      {
+        "seed": 3,
+        "blocks": 129,
+        "differ": 82
+      }
+    ],
+    "cross_checks": [
+      {
+        "other": "results/2026-11-24-core-qwen3.5-9b",
+        "episodes": 113,
+        "same": 49
+      }
+    ],
+    "engine_jobs": 4
+  },
+  "secondary": {
+    "T14_h2_sensitivity": {
+      "rows": 108,
+      "skipped": {}
+    },
+    "T15_refetch_framing": {
+      "rows": 3,
+      "skipped": {}
+    },
+    "T16_dependence_subset": {
+      "rows": 42,
+      "skipped": {}
+    },
+    "T16b_dependence_no_l0_miss": {
+      "rows": 45,
+      "skipped": {}
+    }
+  },
+  "success_sensitivity": {
+    "tasks_excluded": [
+      "retail 20",
+      "retail 21",
+      "retail 36",
+      "retail 37",
+      "retail 100"
+    ],
+    "bug_episodes": {
+      "1": 6,
+      "2": 0,
+      "3": 1,
+      "total": 7
+    },
+    "bug_episode_ids": [
+      "retail_100_L0_r1.0_s1",
+      "retail_100_L1_r0.3_s1",
+      "retail_100_L2_r0.7_s1",
+      "retail_100_L4_r0.5_s1",
+      "retail_21_L0_r1.0_s1",
+      "retail_21_L4_r0.7_s1",
+      "retail_100_L3_r0.7_s3"
+    ],
+    "crossings": [],
+    "verdict": "no success-based threshold is crossed: rho 1.03 (primary 1.03); rho4 1.07 (primary 1.07); kappa 1.06 (primary 1.06); success changes by at most 2.2 pp in any condition",
+    "skipped": {}
+  },
+  "label_sensitivity": {
+    "relabelled": {
+      "1": 7,
+      "3": 8,
+      "2": 10,
+      "total": 25
+    },
+    "zero_charge": {
+      "1": 4,
+      "2": 9,
+      "3": 6,
+      "total": 19
+    },
+    "flight_keys": {
+      "1": 3,
+      "3": 2,
+      "2": 1,
+      "total": 6
+    },
+    "rematched": 1,
+    "relabelled_writes": [
+      "airline_17_L3_r0.7_s1#0",
+      "airline_17_L4_r0.5_s3#0",
+      "airline_21_L0_r1.0_s1#1",
+      "airline_21_L0_r1.0_s2#1",
+      "airline_21_L1_r0.7_s1#1",
+      "airline_21_L1_r0.7_s3#1",
+      "airline_21_L3_r0.5_s3#1",
+      "airline_21_L3_r0.7_s3#1",
+      "airline_21_L4_r0.5_s2#1",
+      "airline_21_L4_r0.7_s1#1",
+      "airline_21_L4_r0.7_s2#1",
+      "airline_21_L4_r0.7_s3#1",
+      "airline_22_L1_r0.5_s1#2",
+      "airline_22_L1_r0.5_s2#2",
+      "airline_22_L2_r0.5_s2#2",
+      "airline_22_L3_r0.5_s2#2",
+      "airline_22_L4_r0.5_s2#2",
+      "airline_30_L0_r1.0_s1#0",
+      "airline_33_L0_r1.0_s3#1",
+      "airline_33_L1_r0.7_s2#1",
+      "airline_33_L4_r0.5_s3#1",
+      "airline_33_L4_r0.7_s2#1",
+      "airline_35_L0_r1.0_s1#0",
+      "airline_8_L0_r1.0_s3#0",
+      "airline_8_L3_r0.5_s2#0"
+    ],
+    "cost_only_writes": [
+      "airline_17_L1_r0.3_s1#2",
+      "airline_17_L2_r0.5_s3#2",
+      "airline_20_L0_r1.0_s3#0",
+      "airline_25_L0_r1.0_s3#0"
+    ],
+    "changed_episodes": 199,
+    "leaves_dropped": 195,
+    "acc_below_1_db_reward_1": {
+      "before": 6,
+      "after": 0
+    },
+    "flips": [
+      "precondition pi1",
+      "precondition met"
+    ],
+    "verdict": "1 rule arm(s) cross their threshold (precondition pi1 fails -> holds); verdicts that would change: precondition False -> True (descriptive only, PREREG A4); B1 -1.2 pp (primary -1.2 pp); B2 -4.0 pp (primary -4.0 pp); B3 +1.0 pp (primary +1.0 pp); B4 +0.9 pp (primary +0.8 pp); B5 -0.9 pp (primary -0.9 pp); accuracy changes by at most 1.2 pp in any condition",
+    "skipped": {}
+  },
+  "h2_instruction": {
+    "rows": 72,
+    "variants": [
+      "instruction",
+      "primary"
+    ],
+    "mapping": {
+      "user": "dialogue",
+      "both": "dialogue",
+      "tool": "record-only",
+      "derived": "dropped"
+    },
+    "skipped": {
+      "strict": "no --h2-strict-labels file (python -m analysis.study.h2_instruction)"
+    }
+  },
+  "confusion_sensitivity": {
+    "post_hoc": true,
+    "arguments_excluded": [
+      "payment_id",
+      "payment_method_id",
+      "new_item_ids[]"
+    ],
+    "share_confusion_leaves_excluded": 0.5548705302096177,
+    "n_confusion_leaves": 811,
+    "n_confusion_leaves_excluded": 450,
+    "episodes_no_longer_confused": 330,
+    "contrasts": {
+      "B3": {
+        "primary": 0.010335917312661494,
+        "sens": 0.0017226528854435846,
+        "sens_ci": [
+          -0.011218776916451336,
+          0.01636520241171404
+        ],
+        "sens_holm_p": 1.0
+      },
+      "B4": {
+        "primary": 0.007751937984496124,
+        "sens": -0.006890611541774328,
+        "sens_ci": [
+          -0.021533161068044787,
+          0.006890611541774332
+        ],
+        "sens_holm_p": 1.0
+      },
+      "B5": {
+        "primary": -0.009474590869939709,
+        "sens": -0.006890611541774328,
+        "sens_ci": [
+          -0.01808785529715762,
+          0.0034453057708871693
+        ],
+        "sens_holm_p": 0.9155422288855573
+      }
+    },
+    "h3b_rule_primary": "inconclusive",
+    "h3b_rule_sens": "inconclusive",
+    "statement": "55.5% of confusion leaves are payment or new-variant arguments; without them B3 +0.2 pp (primary +1.0 pp); B4 -0.7 pp (primary +0.8 pp); B5 -0.7 pp (primary -0.9 pp); the H3b rule would read inconclusive (primary inconclusive); post hoc and descriptive, no verdict changes (PREREG A4)",
+    "skipped": {}
+  }
+}

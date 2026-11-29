@@ -18,7 +18,8 @@ and the PREREG (and, with --out STEM, writes STEM.md and STEM.json).
       0 summarizer infrastructure failures (D39 keeps them out of the episode outcome, so
       only the traces show them; L1/L3/L4 never run on the GPU before the sweep otherwise)
   G3  before seed 2: remaining SU >= 1.5 x seed 2's cost, estimated from seed 1's
-      measured cost per episode (PREREG §9.4)
+      measured cost per episode (PREREG §9.4). PREREG A2 (2026-11-26) waived G3: seed 2
+      ran first, on DeltaAI, so G3 was never run; the code is kept for the record.
 
 Every threshold is a field of G1Params / G2Params / G3Params. Each default cites its
 source (spec, FP2, or the approved PREREG.md, frozen 2026-11-20). Sources marked DRAFT are
@@ -31,8 +32,8 @@ counted as FAIL). A gate passes when no check fails.
 
 CLI (no GPU, no network):
   python -m harness.gates g1 SMOKE_SUMMARY.json [SMOKE_SUMMARY.json ...] --balance 84
-  python -m harness.gates g2 --run results/pilot/pilot-qwen3-8b --balance 80
-  python -m harness.gates g3 --run results/sweep/core-qwen3-8b --balance 40
+  python -m harness.gates g2 --run results/pilot/pilot-qwen3.5-9b --balance 80
+  python -m harness.gates g3 --run results/sweep/core-qwen3.5-9b --balance 40
 Common options: --out STEM (write STEM.md and STEM.json), --param name=value (override a
 threshold; the record lists every override).
 """
@@ -48,7 +49,8 @@ from dataclasses import dataclass, field
 
 from harness.trace import read_trace   # stdlib only: the CLI stays GPU- and tau2-free
 
-SWEEP_EPISODES = 3354     # 13 conditions x 129 tasks x 2 seeds (spec §2)
+SWEEP_EPISODES = 3354     # 13 conditions x 129 tasks x 2 seeds (spec §2): the 2-seed count the
+                          # G1/G2 projections used; PREREG A2 later added seed 3 (5,031 episodes)
 SEED_EPISODES = 1677      # one seed of the core tier
 PILOT_EPISODES = 20       # 10 airline + 10 retail (spec §10)
 CORE_CELLS = 3            # L0, L2@0.5, L3@0.5 (spec §11 G3, PREREG §9.4)
@@ -101,9 +103,6 @@ class G3Params:
     conditions: int = CONDITIONS
 
 
-DRAFT_PARAMS = {"sim_cost_multiplier", "max_timeouts", "min_smoke_episodes",
-                "require_canary", "canary_episodes", "max_canary_summarizer_infra",
-                "max_canary_crashes"}   # not fixed by PREREG.md
 SOURCES = {
     "max_parse_failure_rate": "spec §10; PREREG §9.1",
     "max_agent_error_rate": "spec §10; PREREG §9.1",
@@ -330,7 +329,8 @@ def gate_g1(smokes: dict, balance: float, p: G1Params = G1Params(), tree=TREE) -
         decision = (f"agent model {chosen} (spec §10 step {tree.index(chosen) + 1}"
                     if chosen in tree else f"agent model {chosen} (not in the spec §10 tree")
         decision += f"), provisional until G2's L0 accuracy floor; {simulator}"
-        actions = [f"Run the pilot with manifests/pilot-{chosen}.json (gate G2).",
+        actions = [f"Run the pilot with manifests/pilot-{chosen}.json (gate G2; build it first if "
+                   "it is missing: only qwen3.5-9b manifests are committed).",
                    "Record this decision in docs/DEVIATIONS.md."]
         if sim.result == PASS:
             actions.append("A 32B simulator needs its own serve profile and a manifest with "
@@ -486,7 +486,7 @@ def gate_g2(r: PilotResult, p: G2Params = G2Params()) -> Decision:
 
 
 # --------------------------------------------------------------------------- #
-# G3: before seed 2 (spec §11 G3; PREREG §9.4)
+# G3: before seed 2 (spec §11 G3; PREREG §9.4; waived by PREREG A2, never run)
 # --------------------------------------------------------------------------- #
 def gate_g3(remaining_su: float, seed1_su: float, seed1_done: int,
             p: G3Params = G3Params()) -> Decision:

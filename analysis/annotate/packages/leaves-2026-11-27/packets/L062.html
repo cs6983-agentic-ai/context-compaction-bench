@@ -1,0 +1,918 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaf L062</title><style>
+:root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
+--mark:#fff2b3;--ok:#1b7f4c;--warn:#a86a00;--bad:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e6e7ea;--muted:#a0a4ab;
+--line:#33363d;--panel:#1f2227;--accent:#6aa7ef;--mark:#4a4115;--ok:#5fd39a;--warn:#f0b54a;
+--bad:#ff8a80}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,
+sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;border-bottom:1px solid var(--line);
+padding-bottom:4px;margin-top:28px}h3{font-size:14px;margin:16px 0 4px}
+a{color:var(--accent)}code,pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--panel);
+border:1px solid var(--line);border-radius:4px;padding:8px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);
+padding:3px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+tr.target{background:var(--mark);font-weight:600}
+.big{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.note{background:var(--panel);border-left:3px solid var(--accent);
+padding:6px 10px}
+.correct{color:var(--ok)}.wrong-argument,.extra{color:var(--warn)}
+.missing,.error,.unanswered{color:var(--bad)}
+</style></head>
+<body>
+<h1>Leaf L062</h1>
+<p class="muted">retail task 109. Label this one value in
+<code>sheet.csv</code> (row L062): <b>label</b> = user / tool / both / derived,
+<b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
+the instructions and records.</p>
+<section id="value"><h2>The value</h2>
+<p class="big"><code>6501071631</code></p>
+<p>type: string; argument <code>item_ids[0]</code> of
+<code>modify_pending_order_items</code></p></section>
+<section id="write"><h2>The gold write</h2>
+<p>modify_pending_order_items(<code>{&quot;item_ids&quot;: [&quot;6501071631&quot;], &quot;new_item_ids&quot;: [&quot;2106335193&quot;], &quot;order_id&quot;: &quot;#W1603792&quot;, &quot;payment_method_id&quot;: &quot;credit_card_5694100&quot;}</code>)</p>
+<table><tr><th>#</th><th>leaf</th><th>gold value</th></tr><tr><td>0</td><td><code>order_id</code></td><td><code>&quot;#W1603792&quot;</code></td></tr><tr class="target"><td>1</td><td><code>item_ids[0]</code></td><td><code>&quot;6501071631&quot;</code></td></tr><tr><td>2</td><td><code>new_item_ids[0]</code></td><td><code>&quot;2106335193&quot;</code></td></tr><tr><td>3</td><td><code>payment_method_id</code></td><td><code>&quot;credit_card_5694100&quot;</code></td></tr></table></section>
+<section id="instructions"><h2>Customer instructions</h2>
+<p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
+"tomorrow" is 2024-05-16.</p>
+<h3>Reason for call</h3><pre>You live on Elm Avenue in Houston, and recently you moved to a new house on the same street and bought a luggage set sent to this new address. But you realize you have another order sent to the old address, and you want to change your wrong order address to the new home, and also your user default address to the new home. You do not want to reveal your address but the agent should be able to look it up in orders You do not want to reveal your address and insist the agent should be able to look it up in orders. You also want to exchange your tablet to the cheapest one due to moving costs.</pre>
+<h3>Known info</h3><pre>You name is Sophia Martin and your email is sophia.martin4832@example.com.</pre>
+<h3>Task instructions</h3><pre>You are organized and outgoing.  Make sure to mention the two address changes then the exchange.</pre></section>
+<section id="records"><h2 id="preload">Preloaded records</h2><p class="muted">Read for the agent before the conversation starts (the customer&#x27;s profile and every reservation / order with its products), in this order.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;sophia_martin_8570&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;sophia_martin_8570&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Sophia&quot;,
+    &quot;last_name&quot;: &quot;Martin&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;760 Elm Avenue&quot;,
+    &quot;address2&quot;: &quot;Suite 564&quot;,
+    &quot;city&quot;: &quot;Houston&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;77034&quot;
+  },
+  &quot;email&quot;: &quot;sophia.martin4832@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;credit_card_5694100&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_5694100&quot;,
+      &quot;brand&quot;: &quot;mastercard&quot;,
+      &quot;last_four&quot;: &quot;3292&quot;
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W1603792&quot;,
+    &quot;#W1092119&quot;
+  ]
+}</pre>
+<h3>2. get_order_details(<code>{&quot;order_id&quot;: &quot;#W1603792&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W1603792&quot;,
+  &quot;user_id&quot;: &quot;sophia_martin_8570&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;760 Elm Avenue&quot;,
+    &quot;address2&quot;: &quot;Suite 564&quot;,
+    &quot;city&quot;: &quot;Houston&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;77034&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Bicycle&quot;,
+      &quot;product_id&quot;: &quot;9783735446&quot;,
+      &quot;item_id&quot;: &quot;5606522780&quot;,
+      &quot;price&quot;: 1902.67,
+      &quot;options&quot;: {
+        &quot;frame size&quot;: &quot;large&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;type&quot;: &quot;mountain&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Grill&quot;,
+      &quot;product_id&quot;: &quot;6819683148&quot;,
+      &quot;item_id&quot;: &quot;1120917161&quot;,
+      &quot;price&quot;: 953.39,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;none&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Headphones&quot;,
+      &quot;product_id&quot;: &quot;6992792935&quot;,
+      &quot;item_id&quot;: &quot;5635439102&quot;,
+      &quot;price&quot;: 353.76,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;over-ear&quot;,
+        &quot;connectivity&quot;: &quot;wired&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Pet Bed&quot;,
+      &quot;product_id&quot;: &quot;2747247837&quot;,
+      &quot;item_id&quot;: &quot;4537595158&quot;,
+      &quot;price&quot;: 193.79,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;small&quot;,
+        &quot;material&quot;: &quot;fleece&quot;,
+        &quot;color&quot;: &quot;brown&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Tablet&quot;,
+      &quot;product_id&quot;: &quot;8024098596&quot;,
+      &quot;item_id&quot;: &quot;6501071631&quot;,
+      &quot;price&quot;: 1018.68,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 4422.29,
+      &quot;payment_method_id&quot;: &quot;credit_card_5694100&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>3. get_product_details(<code>{&quot;product_id&quot;: &quot;9783735446&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Bicycle&quot;,
+  &quot;product_id&quot;: &quot;9783735446&quot;,
+  &quot;variants&quot;: {
+    &quot;7758198585&quot;: {
+      &quot;item_id&quot;: &quot;7758198585&quot;,
+      &quot;options&quot;: {
+        &quot;frame size&quot;: &quot;medium&quot;,
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;type&quot;: &quot;road&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1917.21
+    },
+    &quot;5606522780&quot;: {
+      &quot;item_id&quot;: &quot;5606522780&quot;,
+      &quot;options&quot;: {
+        &quot;frame size&quot;: &quot;large&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;type&quot;: &quot;mountain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1902.67
+    },
+    &quot;6170152315&quot;: {
+      &quot;item_id&quot;: &quot;6170152315&quot;,
+      &quot;options&quot;: {
+        &quot;frame size&quot;: &quot;small&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;type&quot;: &quot;mountain&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 1814.72
+    },
+    &quot;3624655057&quot;: {
+      &quot;item_id&quot;: &quot;3624655057&quot;,
+      &quot;options&quot;: {
+        &quot;frame size&quot;: &quot;medium&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;type&quot;: &quot;road&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2195.04
+    },
+    &quot;2143041831&quot;: {
+      &quot;item_id&quot;: &quot;2143041831&quot;,
+      &quot;options&quot;: {
+        &quot;frame size&quot;: &quot;medium&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;type&quot;: &quot;mountain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2076.5
+    }
+  }
+}</pre>
+<h3>4. get_product_details(<code>{&quot;product_id&quot;: &quot;6819683148&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Grill&quot;,
+  &quot;product_id&quot;: &quot;6819683148&quot;,
+  &quot;variants&quot;: {
+    &quot;4404981319&quot;: {
+      &quot;item_id&quot;: &quot;4404981319&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;features&quot;: &quot;rotisserie&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1031.0
+    },
+    &quot;3876764226&quot;: {
+      &quot;item_id&quot;: &quot;3876764226&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;side burner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 981.47
+    },
+    &quot;5745575001&quot;: {
+      &quot;item_id&quot;: &quot;5745575001&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;rotisserie&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 986.65
+    },
+    &quot;5666020311&quot;: {
+      &quot;item_id&quot;: &quot;5666020311&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;features&quot;: &quot;side burner&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 1058.86
+    },
+    &quot;7082455361&quot;: {
+      &quot;item_id&quot;: &quot;7082455361&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;charcoal&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;features&quot;: &quot;rotisserie&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 962.69
+    },
+    &quot;9724317332&quot;: {
+      &quot;item_id&quot;: &quot;9724317332&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;gas&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;side burner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1042.19
+    },
+    &quot;7848293342&quot;: {
+      &quot;item_id&quot;: &quot;7848293342&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;charcoal&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;features&quot;: &quot;side burner&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 942.71
+    },
+    &quot;1120917161&quot;: {
+      &quot;item_id&quot;: &quot;1120917161&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;none&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 953.39
+    },
+    &quot;5105441284&quot;: {
+      &quot;item_id&quot;: &quot;5105441284&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;charcoal&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;none&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 924.5
+    },
+    &quot;5946177616&quot;: {
+      &quot;item_id&quot;: &quot;5946177616&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;gas&quot;,
+        &quot;size&quot;: &quot;portable&quot;,
+        &quot;features&quot;: &quot;none&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1057.24
+    },
+    &quot;7717598293&quot;: {
+      &quot;item_id&quot;: &quot;7717598293&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;electric&quot;,
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;features&quot;: &quot;rotisserie&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 985.66
+    },
+    &quot;6589665742&quot;: {
+      &quot;item_id&quot;: &quot;6589665742&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;gas&quot;,
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;features&quot;: &quot;rotisserie&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 933.17
+    }
+  }
+}</pre>
+<h3>5. get_product_details(<code>{&quot;product_id&quot;: &quot;6992792935&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Headphones&quot;,
+  &quot;product_id&quot;: &quot;6992792935&quot;,
+  &quot;variants&quot;: {
+    &quot;9314474252&quot;: {
+      &quot;item_id&quot;: &quot;9314474252&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;in-ear&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 330.08
+    },
+    &quot;5788631787&quot;: {
+      &quot;item_id&quot;: &quot;5788631787&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;on-ear&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 375.55
+    },
+    &quot;3374679624&quot;: {
+      &quot;item_id&quot;: &quot;3374679624&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;over-ear&quot;,
+        &quot;connectivity&quot;: &quot;wired&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 370.53
+    },
+    &quot;3104857380&quot;: {
+      &quot;item_id&quot;: &quot;3104857380&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;on-ear&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;,
+        &quot;color&quot;: &quot;red&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 377.97
+    },
+    &quot;7493556126&quot;: {
+      &quot;item_id&quot;: &quot;7493556126&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;over-ear&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 346.97
+    },
+    &quot;5635439102&quot;: {
+      &quot;item_id&quot;: &quot;5635439102&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;over-ear&quot;,
+        &quot;connectivity&quot;: &quot;wired&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 353.76
+    },
+    &quot;9805150490&quot;: {
+      &quot;item_id&quot;: &quot;9805150490&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;on-ear&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 368.87
+    },
+    &quot;4202497723&quot;: {
+      &quot;item_id&quot;: &quot;4202497723&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;over-ear&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 342.81
+    },
+    &quot;2231112417&quot;: {
+      &quot;item_id&quot;: &quot;2231112417&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;over-ear&quot;,
+        &quot;connectivity&quot;: &quot;wired&quot;,
+        &quot;color&quot;: &quot;red&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 364.22
+    },
+    &quot;7184044281&quot;: {
+      &quot;item_id&quot;: &quot;7184044281&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;in-ear&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 344.55
+    },
+    &quot;2025713343&quot;: {
+      &quot;item_id&quot;: &quot;2025713343&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;on-ear&quot;,
+        &quot;connectivity&quot;: &quot;wired&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 336.15
+    },
+    &quot;9838673490&quot;: {
+      &quot;item_id&quot;: &quot;9838673490&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;in-ear&quot;,
+        &quot;connectivity&quot;: &quot;wireless&quot;,
+        &quot;color&quot;: &quot;red&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 344.55
+    },
+    &quot;1133777903&quot;: {
+      &quot;item_id&quot;: &quot;1133777903&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;in-ear&quot;,
+        &quot;connectivity&quot;: &quot;wired&quot;,
+        &quot;color&quot;: &quot;red&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 359.66
+    }
+  }
+}</pre>
+<h3>6. get_product_details(<code>{&quot;product_id&quot;: &quot;2747247837&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Pet Bed&quot;,
+  &quot;product_id&quot;: &quot;2747247837&quot;,
+  &quot;variants&quot;: {
+    &quot;3360679910&quot;: {
+      &quot;item_id&quot;: &quot;3360679910&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;material&quot;: &quot;memory foam&quot;,
+        &quot;color&quot;: &quot;beige&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 195.26
+    },
+    &quot;4537595158&quot;: {
+      &quot;item_id&quot;: &quot;4537595158&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;small&quot;,
+        &quot;material&quot;: &quot;fleece&quot;,
+        &quot;color&quot;: &quot;brown&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 193.79
+    },
+    &quot;6499892866&quot;: {
+      &quot;item_id&quot;: &quot;6499892866&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;color&quot;: &quot;beige&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 191.21
+    },
+    &quot;4982943126&quot;: {
+      &quot;item_id&quot;: &quot;4982943126&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;small&quot;,
+        &quot;material&quot;: &quot;fleece&quot;,
+        &quot;color&quot;: &quot;beige&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 214.33
+    },
+    &quot;2751999929&quot;: {
+      &quot;item_id&quot;: &quot;2751999929&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;material&quot;: &quot;memory foam&quot;,
+        &quot;color&quot;: &quot;grey&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 195.11
+    },
+    &quot;7729002517&quot;: {
+      &quot;item_id&quot;: &quot;7729002517&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;color&quot;: &quot;brown&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 193.0
+    },
+    &quot;8056198669&quot;: {
+      &quot;item_id&quot;: &quot;8056198669&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;small&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;color&quot;: &quot;brown&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 208.32
+    },
+    &quot;5067898160&quot;: {
+      &quot;item_id&quot;: &quot;5067898160&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;material&quot;: &quot;memory foam&quot;,
+        &quot;color&quot;: &quot;brown&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 209.95
+    },
+    &quot;6857426243&quot;: {
+      &quot;item_id&quot;: &quot;6857426243&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;material&quot;: &quot;fleece&quot;,
+        &quot;color&quot;: &quot;grey&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 196.53
+    },
+    &quot;2405281423&quot;: {
+      &quot;item_id&quot;: &quot;2405281423&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;medium&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;color&quot;: &quot;grey&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 204.09
+    },
+    &quot;7917269097&quot;: {
+      &quot;item_id&quot;: &quot;7917269097&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;material&quot;: &quot;polyester&quot;,
+        &quot;color&quot;: &quot;grey&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 184.25
+    },
+    &quot;6942241102&quot;: {
+      &quot;item_id&quot;: &quot;6942241102&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;material&quot;: &quot;memory foam&quot;,
+        &quot;color&quot;: &quot;beige&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 180.93
+    },
+    &quot;8941974610&quot;: {
+      &quot;item_id&quot;: &quot;8941974610&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;material&quot;: &quot;fleece&quot;,
+        &quot;color&quot;: &quot;beige&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 200.66
+    },
+    &quot;7381052709&quot;: {
+      &quot;item_id&quot;: &quot;7381052709&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;large&quot;,
+        &quot;material&quot;: &quot;memory foam&quot;,
+        &quot;color&quot;: &quot;brown&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 193.22
+    },
+    &quot;5109407456&quot;: {
+      &quot;item_id&quot;: &quot;5109407456&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;small&quot;,
+        &quot;material&quot;: &quot;fleece&quot;,
+        &quot;color&quot;: &quot;grey&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 182.48
+    }
+  }
+}</pre>
+<h3>7. get_product_details(<code>{&quot;product_id&quot;: &quot;8024098596&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Tablet&quot;,
+  &quot;product_id&quot;: &quot;8024098596&quot;,
+  &quot;variants&quot;: {
+    &quot;3788616824&quot;: {
+      &quot;item_id&quot;: &quot;3788616824&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 951.21
+    },
+    &quot;2235648106&quot;: {
+      &quot;item_id&quot;: &quot;2235648106&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1054.43
+    },
+    &quot;7535423717&quot;: {
+      &quot;item_id&quot;: &quot;7535423717&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 904.46
+    },
+    &quot;2106335193&quot;: {
+      &quot;item_id&quot;: &quot;2106335193&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 903.95
+    },
+    &quot;6501071631&quot;: {
+      &quot;item_id&quot;: &quot;6501071631&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1018.68
+    },
+    &quot;2633090267&quot;: {
+      &quot;item_id&quot;: &quot;2633090267&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 1046.33
+    },
+    &quot;4803681337&quot;: {
+      &quot;item_id&quot;: &quot;4803681337&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 962.34
+    },
+    &quot;6065192424&quot;: {
+      &quot;item_id&quot;: &quot;6065192424&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 989.7
+    },
+    &quot;7187199153&quot;: {
+      &quot;item_id&quot;: &quot;7187199153&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 983.62
+    },
+    &quot;4913411651&quot;: {
+      &quot;item_id&quot;: &quot;4913411651&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 941.03
+    },
+    &quot;8551474201&quot;: {
+      &quot;item_id&quot;: &quot;8551474201&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 938.92
+    },
+    &quot;4615543240&quot;: {
+      &quot;item_id&quot;: &quot;4615543240&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1042.93
+    },
+    &quot;6948061616&quot;: {
+      &quot;item_id&quot;: &quot;6948061616&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 950.96
+    },
+    &quot;4131464125&quot;: {
+      &quot;item_id&quot;: &quot;4131464125&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 960.67
+    }
+  }
+}</pre>
+<h3>8. get_order_details(<code>{&quot;order_id&quot;: &quot;#W1092119&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W1092119&quot;,
+  &quot;user_id&quot;: &quot;sophia_martin_8570&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;592 Elm Avenue&quot;,
+    &quot;address2&quot;: &quot;Suite 978&quot;,
+    &quot;city&quot;: &quot;Houston&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;77242&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Luggage Set&quot;,
+      &quot;product_id&quot;: &quot;5426915165&quot;,
+      &quot;item_id&quot;: &quot;6690069155&quot;,
+      &quot;price&quot;: 466.47,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;3-piece&quot;,
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 466.47,
+      &quot;payment_method_id&quot;: &quot;credit_card_5694100&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>9. get_product_details(<code>{&quot;product_id&quot;: &quot;5426915165&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Luggage Set&quot;,
+  &quot;product_id&quot;: &quot;5426915165&quot;,
+  &quot;variants&quot;: {
+    &quot;5209958006&quot;: {
+      &quot;item_id&quot;: &quot;5209958006&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;2-piece&quot;,
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;material&quot;: &quot;hardshell&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 514.72
+    },
+    &quot;6690069155&quot;: {
+      &quot;item_id&quot;: &quot;6690069155&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;3-piece&quot;,
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 466.47
+    },
+    &quot;8759627937&quot;: {
+      &quot;item_id&quot;: &quot;8759627937&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;4-piece&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 501.65
+    },
+    &quot;9692325258&quot;: {
+      &quot;item_id&quot;: &quot;9692325258&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;3-piece&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 528.63
+    },
+    &quot;6301799585&quot;: {
+      &quot;item_id&quot;: &quot;6301799585&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;3-piece&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 495.87
+    },
+    &quot;9956648681&quot;: {
+      &quot;item_id&quot;: &quot;9956648681&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;4-piece&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;material&quot;: &quot;hardshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 452.62
+    },
+    &quot;8964750292&quot;: {
+      &quot;item_id&quot;: &quot;8964750292&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;2-piece&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;material&quot;: &quot;hardshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 532.58
+    },
+    &quot;8926329222&quot;: {
+      &quot;item_id&quot;: &quot;8926329222&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;2-piece&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 452.28
+    },
+    &quot;7160999700&quot;: {
+      &quot;item_id&quot;: &quot;7160999700&quot;,
+      &quot;options&quot;: {
+        &quot;piece count&quot;: &quot;2-piece&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;material&quot;: &quot;softshell&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 499.29
+    }
+  }
+}</pre>
+<h2 id="gold">Records read along the gold trajectory</h2><p class="muted">The reads of the reference solution, run in order on the task&#x27;s database; the gold writes between them are executed (marked below) and change later reads.</p>
+<h3>1. write executed: modify_pending_order_address(<code>{&quot;address1&quot;: &quot;592 Elm Avenue&quot;, &quot;address2&quot;: &quot;Suite 978&quot;, &quot;city&quot;: &quot;Houston&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;order_id&quot;: &quot;#W1603792&quot;, &quot;state&quot;: &quot;TX&quot;, &quot;zip&quot;: &quot;77242&quot;}</code>)</h3>
+<h3>2. write executed: modify_user_address(<code>{&quot;address1&quot;: &quot;592 Elm Avenue&quot;, &quot;address2&quot;: &quot;Suite 978&quot;, &quot;city&quot;: &quot;Houston&quot;, &quot;country&quot;: &quot;USA&quot;, &quot;state&quot;: &quot;TX&quot;, &quot;user_id&quot;: &quot;sophia_martin_8570&quot;, &quot;zip&quot;: &quot;77242&quot;}</code>)</h3>
+<h3>3. write executed: modify_pending_order_items(<code>{&quot;item_ids&quot;: [&quot;6501071631&quot;], &quot;new_item_ids&quot;: [&quot;2106335193&quot;], &quot;order_id&quot;: &quot;#W1603792&quot;, &quot;payment_method_id&quot;: &quot;credit_card_5694100&quot;}</code>)</h3></section>
+</body></html>

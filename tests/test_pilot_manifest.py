@@ -18,7 +18,7 @@ PINS = ("profile", "agent", "user", "tokenizer", "budgets", "budgets_sha256", "p
 
 
 def test_one_pilot_manifest_per_candidate_model():
-    assert [p.name for p in PILOT] == ["pilot-qwen3-8b.json", "pilot-qwen3.5-9b.json"]
+    assert [p.name for p in PILOT] == ["pilot-qwen3.5-9b.json"]
 
 
 @pytest.mark.parametrize("path", PILOT, ids=lambda p: p.stem)

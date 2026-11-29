@@ -1,4 +1,5 @@
-"""Sweep manifest (spec §2, §6.8): expansion to 3,354 episode specs, ids, order, shards."""
+"""Sweep manifest (spec §2, §6.8): expansion to 3,354 episode specs, ids, order, shards.
+Qwen3.5-9B also lists seed 3 (amendment A2, deviation D56): 5,031 specs."""
 import json
 import pathlib
 
@@ -10,6 +11,7 @@ from harness import sweep, tokens  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CORE = sorted((ROOT / "manifests").glob("core-*.json"))
+SEEDS = {"core-qwen3.5-9b": [1, 2, 3]}   # seed 3: A2 / D56
 
 
 def write_manifest(tmp_path, **changes) -> pathlib.Path:
@@ -20,17 +22,18 @@ def write_manifest(tmp_path, **changes) -> pathlib.Path:
     return p
 
 
-def test_two_core_manifests_exist():
-    assert [p.name for p in CORE] == ["core-qwen3-8b.json", "core-qwen3.5-9b.json"]
+def test_core_manifest_exists():
+    assert [p.name for p in CORE] == ["core-qwen3.5-9b.json"]
 
 
 @pytest.mark.parametrize("path", CORE, ids=lambda p: p.stem)
 def test_core_manifest_expands_to_3354_in_task_blocks(path):
+    want = SEEDS[path.stem]
     specs = sweep.expand(sweep.load_manifest(path))
-    assert len(specs) == 3354 == 13 * 129 * 2
-    assert len({s["id"] for s in specs}) == 3354
+    assert len(specs) == 1677 * len(want) and 1677 == 13 * 129
+    assert len({s["id"] for s in specs}) == len(specs)
     blocks = list(dict.fromkeys(s["block"] for s in specs))
-    assert len(blocks) == 258
+    assert len(blocks) == 129 * len(want)
     first = specs[:13]
     assert {s["block"] for s in first} == {"airline_7_s1"}
     assert [(s["policy"], s["r"]) for s in first][:4] == [
@@ -38,8 +41,9 @@ def test_core_manifest_expands_to_3354_in_task_blocks(path):
     seeds = [s["seed"] for s in specs]
     assert seeds == sorted(seeds)                         # seed 1 entirely before seed 2
     assert specs[0]["id"] == "airline_7_L0_r1.0_s1"
-    assert specs[-1]["id"] == "retail_113_L4_r0.7_s2"
-    assert sum(s["domain"] == "airline" for s in specs) == 13 * 26 * 2
+    assert specs[-1]["id"] == f"retail_113_L4_r0.7_s{want[-1]}"
+    assert sum(s["domain"] == "airline" for s in specs) == 13 * 26 * len(want)
+    assert len(sweep.select(specs, [1, 2])) == 3354
 
 
 @pytest.mark.parametrize("path", CORE, ids=lambda p: p.stem)
@@ -54,7 +58,7 @@ def test_core_manifest_pins_match_the_repo(path):
         assert m[role]["hf_repo"] == env["HF_REPO"]
         assert tokens.PINNED[m["tokenizer"]] == f"hf:{env['HF_REPO']}@{m[role]['revision']}"
     assert m["preflight"] == f"preflight/{m['profile']}.json"
-    assert m["seeds"] == [1, 2]
+    assert m["seeds"] == SEEDS[path.stem]
 
 
 def test_episode_id_format():
@@ -116,5 +120,5 @@ def test_shards_are_contiguous_whole_blocks():
 
 def test_select_rejects_seeds_outside_the_manifest():
     specs = sweep.expand(sweep.load_manifest(CORE[0]))
-    with pytest.raises(ValueError, match="3"):
-        sweep.select(specs, seeds=[3])
+    with pytest.raises(ValueError, match="4"):
+        sweep.select(specs, seeds=[4])

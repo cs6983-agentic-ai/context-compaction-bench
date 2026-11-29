@@ -336,3 +336,251 @@ def test_model_table_shows_counts_as_integers(df, fit_acc, tmp_path):
     gee.gee_tables({"accuracy": fit_acc}, tmp_path)
     md = (tmp_path / "T10_gee_models.md").read_text()
     assert f"| {len(df)} |" in md and "e+" not in md
+
+
+# --- PREREG §8.6 models (fp4-35k.29): write tool; provenance (A9 analogue) ---------------------
+
+TOOLS = {"airline": ("book", "cancel"), "retail": ("exchange", "modify", "return")}
+TOOL_EFF = {"book": -1.0, "cancel": 0.5, "exchange": 0.0, "modify": -0.5, "return": 0.4}
+# planted leaf-error log-odds vs L0 per policy (record-only stratum) and the dialogue shift
+LEAF_BASE = {"L1": 1.0, "L2": 1.0, "L3": 0.4, "L4": 0.7}
+LEAF_DIA = {"L0": -0.3, "L1": -0.3, "L2": -1.1, "L3": 0.5, "L4": -0.3}
+TOK_SLOPE = 0.2   # per 1k tokens since visible
+
+
+def synthetic_leaves(n_air=12, n_ret=36, sigma=0.4, seed=0):
+    """(episodes, leaves) where accuracy and n_gold_writes come from the leaves.
+
+    Each task has 1–3 gold writes (a tool each) with 2–4 high-information leaves (a provenance
+    label and tokens-since-visible each, fixed across conditions) plus one low-information and
+    one derived leaf, which the provenance model must drop. A write is correct when none of its
+    leaves is wrong; else wrong-argument. Leaf error follows a planted logit model with a
+    condition × provenance interaction (L2 worse on record-only, L3 worse on dialogue: I > 0).
+    """
+    rng = np.random.default_rng(seed)
+    conds = [("L0", np.nan)] + [(p, r) for p in LEAF_BASE for r in RS]
+    eps, lvs = [], []
+    for dom, n_t in (("airline", n_air), ("retail", n_ret)):
+        for t in range(n_t):
+            u = rng.normal(0, sigma)
+            writes = []
+            for g in range(int(rng.integers(1, 4))):
+                tool = TOOLS[dom][int(rng.integers(len(TOOLS[dom])))]
+                leaves = [("dialogue" if rng.random() < 0.5 else "record-only",
+                           float(rng.exponential(1500)), False) for _ in range(rng.integers(2, 5))]
+                leaves += [("dialogue", 10.0, True), ("derived", np.nan, False)]
+                writes.append((tool, leaves))
+            for s in (1, 2):
+                for p, r in conds:
+                    eid = f"{dom}-{t}-{s}-{p}-{r}"
+                    n_correct = 0
+                    for g, (tool, leaves) in enumerate(writes):
+                        rows = []
+                        for j, (prov, tok, low) in enumerate(leaves):
+                            eff = 0.0 if p == "L0" else LEAF_BASE[p] - 0.8 * (r - 0.5)
+                            dia = LEAF_DIA[p] if prov == "dialogue" else 0.0
+                            tk = 0.0 if np.isnan(tok) else tok / 1000
+                            eta = -1.0 + eff + dia + TOOL_EFF[tool] + TOK_SLOPE * tk + u
+                            wrong = rng.random() < 1 / (1 + np.exp(-eta))
+                            rows.append({"episode_id": eid, "domain": dom, "task": str(t),
+                                         "seed": s, "policy": p, "r": r, "gold_index": g,
+                                         "tool": tool, "leaf_index": j,
+                                         "right_primary": not wrong, "low_info": low,
+                                         "provenance_l0": prov, "tokens_since_visible_l0": tok})
+                        ok = all(x["right_primary"] for x in rows
+                                 if not x["low_info"] and x["provenance_l0"] != "derived")
+                        n_correct += ok
+                        for x in rows:
+                            x["write_label"] = "correct" if ok else "wrong-argument"
+                        lvs += rows
+                    eps.append({"episode_id": eid, "domain": dom, "task": str(t), "seed": s,
+                                "policy": p, "r": r, C.n_gold: len(writes),
+                                C.accuracy: n_correct / len(writes), C.n_missing: 0,
+                                C.success: int(n_correct == len(writes)), C.confused: 0})
+    return pd.DataFrame(eps), pd.DataFrame(lvs)
+
+
+@pytest.fixture(scope="module")
+def sl():
+    return synthetic_leaves()
+
+
+@pytest.fixture(scope="module")
+def fit_tool(sl):
+    return gee.fit_write_tool(*sl)
+
+
+@pytest.fixture(scope="module")
+def fit_prov(sl):
+    return gee.fit_provenance(*sl)
+
+
+def test_write_rows_one_per_gold_write_and_checked_against_episodes(sl):
+    df, lv = sl
+    w = gee.write_rows(df, lv)
+    assert len(w) == int(df[C.n_gold].sum())
+    assert w.groupby("episode_id")["correct"].sum().reindex(df["episode_id"]).to_numpy() == \
+        pytest.approx(df[C.accuracy] * df[C.n_gold])
+    bad = lv.copy()
+    first = bad["episode_id"].iloc[0]
+    bad.loc[bad["episode_id"] == first, "write_label"] = "correct"
+    bad.loc[bad["episode_id"] == first, "right_primary"] = True
+    d2 = df.copy()
+    d2.loc[d2["episode_id"] == first, C.accuracy] = 0.0
+    with pytest.raises(ValueError, match="n_correct|correct"):
+        gee.write_rows(d2, bad)
+    with pytest.raises(ValueError, match="gold writes"):
+        gee.write_rows(df, lv[~((lv["episode_id"] == first) & (lv["gold_index"] == 0))])
+
+
+def test_write_rows_ignore_leaves_of_episodes_not_analysed(sl):
+    df, lv = sl
+    keep = df[df["seed"] == 1]
+    assert len(gee.write_rows(keep, lv)) == int(keep[C.n_gold].sum())
+
+
+def test_write_tool_model_has_tool_terms_and_no_domain(fit_tool, sl):
+    df, _ = sl
+    t = fit_tool.table.set_index("term")
+    assert fit_tool.outcome == "accuracy_tool"
+    tools = t[t["kind"] == "tool"]
+    # tools nest domain: one reference tool, no separate domain term
+    assert len(tools) == sum(len(v) for v in TOOLS.values()) - 1
+    assert not (fit_tool.table["kind"] == "domain").any()
+    assert fit_tool.info["tool_reference"] == "airline:book"
+    assert fit_tool.info["n_obs"] == int(df[C.n_gold].sum())
+    assert fit_tool.info["n_clusters"] == 48 and fit_tool.info["converged"] is True
+    # leaf error raises the odds of a wrong write; book (-1.0) is the easiest tool, so every
+    # other tool has lower odds of a correct write
+    assert (tools["coef"] < 0).all()
+    assert len(t[t["kind"] == "condition"]) == 12
+
+
+def test_write_tool_model_runs_accuracy_contrasts(fit_tool):
+    c = gee.gee_contrasts(fit_tool).set_index("id")
+    assert list(c.index) == ["A1", "A2", "A3", "A4", "A5", "A6", "A8"]
+    assert (c["outcome"] == "accuracy_tool").all()
+
+
+def test_leaf_rows_keep_high_information_two_strata(sl):
+    df, lv = sl
+    rows = gee.leaf_rows(df, lv)
+    want = lv[~lv["low_info"] & lv["provenance_l0"].isin(["dialogue", "record-only"])]
+    assert len(rows) == len(want)
+    assert set(rows["provenance"]) == {"dialogue", "record-only"}
+    assert rows["wrong"].sum() == int((~want["right_primary"]).sum())
+
+
+def test_provenance_model_terms_and_interaction_recovered(fit_prov):
+    t = fit_prov.table.set_index("term")
+    assert fit_prov.outcome == "leaf_error"
+    assert "provenance[dialogue]" in t.index
+    inter = t[t["kind"] == "condition:provenance"]
+    assert len(inter) == 12
+    assert "tokens_since_visible_k" in t.index
+    assert t.loc["tokens_since_visible_k", "coef"] == pytest.approx(TOK_SLOPE, abs=0.12)
+    assert fit_prov.info["covariates"] == ["write tool", "tokens since visible (L0, 1k)"]
+    # L2 (−1.1 − −0.3 = −0.8 vs L0) and L3 (+0.8) dialogue shifts, at every r
+    for r in RS:
+        assert t.loc[f"condition[{gee.cond_label('L2', r)}]:provenance[dialogue]", "coef"] < 0
+        assert t.loc[f"condition[{gee.cond_label('L3', r)}]:provenance[dialogue]", "coef"] > 0
+
+
+def test_provenance_contrasts_a9_analogue(fit_prov):
+    c = gee.gee_contrasts(fit_prov).set_index("id")
+    assert list(c.index) == ["e_rec", "e_dia", "A9"]
+    b, V = fit_prov.params, fit_prov.cov
+
+    def inter(p, r):
+        return f"condition[{gee.cond_label(p, r)}]:provenance[dialogue]"
+    want_i = -0.5 * np.mean([b[inter("L2", r)] - b[inter("L3", r)] for r in RS])
+    assert c.loc["A9", "log_or"] == pytest.approx(want_i)
+    assert c.loc["A9", "log_or"] == pytest.approx(
+        (c.loc["e_rec", "log_or"] + c.loc["e_dia", "log_or"]) / 2)
+    # planted: e_rec = 1.0 − 0.4 = +0.6, e_dia = (0.4 + 0.5) − (1.0 − 1.1) = +1.0, so I > 0
+    assert c.loc["e_rec", "log_or"] > 0 and c.loc["e_dia", "log_or"] > 0
+    assert c.loc["A9", "p"] < 0.05 and c.loc["A9", "r"] == "pooled"
+
+
+def test_never_visible_indicator_only_when_needed(sl):
+    df, lv = sl
+    f = gee.fit_provenance(df, lv)
+    hi = lv[~lv["low_info"] & lv["provenance_l0"].isin(["dialogue", "record-only"])]
+    assert hi["tokens_since_visible_l0"].notna().all()
+    assert "never_visible_l0" not in set(f.table["term"])
+    lv2 = lv.copy()
+    m = (lv2["provenance_l0"] == "record-only") & (lv2["task"] == "1")
+    lv2.loc[m, "tokens_since_visible_l0"] = np.nan
+    f2 = gee.fit_provenance(df, lv2)
+    assert "never_visible_l0" in set(f2.table["term"])
+    assert f2.info["n_never_visible"] == int(m.sum())
+
+
+def test_section86_tables_and_run_keep_existing_tables(sl, tmp_path):
+    df, lv = sl
+    gee.run(df, tmp_path / "a")
+    fits = gee.run(df, tmp_path / "b", leaves=lv)
+    assert {"accuracy_tool", "leaf_error"} <= set(fits)
+    for name in ("T10_gee", "T10_gee_models", "T11_gee_contrasts"):
+        for e in ("csv", "tex", "md"):
+            assert (tmp_path / "a" / f"{name}.{e}").read_bytes() == \
+                (tmp_path / "b" / f"{name}.{e}").read_bytes(), name
+    t = pd.read_csv(tmp_path / "b" / "T10c_gee.csv")
+    assert set(t["outcome"]) == {"accuracy_tool", "leaf_error"}
+    m = pd.read_csv(tmp_path / "b" / "T10c_gee_models.csv", keep_default_na=False)
+    assert list(m["outcome"]) == ["accuracy_tool", "leaf_error"]
+    assert "write tool" in m.loc[0, "formula"] and "provenance" in m.loc[1, "formula"]
+    c = pd.read_csv(tmp_path / "b" / "T11c_gee_contrasts.csv", keep_default_na=False)
+    assert list(c["id"]) == ["A1", "A2", "A3", "A4", "A5", "A6", "A8", "e_rec", "e_dia", "A9"]
+    assert "8.6" in (tmp_path / "b" / "T10c_gee.md").read_text()
+
+
+def test_run_without_leaves_records_why_section86_models_are_not_fitted(df, tmp_path, capsys):
+    gee.run(df, tmp_path)
+    m = pd.read_csv(tmp_path / "T10c_gee_models.csv", keep_default_na=False).set_index("outcome")
+    assert m.loc["accuracy_tool", "note"].startswith("not fitted: no leaves")
+    assert m.loc["leaf_error", "note"].startswith("not fitted: no leaves")
+    assert "skip GEE accuracy_tool" in capsys.readouterr().out
+
+
+def test_section86_deterministic_and_row_order_free(sl):
+    df, lv = sl
+    a = gee.fit_provenance(df, lv).table
+    b = gee.fit_provenance(df.sample(frac=1, random_state=3), lv.sample(frac=1, random_state=4)
+                           ).table
+    pd.testing.assert_frame_equal(a, b)
+
+
+def test_section86_falls_back_to_independence_when_exchangeable_diverges(sl, monkeypatch,
+                                                                        tmp_path):
+    """On the real leaves, statsmodels' exchangeable GEE diverges (D64); the fit then uses the
+    independence working correlation and says so, rather than reporting NaN estimates."""
+    real = gee._estimate
+
+    def diverging(y, X, groups, outcome, cov_struct, alpha, maxiter):
+        table, params, cov, facts = real(y, X, groups, outcome, cov_struct, alpha, maxiter)
+        if cov_struct == "exchangeable":
+            facts = dict(facts, converged=False, warnings=["overflow encountered in exp"])
+            params = params * np.nan
+        return table, params, cov, facts
+
+    monkeypatch.setattr(gee, "_estimate", diverging)
+    f = gee.fit_provenance(*sl)
+    assert f.info["cov_struct"] == "independence"
+    assert f.info["cov_struct_requested"] == "exchangeable"
+    assert f.info["converged"] is True and np.isfinite(f.params).all()
+    assert "exchangeable working correlation did not converge (overflow" in f.info["note"]
+    m = gee.section86_tables({"leaf_error": f}, tmp_path)
+    assert m["T10c_gee_models"].loc[0, "note"].startswith("exchangeable working correlation")
+
+
+def test_section86_no_converging_fit_is_degenerate(sl, monkeypatch):
+    real = gee._estimate
+
+    def never(*a):
+        table, params, cov, facts = real(*a)
+        return table, params, cov, dict(facts, converged=False)
+
+    monkeypatch.setattr(gee, "_estimate", never)
+    with pytest.raises(gee.GEEDegenerateError, match="neither"):
+        gee.fit_write_tool(*sl)

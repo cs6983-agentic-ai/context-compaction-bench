@@ -1,0 +1,29 @@
+{
+ "greeting": "Hi, thank you for calling our support line. How can I help you today?",
+ "greeting_note": "The last message of every preload (scripted READ lookups, then this assistant turn). τ²'s Orchestrator gives the user simulator only the non-tool messages of the history, so its first input is this greeting, shown to it in the user role (roles flipped).",
+ "l2_masked_tool_result": "[output hidden: {tool}({arguments})]",
+ "sampling": {
+  "agent": {
+   "max_tokens": 2048,
+   "seed": "episode seed (+k on the k-th re-ask of an empty reply)",
+   "temperature": 0.0
+  },
+  "episode_wall_clock_s": 1200,
+  "summarizer": {
+   "max_tokens": "C",
+   "model": "the agent's model and endpoint",
+   "seed": "episode seed",
+   "temperature": 0.0
+  },
+  "user_simulator": {
+   "max_tokens": 1024,
+   "seed": "episode seed",
+   "temperature": 0.7
+  }
+ },
+ "stub_note": "Put first in a view that would hold no user turn (every policy).",
+ "stub_user_turn": "[Earlier messages in this conversation are not shown.]",
+ "summarizer_limit": "{limit} = C = min(512, floor(0.25 * r * B)), also the request's max_tokens",
+ "summary_block": "[System-generated context summary — not said by the customer]\n{summary}\n[end summary]",
+ "summary_block_note": "L3/L4: the agent's one system message is the pinned prompt (agent_system.<domain>.txt) + \"\\n\\n\" + this block. The user simulator never sees it."
+}

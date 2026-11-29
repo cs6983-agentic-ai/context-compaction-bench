@@ -1,0 +1,83 @@
+{
+  "domain": "retail",
+  "task_id": "23",
+  "policy": "L4",
+  "r": 0.7,
+  "seed": 3,
+  "model": "hosted_vllm/qwen3.5-9b",
+  "user_model": "hosted_vllm/qwen3.5-9b",
+  "api_base": "http://127.0.0.1:44747/v1",
+  "user_api_base": null,
+  "max_steps": 44,
+  "num_retries": 3,
+  "timeout": 300,
+  "agent_max_tokens": 2048,
+  "out_dir": "/u/ssura1/ccb-results/sweep/core-qwen3.5-9b-seed3-dtai",
+  "tokenizer": "qwen3.5-9b",
+  "budgets_file": "budgets/qwen3.5-9b.json",
+  "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "user_model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "B": 12900,
+  "target": 9030,
+  "P": 12219,
+  "D_ref": 2725,
+  "budget_source": "file:budgets/qwen3.5-9b.json",
+  "preload_sha256": "e50e9ff5d1543bae558d81ea9805a2ad61042aff628731d29f04b98a9a725d66",
+  "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+  "episode_id": "retail_23_L4_r0.7_s3",
+  "reward": 1.0,
+  "termination": "user_stop",
+  "retryable": false,
+  "labels": [
+    "correct",
+    "correct",
+    "correct"
+  ],
+  "writes": {
+    "n_gold_writes": 3,
+    "n_correct": 3,
+    "n_wrong_argument": 0,
+    "n_missing": 0,
+    "n_extra_writes": 0,
+    "n_error_writes": 0,
+    "n_leaves": 12,
+    "n_wrong_leaves_primary": 0,
+    "n_matched_leaves": 12,
+    "n_wrong_leaves_matched": 0
+  },
+  "n_agent_writes": 3,
+  "stats": {
+    "agent_calls": 9,
+    "agent_tool_calls": 3,
+    "suspected_parse_failures": 0,
+    "agent_prompt_tokens": 138075,
+    "agent_completion_tokens": 2510,
+    "agent_generation_s": 27.34773764910642,
+    "user_prompt_tokens": 13914,
+    "user_completion_tokens": 298
+  },
+  "manager": {
+    "policy": "L4",
+    "B": 12900,
+    "target": 9030,
+    "summary_cap": 512,
+    "summary_reserve": 530,
+    "summary_prompt_sha256": "ba3a685b6410cb87bd888cd581b9ae883f9152f8337021c3626062b49a86e639",
+    "summarizer": {
+      "kind": "litellm",
+      "model": "hosted_vllm/qwen3.5-9b",
+      "api_base": "http://127.0.0.1:44747/v1",
+      "seed": 3,
+      "temperature": 0.0
+    }
+  },
+  "summarizer_usage": {
+    "calls": 1,
+    "failures": 0,
+    "infra_failures": 0,
+    "prompt_tokens": 14333,
+    "completion_tokens": 512
+  },
+  "sim": "/u/ssura1/ccb-results/sweep/core-qwen3.5-9b-seed3-dtai/episodes/retail_23_L4_r0.7_s3.sim.json.gz",
+  "trace": "/u/ssura1/ccb-results/sweep/core-qwen3.5-9b-seed3-dtai/episodes/retail_23_L4_r0.7_s3.trace.jsonl.gz"
+}

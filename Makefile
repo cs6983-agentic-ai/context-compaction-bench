@@ -1,9 +1,10 @@
 # One command per step (spec §8). Laptop targets need no GPU and no LLM; `sweep` and `smoke`
-# run on a Delta login node. MODEL picks budgets/, preflight/ and manifests/core-<MODEL>.json.
-#   make test | make reproduce | make preflight MODEL=qwen3.5-9b | make pilot MODEL=qwen3-8b
+# run on a Delta login node. MODEL picks budgets/, preflight/ and manifests/core-<MODEL>.json;
+# only qwen3.5-9b has manifests (qwen3-8b keeps budgets/preflight/replay for `make reproduce`).
+#   make test | make reproduce | make preflight MODEL=qwen3.5-9b | make pilot MODEL=qwen3.5-9b
 #   make sweep SEEDS=1 N_SHARDS=<from the pilot's throughput, docs/setup/delta.md>
 #   make eval RUN=results/sweep/<name> | make analysis RUN=results/sweep/<name>
-MODEL ?= qwen3-8b
+MODEL ?= qwen3.5-9b
 MANIFEST ?= manifests/core-$(MODEL).json
 SEEDS ?= 1
 OUT ?= out
@@ -26,7 +27,7 @@ PY := uv run python
 R := $(OUT)/reproduce
 
 .PHONY: help setup test test-integration preflight budgets replay reproduce sweep-local \
-        pilot sweep smoke collect eval analysis
+        pilot sweep smoke collect prompts eval analysis a2
 
 help: ## list the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## /{printf "%-17s %s\n", $$1, $$2}' Makefile
@@ -77,7 +78,7 @@ ifneq ($(SUBMIT),)
 	$(PILOT_CMD)
 endif
 
-sweep: ## Delta login node: submit N_SHARDS shards of one seed (SEEDS=1; SEEDS=2 after gate G3)
+sweep: ## Delta login node: submit N_SHARDS shards of one seed (SEEDS=1, 2 or 3; any order, G3 waived by PREREG A2)
 	@command -v sbatch >/dev/null || { echo "make sweep runs on a Delta login node (no sbatch here)" >&2; exit 1; }
 	sbatch --array=0-$(LAST_SHARD) --time=$(SWEEP_TIME) --export=ALL,EXPECT_SHA=$(SHA),MANIFEST=$(MANIFEST),SEEDS=$(SEEDS),N_SHARDS=$(N_SHARDS),N_WORKERS=$(N_WORKERS) slurm/sweep.sbatch
 
@@ -85,14 +86,22 @@ smoke: ## Delta login node: the spec §10 smoke job
 	@command -v sbatch >/dev/null || { echo "make smoke runs on a Delta login node (no sbatch here)" >&2; exit 1; }
 	sbatch --export=ALL,EXPECT_SHA=$(SHA) slurm/smoke.sbatch
 
-collect: ## merge a sweep run (RUN=results/sweep/<name>) into run.json + attempts.csv; progress, SU
+collect: ## merge a sweep run (RUN=results/sweep/<name>) into run.json + attempts.csv; progress, SU; fails on a trace without exactly one meta/end or two done/timeout rows for an episode (D52)
 	@test -n "$(RUN)" || { echo "usage: make collect RUN=results/sweep/<name> [MODEL=...]" >&2; exit 2; }
 	$(PY) -m harness.sweep collect --out $(RUN) --manifest $(MANIFEST)
+
+prompts: ## render the run's prompts -> <run>/prompts/ (spec §8), checked against its trace meta [COMMIT= if no traces yet]
+	@test -n "$(RUN)" || { echo "usage: make prompts RUN=results/<run> [COMMIT=<sha>]" >&2; exit 2; }
+	$(PY) scripts/dump_prompts.py --run $(RUN) $(if $(COMMIT),--commit $(COMMIT))
 
 eval: ## grade a run (RUN=results/<run>) -> <run>/eval/*.csv; no GPU, no LLM [TOKENIZER= EXCLUSIONS=]
 	@test -n "$(RUN)" || { echo "usage: make eval RUN=results/<run> [TOKENIZER=...] [EXCLUSIONS=...]" >&2; exit 2; }
 	$(PY) -m harness.evaluation.run_eval --run $(RUN) $(if $(TOKENIZER),--tokenizer $(TOKENIZER)) $(if $(EXCLUSIONS),--exclusions $(EXCLUSIONS))
 
-analysis: ## figures, tables, hypotheses.json, numbers.tex from <run>/eval -> <run>/analysis [N_BOOT=]
-	@test -n "$(RUN)" || { echo "usage: make analysis RUN=results/<run> [N_BOOT=...] [EXCLUSIONS=...]" >&2; exit 2; }
-	$(PY) -m analysis.study --run $(RUN) $(if $(N_BOOT),--n-boot $(N_BOOT)) $(if $(EXCLUSIONS),--exclusions $(EXCLUSIONS))
+analysis: ## figures, tables, numbers.tex, report from <run>/eval; RUN="a b c" merges seed folders; KEEP_A2=1 = sensitivity [ANALYSIS_OUT= COMPARE_WITH= N_BOOT= HUMAN_LABELS=]
+	@test -n "$(RUN)" || { echo "usage: make analysis RUN=\"results/<run> [results/<run2> ...]\" [ANALYSIS_OUT=...] [KEEP_A2=1 [COMPARE_WITH=<primary out>]] [N_BOOT=...] [EXCLUSIONS=...] [PLANNED_SEEDS=1,2,3] [HUMAN_LABELS=<human_labels.csv>]" >&2; exit 2; }
+	$(PY) -m analysis.study $(foreach r,$(RUN),--run $(r)) $(if $(ANALYSIS_OUT),--out $(ANALYSIS_OUT)) $(if $(filter 1,$(KEEP_A2)),--keep-a2) $(if $(COMPARE_WITH),--compare-with $(COMPARE_WITH)) $(if $(N_BOOT),--n-boot $(N_BOOT)) $(if $(EXCLUSIONS),--exclusions $(EXCLUSIONS)) $(if $(PLANNED_SEEDS),--planned-seeds $(PLANNED_SEEDS)) $(if $(HUMAN_LABELS),--human-labels $(HUMAN_LABELS))
+
+a2: ## regenerate exclusion rule A2 (zero-call blocks) from RUN="<run> ..." -> analysis/study/exclusions.json
+	@test -n "$(RUN)" || { echo "usage: make a2 RUN=\"results/<run> [results/<run2> ...]\"" >&2; exit 2; }
+	$(PY) -m analysis.study.first_turn $(foreach r,$(RUN),--run $(r)) --write

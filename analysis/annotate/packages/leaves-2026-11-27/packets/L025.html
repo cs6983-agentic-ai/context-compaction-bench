@@ -1,0 +1,1888 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaf L025</title><style>
+:root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
+--mark:#fff2b3;--ok:#1b7f4c;--warn:#a86a00;--bad:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e6e7ea;--muted:#a0a4ab;
+--line:#33363d;--panel:#1f2227;--accent:#6aa7ef;--mark:#4a4115;--ok:#5fd39a;--warn:#f0b54a;
+--bad:#ff8a80}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,
+sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;border-bottom:1px solid var(--line);
+padding-bottom:4px;margin-top:28px}h3{font-size:14px;margin:16px 0 4px}
+a{color:var(--accent)}code,pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--panel);
+border:1px solid var(--line);border-radius:4px;padding:8px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);
+padding:3px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+tr.target{background:var(--mark);font-weight:600}
+.big{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.note{background:var(--panel);border-left:3px solid var(--accent);
+padding:6px 10px}
+.correct{color:var(--ok)}.wrong-argument,.extra{color:var(--warn)}
+.missing,.error,.unanswered{color:var(--bad)}
+</style></head>
+<body>
+<h1>Leaf L025</h1>
+<p class="muted">retail task 79. Label this one value in
+<code>sheet.csv</code> (row L025): <b>label</b> = user / tool / both / derived,
+<b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
+the instructions and records.</p>
+<section id="value"><h2>The value</h2>
+<p class="big"><code>credit_card_7239357</code></p>
+<p>type: string; argument <code>payment_method_id</code> of
+<code>modify_pending_order_items</code></p></section>
+<section id="write"><h2>The gold write</h2>
+<p>modify_pending_order_items(<code>{&quot;item_ids&quot;: [&quot;3453331371&quot;], &quot;new_item_ids&quot;: [&quot;2439754078&quot;], &quot;order_id&quot;: &quot;#W8661412&quot;, &quot;payment_method_id&quot;: &quot;credit_card_7239357&quot;}</code>)</p>
+<table><tr><th>#</th><th>leaf</th><th>gold value</th></tr><tr><td>0</td><td><code>order_id</code></td><td><code>&quot;#W8661412&quot;</code></td></tr><tr><td>1</td><td><code>item_ids[0]</code></td><td><code>&quot;3453331371&quot;</code></td></tr><tr><td>2</td><td><code>new_item_ids[0]</code></td><td><code>&quot;2439754078&quot;</code></td></tr><tr class="target"><td>3</td><td><code>payment_method_id</code></td><td><code>&quot;credit_card_7239357&quot;</code></td></tr></table></section>
+<section id="instructions"><h2>Customer instructions</h2>
+<p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
+"tomorrow" is 2024-05-16.</p>
+<h3>Reason for call</h3><pre>You just bought a water bottle with 500ml but you regret it, and you want to change it to the other bottle you just placed with 1000ml capacity. If the exact item is not available any more, you can allow the material to be different, but you want the color to be the same as your other 1L bottle.</pre>
+<h3>Known info</h3><pre>You name is Emma Kovacs and your zip code is 32190.</pre>
+<h3>Unknown info</h3><pre>You do not know your email. You do not know order numbers.</pre>
+<h3>Task instructions</h3><pre>You are insecure, rigid, sad, logical. You do not want to cancel any orders.</pre></section>
+<section id="records"><h2 id="preload">Preloaded records</h2><p class="muted">Read for the agent before the conversation starts (the customer&#x27;s profile and every reservation / order with its products), in this order.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;emma_kovacs_9839&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;emma_kovacs_9839&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Emma&quot;,
+    &quot;last_name&quot;: &quot;Kovacs&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;637 Pine Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 443&quot;,
+    &quot;city&quot;: &quot;Jacksonville&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;FL&quot;,
+    &quot;zip&quot;: &quot;32190&quot;
+  },
+  &quot;email&quot;: &quot;emma.kovacs2974@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;credit_card_7239357&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_7239357&quot;,
+      &quot;brand&quot;: &quot;visa&quot;,
+      &quot;last_four&quot;: &quot;8676&quot;
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W8661412&quot;,
+    &quot;#W2273457&quot;,
+    &quot;#W9284598&quot;
+  ]
+}</pre>
+<h3>2. get_order_details(<code>{&quot;order_id&quot;: &quot;#W8661412&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W8661412&quot;,
+  &quot;user_id&quot;: &quot;emma_kovacs_9839&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;637 Pine Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 443&quot;,
+    &quot;city&quot;: &quot;Jacksonville&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;FL&quot;,
+    &quot;zip&quot;: &quot;32190&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Wristwatch&quot;,
+      &quot;product_id&quot;: &quot;6066914160&quot;,
+      &quot;item_id&quot;: &quot;2226219750&quot;,
+      &quot;price&quot;: 2009.03,
+      &quot;options&quot;: {
+        &quot;strap material&quot;: &quot;silicone&quot;,
+        &quot;dial color&quot;: &quot;white&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Water Bottle&quot;,
+      &quot;product_id&quot;: &quot;8310926033&quot;,
+      &quot;item_id&quot;: &quot;3453331371&quot;,
+      &quot;price&quot;: 52.79,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Office Chair&quot;,
+      &quot;product_id&quot;: &quot;4794339885&quot;,
+      &quot;item_id&quot;: &quot;8426249116&quot;,
+      &quot;price&quot;: 488.81,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;fabric&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 2550.63,
+      &quot;payment_method_id&quot;: &quot;credit_card_7239357&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>3. get_product_details(<code>{&quot;product_id&quot;: &quot;6066914160&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Wristwatch&quot;,
+  &quot;product_id&quot;: &quot;6066914160&quot;,
+  &quot;variants&quot;: {
+    &quot;4510078629&quot;: {
+      &quot;item_id&quot;: &quot;4510078629&quot;,
+      &quot;options&quot;: {
+        &quot;strap material&quot;: &quot;metal&quot;,
+        &quot;dial color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2127.62
+    },
+    &quot;2226219750&quot;: {
+      &quot;item_id&quot;: &quot;2226219750&quot;,
+      &quot;options&quot;: {
+        &quot;strap material&quot;: &quot;silicone&quot;,
+        &quot;dial color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2009.03
+    },
+    &quot;9949163720&quot;: {
+      &quot;item_id&quot;: &quot;9949163720&quot;,
+      &quot;options&quot;: {
+        &quot;strap material&quot;: &quot;leather&quot;,
+        &quot;dial color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1908.15
+    },
+    &quot;8886009523&quot;: {
+      &quot;item_id&quot;: &quot;8886009523&quot;,
+      &quot;options&quot;: {
+        &quot;strap material&quot;: &quot;silicone&quot;,
+        &quot;dial color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1944.02
+    },
+    &quot;1355937109&quot;: {
+      &quot;item_id&quot;: &quot;1355937109&quot;,
+      &quot;options&quot;: {
+        &quot;strap material&quot;: &quot;leather&quot;,
+        &quot;dial color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1985.3
+    },
+    &quot;1994478369&quot;: {
+      &quot;item_id&quot;: &quot;1994478369&quot;,
+      &quot;options&quot;: {
+        &quot;strap material&quot;: &quot;silicone&quot;,
+        &quot;dial color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2025.51
+    },
+    &quot;2407258246&quot;: {
+      &quot;item_id&quot;: &quot;2407258246&quot;,
+      &quot;options&quot;: {
+        &quot;strap material&quot;: &quot;metal&quot;,
+        &quot;dial color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1822.82
+    },
+    &quot;9112290483&quot;: {
+      &quot;item_id&quot;: &quot;9112290483&quot;,
+      &quot;options&quot;: {
+        &quot;strap material&quot;: &quot;metal&quot;,
+        &quot;dial color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 1925.16
+    }
+  }
+}</pre>
+<h3>4. get_product_details(<code>{&quot;product_id&quot;: &quot;8310926033&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Water Bottle&quot;,
+  &quot;product_id&quot;: &quot;8310926033&quot;,
+  &quot;variants&quot;: {
+    &quot;1434748144&quot;: {
+      &quot;item_id&quot;: &quot;1434748144&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1000ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;red&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 49.72
+    },
+    &quot;4579334072&quot;: {
+      &quot;item_id&quot;: &quot;4579334072&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 54.85
+    },
+    &quot;6469567736&quot;: {
+      &quot;item_id&quot;: &quot;6469567736&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1000ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 47.84
+    },
+    &quot;3453331371&quot;: {
+      &quot;item_id&quot;: &quot;3453331371&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 52.79
+    },
+    &quot;2439754078&quot;: {
+      &quot;item_id&quot;: &quot;2439754078&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1000ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;red&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 49.51
+    },
+    &quot;7843064651&quot;: {
+      &quot;item_id&quot;: &quot;7843064651&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 50.14
+    },
+    &quot;7918497119&quot;: {
+      &quot;item_id&quot;: &quot;7918497119&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 54.51
+    },
+    &quot;5758737025&quot;: {
+      &quot;item_id&quot;: &quot;5758737025&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 45.09
+    },
+    &quot;7533802601&quot;: {
+      &quot;item_id&quot;: &quot;7533802601&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 48.59
+    },
+    &quot;3229676465&quot;: {
+      &quot;item_id&quot;: &quot;3229676465&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 51.94
+    },
+    &quot;2366567022&quot;: {
+      &quot;item_id&quot;: &quot;2366567022&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1000ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 54.04
+    },
+    &quot;6974536207&quot;: {
+      &quot;item_id&quot;: &quot;6974536207&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 49.3
+    },
+    &quot;6777246137&quot;: {
+      &quot;item_id&quot;: &quot;6777246137&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;red&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 47.76
+    },
+    &quot;8538875209&quot;: {
+      &quot;item_id&quot;: &quot;8538875209&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 45.13
+    },
+    &quot;9127591879&quot;: {
+      &quot;item_id&quot;: &quot;9127591879&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 48.47
+    },
+    &quot;7661609223&quot;: {
+      &quot;item_id&quot;: &quot;7661609223&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1000ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 46.51
+    },
+    &quot;4947921075&quot;: {
+      &quot;item_id&quot;: &quot;4947921075&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 49.57
+    },
+    &quot;7199146548&quot;: {
+      &quot;item_id&quot;: &quot;7199146548&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 48.02
+    }
+  }
+}</pre>
+<h3>5. get_product_details(<code>{&quot;product_id&quot;: &quot;4794339885&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Office Chair&quot;,
+  &quot;product_id&quot;: &quot;4794339885&quot;,
+  &quot;variants&quot;: {
+    &quot;1793929609&quot;: {
+      &quot;item_id&quot;: &quot;1793929609&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;fabric&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 514.34
+    },
+    &quot;4274709903&quot;: {
+      &quot;item_id&quot;: &quot;4274709903&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;mesh&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 544.29
+    },
+    &quot;8426249116&quot;: {
+      &quot;item_id&quot;: &quot;8426249116&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;fabric&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 488.81
+    },
+    &quot;1071497737&quot;: {
+      &quot;item_id&quot;: &quot;1071497737&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;gray&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 483.95
+    },
+    &quot;4168944673&quot;: {
+      &quot;item_id&quot;: &quot;4168944673&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 471.82
+    },
+    &quot;3704016729&quot;: {
+      &quot;item_id&quot;: &quot;3704016729&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;mesh&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 487.67
+    },
+    &quot;8069050545&quot;: {
+      &quot;item_id&quot;: &quot;8069050545&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 499.28
+    },
+    &quot;8323284863&quot;: {
+      &quot;item_id&quot;: &quot;8323284863&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;fabric&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;adjustable&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 511.24
+    },
+    &quot;3609437808&quot;: {
+      &quot;item_id&quot;: &quot;3609437808&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 466.44
+    },
+    &quot;4648362606&quot;: {
+      &quot;item_id&quot;: &quot;4648362606&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;armrest&quot;: &quot;adjustable&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 503.76
+    },
+    &quot;2386562819&quot;: {
+      &quot;item_id&quot;: &quot;2386562819&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;mesh&quot;,
+        &quot;color&quot;: &quot;gray&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 508.21
+    },
+    &quot;3915604618&quot;: {
+      &quot;item_id&quot;: &quot;3915604618&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;armrest&quot;: &quot;fixed&quot;,
+        &quot;backrest height&quot;: &quot;standard&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 487.6
+    },
+    &quot;9459890810&quot;: {
+      &quot;item_id&quot;: &quot;9459890810&quot;,
+      &quot;options&quot;: {
+        &quot;material&quot;: &quot;fabric&quot;,
+        &quot;color&quot;: &quot;gray&quot;,
+        &quot;armrest&quot;: &quot;none&quot;,
+        &quot;backrest height&quot;: &quot;high-back&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 510.1
+    }
+  }
+}</pre>
+<h3>6. get_order_details(<code>{&quot;order_id&quot;: &quot;#W2273457&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W2273457&quot;,
+  &quot;user_id&quot;: &quot;emma_kovacs_9839&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;637 Pine Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 443&quot;,
+    &quot;city&quot;: &quot;Jacksonville&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;FL&quot;,
+    &quot;zip&quot;: &quot;32190&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Electric Kettle&quot;,
+      &quot;product_id&quot;: &quot;1075968781&quot;,
+      &quot;item_id&quot;: &quot;7602931732&quot;,
+      &quot;price&quot;: 153.25,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Wall Clock&quot;,
+      &quot;product_id&quot;: &quot;2344688344&quot;,
+      &quot;item_id&quot;: &quot;1859994221&quot;,
+      &quot;price&quot;: 182.85,
+      &quot;options&quot;: {
+        &quot;diameter&quot;: &quot;10 inches&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;type&quot;: &quot;analog&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Hiking Boots&quot;,
+      &quot;product_id&quot;: &quot;7363354090&quot;,
+      &quot;item_id&quot;: &quot;8106223139&quot;,
+      &quot;price&quot;: 249.12,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;9&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;cancelled&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;764172870638&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;7602931732&quot;,
+        &quot;1859994221&quot;,
+        &quot;8106223139&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 585.22,
+      &quot;payment_method_id&quot;: &quot;credit_card_7239357&quot;
+    },
+    {
+      &quot;transaction_type&quot;: &quot;refund&quot;,
+      &quot;amount&quot;: 585.22,
+      &quot;payment_method_id&quot;: &quot;credit_card_7239357&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>7. get_product_details(<code>{&quot;product_id&quot;: &quot;1075968781&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Electric Kettle&quot;,
+  &quot;product_id&quot;: &quot;1075968781&quot;,
+  &quot;variants&quot;: {
+    &quot;4064702754&quot;: {
+      &quot;item_id&quot;: &quot;4064702754&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 159.78
+    },
+    &quot;8142779083&quot;: {
+      &quot;item_id&quot;: &quot;8142779083&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 157.53
+    },
+    &quot;5428723833&quot;: {
+      &quot;item_id&quot;: &quot;5428723833&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 145.48
+    },
+    &quot;1240311797&quot;: {
+      &quot;item_id&quot;: &quot;1240311797&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 137.17
+    },
+    &quot;9132333852&quot;: {
+      &quot;item_id&quot;: &quot;9132333852&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 139.47
+    },
+    &quot;9472539378&quot;: {
+      &quot;item_id&quot;: &quot;9472539378&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 143.72
+    },
+    &quot;2243454707&quot;: {
+      &quot;item_id&quot;: &quot;2243454707&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 164.46
+    },
+    &quot;5268233322&quot;: {
+      &quot;item_id&quot;: &quot;5268233322&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 155.99
+    },
+    &quot;2698416822&quot;: {
+      &quot;item_id&quot;: &quot;2698416822&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 149.45
+    },
+    &quot;9335834276&quot;: {
+      &quot;item_id&quot;: &quot;9335834276&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 137.92
+    },
+    &quot;2323972008&quot;: {
+      &quot;item_id&quot;: &quot;2323972008&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 146.98
+    },
+    &quot;9624127908&quot;: {
+      &quot;item_id&quot;: &quot;9624127908&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 158.9
+    },
+    &quot;3015420423&quot;: {
+      &quot;item_id&quot;: &quot;3015420423&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 141.76
+    },
+    &quot;4458619711&quot;: {
+      &quot;item_id&quot;: &quot;4458619711&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 153.81
+    },
+    &quot;5930656038&quot;: {
+      &quot;item_id&quot;: &quot;5930656038&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 142.3
+    },
+    &quot;7602931732&quot;: {
+      &quot;item_id&quot;: &quot;7602931732&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 153.25
+    }
+  }
+}</pre>
+<h3>8. get_product_details(<code>{&quot;product_id&quot;: &quot;2344688344&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Wall Clock&quot;,
+  &quot;product_id&quot;: &quot;2344688344&quot;,
+  &quot;variants&quot;: {
+    &quot;8917609800&quot;: {
+      &quot;item_id&quot;: &quot;8917609800&quot;,
+      &quot;options&quot;: {
+        &quot;diameter&quot;: &quot;10 inches&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;type&quot;: &quot;digital&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 195.59
+    },
+    &quot;1859994221&quot;: {
+      &quot;item_id&quot;: &quot;1859994221&quot;,
+      &quot;options&quot;: {
+        &quot;diameter&quot;: &quot;10 inches&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;type&quot;: &quot;analog&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 182.85
+    },
+    &quot;6922203216&quot;: {
+      &quot;item_id&quot;: &quot;6922203216&quot;,
+      &quot;options&quot;: {
+        &quot;diameter&quot;: &quot;14 inches&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;type&quot;: &quot;digital&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 199.12
+    },
+    &quot;9850781806&quot;: {
+      &quot;item_id&quot;: &quot;9850781806&quot;,
+      &quot;options&quot;: {
+        &quot;diameter&quot;: &quot;14 inches&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;type&quot;: &quot;digital&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 184.48
+    },
+    &quot;8610532516&quot;: {
+      &quot;item_id&quot;: &quot;8610532516&quot;,
+      &quot;options&quot;: {
+        &quot;diameter&quot;: &quot;10 inches&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;type&quot;: &quot;digital&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 203.76
+    },
+    &quot;6508153405&quot;: {
+      &quot;item_id&quot;: &quot;6508153405&quot;,
+      &quot;options&quot;: {
+        &quot;diameter&quot;: &quot;12 inches&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;type&quot;: &quot;analog&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 191.55
+    },
+    &quot;7791931443&quot;: {
+      &quot;item_id&quot;: &quot;7791931443&quot;,
+      &quot;options&quot;: {
+        &quot;diameter&quot;: &quot;14 inches&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;type&quot;: &quot;analog&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 195.63
+    },
+    &quot;6534134392&quot;: {
+      &quot;item_id&quot;: &quot;6534134392&quot;,
+      &quot;options&quot;: {
+        &quot;diameter&quot;: &quot;10 inches&quot;,
+        &quot;color&quot;: &quot;wood&quot;,
+        &quot;type&quot;: &quot;analog&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 196.15
+    }
+  }
+}</pre>
+<h3>9. get_product_details(<code>{&quot;product_id&quot;: &quot;7363354090&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Hiking Boots&quot;,
+  &quot;product_id&quot;: &quot;7363354090&quot;,
+  &quot;variants&quot;: {
+    &quot;1615379700&quot;: {
+      &quot;item_id&quot;: &quot;1615379700&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;10&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 253.89
+    },
+    &quot;8106223139&quot;: {
+      &quot;item_id&quot;: &quot;8106223139&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;9&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 249.12
+    },
+    &quot;2658930189&quot;: {
+      &quot;item_id&quot;: &quot;2658930189&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;9&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 241.68
+    },
+    &quot;3812493782&quot;: {
+      &quot;item_id&quot;: &quot;3812493782&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;7&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 244.34
+    },
+    &quot;2648909398&quot;: {
+      &quot;item_id&quot;: &quot;2648909398&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;8&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 240.87
+    },
+    &quot;4582956489&quot;: {
+      &quot;item_id&quot;: &quot;4582956489&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;12&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 241.96
+    },
+    &quot;7228247242&quot;: {
+      &quot;item_id&quot;: &quot;7228247242&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;10&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 251.38
+    },
+    &quot;2185126308&quot;: {
+      &quot;item_id&quot;: &quot;2185126308&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;10&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 241.9
+    },
+    &quot;6159919747&quot;: {
+      &quot;item_id&quot;: &quot;6159919747&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;11&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 259.75
+    },
+    &quot;1437889264&quot;: {
+      &quot;item_id&quot;: &quot;1437889264&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;7&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 258.09
+    },
+    &quot;8277474082&quot;: {
+      &quot;item_id&quot;: &quot;8277474082&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;12&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 236.57
+    },
+    &quot;6546364613&quot;: {
+      &quot;item_id&quot;: &quot;6546364613&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;11&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 231.43
+    },
+    &quot;1262139877&quot;: {
+      &quot;item_id&quot;: &quot;1262139877&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;7&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 239.99
+    },
+    &quot;6595128475&quot;: {
+      &quot;item_id&quot;: &quot;6595128475&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;9&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 237.65
+    },
+    &quot;5676696062&quot;: {
+      &quot;item_id&quot;: &quot;5676696062&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;11&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 245.99
+    },
+    &quot;4694984344&quot;: {
+      &quot;item_id&quot;: &quot;4694984344&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;12&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 239.78
+    },
+    &quot;3613716226&quot;: {
+      &quot;item_id&quot;: &quot;3613716226&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;8&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 253.54
+    },
+    &quot;8118291112&quot;: {
+      &quot;item_id&quot;: &quot;8118291112&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;12&quot;,
+        &quot;material&quot;: &quot;leather&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 260.56
+    },
+    &quot;4127323219&quot;: {
+      &quot;item_id&quot;: &quot;4127323219&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;10&quot;,
+        &quot;material&quot;: &quot;synthetic&quot;,
+        &quot;waterproof&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 251.82
+    }
+  }
+}</pre>
+<h3>10. get_order_details(<code>{&quot;order_id&quot;: &quot;#W9284598&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W9284598&quot;,
+  &quot;user_id&quot;: &quot;emma_kovacs_9839&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;637 Pine Lane&quot;,
+    &quot;address2&quot;: &quot;Suite 443&quot;,
+    &quot;city&quot;: &quot;Jacksonville&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;FL&quot;,
+    &quot;zip&quot;: &quot;32190&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Cycling Helmet&quot;,
+      &quot;product_id&quot;: &quot;7765186836&quot;,
+      &quot;item_id&quot;: &quot;3264130640&quot;,
+      &quot;price&quot;: 211.41,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Water Bottle&quot;,
+      &quot;product_id&quot;: &quot;8310926033&quot;,
+      &quot;item_id&quot;: &quot;1434748144&quot;,
+      &quot;price&quot;: 49.72,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1000ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;red&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Digital Camera&quot;,
+      &quot;product_id&quot;: &quot;8940227892&quot;,
+      &quot;item_id&quot;: &quot;7195021808&quot;,
+      &quot;price&quot;: 2909.87,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;5x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Dumbbell Set&quot;,
+      &quot;product_id&quot;: &quot;7233192239&quot;,
+      &quot;item_id&quot;: &quot;3877338112&quot;,
+      &quot;price&quot;: 545.68,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Cycling Helmet&quot;,
+      &quot;product_id&quot;: &quot;7765186836&quot;,
+      &quot;item_id&quot;: &quot;7811981098&quot;,
+      &quot;price&quot;: 213.86,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 3930.54,
+      &quot;payment_method_id&quot;: &quot;credit_card_7239357&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>11. get_product_details(<code>{&quot;product_id&quot;: &quot;7765186836&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Cycling Helmet&quot;,
+  &quot;product_id&quot;: &quot;7765186836&quot;,
+  &quot;variants&quot;: {
+    &quot;3358616356&quot;: {
+      &quot;item_id&quot;: &quot;3358616356&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 197.33
+    },
+    &quot;8573379326&quot;: {
+      &quot;item_id&quot;: &quot;8573379326&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 196.73
+    },
+    &quot;1676105083&quot;: {
+      &quot;item_id&quot;: &quot;1676105083&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 191.56
+    },
+    &quot;7811981098&quot;: {
+      &quot;item_id&quot;: &quot;7811981098&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 213.86
+    },
+    &quot;8591113813&quot;: {
+      &quot;item_id&quot;: &quot;8591113813&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 192.65
+    },
+    &quot;5537798301&quot;: {
+      &quot;item_id&quot;: &quot;5537798301&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 204.47
+    },
+    &quot;7907773809&quot;: {
+      &quot;item_id&quot;: &quot;7907773809&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 209.69
+    },
+    &quot;6048672633&quot;: {
+      &quot;item_id&quot;: &quot;6048672633&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 208.05
+    },
+    &quot;9013366374&quot;: {
+      &quot;item_id&quot;: &quot;9013366374&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 219.88
+    },
+    &quot;7401244629&quot;: {
+      &quot;item_id&quot;: &quot;7401244629&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 188.92
+    },
+    &quot;3339188619&quot;: {
+      &quot;item_id&quot;: &quot;3339188619&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 200.24
+    },
+    &quot;1596993217&quot;: {
+      &quot;item_id&quot;: &quot;1596993217&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 180.02
+    },
+    &quot;2206116040&quot;: {
+      &quot;item_id&quot;: &quot;2206116040&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 209.91
+    },
+    &quot;1719127154&quot;: {
+      &quot;item_id&quot;: &quot;1719127154&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 206.26
+    },
+    &quot;1665571435&quot;: {
+      &quot;item_id&quot;: &quot;1665571435&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;ventilation&quot;: &quot;high&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 196.89
+    },
+    &quot;8153356023&quot;: {
+      &quot;item_id&quot;: &quot;8153356023&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 212.47
+    },
+    &quot;5886093635&quot;: {
+      &quot;item_id&quot;: &quot;5886093635&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;S&quot;,
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 208.04
+    },
+    &quot;6401214406&quot;: {
+      &quot;item_id&quot;: &quot;6401214406&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;ventilation&quot;: &quot;low&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 187.02
+    },
+    &quot;6697922351&quot;: {
+      &quot;item_id&quot;: &quot;6697922351&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;L&quot;,
+        &quot;color&quot;: &quot;white&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 194.47
+    },
+    &quot;3264130640&quot;: {
+      &quot;item_id&quot;: &quot;3264130640&quot;,
+      &quot;options&quot;: {
+        &quot;size&quot;: &quot;M&quot;,
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;ventilation&quot;: &quot;medium&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 211.41
+    }
+  }
+}</pre>
+<h3>12. get_product_details(<code>{&quot;product_id&quot;: &quot;8310926033&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Water Bottle&quot;,
+  &quot;product_id&quot;: &quot;8310926033&quot;,
+  &quot;variants&quot;: {
+    &quot;1434748144&quot;: {
+      &quot;item_id&quot;: &quot;1434748144&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1000ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;red&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 49.72
+    },
+    &quot;4579334072&quot;: {
+      &quot;item_id&quot;: &quot;4579334072&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 54.85
+    },
+    &quot;6469567736&quot;: {
+      &quot;item_id&quot;: &quot;6469567736&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1000ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 47.84
+    },
+    &quot;3453331371&quot;: {
+      &quot;item_id&quot;: &quot;3453331371&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 52.79
+    },
+    &quot;2439754078&quot;: {
+      &quot;item_id&quot;: &quot;2439754078&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1000ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;red&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 49.51
+    },
+    &quot;7843064651&quot;: {
+      &quot;item_id&quot;: &quot;7843064651&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 50.14
+    },
+    &quot;7918497119&quot;: {
+      &quot;item_id&quot;: &quot;7918497119&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 54.51
+    },
+    &quot;5758737025&quot;: {
+      &quot;item_id&quot;: &quot;5758737025&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 45.09
+    },
+    &quot;7533802601&quot;: {
+      &quot;item_id&quot;: &quot;7533802601&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 48.59
+    },
+    &quot;3229676465&quot;: {
+      &quot;item_id&quot;: &quot;3229676465&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 51.94
+    },
+    &quot;2366567022&quot;: {
+      &quot;item_id&quot;: &quot;2366567022&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1000ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 54.04
+    },
+    &quot;6974536207&quot;: {
+      &quot;item_id&quot;: &quot;6974536207&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 49.3
+    },
+    &quot;6777246137&quot;: {
+      &quot;item_id&quot;: &quot;6777246137&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;red&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 47.76
+    },
+    &quot;8538875209&quot;: {
+      &quot;item_id&quot;: &quot;8538875209&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;500ml&quot;,
+        &quot;material&quot;: &quot;glass&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 45.13
+    },
+    &quot;9127591879&quot;: {
+      &quot;item_id&quot;: &quot;9127591879&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 48.47
+    },
+    &quot;7661609223&quot;: {
+      &quot;item_id&quot;: &quot;7661609223&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;1000ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 46.51
+    },
+    &quot;4947921075&quot;: {
+      &quot;item_id&quot;: &quot;4947921075&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;stainless steel&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 49.57
+    },
+    &quot;7199146548&quot;: {
+      &quot;item_id&quot;: &quot;7199146548&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;750ml&quot;,
+        &quot;material&quot;: &quot;plastic&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 48.02
+    }
+  }
+}</pre>
+<h3>13. get_product_details(<code>{&quot;product_id&quot;: &quot;8940227892&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Digital Camera&quot;,
+  &quot;product_id&quot;: &quot;8940227892&quot;,
+  &quot;variants&quot;: {
+    &quot;6384525445&quot;: {
+      &quot;item_id&quot;: &quot;6384525445&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;5x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2929.62
+    },
+    &quot;3892645120&quot;: {
+      &quot;item_id&quot;: &quot;3892645120&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;10x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 3070.64
+    },
+    &quot;1804581713&quot;: {
+      &quot;item_id&quot;: &quot;1804581713&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;3x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2875.61
+    },
+    &quot;9644439410&quot;: {
+      &quot;item_id&quot;: &quot;9644439410&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;20MP&quot;,
+        &quot;zoom&quot;: &quot;5x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3280.31
+    },
+    &quot;5996159312&quot;: {
+      &quot;item_id&quot;: &quot;5996159312&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;24MP&quot;,
+        &quot;zoom&quot;: &quot;3x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2895.55
+    },
+    &quot;7255224608&quot;: {
+      &quot;item_id&quot;: &quot;7255224608&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;3x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2922.97
+    },
+    &quot;2284404181&quot;: {
+      &quot;item_id&quot;: &quot;2284404181&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;20MP&quot;,
+        &quot;zoom&quot;: &quot;5x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 3204.43
+    },
+    &quot;7583936705&quot;: {
+      &quot;item_id&quot;: &quot;7583936705&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;20MP&quot;,
+        &quot;zoom&quot;: &quot;10x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 3101.43
+    },
+    &quot;9973034634&quot;: {
+      &quot;item_id&quot;: &quot;9973034634&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;20MP&quot;,
+        &quot;zoom&quot;: &quot;3x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2850.32
+    },
+    &quot;5484530610&quot;: {
+      &quot;item_id&quot;: &quot;5484530610&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;24MP&quot;,
+        &quot;zoom&quot;: &quot;10x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 3109.83
+    },
+    &quot;4326528037&quot;: {
+      &quot;item_id&quot;: &quot;4326528037&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;24MP&quot;,
+        &quot;zoom&quot;: &quot;5x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2714.51
+    },
+    &quot;9228757377&quot;: {
+      &quot;item_id&quot;: &quot;9228757377&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;10x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3066.23
+    },
+    &quot;7195021808&quot;: {
+      &quot;item_id&quot;: &quot;7195021808&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;5x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2909.87
+    },
+    &quot;8363011723&quot;: {
+      &quot;item_id&quot;: &quot;8363011723&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;20MP&quot;,
+        &quot;zoom&quot;: &quot;3x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2823.96
+    }
+  }
+}</pre>
+<h3>14. get_product_details(<code>{&quot;product_id&quot;: &quot;7233192239&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Dumbbell Set&quot;,
+  &quot;product_id&quot;: &quot;7233192239&quot;,
+  &quot;variants&quot;: {
+    &quot;8140269513&quot;: {
+      &quot;item_id&quot;: &quot;8140269513&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 528.12
+    },
+    &quot;2444431651&quot;: {
+      &quot;item_id&quot;: &quot;2444431651&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 534.84
+    },
+    &quot;8068777068&quot;: {
+      &quot;item_id&quot;: &quot;8068777068&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 507.13
+    },
+    &quot;3333391894&quot;: {
+      &quot;item_id&quot;: &quot;3333391894&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 534.14
+    },
+    &quot;4422467033&quot;: {
+      &quot;item_id&quot;: &quot;4422467033&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 483.47
+    },
+    &quot;1300392224&quot;: {
+      &quot;item_id&quot;: &quot;1300392224&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 480.74
+    },
+    &quot;6227345631&quot;: {
+      &quot;item_id&quot;: &quot;6227345631&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 483.45
+    },
+    &quot;6130713659&quot;: {
+      &quot;item_id&quot;: &quot;6130713659&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 483.66
+    },
+    &quot;6245231688&quot;: {
+      &quot;item_id&quot;: &quot;6245231688&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 522.03
+    },
+    &quot;3877338112&quot;: {
+      &quot;item_id&quot;: &quot;3877338112&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 545.68
+    },
+    &quot;6171242004&quot;: {
+      &quot;item_id&quot;: &quot;6171242004&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 462.84
+    },
+    &quot;7159180318&quot;: {
+      &quot;item_id&quot;: &quot;7159180318&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 512.88
+    },
+    &quot;3735133539&quot;: {
+      &quot;item_id&quot;: &quot;3735133539&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;30-50 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 508.37
+    },
+    &quot;3275928196&quot;: {
+      &quot;item_id&quot;: &quot;3275928196&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 511.63
+    },
+    &quot;2194493783&quot;: {
+      &quot;item_id&quot;: &quot;2194493783&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 471.64
+    },
+    &quot;6921939887&quot;: {
+      &quot;item_id&quot;: &quot;6921939887&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;55-75 lbs&quot;,
+        &quot;material&quot;: &quot;iron&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 451.62
+    },
+    &quot;7896397433&quot;: {
+      &quot;item_id&quot;: &quot;7896397433&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;set type&quot;: &quot;adjustable&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 457.81
+    },
+    &quot;6585768447&quot;: {
+      &quot;item_id&quot;: &quot;6585768447&quot;,
+      &quot;options&quot;: {
+        &quot;weight range&quot;: &quot;5-25 lbs&quot;,
+        &quot;material&quot;: &quot;urethane&quot;,
+        &quot;set type&quot;: &quot;fixed&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 467.69
+    }
+  }
+}</pre>
+<h2 id="gold">Records read along the gold trajectory</h2><p class="muted">The reads of the reference solution, run in order on the task&#x27;s database; the gold writes between them are executed (marked below) and change later reads.</p>
+<h3>1. write executed: modify_pending_order_items(<code>{&quot;item_ids&quot;: [&quot;3453331371&quot;], &quot;new_item_ids&quot;: [&quot;2439754078&quot;], &quot;order_id&quot;: &quot;#W8661412&quot;, &quot;payment_method_id&quot;: &quot;credit_card_7239357&quot;}</code>)</h3></section>
+</body></html>

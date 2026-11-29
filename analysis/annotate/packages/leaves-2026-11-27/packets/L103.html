@@ -1,0 +1,1555 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaf L103</title><style>
+:root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
+--mark:#fff2b3;--ok:#1b7f4c;--warn:#a86a00;--bad:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e6e7ea;--muted:#a0a4ab;
+--line:#33363d;--panel:#1f2227;--accent:#6aa7ef;--mark:#4a4115;--ok:#5fd39a;--warn:#f0b54a;
+--bad:#ff8a80}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,
+sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;border-bottom:1px solid var(--line);
+padding-bottom:4px;margin-top:28px}h3{font-size:14px;margin:16px 0 4px}
+a{color:var(--accent)}code,pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--panel);
+border:1px solid var(--line);border-radius:4px;padding:8px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);
+padding:3px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+tr.target{background:var(--mark);font-weight:600}
+.big{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.note{background:var(--panel);border-left:3px solid var(--accent);
+padding:6px 10px}
+.correct{color:var(--ok)}.wrong-argument,.extra{color:var(--warn)}
+.missing,.error,.unanswered{color:var(--bad)}
+</style></head>
+<body>
+<h1>Leaf L103</h1>
+<p class="muted">retail task 92. Label this one value in
+<code>sheet.csv</code> (row L103): <b>label</b> = user / tool / both / derived,
+<b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
+the instructions and records.</p>
+<section id="value"><h2>The value</h2>
+<p class="big"><code>1631806422</code></p>
+<p>type: string; argument <code>item_ids[2]</code> of
+<code>return_delivered_order_items</code></p></section>
+<section id="write"><h2>The gold write</h2>
+<p>return_delivered_order_items(<code>{&quot;item_ids&quot;: [&quot;4545791457&quot;, &quot;3098764622&quot;, &quot;1631806422&quot;], &quot;order_id&quot;: &quot;#W7553978&quot;, &quot;payment_method_id&quot;: &quot;credit_card_5902940&quot;}</code>)</p>
+<table><tr><th>#</th><th>leaf</th><th>gold value</th></tr><tr><td>0</td><td><code>order_id</code></td><td><code>&quot;#W7553978&quot;</code></td></tr><tr><td>1</td><td><code>item_ids[0]</code></td><td><code>&quot;4545791457&quot;</code></td></tr><tr><td>2</td><td><code>item_ids[1]</code></td><td><code>&quot;3098764622&quot;</code></td></tr><tr class="target"><td>3</td><td><code>item_ids[2]</code></td><td><code>&quot;1631806422&quot;</code></td></tr><tr><td>4</td><td><code>payment_method_id</code></td><td><code>&quot;credit_card_5902940&quot;</code></td></tr></table></section>
+<section id="instructions"><h2>Customer instructions</h2>
+<p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
+"tomorrow" is 2024-05-16.</p>
+<h3>Reason for call</h3><pre>You are angry about the quality of the two skateboards you just bought. You want to return them and refund to credit card.  If the agent asks for confirmation, do not say yes immediately, because you also want to return the smart watch and e-reader.</pre>
+<h3>Known info</h3><pre>You name is Mei Ahmed and your zip code is 78705.</pre>
+<h3>Unknown info</h3><pre>You do not remember your email address</pre>
+<h3>Task instructions</h3><pre>You are polite and outgoing.</pre></section>
+<section id="records"><h2 id="preload">Preloaded records</h2><p class="muted">Read for the agent before the conversation starts (the customer&#x27;s profile and every reservation / order with its products), in this order.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;mei_ahmed_4909&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;mei_ahmed_4909&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Mei&quot;,
+    &quot;last_name&quot;: &quot;Ahmed&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;572 Cedar Street&quot;,
+    &quot;address2&quot;: &quot;Suite 469&quot;,
+    &quot;city&quot;: &quot;Austin&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;78705&quot;
+  },
+  &quot;email&quot;: &quot;mei.ahmed4901@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;credit_card_5902940&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_5902940&quot;,
+      &quot;brand&quot;: &quot;mastercard&quot;,
+      &quot;last_four&quot;: &quot;9375&quot;
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W7553978&quot;,
+    &quot;#W3239882&quot;,
+    &quot;#W2598324&quot;
+  ]
+}</pre>
+<h3>2. get_order_details(<code>{&quot;order_id&quot;: &quot;#W7553978&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W7553978&quot;,
+  &quot;user_id&quot;: &quot;mei_ahmed_4909&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;572 Cedar Street&quot;,
+    &quot;address2&quot;: &quot;Suite 469&quot;,
+    &quot;city&quot;: &quot;Austin&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;78705&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Skateboard&quot;,
+      &quot;product_id&quot;: &quot;1968349452&quot;,
+      &quot;item_id&quot;: &quot;4545791457&quot;,
+      &quot;price&quot;: 186.06,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Vacuum Cleaner&quot;,
+      &quot;product_id&quot;: &quot;1762337868&quot;,
+      &quot;item_id&quot;: &quot;1345513440&quot;,
+      &quot;price&quot;: 655.59,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;canister&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Skateboard&quot;,
+      &quot;product_id&quot;: &quot;1968349452&quot;,
+      &quot;item_id&quot;: &quot;3098764622&quot;,
+      &quot;price&quot;: 202.13,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Smart Watch&quot;,
+      &quot;product_id&quot;: &quot;6945232052&quot;,
+      &quot;item_id&quot;: &quot;1631806422&quot;,
+      &quot;price&quot;: 339.85,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;metal&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;delivered&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;873459681869&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;4545791457&quot;,
+        &quot;1345513440&quot;,
+        &quot;3098764622&quot;,
+        &quot;1631806422&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 1383.63,
+      &quot;payment_method_id&quot;: &quot;credit_card_5902940&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>3. get_product_details(<code>{&quot;product_id&quot;: &quot;1968349452&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Skateboard&quot;,
+  &quot;product_id&quot;: &quot;1968349452&quot;,
+  &quot;variants&quot;: {
+    &quot;6843647669&quot;: {
+      &quot;item_id&quot;: &quot;6843647669&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 180.1
+    },
+    &quot;3232433601&quot;: {
+      &quot;item_id&quot;: &quot;3232433601&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;maple&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 204.14
+    },
+    &quot;3098764622&quot;: {
+      &quot;item_id&quot;: &quot;3098764622&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 202.13
+    },
+    &quot;3541421151&quot;: {
+      &quot;item_id&quot;: &quot;3541421151&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 193.79
+    },
+    &quot;4545791457&quot;: {
+      &quot;item_id&quot;: &quot;4545791457&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 186.06
+    },
+    &quot;6313971174&quot;: {
+      &quot;item_id&quot;: &quot;6313971174&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 193.97
+    },
+    &quot;3877188862&quot;: {
+      &quot;item_id&quot;: &quot;3877188862&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 182.03
+    },
+    &quot;5038485381&quot;: {
+      &quot;item_id&quot;: &quot;5038485381&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 189.65
+    },
+    &quot;9594745976&quot;: {
+      &quot;item_id&quot;: &quot;9594745976&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 184.13
+    },
+    &quot;6673921677&quot;: {
+      &quot;item_id&quot;: &quot;6673921677&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 189.57
+    },
+    &quot;6956751343&quot;: {
+      &quot;item_id&quot;: &quot;6956751343&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 217.06
+    },
+    &quot;5489028872&quot;: {
+      &quot;item_id&quot;: &quot;5489028872&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 187.71
+    },
+    &quot;8176740019&quot;: {
+      &quot;item_id&quot;: &quot;8176740019&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 208.6
+    },
+    &quot;5120532699&quot;: {
+      &quot;item_id&quot;: &quot;5120532699&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;maple&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 187.23
+    },
+    &quot;5312063289&quot;: {
+      &quot;item_id&quot;: &quot;5312063289&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 195.15
+    },
+    &quot;4293355847&quot;: {
+      &quot;item_id&quot;: &quot;4293355847&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;bamboo&quot;,
+        &quot;length&quot;: &quot;31 inch&quot;,
+        &quot;design&quot;: &quot;plain&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 200.8
+    },
+    &quot;2819462352&quot;: {
+      &quot;item_id&quot;: &quot;2819462352&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;maple&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 180.66
+    },
+    &quot;2177997696&quot;: {
+      &quot;item_id&quot;: &quot;2177997696&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;plastic&quot;,
+        &quot;length&quot;: &quot;28 inch&quot;,
+        &quot;design&quot;: &quot;custom&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 206.6
+    },
+    &quot;2343503231&quot;: {
+      &quot;item_id&quot;: &quot;2343503231&quot;,
+      &quot;options&quot;: {
+        &quot;deck material&quot;: &quot;maple&quot;,
+        &quot;length&quot;: &quot;34 inch&quot;,
+        &quot;design&quot;: &quot;graphic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 196.86
+    }
+  }
+}</pre>
+<h3>4. get_product_details(<code>{&quot;product_id&quot;: &quot;1762337868&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Vacuum Cleaner&quot;,
+  &quot;product_id&quot;: &quot;1762337868&quot;,
+  &quot;variants&quot;: {
+    &quot;4602305039&quot;: {
+      &quot;item_id&quot;: &quot;4602305039&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;robotic&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 561.05
+    },
+    &quot;3019027053&quot;: {
+      &quot;item_id&quot;: &quot;3019027053&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;upright&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 553.03
+    },
+    &quot;1345513440&quot;: {
+      &quot;item_id&quot;: &quot;1345513440&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;canister&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 655.59
+    },
+    &quot;4806644905&quot;: {
+      &quot;item_id&quot;: &quot;4806644905&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;robotic&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 658.89
+    },
+    &quot;7407609582&quot;: {
+      &quot;item_id&quot;: &quot;7407609582&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;upright&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;HEPA filter&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 602.48
+    },
+    &quot;4965355367&quot;: {
+      &quot;item_id&quot;: &quot;4965355367&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;robotic&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;pet hair removal&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 620.07
+    },
+    &quot;3526747930&quot;: {
+      &quot;item_id&quot;: &quot;3526747930&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;upright&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;pet hair removal&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 540.12
+    },
+    &quot;2872451762&quot;: {
+      &quot;item_id&quot;: &quot;2872451762&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;canister&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;pet hair removal&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 622.12
+    },
+    &quot;7958300294&quot;: {
+      &quot;item_id&quot;: &quot;7958300294&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;canister&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;pet hair removal&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 642.72
+    },
+    &quot;9970989750&quot;: {
+      &quot;item_id&quot;: &quot;9970989750&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;upright&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 569.43
+    },
+    &quot;4725166838&quot;: {
+      &quot;item_id&quot;: &quot;4725166838&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;robotic&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;HEPA filter&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 602.11
+    },
+    &quot;1304426904&quot;: {
+      &quot;item_id&quot;: &quot;1304426904&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;canister&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;HEPA filter&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 565.79
+    },
+    &quot;6259501109&quot;: {
+      &quot;item_id&quot;: &quot;6259501109&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;robotic&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;pet hair removal&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 652.61
+    }
+  }
+}</pre>
+<h3>5. get_product_details(<code>{&quot;product_id&quot;: &quot;6945232052&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Smart Watch&quot;,
+  &quot;product_id&quot;: &quot;6945232052&quot;,
+  &quot;variants&quot;: {
+    &quot;4920090458&quot;: {
+      &quot;item_id&quot;: &quot;4920090458&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 381.87
+    },
+    &quot;9320099340&quot;: {
+      &quot;item_id&quot;: &quot;9320099340&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 375.03
+    },
+    &quot;2860956907&quot;: {
+      &quot;item_id&quot;: &quot;2860956907&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 315.61
+    },
+    &quot;1631806422&quot;: {
+      &quot;item_id&quot;: &quot;1631806422&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;metal&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 339.85
+    },
+    &quot;9192177173&quot;: {
+      &quot;item_id&quot;: &quot;9192177173&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;metal&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 335.99
+    },
+    &quot;4900990404&quot;: {
+      &quot;item_id&quot;: &quot;4900990404&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;band material&quot;: &quot;metal&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 336.71
+    },
+    &quot;8739626972&quot;: {
+      &quot;item_id&quot;: &quot;8739626972&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 370.87
+    },
+    &quot;1706622510&quot;: {
+      &quot;item_id&quot;: &quot;1706622510&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;metal&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 328.67
+    },
+    &quot;2540052208&quot;: {
+      &quot;item_id&quot;: &quot;2540052208&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 346.42
+    },
+    &quot;5694328282&quot;: {
+      &quot;item_id&quot;: &quot;5694328282&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 323.19
+    },
+    &quot;9408160950&quot;: {
+      &quot;item_id&quot;: &quot;9408160950&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 381.26
+    },
+    &quot;2554056026&quot;: {
+      &quot;item_id&quot;: &quot;2554056026&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;metal&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 367.38
+    },
+    &quot;1007724142&quot;: {
+      &quot;item_id&quot;: &quot;1007724142&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 382.41
+    },
+    &quot;2993891288&quot;: {
+      &quot;item_id&quot;: &quot;2993891288&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 383.08
+    },
+    &quot;9811090008&quot;: {
+      &quot;item_id&quot;: &quot;9811090008&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;silver&quot;,
+        &quot;band material&quot;: &quot;leather&quot;,
+        &quot;display&quot;: &quot;LCD&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 370.38
+    },
+    &quot;2681513500&quot;: {
+      &quot;item_id&quot;: &quot;2681513500&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;gold&quot;,
+        &quot;band material&quot;: &quot;silicone&quot;,
+        &quot;display&quot;: &quot;AMOLED&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 356.23
+    }
+  }
+}</pre>
+<h3>6. get_order_details(<code>{&quot;order_id&quot;: &quot;#W3239882&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W3239882&quot;,
+  &quot;user_id&quot;: &quot;mei_ahmed_4909&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;572 Cedar Street&quot;,
+    &quot;address2&quot;: &quot;Suite 469&quot;,
+    &quot;city&quot;: &quot;Austin&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;78705&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;E-Reader&quot;,
+      &quot;product_id&quot;: &quot;3801771308&quot;,
+      &quot;item_id&quot;: &quot;9494281769&quot;,
+      &quot;price&quot;: 252.06,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Tablet&quot;,
+      &quot;product_id&quot;: &quot;8024098596&quot;,
+      &quot;item_id&quot;: &quot;2106335193&quot;,
+      &quot;price&quot;: 903.95,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Portable Charger&quot;,
+      &quot;product_id&quot;: &quot;6942297802&quot;,
+      &quot;item_id&quot;: &quot;2146648441&quot;,
+      &quot;price&quot;: 105.85,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;10000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Makeup Kit&quot;,
+      &quot;product_id&quot;: &quot;5149340237&quot;,
+      &quot;item_id&quot;: &quot;6509212169&quot;,
+      &quot;price&quot;: 256.14,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;light&quot;,
+        &quot;kit size&quot;: &quot;professional&quot;,
+        &quot;brand&quot;: &quot;Brand A&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;delivered&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;618282621876&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;9494281769&quot;,
+        &quot;2106335193&quot;,
+        &quot;2146648441&quot;,
+        &quot;6509212169&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 1518.0,
+      &quot;payment_method_id&quot;: &quot;credit_card_5902940&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>7. get_product_details(<code>{&quot;product_id&quot;: &quot;3801771308&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;E-Reader&quot;,
+  &quot;product_id&quot;: &quot;3801771308&quot;,
+  &quot;variants&quot;: {
+    &quot;9494281769&quot;: {
+      &quot;item_id&quot;: &quot;9494281769&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 252.06
+    },
+    &quot;4273929280&quot;: {
+      &quot;item_id&quot;: &quot;4273929280&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi + Cellular&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 244.95
+    },
+    &quot;6268080249&quot;: {
+      &quot;item_id&quot;: &quot;6268080249&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 244.02
+    },
+    &quot;5510402676&quot;: {
+      &quot;item_id&quot;: &quot;5510402676&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;6-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 267.07
+    },
+    &quot;7609274509&quot;: {
+      &quot;item_id&quot;: &quot;7609274509&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 243.4
+    },
+    &quot;5418781403&quot;: {
+      &quot;item_id&quot;: &quot;5418781403&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi + Cellular&quot;,
+        &quot;storage&quot;: &quot;8GB&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 267.58
+    }
+  }
+}</pre>
+<h3>8. get_product_details(<code>{&quot;product_id&quot;: &quot;8024098596&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Tablet&quot;,
+  &quot;product_id&quot;: &quot;8024098596&quot;,
+  &quot;variants&quot;: {
+    &quot;3788616824&quot;: {
+      &quot;item_id&quot;: &quot;3788616824&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 951.21
+    },
+    &quot;2235648106&quot;: {
+      &quot;item_id&quot;: &quot;2235648106&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1054.43
+    },
+    &quot;7535423717&quot;: {
+      &quot;item_id&quot;: &quot;7535423717&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 904.46
+    },
+    &quot;2106335193&quot;: {
+      &quot;item_id&quot;: &quot;2106335193&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 903.95
+    },
+    &quot;6501071631&quot;: {
+      &quot;item_id&quot;: &quot;6501071631&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1018.68
+    },
+    &quot;2633090267&quot;: {
+      &quot;item_id&quot;: &quot;2633090267&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 1046.33
+    },
+    &quot;4803681337&quot;: {
+      &quot;item_id&quot;: &quot;4803681337&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 962.34
+    },
+    &quot;6065192424&quot;: {
+      &quot;item_id&quot;: &quot;6065192424&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 989.7
+    },
+    &quot;7187199153&quot;: {
+      &quot;item_id&quot;: &quot;7187199153&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 983.62
+    },
+    &quot;4913411651&quot;: {
+      &quot;item_id&quot;: &quot;4913411651&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 941.03
+    },
+    &quot;8551474201&quot;: {
+      &quot;item_id&quot;: &quot;8551474201&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;8-inch&quot;,
+        &quot;storage&quot;: &quot;64GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 938.92
+    },
+    &quot;4615543240&quot;: {
+      &quot;item_id&quot;: &quot;4615543240&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;7-inch&quot;,
+        &quot;storage&quot;: &quot;32GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 1042.93
+    },
+    &quot;6948061616&quot;: {
+      &quot;item_id&quot;: &quot;6948061616&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;gold&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 950.96
+    },
+    &quot;4131464125&quot;: {
+      &quot;item_id&quot;: &quot;4131464125&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;10-inch&quot;,
+        &quot;storage&quot;: &quot;128GB&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 960.67
+    }
+  }
+}</pre>
+<h3>9. get_product_details(<code>{&quot;product_id&quot;: &quot;6942297802&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Portable Charger&quot;,
+  &quot;product_id&quot;: &quot;6942297802&quot;,
+  &quot;variants&quot;: {
+    &quot;7866854614&quot;: {
+      &quot;item_id&quot;: &quot;7866854614&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;5000mAh&quot;,
+        &quot;output&quot;: &quot;USB-C&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 105.49
+    },
+    &quot;8349903180&quot;: {
+      &quot;item_id&quot;: &quot;8349903180&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;20000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 102.07
+    },
+    &quot;8827799340&quot;: {
+      &quot;item_id&quot;: &quot;8827799340&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;5000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 106.44
+    },
+    &quot;2146648441&quot;: {
+      &quot;item_id&quot;: &quot;2146648441&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;10000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 105.85
+    },
+    &quot;7884173033&quot;: {
+      &quot;item_id&quot;: &quot;7884173033&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;10000mAh&quot;,
+        &quot;output&quot;: &quot;USB-C&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 101.99
+    },
+    &quot;7903094618&quot;: {
+      &quot;item_id&quot;: &quot;7903094618&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;5000mAh&quot;,
+        &quot;output&quot;: &quot;USB-A&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 90.32
+    },
+    &quot;1178356107&quot;: {
+      &quot;item_id&quot;: &quot;1178356107&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;20000mAh&quot;,
+        &quot;output&quot;: &quot;USB-C&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 98.25
+    },
+    &quot;4063401924&quot;: {
+      &quot;item_id&quot;: &quot;4063401924&quot;,
+      &quot;options&quot;: {
+        &quot;capacity&quot;: &quot;20000mAh&quot;,
+        &quot;output&quot;: &quot;Wireless&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 109.27
+    }
+  }
+}</pre>
+<h3>10. get_product_details(<code>{&quot;product_id&quot;: &quot;5149340237&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Makeup Kit&quot;,
+  &quot;product_id&quot;: &quot;5149340237&quot;,
+  &quot;variants&quot;: {
+    &quot;1573035764&quot;: {
+      &quot;item_id&quot;: &quot;1573035764&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;dark&quot;,
+        &quot;kit size&quot;: &quot;professional&quot;,
+        &quot;brand&quot;: &quot;Brand A&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 253.98
+    },
+    &quot;1709726483&quot;: {
+      &quot;item_id&quot;: &quot;1709726483&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;medium&quot;,
+        &quot;kit size&quot;: &quot;basic&quot;,
+        &quot;brand&quot;: &quot;Brand A&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 230.26
+    },
+    &quot;3913310464&quot;: {
+      &quot;item_id&quot;: &quot;3913310464&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;dark&quot;,
+        &quot;kit size&quot;: &quot;basic&quot;,
+        &quot;brand&quot;: &quot;Brand A&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 272.2
+    },
+    &quot;6254646215&quot;: {
+      &quot;item_id&quot;: &quot;6254646215&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;dark&quot;,
+        &quot;kit size&quot;: &quot;basic&quot;,
+        &quot;brand&quot;: &quot;Brand B&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 248.85
+    },
+    &quot;6509212169&quot;: {
+      &quot;item_id&quot;: &quot;6509212169&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;light&quot;,
+        &quot;kit size&quot;: &quot;professional&quot;,
+        &quot;brand&quot;: &quot;Brand A&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 256.14
+    },
+    &quot;3017803871&quot;: {
+      &quot;item_id&quot;: &quot;3017803871&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;medium&quot;,
+        &quot;kit size&quot;: &quot;basic&quot;,
+        &quot;brand&quot;: &quot;Brand C&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 237.37
+    },
+    &quot;5012998807&quot;: {
+      &quot;item_id&quot;: &quot;5012998807&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;dark&quot;,
+        &quot;kit size&quot;: &quot;professional&quot;,
+        &quot;brand&quot;: &quot;Brand B&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 258.71
+    },
+    &quot;2882812427&quot;: {
+      &quot;item_id&quot;: &quot;2882812427&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;medium&quot;,
+        &quot;kit size&quot;: &quot;professional&quot;,
+        &quot;brand&quot;: &quot;Brand A&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 261.11
+    },
+    &quot;4624254797&quot;: {
+      &quot;item_id&quot;: &quot;4624254797&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;light&quot;,
+        &quot;kit size&quot;: &quot;basic&quot;,
+        &quot;brand&quot;: &quot;Brand C&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 272.99
+    },
+    &quot;7736359414&quot;: {
+      &quot;item_id&quot;: &quot;7736359414&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;medium&quot;,
+        &quot;kit size&quot;: &quot;professional&quot;,
+        &quot;brand&quot;: &quot;Brand C&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 253.08
+    },
+    &quot;8090061879&quot;: {
+      &quot;item_id&quot;: &quot;8090061879&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;light&quot;,
+        &quot;kit size&quot;: &quot;basic&quot;,
+        &quot;brand&quot;: &quot;Brand B&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 261.4
+    },
+    &quot;7902309762&quot;: {
+      &quot;item_id&quot;: &quot;7902309762&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;light&quot;,
+        &quot;kit size&quot;: &quot;professional&quot;,
+        &quot;brand&quot;: &quot;Brand B&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 243.62
+    },
+    &quot;1763705424&quot;: {
+      &quot;item_id&quot;: &quot;1763705424&quot;,
+      &quot;options&quot;: {
+        &quot;skin tone&quot;: &quot;dark&quot;,
+        &quot;kit size&quot;: &quot;professional&quot;,
+        &quot;brand&quot;: &quot;Brand C&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 235.44
+    }
+  }
+}</pre>
+<h3>11. get_order_details(<code>{&quot;order_id&quot;: &quot;#W2598324&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W2598324&quot;,
+  &quot;user_id&quot;: &quot;mei_ahmed_4909&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;572 Cedar Street&quot;,
+    &quot;address2&quot;: &quot;Suite 469&quot;,
+    &quot;city&quot;: &quot;Austin&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;78705&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Digital Camera&quot;,
+      &quot;product_id&quot;: &quot;8940227892&quot;,
+      &quot;item_id&quot;: &quot;7583936705&quot;,
+      &quot;price&quot;: 3101.43,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;20MP&quot;,
+        &quot;zoom&quot;: &quot;10x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Espresso Machine&quot;,
+      &quot;product_id&quot;: &quot;4354588079&quot;,
+      &quot;item_id&quot;: &quot;3379843752&quot;,
+      &quot;price&quot;: 3203.76,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 6305.19,
+      &quot;payment_method_id&quot;: &quot;credit_card_5902940&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>12. get_product_details(<code>{&quot;product_id&quot;: &quot;8940227892&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Digital Camera&quot;,
+  &quot;product_id&quot;: &quot;8940227892&quot;,
+  &quot;variants&quot;: {
+    &quot;6384525445&quot;: {
+      &quot;item_id&quot;: &quot;6384525445&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;5x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2929.62
+    },
+    &quot;3892645120&quot;: {
+      &quot;item_id&quot;: &quot;3892645120&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;10x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 3070.64
+    },
+    &quot;1804581713&quot;: {
+      &quot;item_id&quot;: &quot;1804581713&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;3x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2875.61
+    },
+    &quot;9644439410&quot;: {
+      &quot;item_id&quot;: &quot;9644439410&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;20MP&quot;,
+        &quot;zoom&quot;: &quot;5x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3280.31
+    },
+    &quot;5996159312&quot;: {
+      &quot;item_id&quot;: &quot;5996159312&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;24MP&quot;,
+        &quot;zoom&quot;: &quot;3x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2895.55
+    },
+    &quot;7255224608&quot;: {
+      &quot;item_id&quot;: &quot;7255224608&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;3x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2922.97
+    },
+    &quot;2284404181&quot;: {
+      &quot;item_id&quot;: &quot;2284404181&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;20MP&quot;,
+        &quot;zoom&quot;: &quot;5x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 3204.43
+    },
+    &quot;7583936705&quot;: {
+      &quot;item_id&quot;: &quot;7583936705&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;20MP&quot;,
+        &quot;zoom&quot;: &quot;10x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 3101.43
+    },
+    &quot;9973034634&quot;: {
+      &quot;item_id&quot;: &quot;9973034634&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;20MP&quot;,
+        &quot;zoom&quot;: &quot;3x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2850.32
+    },
+    &quot;5484530610&quot;: {
+      &quot;item_id&quot;: &quot;5484530610&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;24MP&quot;,
+        &quot;zoom&quot;: &quot;10x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 3109.83
+    },
+    &quot;4326528037&quot;: {
+      &quot;item_id&quot;: &quot;4326528037&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;24MP&quot;,
+        &quot;zoom&quot;: &quot;5x&quot;,
+        &quot;storage&quot;: &quot;CF card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2714.51
+    },
+    &quot;9228757377&quot;: {
+      &quot;item_id&quot;: &quot;9228757377&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;10x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3066.23
+    },
+    &quot;7195021808&quot;: {
+      &quot;item_id&quot;: &quot;7195021808&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;30MP&quot;,
+        &quot;zoom&quot;: &quot;5x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2909.87
+    },
+    &quot;8363011723&quot;: {
+      &quot;item_id&quot;: &quot;8363011723&quot;,
+      &quot;options&quot;: {
+        &quot;resolution&quot;: &quot;20MP&quot;,
+        &quot;zoom&quot;: &quot;3x&quot;,
+        &quot;storage&quot;: &quot;SD card&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2823.96
+    }
+  }
+}</pre>
+<h3>13. get_product_details(<code>{&quot;product_id&quot;: &quot;4354588079&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Espresso Machine&quot;,
+  &quot;product_id&quot;: &quot;4354588079&quot;,
+  &quot;variants&quot;: {
+    &quot;3709608322&quot;: {
+      &quot;item_id&quot;: &quot;3709608322&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2744.7
+    },
+    &quot;7407838442&quot;: {
+      &quot;item_id&quot;: &quot;7407838442&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3081.91
+    },
+    &quot;6324294385&quot;: {
+      &quot;item_id&quot;: &quot;6324294385&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2719.01
+    },
+    &quot;1157853815&quot;: {
+      &quot;item_id&quot;: &quot;1157853815&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3096.7
+    },
+    &quot;2190871011&quot;: {
+      &quot;item_id&quot;: &quot;2190871011&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3105.6
+    },
+    &quot;3714494375&quot;: {
+      &quot;item_id&quot;: &quot;3714494375&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2709.83
+    },
+    &quot;4875647558&quot;: {
+      &quot;item_id&quot;: &quot;4875647558&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2805.77
+    },
+    &quot;7441167885&quot;: {
+      &quot;item_id&quot;: &quot;7441167885&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2866.37
+    },
+    &quot;3815173328&quot;: {
+      &quot;item_id&quot;: &quot;3815173328&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2908.42
+    },
+    &quot;5839483328&quot;: {
+      &quot;item_id&quot;: &quot;5839483328&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2929.06
+    },
+    &quot;7806008610&quot;: {
+      &quot;item_id&quot;: &quot;7806008610&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2742.67
+    },
+    &quot;7774234341&quot;: {
+      &quot;item_id&quot;: &quot;7774234341&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2719.16
+    },
+    &quot;3951031513&quot;: {
+      &quot;item_id&quot;: &quot;3951031513&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3289.46
+    },
+    &quot;6242772310&quot;: {
+      &quot;item_id&quot;: &quot;6242772310&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2996.03
+    },
+    &quot;6200867091&quot;: {
+      &quot;item_id&quot;: &quot;6200867091&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2955.17
+    },
+    &quot;9884666842&quot;: {
+      &quot;item_id&quot;: &quot;9884666842&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2794.7
+    },
+    &quot;3379843752&quot;: {
+      &quot;item_id&quot;: &quot;3379843752&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3203.76
+    }
+  }
+}</pre>
+<h2 id="gold">Records read along the gold trajectory</h2><p class="muted">The reads of the reference solution, run in order on the task&#x27;s database; the gold writes between them are executed (marked below) and change later reads.</p>
+<h3>1. write executed: return_delivered_order_items(<code>{&quot;item_ids&quot;: [&quot;4545791457&quot;, &quot;3098764622&quot;, &quot;1631806422&quot;], &quot;order_id&quot;: &quot;#W7553978&quot;, &quot;payment_method_id&quot;: &quot;credit_card_5902940&quot;}</code>)</h3>
+<h3>2. write executed: return_delivered_order_items(<code>{&quot;item_ids&quot;: [&quot;9494281769&quot;], &quot;order_id&quot;: &quot;#W3239882&quot;, &quot;payment_method_id&quot;: &quot;credit_card_5902940&quot;}</code>)</h3></section>
+</body></html>

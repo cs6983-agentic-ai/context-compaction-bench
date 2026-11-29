@@ -1,0 +1,82 @@
+{
+  "domain": "airline",
+  "task_id": "33",
+  "policy": "L3",
+  "r": 0.3,
+  "seed": 3,
+  "model": "hosted_vllm/qwen3.5-9b",
+  "user_model": "hosted_vllm/qwen3.5-9b",
+  "api_base": "http://127.0.0.1:44747/v1",
+  "user_api_base": null,
+  "max_steps": 44,
+  "num_retries": 3,
+  "timeout": 300,
+  "agent_max_tokens": 2048,
+  "out_dir": "/u/ssura1/ccb-results/sweep/core-qwen3.5-9b-seed3-dtai",
+  "tokenizer": "qwen3.5-9b",
+  "budgets_file": "budgets/qwen3.5-9b.json",
+  "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "user_model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "B": 2732,
+  "target": 819,
+  "P": 1892,
+  "D_ref": 3362,
+  "budget_source": "file:budgets/qwen3.5-9b.json",
+  "preload_sha256": "1f50e326549a5d08e556673238a6f398c00bfa9e72df6e0c44d55cc2885d1013",
+  "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+  "episode_id": "airline_33_L3_r0.3_s3",
+  "reward": 0.0,
+  "termination": "max_steps",
+  "retryable": false,
+  "labels": [
+    "wrong-argument",
+    "missing"
+  ],
+  "writes": {
+    "n_gold_writes": 2,
+    "n_correct": 0,
+    "n_wrong_argument": 1,
+    "n_missing": 1,
+    "n_extra_writes": 0,
+    "n_error_writes": 4,
+    "n_leaves": 11,
+    "n_wrong_leaves_primary": 7,
+    "n_matched_leaves": 7,
+    "n_wrong_leaves_matched": 3
+  },
+  "n_agent_writes": 5,
+  "stats": {
+    "agent_calls": 22,
+    "agent_tool_calls": 18,
+    "suspected_parse_failures": 0,
+    "agent_prompt_tokens": 145639,
+    "agent_completion_tokens": 12531,
+    "agent_generation_s": 100.47753334674053,
+    "user_prompt_tokens": 19915,
+    "user_completion_tokens": 965
+  },
+  "manager": {
+    "policy": "L3",
+    "B": 2732,
+    "target": 819,
+    "summary_cap": 204,
+    "summary_reserve": 222,
+    "summary_prompt_sha256": "9e35c46ca6d6e535d7236869d17817dbad998292d89801d288d5f10689b775fa",
+    "summarizer": {
+      "kind": "litellm",
+      "model": "hosted_vllm/qwen3.5-9b",
+      "api_base": "http://127.0.0.1:44747/v1",
+      "seed": 3,
+      "temperature": 0.0
+    }
+  },
+  "summarizer_usage": {
+    "calls": 9,
+    "failures": 0,
+    "infra_failures": 0,
+    "prompt_tokens": 33798,
+    "completion_tokens": 1836
+  },
+  "sim": "/u/ssura1/ccb-results/sweep/core-qwen3.5-9b-seed3-dtai/episodes/airline_33_L3_r0.3_s3.sim.json.gz",
+  "trace": "/u/ssura1/ccb-results/sweep/core-qwen3.5-9b-seed3-dtai/episodes/airline_33_L3_r0.3_s3.trace.jsonl.gz"
+}

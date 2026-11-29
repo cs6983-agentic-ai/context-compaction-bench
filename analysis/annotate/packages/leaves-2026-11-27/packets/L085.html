@@ -1,0 +1,1519 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaf L085</title><style>
+:root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
+--mark:#fff2b3;--ok:#1b7f4c;--warn:#a86a00;--bad:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e6e7ea;--muted:#a0a4ab;
+--line:#33363d;--panel:#1f2227;--accent:#6aa7ef;--mark:#4a4115;--ok:#5fd39a;--warn:#f0b54a;
+--bad:#ff8a80}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,
+sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;border-bottom:1px solid var(--line);
+padding-bottom:4px;margin-top:28px}h3{font-size:14px;margin:16px 0 4px}
+a{color:var(--accent)}code,pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--panel);
+border:1px solid var(--line);border-radius:4px;padding:8px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);
+padding:3px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+tr.target{background:var(--mark);font-weight:600}
+.big{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.note{background:var(--panel);border-left:3px solid var(--accent);
+padding:6px 10px}
+.correct{color:var(--ok)}.wrong-argument,.extra{color:var(--warn)}
+.missing,.error,.unanswered{color:var(--bad)}
+</style></head>
+<body>
+<h1>Leaf L085</h1>
+<p class="muted">retail task 35. Label this one value in
+<code>sheet.csv</code> (row L085): <b>label</b> = user / tool / both / derived,
+<b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
+the instructions and records.</p>
+<section id="value"><h2>The value</h2>
+<p class="big"><code>6704763132</code></p>
+<p>type: string; argument <code>item_ids[0]</code> of
+<code>return_delivered_order_items</code></p></section>
+<section id="write"><h2>The gold write</h2>
+<p>return_delivered_order_items(<code>{&quot;item_ids&quot;: [&quot;6704763132&quot;], &quot;order_id&quot;: &quot;#W8528674&quot;, &quot;payment_method_id&quot;: &quot;paypal_7664977&quot;}</code>)</p>
+<table><tr><th>#</th><th>leaf</th><th>gold value</th></tr><tr><td>0</td><td><code>order_id</code></td><td><code>&quot;#W8528674&quot;</code></td></tr><tr class="target"><td>1</td><td><code>item_ids[0]</code></td><td><code>&quot;6704763132&quot;</code></td></tr><tr><td>2</td><td><code>payment_method_id</code></td><td><code>&quot;paypal_7664977&quot;</code></td></tr></table></section>
+<section id="instructions"><h2>Customer instructions</h2>
+<p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
+"tomorrow" is 2024-05-16.</p>
+<h3>Reason for call</h3><pre>You want to return the speaker that is more expensive yet not resistent to water. Also, You want to modify the 17-inch laptop to the 13-inch version in another order. If no exact item is available, you want to know all available 13-inch options, and you prefer i5 over i7, and prefer silver and black than other colors.</pre>
+<h3>Known info</h3><pre>You are aarav_santos_2259 and aarav.santos8321@example.com and aarav.santos8320@example.com.</pre>
+<h3>Task instructions</h3><pre>You are a rude person.</pre></section>
+<section id="records"><h2 id="preload">Preloaded records</h2><p class="muted">Read for the agent before the conversation starts (the customer&#x27;s profile and every reservation / order with its products), in this order.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;aarav_santos_2259&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;aarav_santos_2259&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Aarav&quot;,
+    &quot;last_name&quot;: &quot;Santos&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;822 Elm Avenue&quot;,
+    &quot;address2&quot;: &quot;Suite 500&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76134&quot;
+  },
+  &quot;email&quot;: &quot;aarav.santos8320@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;paypal_7664977&quot;: {
+      &quot;source&quot;: &quot;paypal&quot;,
+      &quot;id&quot;: &quot;paypal_7664977&quot;
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W9672333&quot;,
+    &quot;#W8528674&quot;
+  ]
+}</pre>
+<h3>2. get_order_details(<code>{&quot;order_id&quot;: &quot;#W9672333&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W9672333&quot;,
+  &quot;user_id&quot;: &quot;aarav_santos_2259&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;822 Elm Avenue&quot;,
+    &quot;address2&quot;: &quot;Suite 500&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76134&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Laptop&quot;,
+      &quot;product_id&quot;: &quot;4760268021&quot;,
+      &quot;item_id&quot;: &quot;3778566150&quot;,
+      &quot;price&quot;: 2372.97,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Espresso Machine&quot;,
+      &quot;product_id&quot;: &quot;4354588079&quot;,
+      &quot;item_id&quot;: &quot;3714494375&quot;,
+      &quot;price&quot;: 2709.83,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Vacuum Cleaner&quot;,
+      &quot;product_id&quot;: &quot;1762337868&quot;,
+      &quot;item_id&quot;: &quot;1345513440&quot;,
+      &quot;price&quot;: 655.59,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;canister&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Smart Thermostat&quot;,
+      &quot;product_id&quot;: &quot;4896585277&quot;,
+      &quot;item_id&quot;: &quot;7747408585&quot;,
+      &quot;price&quot;: 249.01,
+      &quot;options&quot;: {
+        &quot;compatibility&quot;: &quot;Google Assistant&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Laptop&quot;,
+      &quot;product_id&quot;: &quot;4760268021&quot;,
+      &quot;item_id&quot;: &quot;1684786391&quot;,
+      &quot;price&quot;: 2508.06,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;17-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 8495.46,
+      &quot;payment_method_id&quot;: &quot;paypal_7664977&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>3. get_product_details(<code>{&quot;product_id&quot;: &quot;4760268021&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Laptop&quot;,
+  &quot;product_id&quot;: &quot;4760268021&quot;,
+  &quot;variants&quot;: {
+    &quot;8997785118&quot;: {
+      &quot;item_id&quot;: &quot;8997785118&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2674.4
+    },
+    &quot;2216662955&quot;: {
+      &quot;item_id&quot;: &quot;2216662955&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2520.52
+    },
+    &quot;2768401027&quot;: {
+      &quot;item_id&quot;: &quot;2768401027&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2346.49
+    },
+    &quot;1684786391&quot;: {
+      &quot;item_id&quot;: &quot;1684786391&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;17-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2508.06
+    },
+    &quot;3778566150&quot;: {
+      &quot;item_id&quot;: &quot;3778566150&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2372.97
+    },
+    &quot;8193934556&quot;: {
+      &quot;item_id&quot;: &quot;8193934556&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i9&quot;,
+        &quot;ram&quot;: &quot;8GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2548.73
+    },
+    &quot;2913673670&quot;: {
+      &quot;item_id&quot;: &quot;2913673670&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i9&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;512GB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2701.89
+    },
+    &quot;3478699712&quot;: {
+      &quot;item_id&quot;: &quot;3478699712&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;16GB&quot;,
+        &quot;storage&quot;: &quot;512GB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2291.87
+    },
+    &quot;6056040996&quot;: {
+      &quot;item_id&quot;: &quot;6056040996&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;16GB&quot;,
+        &quot;storage&quot;: &quot;512GB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2609.37
+    },
+    &quot;6017636844&quot;: {
+      &quot;item_id&quot;: &quot;6017636844&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2292.37
+    },
+    &quot;1657832319&quot;: {
+      &quot;item_id&quot;: &quot;1657832319&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;512GB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2729.32
+    },
+    &quot;5052031638&quot;: {
+      &quot;item_id&quot;: &quot;5052031638&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;16GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2621.77
+    },
+    &quot;3265035808&quot;: {
+      &quot;item_id&quot;: &quot;3265035808&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;17-inch&quot;,
+        &quot;processor&quot;: &quot;i9&quot;,
+        &quot;ram&quot;: &quot;8GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2530.72
+    },
+    &quot;3334537816&quot;: {
+      &quot;item_id&quot;: &quot;3334537816&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;17-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;8GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2749.56
+    },
+    &quot;9844888101&quot;: {
+      &quot;item_id&quot;: &quot;9844888101&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;8GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2459.74
+    },
+    &quot;4241599783&quot;: {
+      &quot;item_id&quot;: &quot;4241599783&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;16GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2324.61
+    },
+    &quot;2611676054&quot;: {
+      &quot;item_id&quot;: &quot;2611676054&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;16GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2743.08
+    }
+  }
+}</pre>
+<h3>4. get_product_details(<code>{&quot;product_id&quot;: &quot;4354588079&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Espresso Machine&quot;,
+  &quot;product_id&quot;: &quot;4354588079&quot;,
+  &quot;variants&quot;: {
+    &quot;3709608322&quot;: {
+      &quot;item_id&quot;: &quot;3709608322&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2744.7
+    },
+    &quot;7407838442&quot;: {
+      &quot;item_id&quot;: &quot;7407838442&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3081.91
+    },
+    &quot;6324294385&quot;: {
+      &quot;item_id&quot;: &quot;6324294385&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2719.01
+    },
+    &quot;1157853815&quot;: {
+      &quot;item_id&quot;: &quot;1157853815&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3096.7
+    },
+    &quot;2190871011&quot;: {
+      &quot;item_id&quot;: &quot;2190871011&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3105.6
+    },
+    &quot;3714494375&quot;: {
+      &quot;item_id&quot;: &quot;3714494375&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2709.83
+    },
+    &quot;4875647558&quot;: {
+      &quot;item_id&quot;: &quot;4875647558&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2805.77
+    },
+    &quot;7441167885&quot;: {
+      &quot;item_id&quot;: &quot;7441167885&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2866.37
+    },
+    &quot;3815173328&quot;: {
+      &quot;item_id&quot;: &quot;3815173328&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2908.42
+    },
+    &quot;5839483328&quot;: {
+      &quot;item_id&quot;: &quot;5839483328&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2929.06
+    },
+    &quot;7806008610&quot;: {
+      &quot;item_id&quot;: &quot;7806008610&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2742.67
+    },
+    &quot;7774234341&quot;: {
+      &quot;item_id&quot;: &quot;7774234341&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;9 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2719.16
+    },
+    &quot;3951031513&quot;: {
+      &quot;item_id&quot;: &quot;3951031513&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1.5L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3289.46
+    },
+    &quot;6242772310&quot;: {
+      &quot;item_id&quot;: &quot;6242772310&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;automatic&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2996.03
+    },
+    &quot;6200867091&quot;: {
+      &quot;item_id&quot;: &quot;6200867091&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;capsule&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2955.17
+    },
+    &quot;9884666842&quot;: {
+      &quot;item_id&quot;: &quot;9884666842&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2794.7
+    },
+    &quot;3379843752&quot;: {
+      &quot;item_id&quot;: &quot;3379843752&quot;,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;19 bar&quot;,
+        &quot;capacity&quot;: &quot;2L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 3203.76
+    }
+  }
+}</pre>
+<h3>5. get_product_details(<code>{&quot;product_id&quot;: &quot;1762337868&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Vacuum Cleaner&quot;,
+  &quot;product_id&quot;: &quot;1762337868&quot;,
+  &quot;variants&quot;: {
+    &quot;4602305039&quot;: {
+      &quot;item_id&quot;: &quot;4602305039&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;robotic&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 561.05
+    },
+    &quot;3019027053&quot;: {
+      &quot;item_id&quot;: &quot;3019027053&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;upright&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 553.03
+    },
+    &quot;1345513440&quot;: {
+      &quot;item_id&quot;: &quot;1345513440&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;canister&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 655.59
+    },
+    &quot;4806644905&quot;: {
+      &quot;item_id&quot;: &quot;4806644905&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;robotic&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 658.89
+    },
+    &quot;7407609582&quot;: {
+      &quot;item_id&quot;: &quot;7407609582&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;upright&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;HEPA filter&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 602.48
+    },
+    &quot;4965355367&quot;: {
+      &quot;item_id&quot;: &quot;4965355367&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;robotic&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;pet hair removal&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 620.07
+    },
+    &quot;3526747930&quot;: {
+      &quot;item_id&quot;: &quot;3526747930&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;upright&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;pet hair removal&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 540.12
+    },
+    &quot;2872451762&quot;: {
+      &quot;item_id&quot;: &quot;2872451762&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;canister&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;pet hair removal&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 622.12
+    },
+    &quot;7958300294&quot;: {
+      &quot;item_id&quot;: &quot;7958300294&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;canister&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;pet hair removal&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 642.72
+    },
+    &quot;9970989750&quot;: {
+      &quot;item_id&quot;: &quot;9970989750&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;upright&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 569.43
+    },
+    &quot;4725166838&quot;: {
+      &quot;item_id&quot;: &quot;4725166838&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;robotic&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;HEPA filter&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 602.11
+    },
+    &quot;1304426904&quot;: {
+      &quot;item_id&quot;: &quot;1304426904&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;canister&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagless&quot;,
+        &quot;features&quot;: &quot;HEPA filter&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 565.79
+    },
+    &quot;6259501109&quot;: {
+      &quot;item_id&quot;: &quot;6259501109&quot;,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;robotic&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;pet hair removal&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 652.61
+    }
+  }
+}</pre>
+<h3>6. get_product_details(<code>{&quot;product_id&quot;: &quot;4896585277&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Smart Thermostat&quot;,
+  &quot;product_id&quot;: &quot;4896585277&quot;,
+  &quot;variants&quot;: {
+    &quot;8722653925&quot;: {
+      &quot;item_id&quot;: &quot;8722653925&quot;,
+      &quot;options&quot;: {
+        &quot;compatibility&quot;: &quot;Google Assistant&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 227.8
+    },
+    &quot;8593894906&quot;: {
+      &quot;item_id&quot;: &quot;8593894906&quot;,
+      &quot;options&quot;: {
+        &quot;compatibility&quot;: &quot;Amazon Alexa&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 263.11
+    },
+    &quot;2791467853&quot;: {
+      &quot;item_id&quot;: &quot;2791467853&quot;,
+      &quot;options&quot;: {
+        &quot;compatibility&quot;: &quot;Google Assistant&quot;,
+        &quot;color&quot;: &quot;stainless steel&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 242.53
+    },
+    &quot;7747408585&quot;: {
+      &quot;item_id&quot;: &quot;7747408585&quot;,
+      &quot;options&quot;: {
+        &quot;compatibility&quot;: &quot;Google Assistant&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 249.01
+    },
+    &quot;4953074738&quot;: {
+      &quot;item_id&quot;: &quot;4953074738&quot;,
+      &quot;options&quot;: {
+        &quot;compatibility&quot;: &quot;Amazon Alexa&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 226.02
+    },
+    &quot;4983901480&quot;: {
+      &quot;item_id&quot;: &quot;4983901480&quot;,
+      &quot;options&quot;: {
+        &quot;compatibility&quot;: &quot;Apple HomeKit&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 262.47
+    },
+    &quot;9480266227&quot;: {
+      &quot;item_id&quot;: &quot;9480266227&quot;,
+      &quot;options&quot;: {
+        &quot;compatibility&quot;: &quot;Apple HomeKit&quot;,
+        &quot;color&quot;: &quot;stainless steel&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 255.98
+    },
+    &quot;6243148452&quot;: {
+      &quot;item_id&quot;: &quot;6243148452&quot;,
+      &quot;options&quot;: {
+        &quot;compatibility&quot;: &quot;Amazon Alexa&quot;,
+        &quot;color&quot;: &quot;stainless steel&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 247.0
+    },
+    &quot;3377900078&quot;: {
+      &quot;item_id&quot;: &quot;3377900078&quot;,
+      &quot;options&quot;: {
+        &quot;compatibility&quot;: &quot;Apple HomeKit&quot;,
+        &quot;color&quot;: &quot;white&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 260.68
+    }
+  }
+}</pre>
+<h3>7. get_order_details(<code>{&quot;order_id&quot;: &quot;#W8528674&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W8528674&quot;,
+  &quot;user_id&quot;: &quot;aarav_santos_2259&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;822 Elm Avenue&quot;,
+    &quot;address2&quot;: &quot;Suite 500&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76134&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Bluetooth Speaker&quot;,
+      &quot;product_id&quot;: &quot;4768869376&quot;,
+      &quot;item_id&quot;: &quot;4716977452&quot;,
+      &quot;price&quot;: 289.69,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Bluetooth Speaker&quot;,
+      &quot;product_id&quot;: &quot;4768869376&quot;,
+      &quot;item_id&quot;: &quot;6704763132&quot;,
+      &quot;price&quot;: 305.45,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;LED Light Bulb&quot;,
+      &quot;product_id&quot;: &quot;2696197613&quot;,
+      &quot;item_id&quot;: &quot;5111440845&quot;,
+      &quot;price&quot;: 48.55,
+      &quot;options&quot;: {
+        &quot;brightness&quot;: &quot;60W equivalent&quot;,
+        &quot;color temperature&quot;: &quot;daylight&quot;,
+        &quot;connectivity&quot;: &quot;Bluetooth&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Garden Hose&quot;,
+      &quot;product_id&quot;: &quot;6679515468&quot;,
+      &quot;item_id&quot;: &quot;4024196380&quot;,
+      &quot;price&quot;: 102.9,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;50ft&quot;,
+        &quot;material&quot;: &quot;latex&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;delivered&quot;,
+  &quot;fulfillments&quot;: [
+    {
+      &quot;tracking_id&quot;: [
+        &quot;977070317987&quot;
+      ],
+      &quot;item_ids&quot;: [
+        &quot;4716977452&quot;,
+        &quot;6704763132&quot;,
+        &quot;5111440845&quot;,
+        &quot;4024196380&quot;
+      ]
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 746.59,
+      &quot;payment_method_id&quot;: &quot;paypal_7664977&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>8. get_product_details(<code>{&quot;product_id&quot;: &quot;4768869376&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Bluetooth Speaker&quot;,
+  &quot;product_id&quot;: &quot;4768869376&quot;,
+  &quot;variants&quot;: {
+    &quot;5967152432&quot;: {
+      &quot;item_id&quot;: &quot;5967152432&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 292.71
+    },
+    &quot;9179378709&quot;: {
+      &quot;item_id&quot;: &quot;9179378709&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 326.59
+    },
+    &quot;9440686670&quot;: {
+      &quot;item_id&quot;: &quot;9440686670&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 298.91
+    },
+    &quot;4716977452&quot;: {
+      &quot;item_id&quot;: &quot;4716977452&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 289.69
+    },
+    &quot;2652637226&quot;: {
+      &quot;item_id&quot;: &quot;2652637226&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;green&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 295.94
+    },
+    &quot;5650803029&quot;: {
+      &quot;item_id&quot;: &quot;5650803029&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 324.63
+    },
+    &quot;5855700373&quot;: {
+      &quot;item_id&quot;: &quot;5855700373&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 293.46
+    },
+    &quot;7751905257&quot;: {
+      &quot;item_id&quot;: &quot;7751905257&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 321.18
+    },
+    &quot;2635605237&quot;: {
+      &quot;item_id&quot;: &quot;2635605237&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 271.89
+    },
+    &quot;6704763132&quot;: {
+      &quot;item_id&quot;: &quot;6704763132&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 305.45
+    },
+    &quot;7597543861&quot;: {
+      &quot;item_id&quot;: &quot;7597543861&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 310.47
+    },
+    &quot;7617930199&quot;: {
+      &quot;item_id&quot;: &quot;7617930199&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 285.94
+    },
+    &quot;1052700637&quot;: {
+      &quot;item_id&quot;: &quot;1052700637&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 285.81
+    },
+    &quot;1689914594&quot;: {
+      &quot;item_id&quot;: &quot;1689914594&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;red&quot;,
+        &quot;battery life&quot;: &quot;10 hours&quot;,
+        &quot;water resistance&quot;: &quot;no&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 315.2
+    },
+    &quot;3254583681&quot;: {
+      &quot;item_id&quot;: &quot;3254583681&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;blue&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 302.67
+    },
+    &quot;6455132774&quot;: {
+      &quot;item_id&quot;: &quot;6455132774&quot;,
+      &quot;options&quot;: {
+        &quot;color&quot;: &quot;black&quot;,
+        &quot;battery life&quot;: &quot;20 hours&quot;,
+        &quot;water resistance&quot;: &quot;yes&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 273.38
+    }
+  }
+}</pre>
+<h3>9. get_product_details(<code>{&quot;product_id&quot;: &quot;2696197613&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;LED Light Bulb&quot;,
+  &quot;product_id&quot;: &quot;2696197613&quot;,
+  &quot;variants&quot;: {
+    &quot;7445824652&quot;: {
+      &quot;item_id&quot;: &quot;7445824652&quot;,
+      &quot;options&quot;: {
+        &quot;brightness&quot;: &quot;75W equivalent&quot;,
+        &quot;color temperature&quot;: &quot;daylight&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 49.8
+    },
+    &quot;3034017579&quot;: {
+      &quot;item_id&quot;: &quot;3034017579&quot;,
+      &quot;options&quot;: {
+        &quot;brightness&quot;: &quot;75W equivalent&quot;,
+        &quot;color temperature&quot;: &quot;warm white&quot;,
+        &quot;connectivity&quot;: &quot;Wi-Fi&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 49.72
+    },
+    &quot;5111440845&quot;: {
+      &quot;item_id&quot;: &quot;5111440845&quot;,
+      &quot;options&quot;: {
+        &quot;brightness&quot;: &quot;60W equivalent&quot;,
+        &quot;color temperature&quot;: &quot;daylight&quot;,
+        &quot;connectivity&quot;: &quot;Bluetooth&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 48.55
+    },
+    &quot;5570660360&quot;: {
+      &quot;item_id&quot;: &quot;5570660360&quot;,
+      &quot;options&quot;: {
+        &quot;brightness&quot;: &quot;60W equivalent&quot;,
+        &quot;color temperature&quot;: &quot;daylight&quot;,
+        &quot;connectivity&quot;: &quot;none&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 51.54
+    },
+    &quot;6206533187&quot;: {
+      &quot;item_id&quot;: &quot;6206533187&quot;,
+      &quot;options&quot;: {
+        &quot;brightness&quot;: &quot;75W equivalent&quot;,
+        &quot;color temperature&quot;: &quot;warm white&quot;,
+        &quot;connectivity&quot;: &quot;none&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 47.83
+    },
+    &quot;4938013542&quot;: {
+      &quot;item_id&quot;: &quot;4938013542&quot;,
+      &quot;options&quot;: {
+        &quot;brightness&quot;: &quot;100W equivalent&quot;,
+        &quot;color temperature&quot;: &quot;warm white&quot;,
+        &quot;connectivity&quot;: &quot;none&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 47.2
+    }
+  }
+}</pre>
+<h3>10. get_product_details(<code>{&quot;product_id&quot;: &quot;6679515468&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Garden Hose&quot;,
+  &quot;product_id&quot;: &quot;6679515468&quot;,
+  &quot;variants&quot;: {
+    &quot;5753502325&quot;: {
+      &quot;item_id&quot;: &quot;5753502325&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;25ft&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 96.35
+    },
+    &quot;8249784860&quot;: {
+      &quot;item_id&quot;: &quot;8249784860&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;50ft&quot;,
+        &quot;material&quot;: &quot;vinyl&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 96.42
+    },
+    &quot;8481719475&quot;: {
+      &quot;item_id&quot;: &quot;8481719475&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;100ft&quot;,
+        &quot;material&quot;: &quot;latex&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 98.61
+    },
+    &quot;9829827210&quot;: {
+      &quot;item_id&quot;: &quot;9829827210&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;25ft&quot;,
+        &quot;material&quot;: &quot;vinyl&quot;,
+        &quot;color&quot;: &quot;blue&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 90.43
+    },
+    &quot;1518544029&quot;: {
+      &quot;item_id&quot;: &quot;1518544029&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;100ft&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 95.39
+    },
+    &quot;3369928769&quot;: {
+      &quot;item_id&quot;: &quot;3369928769&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;25ft&quot;,
+        &quot;material&quot;: &quot;vinyl&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 97.35
+    },
+    &quot;4024196380&quot;: {
+      &quot;item_id&quot;: &quot;4024196380&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;50ft&quot;,
+        &quot;material&quot;: &quot;latex&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 102.9
+    },
+    &quot;4764314102&quot;: {
+      &quot;item_id&quot;: &quot;4764314102&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;50ft&quot;,
+        &quot;material&quot;: &quot;rubber&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 96.51
+    },
+    &quot;3230708338&quot;: {
+      &quot;item_id&quot;: &quot;3230708338&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;25ft&quot;,
+        &quot;material&quot;: &quot;latex&quot;,
+        &quot;color&quot;: &quot;green&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 99.51
+    },
+    &quot;5206946487&quot;: {
+      &quot;item_id&quot;: &quot;5206946487&quot;,
+      &quot;options&quot;: {
+        &quot;length&quot;: &quot;50ft&quot;,
+        &quot;material&quot;: &quot;vinyl&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 95.08
+    }
+  }
+}</pre>
+<h2 id="gold">Records read along the gold trajectory</h2><p class="muted">The reads of the reference solution, run in order on the task&#x27;s database; the gold writes between them are executed (marked below) and change later reads.</p>
+<h3>1. find_user_id_by_email(<code>{&quot;email&quot;: &quot;aarav.santos8320@example.com&quot;}</code>)</h3><pre>aarav_santos_2259</pre>
+<h3>2. get_user_details(<code>{&quot;user_id&quot;: &quot;aarav_santos_2259&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;aarav_santos_2259&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Aarav&quot;,
+    &quot;last_name&quot;: &quot;Santos&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;822 Elm Avenue&quot;,
+    &quot;address2&quot;: &quot;Suite 500&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76134&quot;
+  },
+  &quot;email&quot;: &quot;aarav.santos8320@example.com&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;paypal_7664977&quot;: {
+      &quot;source&quot;: &quot;paypal&quot;,
+      &quot;id&quot;: &quot;paypal_7664977&quot;
+    }
+  },
+  &quot;orders&quot;: [
+    &quot;#W9672333&quot;,
+    &quot;#W8528674&quot;
+  ]
+}</pre>
+<h3>3. get_order_details(<code>{&quot;order_id&quot;: &quot;#W9672333&quot;}</code>)</h3><pre>{
+  &quot;order_id&quot;: &quot;#W9672333&quot;,
+  &quot;user_id&quot;: &quot;aarav_santos_2259&quot;,
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;822 Elm Avenue&quot;,
+    &quot;address2&quot;: &quot;Suite 500&quot;,
+    &quot;city&quot;: &quot;Fort Worth&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;TX&quot;,
+    &quot;zip&quot;: &quot;76134&quot;
+  },
+  &quot;items&quot;: [
+    {
+      &quot;name&quot;: &quot;Laptop&quot;,
+      &quot;product_id&quot;: &quot;4760268021&quot;,
+      &quot;item_id&quot;: &quot;3778566150&quot;,
+      &quot;price&quot;: 2372.97,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Espresso Machine&quot;,
+      &quot;product_id&quot;: &quot;4354588079&quot;,
+      &quot;item_id&quot;: &quot;3714494375&quot;,
+      &quot;price&quot;: 2709.83,
+      &quot;options&quot;: {
+        &quot;pressure&quot;: &quot;15 bar&quot;,
+        &quot;capacity&quot;: &quot;1L&quot;,
+        &quot;type&quot;: &quot;manual&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Vacuum Cleaner&quot;,
+      &quot;product_id&quot;: &quot;1762337868&quot;,
+      &quot;item_id&quot;: &quot;1345513440&quot;,
+      &quot;price&quot;: 655.59,
+      &quot;options&quot;: {
+        &quot;type&quot;: &quot;canister&quot;,
+        &quot;bagged/bagless&quot;: &quot;bagged&quot;,
+        &quot;features&quot;: &quot;cordless&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Smart Thermostat&quot;,
+      &quot;product_id&quot;: &quot;4896585277&quot;,
+      &quot;item_id&quot;: &quot;7747408585&quot;,
+      &quot;price&quot;: 249.01,
+      &quot;options&quot;: {
+        &quot;compatibility&quot;: &quot;Google Assistant&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      }
+    },
+    {
+      &quot;name&quot;: &quot;Laptop&quot;,
+      &quot;product_id&quot;: &quot;4760268021&quot;,
+      &quot;item_id&quot;: &quot;1684786391&quot;,
+      &quot;price&quot;: 2508.06,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;17-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      }
+    }
+  ],
+  &quot;status&quot;: &quot;pending&quot;,
+  &quot;fulfillments&quot;: [],
+  &quot;payment_history&quot;: [
+    {
+      &quot;transaction_type&quot;: &quot;payment&quot;,
+      &quot;amount&quot;: 8495.46,
+      &quot;payment_method_id&quot;: &quot;paypal_7664977&quot;
+    }
+  ],
+  &quot;cancel_reason&quot;: null,
+  &quot;exchange_items&quot;: null,
+  &quot;exchange_new_items&quot;: null,
+  &quot;exchange_payment_method_id&quot;: null,
+  &quot;exchange_price_difference&quot;: null,
+  &quot;return_items&quot;: null,
+  &quot;return_payment_method_id&quot;: null
+}</pre>
+<h3>4. get_product_details(<code>{&quot;product_id&quot;: &quot;4760268021&quot;}</code>)</h3><pre>{
+  &quot;name&quot;: &quot;Laptop&quot;,
+  &quot;product_id&quot;: &quot;4760268021&quot;,
+  &quot;variants&quot;: {
+    &quot;8997785118&quot;: {
+      &quot;item_id&quot;: &quot;8997785118&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2674.4
+    },
+    &quot;2216662955&quot;: {
+      &quot;item_id&quot;: &quot;2216662955&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2520.52
+    },
+    &quot;2768401027&quot;: {
+      &quot;item_id&quot;: &quot;2768401027&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2346.49
+    },
+    &quot;1684786391&quot;: {
+      &quot;item_id&quot;: &quot;1684786391&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;17-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2508.06
+    },
+    &quot;3778566150&quot;: {
+      &quot;item_id&quot;: &quot;3778566150&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2372.97
+    },
+    &quot;8193934556&quot;: {
+      &quot;item_id&quot;: &quot;8193934556&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i9&quot;,
+        &quot;ram&quot;: &quot;8GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2548.73
+    },
+    &quot;2913673670&quot;: {
+      &quot;item_id&quot;: &quot;2913673670&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i9&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;512GB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2701.89
+    },
+    &quot;3478699712&quot;: {
+      &quot;item_id&quot;: &quot;3478699712&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;16GB&quot;,
+        &quot;storage&quot;: &quot;512GB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2291.87
+    },
+    &quot;6056040996&quot;: {
+      &quot;item_id&quot;: &quot;6056040996&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;16GB&quot;,
+        &quot;storage&quot;: &quot;512GB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2609.37
+    },
+    &quot;6017636844&quot;: {
+      &quot;item_id&quot;: &quot;6017636844&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2292.37
+    },
+    &quot;1657832319&quot;: {
+      &quot;item_id&quot;: &quot;1657832319&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;32GB&quot;,
+        &quot;storage&quot;: &quot;512GB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2729.32
+    },
+    &quot;5052031638&quot;: {
+      &quot;item_id&quot;: &quot;5052031638&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;13-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;16GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2621.77
+    },
+    &quot;3265035808&quot;: {
+      &quot;item_id&quot;: &quot;3265035808&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;17-inch&quot;,
+        &quot;processor&quot;: &quot;i9&quot;,
+        &quot;ram&quot;: &quot;8GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2530.72
+    },
+    &quot;3334537816&quot;: {
+      &quot;item_id&quot;: &quot;3334537816&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;17-inch&quot;,
+        &quot;processor&quot;: &quot;i5&quot;,
+        &quot;ram&quot;: &quot;8GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;space grey&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2749.56
+    },
+    &quot;9844888101&quot;: {
+      &quot;item_id&quot;: &quot;9844888101&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;8GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: true,
+      &quot;price&quot;: 2459.74
+    },
+    &quot;4241599783&quot;: {
+      &quot;item_id&quot;: &quot;4241599783&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;16GB&quot;,
+        &quot;storage&quot;: &quot;1TB SSD&quot;,
+        &quot;color&quot;: &quot;black&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2324.61
+    },
+    &quot;2611676054&quot;: {
+      &quot;item_id&quot;: &quot;2611676054&quot;,
+      &quot;options&quot;: {
+        &quot;screen size&quot;: &quot;15-inch&quot;,
+        &quot;processor&quot;: &quot;i7&quot;,
+        &quot;ram&quot;: &quot;16GB&quot;,
+        &quot;storage&quot;: &quot;256GB SSD&quot;,
+        &quot;color&quot;: &quot;silver&quot;
+      },
+      &quot;available&quot;: false,
+      &quot;price&quot;: 2743.08
+    }
+  }
+}</pre>
+<h3>5. write executed: return_delivered_order_items(<code>{&quot;item_ids&quot;: [&quot;6704763132&quot;], &quot;order_id&quot;: &quot;#W8528674&quot;, &quot;payment_method_id&quot;: &quot;paypal_7664977&quot;}</code>)</h3>
+<h3>6. write executed: modify_pending_order_items(<code>{&quot;item_ids&quot;: [&quot;1684786391&quot;], &quot;new_item_ids&quot;: [&quot;5052031638&quot;], &quot;order_id&quot;: &quot;#W9672333&quot;, &quot;payment_method_id&quot;: &quot;paypal_7664977&quot;}</code>)</h3></section>
+</body></html>

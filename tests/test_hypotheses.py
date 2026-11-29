@@ -460,6 +460,17 @@ def test_evaluate_seeds_follow_g3(W):
     assert ev.results["H1a"].verdict is S
 
 
+def test_evaluate_partial_seed_left_out_and_excluded_block_kept(W):
+    """Review B2: a seed missing a task in every condition is not used; the same gap recorded as
+    a U14 block exclusion (W.excluded) keeps the seed."""
+    df = make_df(FOR)
+    task = TBD["retail"][0]
+    gap = df[~((df.seed == 2) & (df.domain == "retail") & (df.task == task))]
+    assert hy.evaluate(gap, W).seeds["A2"] == (1,)
+    Wx = stats.weights(TBD, n_boot=500, seed=11, excluded=[("retail", task, 2)])
+    assert hy.evaluate(gap, Wx).seeds["A2"] == (1, 2)
+
+
 def test_evaluate_dropped_cell_is_not_run(W):
     df = make_df(FOR)
     ev = hy.evaluate(df[~((df.policy == "L1") & (df.r == 0.7))], W)

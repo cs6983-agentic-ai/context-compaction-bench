@@ -1,6 +1,7 @@
 """Q1 (telecom/other domains), Q2 (long tail), Q4 (multi-request), Q5 (verbosity).
 
 Usage: python -I summarize.py <repo> <hist_rows.json> <out_json>
+hist_rows.json is not committed: build it first with `python -I hist.py <repo> <hist_rows.json>`.
 """
 import json
 import re

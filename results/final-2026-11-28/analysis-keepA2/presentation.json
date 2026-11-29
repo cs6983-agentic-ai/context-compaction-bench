@@ -1,0 +1,1073 @@
+{
+  "seeds": [
+    1,
+    2,
+    3
+  ],
+  "planned_seeds": [
+    1,
+    2,
+    3
+  ],
+  "seed_note": "Seeds 1, 2 and 3. Sensitivity: A2 blocks kept.",
+  "variant": "Sensitivity: A2 blocks kept",
+  "dropped_seeds": [],
+  "n_episodes": 5031,
+  "tasks": {
+    "airline": 26,
+    "retail": 103
+  },
+  "rs": [
+    0.3,
+    0.5,
+    0.7
+  ],
+  "l0_accuracy": 0.6532730404823428,
+  "loss": {
+    "L1": {
+      "point": -0.07730404823428072,
+      "lo": -0.11635084697100195,
+      "hi": -0.04040697674418619
+    },
+    "L2": {
+      "point": -0.08732414585127768,
+      "lo": -0.12990381854722946,
+      "hi": -0.04679766006316398
+    },
+    "L3": {
+      "point": -0.053574504737295414,
+      "lo": -0.09193511340798172,
+      "hi": -0.015709876543210054
+    },
+    "L4": {
+      "point": -0.06726959517657205,
+      "lo": -0.11184359747344243,
+      "hi": -0.025888960666092448
+    }
+  },
+  "accuracy": {
+    "L0": 0.6532730404823428,
+    "L1": 0.5759689922480621,
+    "L2": 0.5659488946310651,
+    "L3": 0.5996985357450474,
+    "L4": 0.5860034453057708
+  },
+  "tps": {
+    "L0": 214810.8056872038,
+    "L1": 227896.53916211292,
+    "L2": 228966.7842401501,
+    "L3": 225928.26816608995,
+    "L4": 242448.5776965265
+  },
+  "tps_diff": {
+    "L1": {
+      "point": 13085.733474909124,
+      "lo": -9379.1177806362,
+      "hi": 37067.402648509866
+    },
+    "L2": {
+      "point": 14155.978552946297,
+      "lo": -7438.062039751313,
+      "hi": 38320.13877814812
+    },
+    "L3": {
+      "point": 11117.462478886155,
+      "lo": -8920.097828162996,
+      "hi": 31365.157436415146
+    },
+    "L4": {
+      "point": 27637.77200932271,
+      "lo": 6316.031461340031,
+      "hi": 51446.68740537313
+    }
+  },
+  "by_r_narrows": true,
+  "by_r_separates": false,
+  "by_r_close": [
+    "summarization at 70%",
+    "hybrid at 70%"
+  ],
+  "by_r": [
+    {
+      "policy": "L1",
+      "r": 0.3,
+      "metric": "accuracy",
+      "point": -0.09784668389319551,
+      "lo": -0.14134474590869953,
+      "hi": -0.05456072351421196,
+      "lo50": -0.11360895779500424,
+      "hi50": -0.0820305770887167
+    },
+    {
+      "policy": "L1",
+      "r": 0.5,
+      "metric": "accuracy",
+      "point": -0.08199827734711462,
+      "lo": -0.1313985788113696,
+      "hi": -0.03530038759689945,
+      "lo50": -0.09728682170542627,
+      "hi50": -0.06541774332472014
+    },
+    {
+      "policy": "L1",
+      "r": 0.7,
+      "metric": "accuracy",
+      "point": -0.05206718346253236,
+      "lo": -0.0999741602067185,
+      "hi": -0.006156330749354031,
+      "lo50": -0.06641903531438423,
+      "hi50": -0.03669250645994834
+    },
+    {
+      "policy": "L2",
+      "r": 0.3,
+      "metric": "accuracy",
+      "point": -0.12329888027562452,
+      "lo": -0.1747685185185185,
+      "hi": -0.07006675279931093,
+      "lo50": -0.13964254952627042,
+      "hi50": -0.10430663221360892
+    },
+    {
+      "policy": "L2",
+      "r": 0.5,
+      "metric": "accuracy",
+      "point": -0.07209302325581401,
+      "lo": -0.12407945736434113,
+      "hi": -0.024196813092161935,
+      "lo50": -0.0896317829457364,
+      "hi50": -0.054005167958656286
+    },
+    {
+      "policy": "L2",
+      "r": 0.7,
+      "metric": "accuracy",
+      "point": -0.0665805340223945,
+      "lo": -0.11275086132644292,
+      "hi": -0.01985249784668384,
+      "lo50": -0.08076012058570203,
+      "hi50": -0.05038759689922476
+    },
+    {
+      "policy": "L3",
+      "r": 0.3,
+      "metric": "accuracy",
+      "point": -0.08837209302325577,
+      "lo": -0.13820198105081832,
+      "hi": -0.03974267872523694,
+      "lo50": -0.10432816537467707,
+      "hi50": -0.07074720068906118
+    },
+    {
+      "policy": "L3",
+      "r": 0.5,
+      "metric": "accuracy",
+      "point": -0.052497846683893234,
+      "lo": -0.09885120585701976,
+      "hi": -0.004349698535745072,
+      "lo50": -0.06778639104220507,
+      "hi50": -0.03659560723514202
+    },
+    {
+      "policy": "L3",
+      "r": 0.7,
+      "metric": "accuracy",
+      "point": -0.019853574504737237,
+      "lo": -0.06365848406546096,
+      "hi": 0.02773794142980174,
+      "lo50": -0.0348944875107666,
+      "hi50": -0.004586563307493519
+    },
+    {
+      "policy": "L4",
+      "r": 0.3,
+      "metric": "accuracy",
+      "point": -0.08561584840654612,
+      "lo": -0.14071813092161933,
+      "hi": -0.031522394487510784,
+      "lo50": -0.10350990525409129,
+      "hi50": -0.06718346253229968
+    },
+    {
+      "policy": "L4",
+      "r": 0.5,
+      "metric": "accuracy",
+      "point": -0.08285960378983637,
+      "lo": -0.13067075796726962,
+      "hi": -0.03587316968130925,
+      "lo50": -0.09923557278208439,
+      "hi50": -0.06563307493540044
+    },
+    {
+      "policy": "L4",
+      "r": 0.7,
+      "metric": "accuracy",
+      "point": -0.033333333333333326,
+      "lo": -0.078811369509044,
+      "hi": 0.01231912144702833,
+      "lo50": -0.0486757105943153,
+      "hi50": -0.01675279931093887
+    }
+  ],
+  "missing_diff": {
+    "L1": {
+      "point": 0.09267563527653214,
+      "lo": 0.053436997412768354,
+      "hi": 0.13663679637083892
+    },
+    "L2": {
+      "point": 0.10513203786746386,
+      "lo": 0.0650656754696056,
+      "hi": 0.15119812502525554
+    },
+    "L3": {
+      "point": 0.06527154957648232,
+      "lo": 0.028023598820059004,
+      "hi": 0.10549118418793973
+    },
+    "L4": {
+      "point": 0.07673143996013951,
+      "lo": 0.03534688995215311,
+      "hi": 0.12167683369644151
+    }
+  },
+  "wrong_diff": {
+    "L1": {
+      "point": -0.004484304932735425,
+      "lo": -0.03627691051933477,
+      "hi": 0.026117283950617264
+    },
+    "L2": {
+      "point": -0.0034877927254608893,
+      "lo": -0.03458490506727023,
+      "hi": 0.028172093259143337
+    },
+    "L3": {
+      "point": 0.004484304932735439,
+      "lo": -0.02684951547043939,
+      "hi": 0.03632528556593978
+    },
+    "L4": {
+      "point": 0.005979073243647243,
+      "lo": -0.024043839758125483,
+      "hi": 0.03446660887314937
+    }
+  },
+  "mix": [
+    {
+      "scope": "airline",
+      "policy": "L0",
+      "n_gold_writes": 147,
+      "correct": 0.7006802721088435,
+      "wrong_argument": 0.1292517006802721,
+      "missing": 0.17006802721088435
+    },
+    {
+      "scope": "airline",
+      "policy": "L1",
+      "n_gold_writes": 441,
+      "correct": 0.43537414965986393,
+      "wrong_argument": 0.12698412698412698,
+      "missing": 0.4376417233560091
+    },
+    {
+      "scope": "airline",
+      "policy": "L2",
+      "n_gold_writes": 441,
+      "correct": 0.41496598639455784,
+      "wrong_argument": 0.13151927437641722,
+      "missing": 0.45351473922902497
+    },
+    {
+      "scope": "airline",
+      "policy": "L3",
+      "n_gold_writes": 441,
+      "correct": 0.48299319727891155,
+      "wrong_argument": 0.14058956916099774,
+      "missing": 0.3764172335600907
+    },
+    {
+      "scope": "airline",
+      "policy": "L4",
+      "n_gold_writes": 441,
+      "correct": 0.4331065759637188,
+      "wrong_argument": 0.14965986394557823,
+      "missing": 0.41723356009070295
+    },
+    {
+      "scope": "retail",
+      "policy": "L0",
+      "n_gold_writes": 522,
+      "correct": 0.6590038314176245,
+      "wrong_argument": 0.12643678160919541,
+      "missing": 0.21455938697318008
+    },
+    {
+      "scope": "retail",
+      "policy": "L1",
+      "n_gold_writes": 1566,
+      "correct": 0.6206896551724138,
+      "wrong_argument": 0.12132822477650064,
+      "missing": 0.25798212005108556
+    },
+    {
+      "scope": "retail",
+      "policy": "L2",
+      "n_gold_writes": 1566,
+      "correct": 0.6091954022988506,
+      "wrong_argument": 0.12132822477650064,
+      "missing": 0.26947637292464877
+    },
+    {
+      "scope": "retail",
+      "policy": "L3",
+      "n_gold_writes": 1566,
+      "correct": 0.6309067688378033,
+      "wrong_argument": 0.12899106002554278,
+      "missing": 0.24010217113665389
+    },
+    {
+      "scope": "retail",
+      "policy": "L4",
+      "n_gold_writes": 1566,
+      "correct": 0.6283524904214559,
+      "wrong_argument": 0.12835249042145594,
+      "missing": 0.24329501915708812
+    }
+  ],
+  "multi_write_l0": {
+    "n": 168,
+    "of": 387
+  },
+  "cost_ratios": {
+    "rho": 1.0312584549428327,
+    "rho4": 1.073121923451791
+  },
+  "recovery": {
+    "relookups": {
+      "L0": {
+        "point": 0.11627906976744186,
+        "lo": 0.07493540051679587,
+        "hi": 0.16020671834625322
+      },
+      "L1-L4": {
+        "point": 1.9565030146425495,
+        "lo": 1.7123062015503876,
+        "hi": 2.2071813092161925
+      }
+    },
+    "relookups_prev_hidden": {
+      "L0": {
+        "point": 0.0,
+        "lo": 0.0,
+        "hi": 0.0
+      },
+      "L1-L4": {
+        "point": 1.8460378983634795,
+        "lo": 1.6080910852713177,
+        "hi": 2.097997416020672
+      }
+    },
+    "calls": {
+      "L0": {
+        "point": 6.8423772609819125,
+        "lo": 6.405555555555556,
+        "hi": 7.27390180878553
+      },
+      "L1-L4": {
+        "point": 8.922911283376399,
+        "lo": 8.393184754521965,
+        "hi": 9.478913652024117
+      }
+    }
+  },
+  "contrasts": {
+    "A1": {
+      "point": 0.03492678725236875,
+      "lo": -0.02214793281653742,
+      "hi": 0.08914728682170536
+    },
+    "A2": {
+      "point": 0.01959517657192078,
+      "lo": -0.030629844961240316,
+      "hi": 0.07149224806201553
+    },
+    "A3": {
+      "point": 0.04672695951765726,
+      "lo": -0.003748923341946697,
+      "hi": 0.0950527562446167
+    },
+    "A4": {
+      "point": 0.0376830318690784,
+      "lo": 0.01485680447889746,
+      "hi": 0.09561800172265285
+    },
+    "A5": {
+      "point": 0.030361757105943132,
+      "lo": 0.014038544358311733,
+      "hi": 0.09022932816537463
+    },
+    "A6": {
+      "point": 0.04672695951765726,
+      "lo": 0.02036498708010336,
+      "hi": 0.09733311800172267
+    },
+    "A7": {
+      "point": -0.009043927648578864,
+      "lo": -0.05461347975882858,
+      "hi": 0.05155469422911282
+    },
+    "A8": {
+      "point": -0.013695090439276636,
+      "lo": -0.050607952914154646,
+      "hi": 0.020130634510479434
+    },
+    "A9": {
+      "point": -0.026906970036573247,
+      "lo": -0.052810200311386384,
+      "hi": -0.0029532380924767033
+    },
+    "E1": {
+      "point": 0.01959517657192078,
+      "lo": -0.030629844961240316,
+      "hi": 0.07149224806201553
+    },
+    "E2": {
+      "point": 0.013695090439276636,
+      "lo": -0.02013063451047946,
+      "hi": 0.05060795291415462
+    },
+    "B1": {
+      "point": -0.012456402590931726,
+      "lo": -0.03844692530082825,
+      "hi": 0.014423735675137023
+    },
+    "B2": {
+      "point": -0.039860488290981544,
+      "lo": -0.07306278719152834,
+      "hi": -0.006761383968509623
+    },
+    "B3": {
+      "point": 0.010335917312661494,
+      "lo": -0.010357450473729551,
+      "hi": 0.03186907838070628
+    },
+    "B4": {
+      "point": 0.007751937984496124,
+      "lo": -0.012941429801894921,
+      "hi": 0.02928509905254091
+    },
+    "B5": {
+      "point": -0.009474590869939709,
+      "lo": -0.030146425495262696,
+      "hi": 0.009474590869939709
+    }
+  },
+  "verdicts": {
+    "H1a": "inconclusive",
+    "H1b": "inconclusive",
+    "H2": "disconfirmed",
+    "H3a": "inconclusive",
+    "H3b": "inconclusive",
+    "H4": "inconclusive"
+  },
+  "scorecard": [
+    {
+      "hypothesis": "H1a",
+      "id": "A2",
+      "label": "Summarization \u2212 Masking (r = 0.5)",
+      "zone": [
+        "below",
+        0.1
+      ],
+      "point": 0.01959517657192078,
+      "lo": -0.030629844961240316,
+      "hi": 0.07149224806201553,
+      "verdict": "inconclusive",
+      "note": ""
+    },
+    {
+      "hypothesis": "H1b",
+      "id": "A7",
+      "label": "Policy spread at 30% \u2212 at 70%",
+      "zone": [
+        "above",
+        0.0
+      ],
+      "point": -0.009043927648578864,
+      "lo": -0.05461347975882858,
+      "hi": 0.05155469422911282,
+      "verdict": "inconclusive",
+      "note": ""
+    },
+    {
+      "hypothesis": "H2",
+      "id": "A9",
+      "label": "Crossover size (masking vs summ.)",
+      "zone": [
+        "above",
+        0.05
+      ],
+      "point": -0.026906970036573247,
+      "lo": -0.052810200311386384,
+      "hi": -0.0029532380924767033,
+      "verdict": "disconfirmed",
+      "note": ""
+    },
+    {
+      "hypothesis": "H3a",
+      "id": "B1",
+      "label": "Truncation \u2212 Masking: forgotten actions",
+      "zone": [
+        "above",
+        0.0
+      ],
+      "point": -0.012456402590931726,
+      "lo": -0.03844692530082825,
+      "hi": 0.014423735675137023,
+      "verdict": "inconclusive",
+      "note": ""
+    },
+    {
+      "hypothesis": "H3a",
+      "id": "B2",
+      "label": "Summarization \u2212 Masking: forgotten actions",
+      "zone": [
+        "above",
+        0.0
+      ],
+      "point": -0.039860488290981544,
+      "lo": -0.07306278719152834,
+      "hi": -0.006761383968509623,
+      "verdict": "inconclusive",
+      "note": ""
+    },
+    {
+      "hypothesis": "H3b",
+      "id": "B3",
+      "label": "Summarization \u2212 Truncation: record mix-ups",
+      "zone": [
+        "above",
+        0.0
+      ],
+      "point": 0.010335917312661494,
+      "lo": -0.010357450473729551,
+      "hi": 0.03186907838070628,
+      "verdict": "inconclusive",
+      "note": ""
+    },
+    {
+      "hypothesis": "H3b",
+      "id": "B4",
+      "label": "Summarization \u2212 Masking: record mix-ups",
+      "zone": [
+        "above",
+        0.0
+      ],
+      "point": 0.007751937984496124,
+      "lo": -0.012941429801894921,
+      "hi": 0.02928509905254091,
+      "verdict": "inconclusive",
+      "note": ""
+    },
+    {
+      "hypothesis": "H3b",
+      "id": "B5",
+      "label": "Summarization \u2212 Hybrid: record mix-ups",
+      "zone": [
+        "above",
+        0.0
+      ],
+      "point": -0.009474590869939709,
+      "lo": -0.030146425495262696,
+      "hi": 0.009474590869939709,
+      "verdict": "inconclusive",
+      "note": ""
+    },
+    {
+      "hypothesis": "H4",
+      "id": "A8",
+      "label": "Hybrid \u2212 best single policy",
+      "zone": [
+        "above",
+        -0.1
+      ],
+      "point": -0.013695090439276636,
+      "lo": -0.050607952914154646,
+      "hi": 0.020130634510479434,
+      "verdict": "inconclusive",
+      "note": ""
+    }
+  ],
+  "verdict_detail": {
+    "H1a": {
+      "reason": "assay sensitivity not shown",
+      "arms": {
+        "disconfirm": false,
+        "margin": true,
+        "cost": false
+      },
+      "numbers": {
+        "A2": 0.01959517657192078,
+        "A2 95% CI": [
+          -0.030629844961240316,
+          0.07149224806201553
+        ],
+        "A2 p": 1.0,
+        "E1 p": 0.0034982508745627187,
+        "rho": 1.0312584549428327,
+        "rho 95% CI": [
+          0.9118397474402119,
+          1.1784416410076288
+        ]
+      }
+    },
+    "H1b": {
+      "reason": "arms holding: none",
+      "arms": {
+        "above": false,
+        "below": false
+      },
+      "numbers": {
+        "A7": -0.009043927648578864,
+        "A7 95% CI": [
+          -0.05461347975882858,
+          0.05155469422911282
+        ],
+        "A7 p": 1.0
+      }
+    },
+    "H2": {
+      "reason": "arms holding: disconfirm_small_interaction",
+      "arms": {
+        "disconfirm_small_interaction": true,
+        "disconfirm_same_sign": false,
+        "simple_effects_large": false,
+        "interaction_above_0": false,
+        "partial_band": false
+      },
+      "numbers": {
+        "e_rec": 0.010687638636821928,
+        "e_rec 95% CI": [
+          -0.02925761921691465,
+          0.04906688386069829
+        ],
+        "e_dia": -0.06450157870996842,
+        "e_dia 95% CI": [
+          -0.11013849370207153,
+          -0.01799169205068478
+        ],
+        "I": -0.026906970036573247,
+        "I 95% CI": [
+          -0.052810200311386384,
+          -0.0029532380924767033
+        ],
+        "I p": 0.28785607196401797
+      }
+    },
+    "H3a": {
+      "reason": "arms holding: none",
+      "arms": {
+        "b1_above": false,
+        "b2_above": false,
+        "b1_below": false,
+        "b2_below": false
+      },
+      "numbers": {
+        "B1": -0.012456402590931726,
+        "B1 95% CI": [
+          -0.03844692530082825,
+          0.014423735675137023
+        ],
+        "B1 p": 1.0,
+        "B2": -0.039860488290981544,
+        "B2 95% CI": [
+          -0.07306278719152834,
+          -0.006761383968509623
+        ],
+        "B2 p": 0.1199400299850075
+      }
+    },
+    "H3b": {
+      "reason": "arms holding: none",
+      "arms": {
+        "vs_L1_above": false,
+        "vs_L1_below": false,
+        "vs_L2_above": false,
+        "vs_L2_below": false,
+        "vs_L4_above": false,
+        "vs_L4_below": false
+      },
+      "numbers": {
+        "B3": 0.010335917312661494,
+        "B3 95% CI": [
+          -0.010357450473729551,
+          0.03186907838070628
+        ],
+        "B3 p": 1.0,
+        "B4": 0.007751937984496124,
+        "B4 95% CI": [
+          -0.012941429801894921,
+          0.02928509905254091
+        ],
+        "B4 p": 1.0,
+        "B5": -0.009474590869939709,
+        "B5 95% CI": [
+          -0.030146425495262696,
+          0.009474590869939709
+        ],
+        "B5 p": 1.0
+      }
+    },
+    "H4": {
+      "reason": "assay sensitivity not shown",
+      "arms": {
+        "disconfirm_accuracy": false,
+        "disconfirm_cost": false,
+        "margin": true,
+        "cost": false
+      },
+      "numbers": {
+        "S": 0.013695090439276636,
+        "S 95% CI": [
+          -0.02013063451047946,
+          0.05060795291415462
+        ],
+        "S p": 1.0,
+        "E2 p": 0.0009995002498750624,
+        "rho4": 1.073121923451791,
+        "rho4 95% CI": [
+          0.9995537802331713,
+          1.1710492636420193
+        ],
+        "kappa": 1.058881001019939,
+        "kappa 95% CI": [
+          0.9761773390544781,
+          1.145023616482618
+        ]
+      }
+    }
+  },
+  "h2": {
+    "verdict": "disconfirmed",
+    "I": {
+      "point": -0.026906970036573247,
+      "lo": -0.052810200311386384,
+      "hi": -0.0029532380924767033
+    },
+    "e_rec": {
+      "point": 0.010687638636821928,
+      "lo": -0.02925761921691465,
+      "hi": 0.04906688386069829
+    },
+    "e_dia": {
+      "point": -0.06450157870996842,
+      "lo": -0.11013849370207153,
+      "hi": -0.01799169205068478
+    },
+    "strata": [
+      {
+        "policy": "L2",
+        "stratum": "record-only",
+        "point": 0.41459971768501713,
+        "ci_lo": 0.34688610011086285,
+        "ci_hi": 0.48699403713665906
+      },
+      {
+        "policy": "L3",
+        "stratum": "record-only",
+        "point": 0.4039120790481952,
+        "ci_lo": 0.33624028262133104,
+        "ci_hi": 0.469765805742026
+      },
+      {
+        "policy": "L2",
+        "stratum": "dialogue",
+        "point": 0.40798376184032475,
+        "ci_lo": 0.3135440379257585,
+        "ci_hi": 0.5068862032550013
+      },
+      {
+        "policy": "L3",
+        "stratum": "dialogue",
+        "point": 0.34348218313035633,
+        "ci_lo": 0.24932453137734312,
+        "ci_hi": 0.44350096696828434
+      }
+    ]
+  },
+  "titles": {
+    "P1": "Every policy loses accuracy vs keeping full history (5 to 9 points) (exploratory)",
+    "P2": "Every policy is less accurate than full history, and none is clearly cheaper per solved task (exploratory)",
+    "P3": "Change in accuracy vs full history by memory kept; only summarization at 70% and hybrid at 70% come close (exploratory)",
+    "P4": "Every policy leaves more actions never done; no clear change in wrong details (exploratory)",
+    "P5": "Pre-registered hypotheses: one disconfirmed, five inconclusive",
+    "P6": "H2: no crossover of the predicted size"
+  },
+  "model": "Qwen3.5-9B",
+  "excluded_blocks": {},
+  "a2_kept": 17,
+  "a2_compare": "A2 sensitivity (PREREG \u00a78 item 8): no verdict differs with the A2 blocks kept",
+  "secondary": {
+    "rows": [
+      [
+        "\u00a77.3 H2 reference",
+        "e_rec, r-pooled (pp)",
+        "+1.1",
+        "[-2.9, 4.9]",
+        "1,2,3"
+      ],
+      [
+        "\u00a77.3 H2 reference",
+        "e_dia, r-pooled (pp)",
+        "-6.5",
+        "[-11.0, -1.8]",
+        "1,2,3"
+      ],
+      [
+        "\u00a77.3 H2 reference",
+        "I, r-pooled (pp)",
+        "-2.7",
+        "[-5.3, -0.3]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.1 H2 matched-only",
+        "e_rec, r-pooled (pp)",
+        "-0.1",
+        "[-1.7, 1.3]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.1 H2 matched-only",
+        "e_dia, r-pooled (pp)",
+        "+0.9",
+        "[-0.4, 2.1]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.1 H2 matched-only",
+        "I, r-pooled (pp)",
+        "+0.4",
+        "[-0.3, 1.1]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.2 H2 own-trace label",
+        "e_rec, r-pooled (pp)",
+        "+0.8",
+        "[-2.6, 4.3]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.2 H2 own-trace label",
+        "e_dia, r-pooled (pp)",
+        "-7.8",
+        "[-12.9, -2.2]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.2 H2 own-trace label",
+        "I, r-pooled (pp)",
+        "-3.5",
+        "[-6.0, -0.7]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.4 Re-fetch framing",
+        "share in dependence subset, L0",
+        "3.8%",
+        "[2.3, 5.3]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.4 Re-fetch framing",
+        "share in dependence subset, L0 (airline)",
+        "5.8%",
+        "[2.2, 9.7]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.4 Re-fetch framing",
+        "share in dependence subset, L0 (retail)",
+        "2.9%",
+        "[1.7, 4.4]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.4 Re-fetch framing",
+        "framing (point < 5%: recovery)",
+        "cost of recovering compacted state",
+        "",
+        ""
+      ],
+      [
+        "\u00a78.5 Dependence subset",
+        "A1 L3 - L2, r 0.3 (pp)",
+        "-2.2",
+        "[-14.5, 10.3]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 Dependence subset",
+        "A2 L3 - L2, r 0.5 (pp)",
+        "+16.7",
+        "[1.0, 33.3]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 Dependence subset",
+        "A3 L3 - L2, r 0.7 (pp)",
+        "-7.8",
+        "[-25.0, 8.8]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 Dependence subset",
+        "A4 gap: max - min of L1-L4, r 0.3 (pp)",
+        "+7.8",
+        "[3.0, 22.4]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 Dependence subset",
+        "A5 gap: max - min of L1-L4, r 0.5 (pp)",
+        "+22.2",
+        "[11.1, 40.2]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 Dependence subset",
+        "A6 gap: max - min of L1-L4, r 0.7 (pp)",
+        "+20.0",
+        "[9.6, 37.0]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 Dependence subset",
+        "A7 gap(0.3) - gap(0.7), r 0.3 vs 0.7 (pp)",
+        "-12.2",
+        "[-26.7, 6.1]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 Dependence subset",
+        "A8 L4 - best single of L1-L3, r pooled (pp)",
+        "-9.3",
+        "[-18.5, -2.3]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 Dependence subset",
+        "E1 L3 - L2 (H1a margin statistic), r 0.5 (pp)",
+        "+16.7",
+        "[1.0, 33.3]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 Dependence subset",
+        "E2 best single - L4 (H4 shortfall), r pooled (pp)",
+        "+9.3",
+        "[2.3, 18.5]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 Dependence subset",
+        "Pi1 L0 - L1 (precondition contrast), r 0.3 (pp)",
+        "-7.8",
+        "[-23.1, 6.4]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 variant (L0-missed writes dropped)",
+        "share in dependence subset, L0",
+        "1.8%",
+        "[0.8, 2.8]",
+        "1,2,3"
+      ],
+      [
+        "\u00a78.5 variant (L0-missed writes dropped)",
+        "Pi1 L0 - L1 (precondition contrast), r 0.3 (pp)",
+        "+18.8",
+        "[-13.3, 50.0]",
+        "1,2,3"
+      ],
+      [
+        "A4 Value not in view",
+        "Pi2: under pressure (D31), L1-L4 r-pooled",
+        "93.7%",
+        "[90.8, 96.3]",
+        "1,2,3"
+      ],
+      [
+        "A4 Value not in view",
+        "gold value not in view, L1-L4 r-pooled",
+        "12.8%",
+        "[9.6, 16.3]",
+        "1,2,3"
+      ],
+      [
+        "A4 Value not in view",
+        "Pi2: under pressure (D31), L1-L4 r-pooled (airline)",
+        "96.7%",
+        "[92.7, 99.7]",
+        "1,2,3"
+      ],
+      [
+        "A4 Value not in view",
+        "gold value not in view, L1-L4 r-pooled (airline)",
+        "37.3%",
+        "[26.6, 48.6]",
+        "1,2,3"
+      ],
+      [
+        "A4 Value not in view",
+        "Pi2: under pressure (D31), L1-L4 r-pooled (retail)",
+        "92.9%",
+        "[89.3, 95.9]",
+        "1,2,3"
+      ],
+      [
+        "A4 Value not in view",
+        "gold value not in view, L1-L4 r-pooled (retail)",
+        "5.9%",
+        "[4.0, 8.1]",
+        "1,2,3"
+      ],
+      [
+        "A4 Value not in view",
+        "of the decisions not in view: missing",
+        "70.0%",
+        "[57.9, 81.0]",
+        "1,2,3"
+      ],
+      [
+        "A4 Value not in view",
+        "of the decisions not in view: wrong-argument",
+        "23.9%",
+        "[14.2, 36.2]",
+        "1,2,3"
+      ],
+      [
+        "A4 Value not in view",
+        "of the decisions not in view: correct",
+        "6.1%",
+        "[0.6, 13.6]",
+        "1,2,3"
+      ]
+    ],
+    "bullets": [
+      "\u00a78.5: the dependence subset is selected on the L0 run's own outcome (a missing write is timed at the episode's last call, so writes L0 missed are far likelier to be in it), so a contrast with L0 in it (Pi1) regresses to the mean against L0 and is not an effect of compaction. The variant drops the writes L0 missed (not preregistered; it favours L0 instead).",
+      "Pi2 counts a decision as under pressure even when the value is still visible elsewhere in the view (D31), so Pi2 does not show assay sensitivity: Pi2 = 93.7%, while 12.8% of L1-L4 gold-write decisions had a gold value out of view (PREREG A4; per domain, r and policy in T18_not_in_view)."
+    ],
+    "skipped": []
+  },
+  "framing": {
+    "framing": "cost of recovering compacted state",
+    "share": 0.03768763973171511,
+    "lo": 0.02343603880922693,
+    "hi": 0.05294584573848399,
+    "threshold": 0.05,
+    "seeds": "1,2,3"
+  }
+}

@@ -30,6 +30,7 @@ replicate (select, gap). Validation errors raise PairingError.
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -55,6 +56,12 @@ class BootWeights:
     tasks: tuple[tuple[str, object], ...]
     seed: int
     n_boot: int
+    # (domain, task, seed) blocks removed by a PREREG §11 exclusion (U14, A2): complete_seeds
+    # does not count them as missing. Not part of `key`: the replicates do not depend on it.
+    excluded: frozenset = frozenset()
+    # The global task set every seed must cover (review B2): the study manifest's (domain, task)
+    # minus whole-task exclusions; None = every task with an episode in any seed. Not in `key`.
+    expected: frozenset | None = None
     index: dict = field(init=False, repr=False)
 
     def __post_init__(self):
@@ -76,7 +83,9 @@ class BootWeights:
         if not cols or domains - {d for d, _ in self.tasks}:
             raise ValueError(f"unknown domain(s) in {sorted(domains)}")
         return BootWeights(self.matrix[:, cols].copy(), tuple(self.tasks[j] for j in cols),
-                           self.seed, self.n_boot)
+                           self.seed, self.n_boot, self.excluded,
+                           None if self.expected is None else
+                           frozenset(t for t in self.expected if t[0] in domains))
 
 
 def tasks_by_domain(df) -> dict[str, list]:
@@ -85,12 +94,13 @@ def tasks_by_domain(df) -> dict[str, list]:
 
 
 def weights(tasks_by_domain: Mapping[str, Sequence], n_boot: int = DEFAULT_N_BOOT,
-            seed: int = DEFAULT_SEED) -> BootWeights:
+            seed: int = DEFAULT_SEED, excluded=(), expected=None) -> BootWeights:
     """Domain-stratified multinomial cluster weights, shape [n_boot, n_tasks].
 
     Domains are taken in sorted order and tasks in sorted order within each; one
     numpy.random.default_rng(seed) stream draws, per domain, n_d task indices with replacement
     for every replicate (rng.integers(0, n_d, size=(n_boot, n_d))), counted into columns.
+    excluded, expected: carried for complete_seeds (see BootWeights); they do not change W.
     """
     if not tasks_by_domain:
         raise ValueError("no domains")
@@ -108,7 +118,18 @@ def weights(tasks_by_domain: Mapping[str, Sequence], n_boot: int = DEFAULT_N_BOO
         np.add.at(counts, (np.arange(n_boot)[:, None], draws), 1)
         blocks.append(counts)
         keys.extend((dom, t) for t in tasks)
-    return BootWeights(np.hstack(blocks), tuple(keys), seed, n_boot)
+    return BootWeights(np.hstack(blocks), tuple(keys), seed, n_boot, as_blocks(excluded),
+                       as_tasks(expected))
+
+
+def as_blocks(blocks) -> frozenset:
+    """{(domain, task as str, seed as int)} from any iterable of (domain, task, seed)."""
+    return frozenset((str(d), str(t), int(s)) for d, t, s in blocks)
+
+
+def as_tasks(tasks) -> frozenset | None:
+    """{(domain, task as str)} from an iterable of (domain, task); None stays None."""
+    return None if tasks is None else frozenset((str(d), str(t)) for d, t in tasks)
 
 
 # --- conditions and per-task sums ---------------------------------------------------------------
@@ -151,12 +172,19 @@ def _r_mask(col: np.ndarray, r) -> np.ndarray:
     return np.isclose(col, r, rtol=0.0, atol=1e-9)
 
 
-def _cond_rows(df: pd.DataFrame, cond, cols=()) -> tuple[pd.DataFrame, frozenset]:
-    """The condition's episodes and its (domain, task, seed) units, validated."""
+def _cond_rows(df: pd.DataFrame, cond, cols=(), got=None) -> tuple[pd.DataFrame, frozenset]:
+    """The condition's episodes and its (domain, task, seed) units, validated.
+
+    got: this function's earlier (rows, units) for (df, cond) without cols, reused instead of
+    selecting the rows again (cols are still checked)."""
     cond = as_cond(cond)
     absent = [c for c in (*_REQUIRED, *cols) if c not in df.columns]
     if absent:
         raise KeyError(f"missing columns {absent}")
+    if got is not None:
+        rows, units = got
+        _check_nan(rows, cond, cols)
+        return rows, units
     pol = df["policy"].to_numpy() == cond.policy
     rcol = df["r"].to_numpy(dtype=float)
     parts, units = [], None
@@ -173,10 +201,14 @@ def _cond_rows(df: pd.DataFrame, cond, cols=()) -> tuple[pd.DataFrame, frozenset
         units = u
         parts.append(part)
     rows = pd.concat(parts) if len(parts) > 1 else parts[0]
+    _check_nan(rows, cond, cols)
+    return rows, units
+
+
+def _check_nan(rows, cond, cols) -> None:
     for c in cols:
         if rows[c].isna().any():
             raise PairingError(f"{cond}: NaN in column {c!r}")
-    return rows, units
 
 
 def _task_sums(rows: pd.DataFrame, num: str, den: str | None, W: BootWeights):
@@ -190,17 +222,24 @@ def _task_sums(rows: pd.DataFrame, num: str, den: str | None, W: BootWeights):
     n = len(W.tasks)
     present = np.bincount(idx, minlength=n) > 0
     if not present.all():
-        gone = [W.tasks[j] for j in np.flatnonzero(~present)[:5]]
-        raise PairingError(f"condition misses {int((~present).sum())} task(s), e.g. {gone}")
+        # A cluster of W may hold no rows only when every block of it in these rows' seeds is
+        # excluded (U14, A2), e.g. a task excluded in every seed while W keeps the manifest's
+        # fixed task set (PREREG §4.1): it contributes 0 to the sums.
+        seeds = {int(s) for s in rows["seed"].unique()}
+        gone = [W.tasks[j] for j in np.flatnonzero(~present)
+                if not seeds or not all((W.tasks[j][0], str(W.tasks[j][1]), s) in W.excluded
+                                        for s in seeds)]
+        if gone:
+            raise PairingError(f"condition misses {len(gone)} task(s), e.g. {gone[:5]}")
     num_t = np.bincount(idx, weights=rows[num].to_numpy(dtype=float), minlength=n)
     den_w = None if den is None else rows[den].to_numpy(dtype=float)
     den_t = np.bincount(idx, weights=den_w, minlength=n).astype(float)
     return num_t, den_t
 
 
-def _estimate(df, num, den, cond, W) -> tuple["Boot", frozenset]:
+def _estimate(df, num, den, cond, W, got=None) -> tuple["Boot", frozenset]:
     cols = (num,) if den is None else (num, den)
-    rows, units = _cond_rows(df, cond, cols)
+    rows, units = _cond_rows(df, cond, cols, got)
     num_t, den_t = _task_sums(rows, num, den, W)
     with np.errstate(divide="ignore", invalid="ignore"):
         point = float(np.float64(num_t.sum()) / np.float64(den_t.sum()))
@@ -210,7 +249,12 @@ def _estimate(df, num, den, cond, W) -> tuple["Boot", frozenset]:
 
 def check_paired(df, conds) -> frozenset:
     """Raise PairingError unless every condition covers the same (domain, task, seed) units."""
-    sets = [_cond_rows(df, c)[1] for c in conds]
+    return _check_units(conds, [_cond_rows(df, c) for c in conds])
+
+
+def _check_units(conds, got) -> frozenset:
+    """check_paired on the conditions' _cond_rows results `got`."""
+    sets = [u for _, u in got]
     for c, u in zip(conds[1:], sets[1:]):
         if u != sets[0]:
             raise PairingError(f"{as_cond(c)} and {as_cond(conds[0])} are not paired "
@@ -218,23 +262,72 @@ def check_paired(df, conds) -> frozenset:
     return sets[0]
 
 
-def complete_seeds(df, conds) -> list:
-    """Seeds in which every condition has every (domain, task) that has any episode in that seed.
+def complete_seeds(df, conds, excluded=(), expected=None) -> list:
+    """Seeds in which every condition has every expected (domain, task) block.
 
     PREREG U15: each contrast uses every seed in which all of its conditions are complete.
-    A (task, seed) block excluded from all conditions does not make the seed incomplete.
+    Expected blocks of a seed = the global task set `expected` (review B2: the study manifest's
+    (domain, task) minus whole-task exclusions, e.g. W.expected; None = every (domain, task)
+    with an episode in ANY seed of `df`), minus the (domain, task, seed) blocks in `excluded`
+    (PREREG §11 U14 and A2 exclusions, e.g. W.excluded). So a seed that has not run a task, or
+    has only some conditions of it, is incomplete, whatever the other seeds hold.
     """
-    out = []
+    return [s for s, missing in _seed_gaps(df, conds, excluded, expected).items() if not missing]
+
+
+def _seed_gaps(df, conds, excluded=(), expected=None) -> dict:
+    """{seed: number of expected (domain, task, condition) cells it lacks (or has extra)}."""
+    tasks = as_tasks(expected)
+    if tasks is None:
+        tasks = set(zip(df["domain"], df["task"].astype(str)))
+    excluded = as_blocks(excluded)
+    out = {}
     for seed in sorted(df["seed"].unique()):
-        sub = df[df["seed"] == seed]
-        ref = set(zip(sub["domain"], sub["task"]))
-        try:
-            ok = all({(d, t) for d, t, _ in _cond_rows(sub, c)[1]} == ref for c in conds)
-        except PairingError:
-            ok = False
-        if ok:
-            out.append(seed)
+        ref = {(d, t) for d, t in tasks if (d, t, int(seed)) not in excluded}
+        gaps = 0
+        for c in conds:
+            got = _seed_units(df, seed, c)
+            if got is None:               # no episodes, duplicates, unpaired r-components
+                gaps += max(1, len(ref))
+                continue
+            gaps += len(got ^ ref)
+        out[int(seed)] = gaps
     return out
+
+
+# id(df) -> {seed: (df's rows of that seed, {Cond: _seed_units result})}; an entry is dropped
+# when its df is collected, so a reused id never hits. shortcut: assumes a df's key columns are
+# not edited in place after a complete_seeds/whole_seeds call; clear the entry if one ever is.
+_SEED_UNITS: dict = {}
+
+
+def _seed_units(df, seed, cond) -> set | None:
+    """{(domain, task as str)} of cond's episodes in this seed, None on PairingError."""
+    memo = _SEED_UNITS.get(id(df))
+    if memo is None:
+        memo = _SEED_UNITS[id(df)] = {}
+        weakref.finalize(df, _SEED_UNITS.pop, id(df), None)
+    if seed not in memo:
+        memo[seed] = (df[df["seed"] == seed], {})
+    sub, units = memo[seed]
+    cond = as_cond(cond)
+    if cond not in units:
+        try:
+            units[cond] = {(d, str(t)) for d, t, _ in _cond_rows(sub, cond)[1]}
+        except PairingError:
+            units[cond] = None
+    return units[cond]
+
+
+def whole_seeds(df, conds, excluded=(), expected=None) -> tuple[list, dict]:
+    """Amendment A2's seed-level rule: (complete seeds, {incomplete seed: missing cells}).
+
+    A seed enters the primary analysis only if it is complete AS A WHOLE: every expected
+    (domain, task) block (see complete_seeds) in every one of `conds` (the study's
+    conditions). A partly run seed is dropped from every contrast, not only from the
+    contrasts that touch its missing cells."""
+    gaps = _seed_gaps(df, conds, excluded, expected)
+    return [s for s, g in gaps.items() if not g], {s: g for s, g in gaps.items() if g}
 
 
 def boot_ratio(df, num: str, den: str, cond, W: BootWeights) -> "Boot":
@@ -359,8 +452,10 @@ def tost_p(dist, margin: float) -> float:
 
 def boot_means(df, outcome: str, conds, W: BootWeights, den: str | None = None) -> list[Boot]:
     """One Boot per condition (mean, or ratio of sums with den), after checking they are paired."""
-    check_paired(df, list(conds))
-    return [_estimate(df, outcome, den, c, W)[0] for c in conds]
+    conds = list(conds)
+    got = [_cond_rows(df, c) for c in conds]    # selected once: pairing check and estimates
+    _check_units(conds, got)
+    return [_estimate(df, outcome, den, c, W, g)[0] for c, g in zip(conds, got)]
 
 
 @dataclass(frozen=True, eq=False)

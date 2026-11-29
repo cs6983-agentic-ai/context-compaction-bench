@@ -20,7 +20,7 @@ def fake_trace(monkeypatch):
 
 @pytest.fixture
 def setup(tmp_path):
-    manifest = sweep.load_manifest(ROOT / "manifests" / "core-qwen3-8b.json")
+    manifest = sweep.load_manifest(ROOT / "manifests" / "core-qwen3.5-9b.json")
     specs = sweep.select(sweep.expand(manifest), seeds=[1], limit=6)   # airline 7: L0, L1@*, L2@0.3/0.5
 
     def run(fake, key="k1", **kw):
@@ -37,10 +37,10 @@ def test_run_config_from_manifest(setup):
     manifest, specs, _, out = setup
     cfg = sweep.run_config(manifest, specs[0], out, api_base="http://a/v1")
     assert (cfg.domain, cfg.task_id, cfg.policy, cfg.r, cfg.seed) == ("airline", "7", "L0", 1.0, 1)
-    assert cfg.model == cfg.user_model == "hosted_vllm/qwen3-8b"
+    assert cfg.model == cfg.user_model == "hosted_vllm/qwen3.5-9b"
     assert cfg.api_base == "http://a/v1" and cfg.user_api_base is None
-    assert cfg.tokenizer == "qwen3-8b" and cfg.max_steps is None and cfg.out_dir == str(out)
-    assert pathlib.Path(cfg.budgets_file).resolve() == ROOT / "budgets" / "qwen3-8b.json"
+    assert cfg.tokenizer == "qwen3.5-9b" and cfg.max_steps is None and cfg.out_dir == str(out)
+    assert pathlib.Path(cfg.budgets_file).resolve() == ROOT / "budgets" / "qwen3.5-9b.json"
     assert cfg.model_revision == cfg.user_model_revision == manifest["agent"]["revision"]
     assert episode.episode_id(cfg) == specs[0]["id"]       # run_one names it as the sweep does
     local = sweep.run_config(manifest, specs[0], out, models=("hosted_vllm/m", "hosted_vllm/u"))
@@ -295,7 +295,7 @@ def test_episode_finished_by_another_job_meanwhile_is_not_rerun(setup):
         def acquire(self, e):
             if e == eid:
                 FakeRunOne()(sweep.run_config(sweep.load_manifest(
-                    ROOT / "manifests" / "core-qwen3-8b.json"), specs[0], out))
+                    ROOT / "manifests" / "core-qwen3.5-9b.json"), specs[0], out))
                 assert episode_paths(out, eid)[1].exists()
             return self.inner.acquire(e)
 

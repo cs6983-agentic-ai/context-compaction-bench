@@ -32,6 +32,13 @@ def test_model_profile_has_required_keys(profile):
     assert {"HF_REPO", "SERVED_NAME", "TOOL_PARSER", "EXTRA_FLAGS"} <= keys
 
 
+def test_lock_pins_the_delta_stack():
+    lock = (SLURM / "vllm-lock.txt").read_text().splitlines()
+    for pin in ["vllm==0.34.0", "torch==2.14.0", "transformers==5.22.2", "triton==3.8.0",
+                "flashinfer-python==0.7.3"]:
+        assert pin in lock
+
+
 def test_smoke_writes_outside_the_checkout():
     # Results are committed on the Mac; if the Delta checkout also held them as untracked
     # files, the next `git pull` on Delta would refuse to overwrite them.
@@ -44,7 +51,8 @@ def test_smoke_writes_outside_the_checkout():
 def test_serve_flags_match_spec():
     text = (SLURM / "serve_vllm.sh").read_text()
     for flag in ["--max-model-len 40960", "--enable-auto-tool-choice", "--tool-call-parser",
-                 "enable_thinking", "--enable-prefix-caching", "--seed 0"]:
+                 "enable_thinking", "--enable-prefix-caching", "--seed 0",
+                 '--revision "$revision"', '--tokenizer-revision "$revision"']:
         assert flag in text
 
 
@@ -86,12 +94,21 @@ def test_start_vllm_runs_the_pinned_flags_and_server_info_records_them(tmp_path)
     assert args[:2] == ["serve", "Qwen/Qwen3-8B"]
     assert "--max-model-len" in args and args[args.index("--max-model-len") + 1] == "40960"
     assert args[args.index("--tool-call-parser") + 1] == "hermes"
+    # D66: vLLM is started at the cached snapshot's commit SHA, the one server_info records
+    assert args[args.index("--revision") + 1] == rev
+    assert args[args.index("--tokenizer-revision") + 1] == rev
     info = json.loads(out.read_text())
     assert info["hf_repo"] == "Qwen/Qwen3-8B" and info["revision"] == rev
     assert info["profile"] == "qwen3-8b" and info["served_name"] == "qwen3-8b"
     assert info["serve_cmd"][1:3] == ["serve", "Qwen/Qwen3-8B"]
     assert info["chat_template_sha256"] is None and len(info["tokenizer_config_sha256"]) == 64
     assert set(info) >= {"vllm", "torch", "cuda", "cuda_driver", "gpu"}
+    # fp4-35k.33: resolved engine settings parsed from start_vllm's log (the fake vLLM logs
+    # none, so every key is there and empty) and the VLLM_* environment
+    from harness import vllm_log
+    assert set(info["engine"]) == set(vllm_log.KEYS)
+    assert all(v is None for v in info["engine"].values())
+    assert "VLLM_CACHE_ROOT" in info["vllm_env"] and "VLLM_VENV" not in info["vllm_env"]
 
 
 def test_common_uses_the_local_litellm_cost_map():
@@ -197,7 +214,7 @@ def _fake_sweep_env(tmp_path, run_rc=0):
     (bin_ / "py").write_text(f"""#!/bin/bash
 echo "py $*" >> {calls}
 case "$3" in
-  profile) echo qwen3-8b ;;
+  profile) echo qwen3.5-9b ;;
   stop-after) echo 4800 ;;
   run) case "$*" in *"--label canary"*) exit 0 ;; *) exit {run_rc} ;; esac ;;
 esac
@@ -214,7 +231,7 @@ esac
     env = {**{k: v for k, v in os.environ.items() if k not in ("EXPECT_SHA", "STOP_AFTER")},
            "PATH": f"{bin_}:{os.environ['PATH']}", "SLURM_SUBMIT_DIR": str(repo),
            "SLURM_JOB_ID": "42", "SLURM_ARRAY_JOB_ID": "41", "SLURM_ARRAY_TASK_ID": "0",
-           "SLURM_ARRAY_TASK_COUNT": "1", "MANIFEST": "manifests/pilot-qwen3-8b.json",
+           "SLURM_ARRAY_TASK_COUNT": "1", "MANIFEST": "manifests/pilot-qwen3.5-9b.json",
            "SEEDS": "0", "N_SHARDS": "1", "CANARY": "1"}
     genv = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
             "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -234,8 +251,8 @@ def test_sweep_sbatch_pilot_with_canary_flow(tmp_path):
                      "run", "run"]
     pilot, canary = [x for x in log if " run " in x]
     assert "--stop-after 4800" in pilot and "--shard 0/1" in pilot
-    assert "manifests/core-qwen3-8b.json" in canary and "/canary" in canary
-    assert "--seeds 1 --limit 13" in canary and "sweep/pilot-qwen3-8b/canary" in canary
+    assert "manifests/core-qwen3.5-9b.json" in canary and "/canary" in canary
+    assert "--seeds 1 --limit 13" in canary and "sweep/pilot-qwen3.5-9b/canary" in canary
     assert "warning" not in r.stderr and "SWEEP SHARD OK" in r.stdout
 
 
@@ -249,3 +266,11 @@ def test_sweep_sbatch_warns_on_shard_count_and_keeps_the_pilot_exit_code(tmp_pat
     log = calls.read_text()
     assert "squeue" not in log and "--stop-after 100" in log
     assert log.count(" run ") == 2                 # the canary still ran after the failure
+
+
+@pytest.mark.parametrize("profile", PROFILES)
+def test_pinned_revisions_match_the_delta_doc(profile):
+    from harness.tokens import PINNED
+    repo, rev = PINNED[profile].removeprefix("hf:").split("@")
+    assert f"HF_REPO={repo}" in (SLURM / "models" / f"{profile}.env").read_text()
+    assert f"| {repo} | `{rev}` |" in (SLURM.parent / "docs/setup/delta.md").read_text()

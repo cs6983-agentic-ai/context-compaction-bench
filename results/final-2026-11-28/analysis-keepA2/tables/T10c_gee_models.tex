@@ -1,0 +1,14 @@
+\begin{table}[t]
+\centering
+\small
+\caption{GEE models (T10c): PREREG \S{}8.6 robustness models (FP2 \S{}2.6 with GEE in place of random task intercepts; D34, D64): binomial-logit GEE, clusters = task, exchangeable working correlation (independence where exchangeable does not converge; see T10c\_gee\_models), robust (sandwich) SEs and 95\% Wald CIs. accuracy\_tool: one row per effective gold write, condition (L0 reference) + write tool (nests domain). leaf\_error: one row per high-information leaf in the H2 strata (L0-run label; derived and low-information leaves dropped; a missing write's leaves are wrong), condition x provenance (record-only reference) + write tool + tokens since visible in the L0 run (per 1k). Robustness check only; p unadjusted; no verdicts (PREREG \S{}8.6).}
+\label{tab:T10c_gee_models}
+\begin{tabular}{lllllllll}
+\toprule
+Model & Formula & Clusters & Rows & Episodes & Working corr. & Corr. parameter & Converged & Note \\
+\midrule
+accuracy\_tool & gold write correct \textasciitilde{} condition (policy x r, L0 ref.) + write tool & 129 & 8697 & 5031 & exchangeable & 0.209 & True &  \\
+leaf\_error & leaf wrong \textasciitilde{} condition x provenance (L0-run label) + write tool + tokens since visible (L0 run, per 1k) & 129 & 40703 & 5031 & independence &  & True & exchangeable working correlation did not converge (invalid value encountered in divide | overflow encountered in exp); fitted with independence (robust SEs valid under any working correlation) \\
+\bottomrule
+\end{tabular}
+\end{table}
