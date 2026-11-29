@@ -140,8 +140,7 @@ def table(d: pd.DataFrame, W: stats.BootWeights) -> pd.DataFrame:
     return pd.DataFrame(rows, columns=COLUMNS)
 
 
-def _pct(x) -> str:
-    return "" if pd.isna(x) else f"{x * 100:.1f}"
+_pct = fg._pp
 
 
 def _ci(t, k):

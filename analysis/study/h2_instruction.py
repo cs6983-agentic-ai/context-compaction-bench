@@ -327,8 +327,7 @@ def strict_run(run: Path) -> pd.DataFrame:
 
 # --- tables, run, status -------------------------------------------------------------------------
 
-def _pct(x) -> str:
-    return "" if pd.isna(x) else f"{x * 100:.1f}"
+_pct = fg._pp
 
 
 def write_tables(res: dict, out_dir, label: str = "") -> None:
