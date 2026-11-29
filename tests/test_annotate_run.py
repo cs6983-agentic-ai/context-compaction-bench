@@ -1,4 +1,4 @@
-"""Failure and simulator spot-check sheets from a run's eval CSVs (spec §6.12; FP2 §2.6, §2.7),
+"""Failure sheets from a run's eval CSVs (spec §6.12; FP2 §2.6),
 on the fake run of tests/run_eval_fakes.py (scripted episodes, real run_one + run_eval).
 No LLM calls."""
 import pytest
@@ -30,15 +30,6 @@ def test_failure_sample_moves_shortfall_to_other_policies():
     assert len(s) == 10
     # L2 keeps its quota of 2; the 6 missing from L0, L3, L4 go to L1 (most left)
     assert sum(r["policy"] == "L2" for r in s) == 2 and sum(r["policy"] == "L1" for r in s) == 8
-
-
-def test_spotcheck_sample_is_half_per_domain():
-    rows = [ep(i, p, d, success=i % 2) for d in ("airline", "retail") for p in an.POLICIES
-            for i in range(6)]
-    s = an.sample_spotcheck(rows, n=20, seed=2)
-    assert len(s) == 20
-    assert sum(r["domain"] == "airline" for r in s) == 10
-    assert [r["item_id"] for r in s] == [f"P{i:02d}" for i in range(1, 21)]
 
 
 def test_transcript_escapes_and_folds_tool_outputs():
@@ -119,16 +110,3 @@ def test_failures_cli_is_deterministic_and_takes_n(run, failures, tmp_path):
                  "--no-viewer"]) == 0
     sheet = an.read_csv(tmp_path / "b" / "annotators" / "sheet.csv")
     assert len(sheet) == 3 and all(r["viewer"] == "" for r in sheet)
-
-
-def test_spotcheck_cli(run, tmp_path):
-    from analysis.annotate.__main__ import main
-
-    assert main(["spotcheck", "--run", str(run), "--out", str(tmp_path), "--n", "4"]) == 0
-    sheet = an.read_csv(tmp_path / "annotators" / "sheet.csv")
-    assert list(sheet[0]) == an.SPOTCHECK_SHEET_COLUMNS
-    assert sorted(r["domain"] for r in sheet) == ["airline", "airline", "retail", "retail"]
-    page = (tmp_path / "annotators" / sheet[0]["packet"]).read_text()
-    assert 'id="instructions"' in page and 'id="transcript"' in page
-    assert "Hi, I need help" in page
-    assert (tmp_path / "annotators" / sheet[0]["viewer"]).exists()

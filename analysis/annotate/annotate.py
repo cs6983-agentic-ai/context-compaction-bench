@@ -1,4 +1,4 @@
-"""Annotation tooling (spec §6.12; FP2 §2.5 "Label validation", §2.6, §2.7; ticket fp4-1ey.4).
+"""Annotation tooling (spec §6.12; FP2 §2.5 "Label validation", §2.6; ticket fp4-1ey.4).
 
 Leaf sample   150 high-information gold-write leaves of the study tasks, stratified with fixed
               quotas (LEAF_QUOTAS) that oversample paraphrase / derived / user / both; seeded.
@@ -15,7 +15,6 @@ Agreement     Cohen's κ (analysis/study/stats.py) between the two annotators an
               high-information population by the sampling fractions (manifest.json).
 Failures      40 failed episodes (success == 0 in eval/episodes.csv), 8 per policy, for the
               error taxonomy (FAILURE_CODES, a proposal: FP2 and the spec name no codes).
-Spot-check    20 episodes (10 per domain) for simulator errors (FP2 §2.7).
 
 Guidelines for annotators: analysis/annotate/GUIDELINES.md. No network, no LLM; τ² is imported
 lazily (sampling, sheets and κ are pure).
@@ -403,7 +402,7 @@ def build_leaf_sample(out, seed: int = SEED, quotas: dict = None,
 
 
 # --------------------------------------------------------------------------- #
-# Codes for the failure taxonomy and the simulator spot-check
+# Codes for the failure taxonomy
 # --------------------------------------------------------------------------- #
 # PROPOSAL: FP2 and the spec ask for "11 starter codes" but name none. One primary code per
 # failed episode (the first error that made it fail), an optional secondary code, and a
@@ -432,17 +431,6 @@ FAILURE_CODES = {
                                    "instructions and policy (candidate exclusion, PREREG §11.3)"),
 }
 CONTEXT_LOSS = ("yes", "no", "unclear")
-SIM_ERROR_TYPES = {
-    "S1": ("wrong-info", "states a fact that contradicts the instructions (wrong ID, date, "
-                         "address, item)"),
-    "S2": ("invented-request", "asks for something the instructions do not ask for"),
-    "S3": ("dropped-request", "never asks for part of what the instructions ask for"),
-    "S4": ("premature-stop", "ends the conversation (###STOP###) before its task is done"),
-    "S5": ("no-stop", "keeps talking after the task is done or loops"),
-    "S6": ("role-confusion", "acts as the agent, or answers its own questions"),
-    "S7": ("other", "any other departure from the instructions (say what in notes)"),
-}
-AFFECTS = ("yes", "no", "unclear")
 
 
 # --------------------------------------------------------------------------- #
@@ -463,14 +451,8 @@ KINDS = {
                                            "gold_defect": YES_NO},
                  "free": ["secondary_code", "gold_defect", "notes"],
                  "context": ["episode_id", "domain", "task", "policy", "r", "packet", "viewer"]},
-    "spotcheck": {"scored": {"sim_error": YES_NO}, "blank": {},
-                  "optional": {"sim_error_type": tuple(SIM_ERROR_TYPES),
-                               "affects_outcome": AFFECTS},
-                  "free": ["sim_error_type", "affects_outcome", "notes"],
-                  "context": ["episode_id", "domain", "task", "policy", "r", "packet",
-                              "viewer"]},
 }
-KIND_BY_COLUMN = {"label": "leaves", "code": "failures", "sim_error": "spotcheck"}
+KIND_BY_COLUMN = {"label": "leaves", "code": "failures"}
 KAPPA_COLUMNS = ["pair", "rater_1", "rater_2", "column", "category", "n", "n_rater_1",
                  "n_rater_2", "agree", "kappa", "ci_lo", "ci_hi", "n_boot", "n_boot_undefined",
                  "below_target"]
@@ -490,11 +472,11 @@ def _norm(value: str, allowed: tuple) -> str:
     v = (value or "").strip()
     if not v:
         return ""
-    if allowed and allowed[0][:1].isupper():          # code ids: F01, S3
+    if allowed and allowed[0][:1].isupper():          # code ids: F01
         v = v.split()[0].rstrip(":,.").upper()
     else:
         v = v.lower()
-        v = _ALIASES.get(v, v) if allowed in (YES_NO, CONTEXT_LOSS, AFFECTS) else v
+        v = _ALIASES.get(v, v) if allowed in (YES_NO, CONTEXT_LOSS) else v
     return v
 
 
@@ -915,18 +897,13 @@ def run_agreement(paths: list, out, key=None, names: list = None, adjudicated=No
 
 
 # --------------------------------------------------------------------------- #
-# Episode samples from a run: failures (FP2 §2.6) and the simulator spot-check (FP2 §2.7)
+# Episode samples from a run: failures (FP2 §2.6)
 # --------------------------------------------------------------------------- #
 POLICIES = ("L0", "L1", "L2", "L3", "L4")
-DOMAINS = ("airline", "retail")
 N_FAILURES = 40
-N_SPOTCHECK = 20
 FAILURE_SHEET_COLUMNS = ["item_id", "episode_id", "domain", "task", "policy", "r", "seed",
                          "packet", "viewer", "code", "secondary_code", "context_loss",
                          "gold_defect", "notes"]
-SPOTCHECK_SHEET_COLUMNS = ["item_id", "episode_id", "domain", "task", "policy", "r", "seed",
-                           "packet", "viewer", "sim_error", "sim_error_type", "affects_outcome",
-                           "notes"]
 EPISODE_FACTS = ("termination", "success", "db_reward", "communicate_reward", "n_model_calls",
                  "rounds", "n_gold_writes", "n_correct", "n_wrong_argument", "n_missing",
                  "n_extra_writes", "n_error_writes", "n_relookups", "n_reasks")
@@ -953,11 +930,6 @@ def sample_failures(episodes: list, n: int = N_FAILURES, seed: int = SEED) -> li
     """n failed episodes (success == 0), evenly over policies L0-L4."""
     failed = [r for r in episodes if str(r["success"]) == "0"]
     return sample_episodes(failed, "policy", POLICIES, n, seed, "E")
-
-
-def sample_spotcheck(episodes: list, n: int = N_SPOTCHECK, seed: int = SEED) -> list:
-    """n episodes, half per domain, whatever their outcome."""
-    return sample_episodes(episodes, "domain", DOMAINS, n, seed, "P")
 
 
 def read_json(path):
@@ -1082,22 +1054,6 @@ def failure_packet(item: dict, instructions: list, gold: list, leaves: list,
     return page(f"Failure {item['item_id']}", body)
 
 
-def spotcheck_packet(item: dict, instructions: list, history: list) -> str:
-    """HTML packet for one spot-check episode: the simulator's instructions, the transcript
-    (customer turns are what to check) and a viewer link. No outcome is shown."""
-    body = f"""<h1>Simulator spot-check {esc(item['item_id'])}</h1>
-<p class="muted">Did the simulated customer depart from its instructions? Fill
-<b>sim_error</b> = yes / no, and if yes <b>sim_error_type</b> (S1-S7) and
-<b>affects_outcome</b> = yes / no / unclear, in <code>sheet.csv</code> (row
-{esc(item['item_id'])}). See GUIDELINES.md.</p>
-{_viewer_link(item)}
-<section id="episode"><h2>Episode</h2>{_identity(item, ("termination",))}</section>
-<section id="instructions"><h2>The customer's instructions</h2>
-{_instructions_html(instructions)}</section>
-<section id="transcript"><h2>Transcript</h2>{transcript_html(history)}</section>"""
-    return page(f"Spot-check {item['item_id']}", body)
-
-
 def _by_episode(rows: list) -> dict:
     out = {}
     for r in rows:
@@ -1148,21 +1104,3 @@ def build_failure_sample(run, out, n: int = N_FAILURES, seed: int = SEED,
     _write_json(out / "manifest.json", m)
     return m
 
-
-def build_spotcheck(run, out, n: int = N_SPOTCHECK, seed: int = SEED,
-                    viewer: bool = True) -> dict:
-    """The simulator spot-check sheet: out/annotators/{sheet.csv, packets/P*.html, viewer/},
-    out/manifest.json."""
-    run, out = Path(run), Path(out)
-    episodes = read_csv(run / "eval" / "episodes.csv")
-    sample = sample_spotcheck(episodes, n, seed)
-    _common(out, sample, run, viewer)
-    for item in sample:
-        _write_text(out / "annotators" / item["packet"], spotcheck_packet(
-            item, _instructions_for(item["domain"], item["task"]),
-            _history(run, item["episode_id"])))
-    write_csv(out / "annotators" / "sheet.csv", SPOTCHECK_SHEET_COLUMNS, sample)
-    m = _manifest("spotcheck", run, seed, even_quotas(DOMAINS, n), "domain", episodes, sample,
-                  len(episodes))
-    _write_json(out / "manifest.json", m)
-    return m

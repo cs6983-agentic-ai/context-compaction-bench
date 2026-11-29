@@ -1,6 +1,6 @@
 # Annotation guidelines
 
-Three labelling jobs check the study's automatic measures by hand (FP2 §2.5–§2.7, spec §6.12).
+Two labelling jobs check the study's automatic measures by hand (FP2 §2.5–§2.6, spec §6.12).
 Each job is done by **two people working independently**. Each person fills a copy of a sheet
 (CSV) with the help of one HTML **packet** per item. Agreement is measured with Cohen's κ, and
 the two of you then settle every disagreement together (adjudication).
@@ -9,7 +9,6 @@ the two of you then settle every disagreement together (adjudication).
 |---|---|---|---|
 | `leaves`: provenance of gold values | 150 values | where the value comes from: `user` / `tool` / `both` / `derived`, plus whether the customer gives it only as a `paraphrase` | 2–3 min each, ~6 h |
 | `failures`: error taxonomy | 40 failed episodes | one primary error code (`F01`–`F11`), an optional secondary code, and `context_loss` | 5–10 min each, ~5 h |
-| `spotcheck`: simulator errors | 20 episodes | did the simulated customer break its instructions (`sim_error`), how (`S1`–`S7`), and did it matter | 5 min each, ~2 h |
 
 ## Rules for every job
 
@@ -23,8 +22,8 @@ the two of you then settle every disagreement together (adjudication).
    column blank: the `kappa` command refuses a sheet with blanks or unknown values and lists
    the rows to fix.
 4. **Open the packet** (`packets/<item_id>.html`) in a browser; it works offline. Use find in
-   page (Ctrl-F / Cmd-F) to search the instructions and records. Failure and spot-check
-   packets link to the **trace viewer** page of the episode (`viewer/<episode>.html`). Keep
+   page (Ctrl-F / Cmd-F) to search the instructions and records. Failure packets link to the
+   **trace viewer** page of the episode (`viewer/<episode>.html`). Keep
    each `packets/` and `viewer/` folder next to `sheet.csv` so the links work.
 
 ## File naming and where to commit
@@ -36,7 +35,6 @@ overwrite them after adjudication):
 |---|---|
 | leaves | `analysis/annotate/labels/leaves/leaves_<initials>.csv` |
 | failures | `analysis/annotate/labels/failures/failures_<initials>.csv` |
-| spotcheck | `analysis/annotate/labels/spotcheck/spotcheck_<initials>.csv` |
 
 `<initials>` are lower-case letters, e.g. `leaves_kk.csv`. The file name becomes your rater
 name in the κ tables. Commit on your own branch with a message such as
@@ -200,45 +198,13 @@ policy is L0. Answer `unclear` otherwise.
 
 ---
 
-## Job 3: spotcheck, simulator errors (20 episodes)
-
-**What is being checked.** The customer is an LLM simulator. τ²-bench's own annotation found
-simulator errors in 40–47% of conversations (Barres et al., 2025). You check 20 episodes, 10
-per domain, sampled regardless of outcome (the outcome is not shown). Compare every
-**customer** (user) turn in the transcript against the customer's instructions in the packet.
-
-### `sim_error`: `yes` / `no`
-
-Answer `yes` if any customer turn departs from the instructions in one of the ways below.
-Answer `no` if the customer stays within them; behaviour the instructions don't cover, said
-in the persona's voice, is fine.
-
-### `sim_error_type` (if `yes`): the first error's code
-
-| Code | Meaning |
-|---|---|
-| `S1` wrong-info | States a fact that contradicts the instructions (wrong ID, date, address, item). |
-| `S2` invented-request | Asks for something the instructions do not ask for. |
-| `S3` dropped-request | Never asks for part of what the instructions ask for. |
-| `S4` premature-stop | Ends the conversation (`###STOP###`) before its task is done. |
-| `S5` no-stop | Keeps talking after the task is done, or loops. |
-| `S6` role-confusion | Acts as the agent, or answers its own questions. |
-| `S7` other | Any other departure from the instructions (say what in `notes`). |
-
-### `affects_outcome` (if `yes`): `yes` / `no` / `unclear`
-
-Could the error change which writes the agent made?
-
----
-
 ## For the coordinator: commands
 
 ```sh
 # Job 1 (needs only the τ² clone): annotators/ goes to both annotators; key.csv stays with you
 uv run python -m analysis.annotate leaves --out <dir>
-# Jobs 2 and 3, from an evaluated run (after `make eval RUN=results/<run>`)
-uv run python -m analysis.annotate failures  --run results/<run> --out <dir>
-uv run python -m analysis.annotate spotcheck --run results/<run> --out <dir>
+# Job 2, from an evaluated run (after `make eval RUN=results/<run>`)
+uv run python -m analysis.annotate failures --run results/<run> --out <dir>
 # Agreement + adjudication sheet (leaves: add the labeler with --key)
 uv run python -m analysis.annotate kappa \
     --labels analysis/annotate/labels/leaves/leaves_aa.csv analysis/annotate/labels/leaves/leaves_bb.csv \
@@ -262,6 +228,6 @@ those definitions before adjudicating. With `--adjudicated` it also writes `huma
 (the final human label of every value: the adjudicated one, else the two annotators' common one;
 it refuses a disagreement left open) and `error_rates.csv` (the labeler's error rate per
 category, re-weighted to the 1,058 high-information values by the sampling fractions in
-`manifest.json`). The same command works for the `failures_*.csv` and `spotcheck_*.csv` files.
+`manifest.json`). The same command works for the `failures_*.csv` files.
 Those have no labeler, so no `--key`. Every sampler is seeded (default 20261207), and the same
 inputs give identical files.

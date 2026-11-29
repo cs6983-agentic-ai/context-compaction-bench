@@ -8,7 +8,7 @@ row in a CSV. Every function and file named here exists in the repo at the time 
 
 The design behind it is `docs/superpowers/specs/2026-11-19-fp4-design.md` (cited "spec §n").
 The method it implements is `paper/fp2/method.md` (cited "FP2 §n"). Every place where the code
-departs from either one is listed in `docs/DEVIATIONS.md` (cited "D1"–"D66").
+departs from either one is listed in `docs/DEVIATIONS.md` (cited "D1"–"D67").
 
 *Update 2026-11-28:* the state table in §2 and the run and seed lines below are current as of
 the final analysis (seeds 1-3, `results/final-2026-11-28/`). Other sections still describe the code at `6879b64`.
@@ -588,7 +588,7 @@ integration` adds the tokenizer calibration and the all-129-task checks.
 | Summarizer prompts | `harness/prompts/summarize_L3.txt`, `summarize_L4.txt` | hash in every trace's meta |
 | vLLM flags | `slurm/serve_vllm.sh`, `slurm/models/*.env` | recorded per job in `logs/.../server.json` |
 | Pre-registration | `analysis/study/PREREG.md` (approved 2026-11-20, frozen) | spec §9 |
-| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D66 |
+| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D67 |
 | Runs | `results/<run>/` (see `results/README.md`) | immutable once committed |
 
 ---
