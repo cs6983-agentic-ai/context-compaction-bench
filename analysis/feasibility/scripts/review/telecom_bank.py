@@ -1,5 +1,6 @@
 """Q1/Q6 extras: telecom fault-count vs history; agent-write args; banking_knowledge sizes.
-Usage: python -I telecom_bank.py <repo> <hist_rows.json>"""
+Usage: python -I telecom_bank.py <repo> <hist_rows.json>
+hist_rows.json is not committed: build it first with `python -I hist.py <repo> <hist_rows.json>`."""
 import json, re, sys, statistics as st
 from collections import Counter, defaultdict
 from pathlib import Path
