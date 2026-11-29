@@ -575,18 +575,17 @@ def main(argv=None) -> int:
         print(f"A2 sensitivity: compared with {a.compare_with}; "
               f"{cmp.n_differ(comparison)} verdict(s) differ (tables/T13_a2_sensitivity)")
 
+    px = SENSITIVITY_PREFIX if a.keep_a2 else ""    # macro prefix of the KEEP_A2 variant
     # PREREG A4 Change 3 (fp4-35k.9): MC error of every Holm-deciding p (T17; descriptive only);
     # its macros go out with the comparison's, unprefixed, so they carry the prefix themselves
     mc_doc = None if a.no_mc_error else mc.run(df, W, ev)
     mc.write(mc_doc, out, tabs)
-    compare_macros = nb.merge(compare_macros or {},
-                              mc.macros(mc_doc, SENSITIVITY_PREFIX if a.keep_a2 else ""))
+    compare_macros = nb.merge(compare_macros or {}, mc.macros(mc_doc, px))
 
     # fp4-35k.34: cache-aware cost from the traces (T22; descriptive sensitivity, no verdict)
     cache_doc = None if a.no_cache_cost else cc.run(df, a.run, W, out / "cache")
     cc.write(cache_doc, out, tabs)
-    compare_macros = nb.merge(compare_macros,
-                              cc.macros(cache_doc, SENSITIVITY_PREFIX if a.keep_a2 else ""))
+    compare_macros = nb.merge(compare_macros, cc.macros(cache_doc, px))
     scope["cache_cost"] = ("skipped" if cache_doc is None else
                            {"runtime_s": cache_doc["runtime_s"],
                             "validation": cache_doc["validation"]})
@@ -594,8 +593,7 @@ def main(argv=None) -> int:
     # fp4-35k.7 (PREREG §5.4 overshoot counts): compaction regime from the traces (T26)
     regime_doc = None if a.no_regime else rg.run(df, leaves, a.run, W, out / "cache")
     rg.write(regime_doc, out, tabs)
-    compare_macros = nb.merge(compare_macros,
-                              rg.macros(regime_doc, SENSITIVITY_PREFIX if a.keep_a2 else ""))
+    compare_macros = nb.merge(compare_macros, rg.macros(regime_doc, px))
     scope["regime"] = ("skipped" if regime_doc is None else
                        {"runtime_s": regime_doc["runtime_s"],
                         "validation": regime_doc["validation"]})
@@ -604,8 +602,7 @@ def main(argv=None) -> int:
     noise_doc = None if a.no_simulator_noise else sn.run(
         a.run, seeds, len(design_conds) if design_conds else None, expected)
     sn.write(noise_doc, out, tabs)
-    compare_macros = nb.merge(compare_macros,
-                              sn.macros(noise_doc, SENSITIVITY_PREFIX if a.keep_a2 else ""))
+    compare_macros = nb.merge(compare_macros, sn.macros(noise_doc, px))
     scope["simulator_noise"] = sn.status(noise_doc)
 
     # PREREG §8 items 1, 2, 4, 5 (no verdicts): T14–T16, macros and a report page
@@ -649,15 +646,12 @@ def main(argv=None) -> int:
     sec_macros = nb.merge(sec.macros(secondary), assay.macros(not_in_view), dm.macros(by_domain))
     sec_macros = nb.merge(sec_macros, label_sens.macros(lab_sens))    # prefixed with the results
     print(f"{nb.write_run_numbers(df, W, out / 'numbers.tex', ev=ev, exclusions=excluded,
-                                  prefix=SENSITIVITY_PREFIX if a.keep_a2 else '',
-                                  extra=nb.merge(compare_macros or {}, success_sens.macros(
-                                      succ, SENSITIVITY_PREFIX if a.keep_a2 else ''),
-                                      h2i.macros(h2_instr,
-                                                 SENSITIVITY_PREFIX if a.keep_a2 else ''),
-                                      conf_sens.macros(
-                                          conf, SENSITIVITY_PREFIX if a.keep_a2 else ''),
-                                      ann_sens.macros(
-                                          ann, SENSITIVITY_PREFIX if a.keep_a2 else '')),
+                                  prefix=px,
+                                  extra=nb.merge(compare_macros or {},
+                                                 success_sens.macros(succ, px),
+                                                 h2i.macros(h2_instr, px),
+                                                 conf_sens.macros(conf, px),
+                                                 ann_sens.macros(ann, px)),
                                   secondary=sec_macros)}")
     for d in (figs, tabs):
         print(f"{d}: {', '.join(sorted(p.name for p in d.iterdir()))}")
