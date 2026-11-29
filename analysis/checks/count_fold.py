@@ -10,7 +10,8 @@ For every L4 trace (episodes/*_L4_*.trace.jsonl.gz; infra/ attempts excluded) of
   folded     its index is in some compaction event's `summarized` list (successful folds only)
   dropped    its index is in some event's `dropped` list and never folded (truncation, or a
              failed summarizer call, D39)
-  tokens     harness.tokens.count_text on the content (the pinned tokenizer)
+  tokens     harness.tokens.count_text on the content, with the tokenizer pinned in each
+             trace's meta (`tokenizer`, checked against `tokenizer_sha256`)
 Rounds: compaction records (fired rounds), compacted ones, and those whose `summarized` list
 holds at least one text-carrying live tool-call message.
 
@@ -87,7 +88,7 @@ def scan_run(run: str, into: dict | None = None) -> dict:
     """Counts over every L4 trace in `run`/episodes (needs τ² and the pinned tokenizer)."""
     from harness.evaluation.measures import history_dicts
     from harness.tau2_adapter import load_simulation
-    from harness.tokens import count_text
+    from harness import tokens
     from harness.trace import read_trace
 
     s = empty() if into is None else into
@@ -96,8 +97,15 @@ def scan_run(run: str, into: dict | None = None) -> dict:
         raise SystemExit(f"no L4 traces in {run}/episodes")
     for tp in paths:
         eid = os.path.basename(tp)[: -len(".trace.jsonl.gz")]
+        records = read_trace(tp)
+        meta = records[0]
+        if not meta.get("tokenizer"):
+            raise ValueError(f"{tp}: trace meta has no tokenizer")
+        tokens.configure(meta["tokenizer"])  # no-op when unchanged
+        if meta.get("tokenizer_sha256") not in (None, tokens.tokenizer_sha256()):
+            raise ValueError(f"{tp}: tokenizer sha256 differs from the run's")
         sim = load_simulation(tp[: -len(".trace.jsonl.gz")] + ".sim.json.gz")
-        scan_episode(history_dicts(sim), read_trace(tp), count_text, eid, s)
+        scan_episode(history_dicts(sim), records, tokens.count_text, eid, s)
     return s
 
 

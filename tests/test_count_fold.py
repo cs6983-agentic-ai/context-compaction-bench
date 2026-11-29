@@ -1,4 +1,6 @@
 """analysis/checks/count_fold.py: L4 fold counts (D20 correction) on a synthetic episode."""
+import pytest
+
 from analysis.checks import count_fold as cf
 
 
@@ -47,3 +49,24 @@ def test_pool_adds_runs():
     b = cf.scan_episode(HISTORY, records, count=len)
     p = cf.summarize(cf.pool([a, b]))
     assert (p["episodes"], p["calls"], p["text"], p["folded"]) == (2, 8, 6, 2)
+
+
+def test_scan_run_uses_trace_tokenizer(tmp_path, monkeypatch):
+    from harness import tau2_adapter, tokens, trace
+    from harness.evaluation import measures
+
+    (tmp_path / "episodes").mkdir()
+    (tmp_path / "episodes" / "airline_1_L4_r0.5_s1.trace.jsonl.gz").touch()
+    meta = {"kind": "meta", "tokenizer": "fake:tok", "tokenizer_sha256": "abc"}
+    used = []
+    monkeypatch.setattr(tokens, "configure", lambda spec, family=None: used.append(spec))
+    monkeypatch.setattr(tokens, "tokenizer_sha256", lambda: "abc")
+    monkeypatch.setattr(tokens, "count_text", lambda t: 1000 if used == ["fake:tok"] else -1)
+    monkeypatch.setattr(trace, "read_trace", lambda p: [meta, compaction([4, 5])])
+    monkeypatch.setattr(tau2_adapter, "load_simulation", lambda p: None)
+    monkeypatch.setattr(measures, "history_dicts", lambda sim: HISTORY)
+    out = cf.summarize(cf.scan_run(str(tmp_path)))
+    assert used == ["fake:tok"] and out["tok_max"] == 1000
+    del meta["tokenizer"]
+    with pytest.raises(ValueError, match="no tokenizer"):
+        cf.scan_run(str(tmp_path))
