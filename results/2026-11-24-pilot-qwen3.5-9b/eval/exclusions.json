@@ -1,8 +1,122 @@
 {
   "source": "analysis/study/exclusions.json",
-  "sha256": "bfc310def1553616a4228149e2bd3a0919d6b92926122ea37157e4fc33cf87ef",
-  "exclusions": [],
+  "sha256": "602d54221f175721fd88a0e33029e3fdecf27df10ba9924b3eb49a002c023210",
+  "exclusions": [
+    {
+      "domain": "retail",
+      "task": "5",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 1,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-11-26"
+    },
+    {
+      "domain": "retail",
+      "task": "47",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 1,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###STOP###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-11-26"
+    },
+    {
+      "domain": "retail",
+      "task": "91",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 1,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 1 of 13 conditions: L1 r=0.5",
+      "date": "2026-11-26"
+    },
+    {
+      "domain": "retail",
+      "task": "102",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 1,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-11-26"
+    },
+    {
+      "domain": "retail",
+      "task": "5",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 2,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-11-26"
+    },
+    {
+      "domain": "retail",
+      "task": "18",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 2,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-11-26"
+    },
+    {
+      "domain": "retail",
+      "task": "21",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 2,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-11-26"
+    },
+    {
+      "domain": "retail",
+      "task": "22",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 2,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-11-26"
+    },
+    {
+      "domain": "retail",
+      "task": "53",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 2,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-11-26"
+    },
+    {
+      "domain": "retail",
+      "task": "55",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 2,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 10 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7",
+      "date": "2026-11-26"
+    },
+    {
+      "domain": "retail",
+      "task": "63",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 2,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-11-26"
+    },
+    {
+      "domain": "retail",
+      "task": "111",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 2,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-11-26"
+    }
+  ],
   "n_excluded_episodes": 0,
   "excluded_episodes": [],
-  "n_excluded_gold_writes": 0
+  "n_excluded_gold_writes": 0,
+  "git": {
+    "sha": "1757d2d4cc54dd956e447a10d0b0b26c340399af",
+    "dirty": false,
+    "dirty_files": []
+  }
 }
