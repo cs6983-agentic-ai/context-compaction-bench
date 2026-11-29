@@ -205,8 +205,7 @@ def _shown_value(unit, x) -> str:
     return s[1:] if s.startswith("-") and not s.strip("-0.k") else s
 
 
-def _p(x) -> str:
-    return "" if pd.isna(x) else ("<0.001" if x < 0.001 else f"{x:.3f}")
+_p = fg._p
 
 
 def table_domain_r(df, W, out_dir, label: str = "") -> pd.DataFrame:
@@ -359,9 +358,7 @@ def kilo(x) -> str:
     return nb._signed(x, lambda v: f"{v / 1e3:.1f}") + "k"
 
 
-def num2(x) -> str:
-    """A per-episode count, 2 decimals."""
-    return nb.NA if nb._missing(x) else nb._signed(float(x), lambda v: f"{v:.2f}")
+num2 = nb.dec2    # a per-episode count, 2 decimals
 
 
 DOMAINS = ("airline", "retail")

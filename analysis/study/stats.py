@@ -30,6 +30,7 @@ replicate (select, gap). Validation errors raise PairingError.
 
 from __future__ import annotations
 
+import weakref
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
@@ -171,12 +172,19 @@ def _r_mask(col: np.ndarray, r) -> np.ndarray:
     return np.isclose(col, r, rtol=0.0, atol=1e-9)
 
 
-def _cond_rows(df: pd.DataFrame, cond, cols=()) -> tuple[pd.DataFrame, frozenset]:
-    """The condition's episodes and its (domain, task, seed) units, validated."""
+def _cond_rows(df: pd.DataFrame, cond, cols=(), got=None) -> tuple[pd.DataFrame, frozenset]:
+    """The condition's episodes and its (domain, task, seed) units, validated.
+
+    got: this function's earlier (rows, units) for (df, cond) without cols, reused instead of
+    selecting the rows again (cols are still checked)."""
     cond = as_cond(cond)
     absent = [c for c in (*_REQUIRED, *cols) if c not in df.columns]
     if absent:
         raise KeyError(f"missing columns {absent}")
+    if got is not None:
+        rows, units = got
+        _check_nan(rows, cond, cols)
+        return rows, units
     pol = df["policy"].to_numpy() == cond.policy
     rcol = df["r"].to_numpy(dtype=float)
     parts, units = [], None
@@ -193,10 +201,14 @@ def _cond_rows(df: pd.DataFrame, cond, cols=()) -> tuple[pd.DataFrame, frozenset
         units = u
         parts.append(part)
     rows = pd.concat(parts) if len(parts) > 1 else parts[0]
+    _check_nan(rows, cond, cols)
+    return rows, units
+
+
+def _check_nan(rows, cond, cols) -> None:
     for c in cols:
         if rows[c].isna().any():
             raise PairingError(f"{cond}: NaN in column {c!r}")
-    return rows, units
 
 
 def _task_sums(rows: pd.DataFrame, num: str, den: str | None, W: BootWeights):
@@ -225,9 +237,9 @@ def _task_sums(rows: pd.DataFrame, num: str, den: str | None, W: BootWeights):
     return num_t, den_t
 
 
-def _estimate(df, num, den, cond, W) -> tuple["Boot", frozenset]:
+def _estimate(df, num, den, cond, W, got=None) -> tuple["Boot", frozenset]:
     cols = (num,) if den is None else (num, den)
-    rows, units = _cond_rows(df, cond, cols)
+    rows, units = _cond_rows(df, cond, cols, got)
     num_t, den_t = _task_sums(rows, num, den, W)
     with np.errstate(divide="ignore", invalid="ignore"):
         point = float(np.float64(num_t.sum()) / np.float64(den_t.sum()))
@@ -237,7 +249,12 @@ def _estimate(df, num, den, cond, W) -> tuple["Boot", frozenset]:
 
 def check_paired(df, conds) -> frozenset:
     """Raise PairingError unless every condition covers the same (domain, task, seed) units."""
-    sets = [_cond_rows(df, c)[1] for c in conds]
+    return _check_units(conds, [_cond_rows(df, c) for c in conds])
+
+
+def _check_units(conds, got) -> frozenset:
+    """check_paired on the conditions' _cond_rows results `got`."""
+    sets = [u for _, u in got]
     for c, u in zip(conds[1:], sets[1:]):
         if u != sets[0]:
             raise PairingError(f"{as_cond(c)} and {as_cond(conds[0])} are not paired "
@@ -266,18 +283,40 @@ def _seed_gaps(df, conds, excluded=(), expected=None) -> dict:
     excluded = as_blocks(excluded)
     out = {}
     for seed in sorted(df["seed"].unique()):
-        sub = df[df["seed"] == seed]
         ref = {(d, t) for d, t in tasks if (d, t, int(seed)) not in excluded}
         gaps = 0
         for c in conds:
-            try:
-                got = {(d, str(t)) for d, t, _ in _cond_rows(sub, c)[1]}
-            except PairingError:          # no episodes, duplicates, unpaired r-components
+            got = _seed_units(df, seed, c)
+            if got is None:               # no episodes, duplicates, unpaired r-components
                 gaps += max(1, len(ref))
                 continue
             gaps += len(got ^ ref)
         out[int(seed)] = gaps
     return out
+
+
+# id(df) -> {seed: (df's rows of that seed, {Cond: _seed_units result})}; an entry is dropped
+# when its df is collected, so a reused id never hits. shortcut: assumes a df's key columns are
+# not edited in place after a complete_seeds/whole_seeds call; clear the entry if one ever is.
+_SEED_UNITS: dict = {}
+
+
+def _seed_units(df, seed, cond) -> set | None:
+    """{(domain, task as str)} of cond's episodes in this seed, None on PairingError."""
+    memo = _SEED_UNITS.get(id(df))
+    if memo is None:
+        memo = _SEED_UNITS[id(df)] = {}
+        weakref.finalize(df, _SEED_UNITS.pop, id(df), None)
+    if seed not in memo:
+        memo[seed] = (df[df["seed"] == seed], {})
+    sub, units = memo[seed]
+    cond = as_cond(cond)
+    if cond not in units:
+        try:
+            units[cond] = {(d, str(t)) for d, t, _ in _cond_rows(sub, cond)[1]}
+        except PairingError:
+            units[cond] = None
+    return units[cond]
 
 
 def whole_seeds(df, conds, excluded=(), expected=None) -> tuple[list, dict]:
@@ -413,8 +452,10 @@ def tost_p(dist, margin: float) -> float:
 
 def boot_means(df, outcome: str, conds, W: BootWeights, den: str | None = None) -> list[Boot]:
     """One Boot per condition (mean, or ratio of sums with den), after checking they are paired."""
-    check_paired(df, list(conds))
-    return [_estimate(df, outcome, den, c, W)[0] for c in conds]
+    conds = list(conds)
+    got = [_cond_rows(df, c) for c in conds]    # selected once: pairing check and estimates
+    _check_units(conds, got)
+    return [_estimate(df, outcome, den, c, W, g)[0] for c, g in zip(conds, got)]
 
 
 @dataclass(frozen=True, eq=False)

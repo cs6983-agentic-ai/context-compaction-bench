@@ -49,6 +49,7 @@ import numpy as np
 import pandas as pd
 from scipy import stats as sps
 
+from analysis.study import figures as fg
 from analysis.study.hypotheses import Columns
 
 REFERENCE = "L0"
@@ -357,16 +358,6 @@ FORMULAS = {
 }
 
 
-def _bool(s: pd.Series) -> pd.Series:
-    if s.dtype == bool:
-        return s
-    m = s.astype(str).str.strip().str.lower().map({"true": True, "1": True, "1.0": True,
-                                                   "false": False, "0": False, "0.0": False})
-    if m.isna().any():
-        raise ValueError(f"column {s.name!r} has non-boolean values")
-    return m.astype(bool)
-
-
 def _identity(df: pd.DataFrame) -> pd.DataFrame:
     for c in IDENTITY:
         if c not in df.columns:
@@ -424,12 +415,12 @@ def leaf_rows(df: pd.DataFrame, leaves: pd.DataFrame) -> pd.DataFrame:
                    "low_info", "provenance_l0", "tokens_since_visible_l0"), "provenance model")
     ep = _identity(df)
     lv = leaves[leaves["episode_id"].isin(set(ep["episode_id"]))]
-    lv = lv[~_bool(lv["low_info"]) & lv["provenance_l0"].isin([DIALOGUE, RECORD_ONLY])]
+    lv = lv[~fg._as_bool(lv["low_info"]) & lv["provenance_l0"].isin([DIALOGUE, RECORD_ONLY])]
     out = lv[["episode_id", "gold_index", "leaf_index", "tool", "provenance_l0",
               "right_primary", "tokens_since_visible_l0"]].merge(
         ep, on="episode_id", how="inner", validate="many_to_one")
     out["provenance"] = out.pop("provenance_l0")
-    out["wrong"] = (~_bool(out.pop("right_primary"))).astype(int)
+    out["wrong"] = (~fg._as_bool(out.pop("right_primary"))).astype(int)
     tok = pd.to_numeric(out.pop("tokens_since_visible_l0"), errors="coerce").to_numpy(dtype=float)
     out["never_visible"] = np.isnan(tok).astype(int)
     out["tokens_k"] = np.where(np.isnan(tok), 0.0, tok) / 1000
@@ -740,8 +731,7 @@ def _g(x, nd=3) -> str:
     return "" if pd.isna(x) else f"{x:.{nd}g}"
 
 
-def _p(x) -> str:
-    return "" if pd.isna(x) else ("<0.001" if x < 0.001 else f"{x:.3f}")
+_p = fg._p
 
 
 def _int(x) -> str:
