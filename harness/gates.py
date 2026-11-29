@@ -32,8 +32,8 @@ counted as FAIL). A gate passes when no check fails.
 
 CLI (no GPU, no network):
   python -m harness.gates g1 SMOKE_SUMMARY.json [SMOKE_SUMMARY.json ...] --balance 84
-  python -m harness.gates g2 --run results/pilot/pilot-qwen3-8b --balance 80
-  python -m harness.gates g3 --run results/sweep/core-qwen3-8b --balance 40
+  python -m harness.gates g2 --run results/pilot/pilot-qwen3.5-9b --balance 80
+  python -m harness.gates g3 --run results/sweep/core-qwen3.5-9b --balance 40
 Common options: --out STEM (write STEM.md and STEM.json), --param name=value (override a
 threshold; the record lists every override).
 """
@@ -329,7 +329,8 @@ def gate_g1(smokes: dict, balance: float, p: G1Params = G1Params(), tree=TREE) -
         decision = (f"agent model {chosen} (spec §10 step {tree.index(chosen) + 1}"
                     if chosen in tree else f"agent model {chosen} (not in the spec §10 tree")
         decision += f"), provisional until G2's L0 accuracy floor; {simulator}"
-        actions = [f"Run the pilot with manifests/pilot-{chosen}.json (gate G2).",
+        actions = [f"Run the pilot with manifests/pilot-{chosen}.json (gate G2; build it first if "
+                   "it is missing: only qwen3.5-9b manifests are committed).",
                    "Record this decision in docs/DEVIATIONS.md."]
         if sim.result == PASS:
             actions.append("A 32B simulator needs its own serve profile and a manifest with "

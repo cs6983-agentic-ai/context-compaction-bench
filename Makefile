@@ -1,5 +1,6 @@
 # One command per step (spec §8). Laptop targets need no GPU and no LLM; `sweep` and `smoke`
-# run on a Delta login node. MODEL picks budgets/, preflight/ and manifests/core-<MODEL>.json.
+# run on a Delta login node. MODEL picks budgets/, preflight/ and manifests/core-<MODEL>.json;
+# only qwen3.5-9b has manifests (qwen3-8b keeps budgets/preflight/replay for `make reproduce`).
 #   make test | make reproduce | make preflight MODEL=qwen3.5-9b | make pilot MODEL=qwen3.5-9b
 #   make sweep SEEDS=1 N_SHARDS=<from the pilot's throughput, docs/setup/delta.md>
 #   make eval RUN=results/sweep/<name> | make analysis RUN=results/sweep/<name>

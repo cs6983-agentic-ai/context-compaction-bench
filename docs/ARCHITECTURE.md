@@ -10,8 +10,8 @@ The design behind it is `docs/superpowers/specs/2026-11-19-fp4-design.md` (cited
 The method it implements is `paper/fp2/method.md` (cited "FP2 §n"). Every place where the code
 departs from either one is listed in `docs/DEVIATIONS.md` (cited "D1"–"D66").
 
-*Update 2026-11-26:* the state table in §2 and the run and seed lines below are current as of
-commit `0014cfe`. Other sections still describe the code at `6879b64`.
+*Update 2026-11-28:* the state table in §2 and the run and seed lines below are current as of
+the final analysis (seeds 1-3, `results/final-2026-11-28/`). Other sections still describe the code at `6879b64`.
 
 Contents
 

@@ -3,7 +3,7 @@
 Examples:
   uv run python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1
   uv run python -m harness.run --study --task 0 --policy L3 --r 0.5   (the study's settings)
-  uv run python -m harness.run --task 0 --model hosted_vllm/qwen3-8b \
+  uv run python -m harness.run --task 0 --model hosted_vllm/qwen3.5-9b \
       --api-base http://127.0.0.1:8000/v1
   uv run python -m harness.run sweep list --manifest manifests/core-qwen3.5-9b.json
   uv run python -m harness.run preflight|budgets|replay ...   (same flags as the module)

@@ -28,7 +28,7 @@ traces'. Non-L0 and incomplete episodes are counted and skipped. Writes
 for the hand check), default <run>/replay/l0.
 
 CLI:  python -m harness.replay --budgets budgets/qwen3.5-9b.json [--out results/replay/qwen3.5-9b]
-      python -m harness.replay --traces results/pilot/pilot-qwen3-8b [--budgets B.json] [--out STEM]
+      python -m harness.replay --traces results/pilot/pilot-qwen3.5-9b [--budgets B.json] [--out STEM]
 """
 import argparse
 import csv

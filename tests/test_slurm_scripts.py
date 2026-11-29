@@ -266,3 +266,11 @@ def test_sweep_sbatch_warns_on_shard_count_and_keeps_the_pilot_exit_code(tmp_pat
     log = calls.read_text()
     assert "squeue" not in log and "--stop-after 100" in log
     assert log.count(" run ") == 2                 # the canary still ran after the failure
+
+
+@pytest.mark.parametrize("profile", PROFILES)
+def test_pinned_revisions_match_the_delta_doc(profile):
+    from harness.tokens import PINNED
+    repo, rev = PINNED[profile].removeprefix("hf:").split("@")
+    assert f"HF_REPO={repo}" in (SLURM / "models" / f"{profile}.env").read_text()
+    assert f"| {repo} | `{rev}` |" in (SLURM.parent / "docs/setup/delta.md").read_text()
