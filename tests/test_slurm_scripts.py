@@ -32,6 +32,13 @@ def test_model_profile_has_required_keys(profile):
     assert {"HF_REPO", "SERVED_NAME", "TOOL_PARSER", "EXTRA_FLAGS"} <= keys
 
 
+def test_lock_pins_the_delta_stack():
+    lock = (SLURM / "vllm-lock.txt").read_text().splitlines()
+    for pin in ["vllm==0.34.0", "torch==2.14.0", "transformers==5.22.2", "triton==3.8.0",
+                "flashinfer-python==0.7.3"]:
+        assert pin in lock
+
+
 def test_smoke_writes_outside_the_checkout():
     # Results are committed on the Mac; if the Delta checkout also held them as untracked
     # files, the next `git pull` on Delta would refuse to overwrite them.
