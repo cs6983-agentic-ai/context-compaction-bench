@@ -51,7 +51,7 @@ as `results/<date>-<RUN_NAME>/`. The study's sweep folders (manifest `core-qwen3
 |---|---|---|---|---|
 | `2026-11-25-core-qwen3.5-9b-seed1-dtai/` | 1 | 3679358, DeltaAI GH200 | 1,677 | D54, D56 |
 | `2026-11-25-core-qwen3.5-9b-seed2/` | 2 | 3678714, DeltaAI GH200 | 1,677 | D53, D56 |
-| `2026-11-26-core-qwen3.5-9b-seed3-dtai/` (planned name; will be added) | 3 | DeltaAI GH200; running | | D56 |
+| `2026-11-26-core-qwen3.5-9b-seed3-dtai/` | 3 | DeltaAI GH200; job 3684152, 1,677 episodes, finished 2026-11-28 | | D56 |
 | `2026-11-24-core-qwen3.5-9b/` | 1 | 24488165, Delta A40 | 113 (cross-check, not analysed) | D47, D54 |
 
 Each folder has a README with how to evaluate and analyse it. Layout of a sweep folder:
