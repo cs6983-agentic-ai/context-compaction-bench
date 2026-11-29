@@ -319,8 +319,8 @@ policy.
   2{,}228 L4 rounds (D20). L4's summary therefore also holds agent prose and computed values such
   as fares and refund workings, not only tool output.
   % Counts: all committed L4 traces of the three core seeds, A2 blocks included (docs/DEVIATIONS.md
-  % D20 correction, fp4-35k.23); hard-coded, not in numbers.tex. Regenerate with: uv run python -m
-  % analysis.checks.count_fold --run results/2026-11-25-core-qwen3.5-9b-seed1-dtai
+  % D20 correction, fp4-35k.23); hard-coded, not in numbers.tex. Regenerate with:
+  % uv run python -m analysis.checks.count_fold --run results/2026-11-25-core-qwen3.5-9b-seed1-dtai
   % --run results/2026-11-25-core-qwen3.5-9b-seed2 --run results/2026-11-26-core-qwen3.5-9b-seed3-dtai
   % (the "pooled" line; seeds 1-2 alone: 2,759 of 3,165, 1,140 folded, 583 of 1,437 rounds).
 \end{itemize}
@@ -357,9 +357,11 @@ reward instead grades the final database.
 % Rule: harness/evaluation/matching.py:10-18 (docstring) and :68-100 (assign: most pairs, then
 % least cost, then earlier call); later same-record calls are labelled extra (:362-366).
 % Count: correct gold writes followed by a later successful extra write to the same record,
-% A2 blocks excluded, seeds 1-3 eval CSVs; ~/ccb-scratch/paper-measurement/bylabel.py with the
-% seed-3 folder added to `runs` (fp4-35k.38; review R2-9; seeds 1+2 alone: 22 in 21).
-% Hard-coded, not in numbers.tex.
+% A2 blocks excluded, seeds 1-3 eval CSVs (n_writes, n_episodes; seeds 1+2 alone: 22 in 21).
+% Hard-coded, not in numbers.tex. Regenerate with:
+% uv run python -m analysis.checks.later_writes
+% --run results/2026-11-25-core-qwen3.5-9b-seed1-dtai --run results/2026-11-25-core-qwen3.5-9b-seed2
+% --run results/2026-11-26-core-qwen3.5-9b-seed3-dtai
 
 \textbf{Argument error by provenance (H2).} Each high-information leaf of each gold write is wrong
 if its write is wrong-argument on that leaf or missing. Each leaf is labelled \emph{dialogue} if
@@ -381,8 +383,11 @@ argument \taub{} ignores (a zero-charge payment method, or extra flight keys).
 % 2026-11-26-core-qwen3.5-9b-seed3-dtai}/eval/episodes.csv, A2 blocks (analysis/study/exclusions.json,
 % 17 blocks) dropped; agree = (accuracy == 1) == (db_reward == 1): 4,647/4,810; vs success
 % 4,637/4,810. Categories assigned in order step cap, extra write (13 step-cap episodes also had
-% one). Script ~/ccb-scratch/paper-measurement/agree.py with the seed-3 folder added to `runs`
-% (fp4-35k.38). Premature-end rule: tau2bench/src/tau2/evaluator/evaluator.py:119-129. The 7 =
+% one). Regenerate with: uv run python -m analysis.checks.agreement
+% --run results/2026-11-25-core-qwen3.5-9b-seed1-dtai --run results/2026-11-25-core-qwen3.5-9b-seed2
+% --run results/2026-11-26-core-qwen3.5-9b-seed3-dtai
+% (seeds 1+2 alone: the same command without the seed-3 --run; A2 blocks kept: add --keep-a2).
+% Premature-end rule: tau2bench/src/tau2/evaluator/evaluator.py:119-129. The 7 =
 % D60 episodes (= \TauBugEpisodes); the 6 = fp4-35k.26 (airline_22_L2_r0.5_s2 payment_id;
 % airline_30/35 L0 s1, airline_8_L3_r0.5_s2 and airline_8_L0_s3 extra keys; airline_17_L4_r0.5_s3
 % zero-charge baggage). Seeds 1+2 alone: 96.8% of 3,198 (102 = 20 + 72 + 6 + 4). A2 blocks kept:
@@ -403,10 +408,13 @@ held, not what caused a decision.
 % Rule: analysis/study/PREREG.md:115 (section 3); harness/evaluation/measures.py:113-119
 % (decision_call; None -> last call) and :141-144 (lost_before, D31). Shares: gold_writes.csv
 % value_in_context, L1-L4, seeds 1-3, A2 dropped: missing 63.5% in view (1,249 of 1,968), correct
-% 98.6% (4,591 of 4,654); ~/ccb-scratch/paper-measurement/bylabel.py with seed 3 added
-% (fp4-35k.38; review R2-10; seeds 1+2 alone: 63.7% of 1,321 and 98.8% of 3,044).
+% 98.6% (4,591 of 4,654) (review R2-10; seeds 1+2 alone: 63.7% of 1,321 and 98.8% of 3,044).
 % retail_110_L3_r0.3_s1: first round at call 2, correct modify_pending_order_items issued at
-% call 5, under_pressure True. Hard-coded, not in numbers.tex.
+% call 5 (decision_call), under_pressure True. Hard-coded, not in numbers.tex. Regenerate with:
+% uv run python -m analysis.checks.decision_timing
+% --run results/2026-11-25-core-qwen3.5-9b-seed1-dtai --run results/2026-11-25-core-qwen3.5-9b-seed2
+% --run results/2026-11-26-core-qwen3.5-9b-seed3-dtai
+% --show retail_110_L3_r0.3_s1
 
 \subsection{Design and analysis}
 \label{sec:analysis}
@@ -532,7 +540,9 @@ payment and new-variant arguments (\ConfusionSensShare\% of confusion leaves, co
 construction; \S\ref{sec:limits}), H3b would still read \ConfusionSensHThreeb{} (post hoc).
 
 % 3,198 = n_episodes in results/interim-2026-11-27-seeds12/analysis-primary/scope.json (the interim
-% numbers.tex predates the \NEpisodesAnalysed macro); hard-coded.
+% numbers.tex predates the \NEpisodesAnalysed macro); hard-coded. Regenerate with (n_episodes):
+% uv run python -m analysis.checks.agreement --run results/2026-11-25-core-qwen3.5-9b-seed1-dtai
+% --run results/2026-11-25-core-qwen3.5-9b-seed2
 \textbf{Interim look and A2 sensitivity.} PREREG A4 requires the seeds-1+2 verdicts beside the
 final ones (Table~\ref{tab:verdicts}, last column; 3{,}198 episodes). With the third seed H3a
 went from disconfirmed to inconclusive, and H2 lost its same-sign arm; the other four verdicts and
@@ -766,8 +776,10 @@ two-seed interim look but not with three seeds; we do not claim it.
   accompanies 88\% of live tool calls (1{,}857 such texts folded in seeds 1--3,
   \S\ref{sec:method}), so L4 does not keep all agent text verbatim as FP2 described; its summary
   also carries the agent's own prose and computed values.
-  % 88% = 4,375 of 4,956 live L4 agent tool-call messages with text, seeds 1-3: the same
-  % count_fold run as the D20 counts in the method (fp4-35k.23); traces only, not in numbers.tex.
+  % 88% = 4,375 of 4,956 live L4 agent tool-call messages with text, seeds 1-3 (text_share,
+  % folded of the "pooled" line; fp4-35k.23); traces only, not in numbers.tex. Regenerate with:
+  % uv run python -m analysis.checks.count_fold --run results/2026-11-25-core-qwen3.5-9b-seed1-dtai
+  % --run results/2026-11-25-core-qwen3.5-9b-seed2 --run results/2026-11-26-core-qwen3.5-9b-seed3-dtai
   \item \emph{Provenance labels} have not yet been validated by two annotators (\AnnotationKappa).
 \end{itemize}
 
@@ -836,11 +848,14 @@ every table, figure and the \texttt{numbers.tex} file this paper reads. The pre-
 \section*{Use of AI tools}
 Claude Code (Anthropic) agents wrote most of the code, tests and documentation in the repository,
 ran the reviews in \texttt{docs/notes/}, and drafted this paper; agent commits carry a
-\texttt{Co-Authored-By: Claude} trailer (214 of the 215 non-merge commits on the study branch dated
+\texttt{Co-Authored-By: Claude} trailer (289 of the 295 non-merge commits on the study branch dated
 2026-11-20 or later). The authors chose the research question and the FP1/FP2 design, approved the
 pre-registration decisions and amendments, chose the models and compute, approved the gates,
 unblinded seed 2, and hand-checked the 30 request-lexicon rows (30/30). No one reviewed the code
 independently of its author. No LLM grades results: scoring is deterministic code.
+% Count (2026-11-28, fp4 at 9c1eaac; README "AI use"): every non-merge commit of `git log fp4
+% --no-merges` whose author date is 2026-11-20 or later (each commit filtered by its own date),
+% checked for a "Co-Authored-By: Claude" line in its message; whole history: 320 of 328.
 \TODO{authors: list the sections each of you rewrote or checked.}
 
 \section*{Author contributions}
