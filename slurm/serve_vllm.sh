@@ -1,5 +1,6 @@
 # Sourced after slurm/common.sh. Every vLLM flag the study uses lives here (spec §6.9).
-#   start_vllm PROFILE LOGFILE   start the server in the background (sets VLLM_PID, VLLM_CMD)
+#   start_vllm PROFILE LOGFILE   start the server in the background (sets VLLM_PID, VLLM_CMD),
+#                                at the cached snapshot's revision (--revision, D66)
 #   wait_vllm SECONDS            block until /v1/models answers; prints seconds waited
 #   stop_vllm                    stop the server
 #   model_revision               commit SHA of the cached snapshot of $HF_REPO
@@ -16,9 +17,15 @@ start_vllm() {
   export HF_REPO SERVED_NAME
   export VLLM_PROFILE="$profile"
   VLLM_LOG="$log"   # server_info parses vLLM's resolved engine settings from it
+  # fp4-35k.45 (D66): serve the cached snapshot by its commit SHA, the revision server_info
+  # records and harness.sweep.check_revision compares with the manifest. Before this, vLLM
+  # was started without --revision and the snapshot was only checked afterwards.
+  local revision
+  revision=$(model_revision)
   # EXTRA_FLAGS is intentionally unquoted so it can hold several flags.
   # shellcheck disable=SC2206
   VLLM_CMD=("$VLLM_VENV/bin/vllm" serve "$HF_REPO"
+    --revision "$revision" --tokenizer-revision "$revision"
     --served-model-name "$SERVED_NAME"
     --host 127.0.0.1 --port "$VLLM_PORT"
     --max-model-len 40960
