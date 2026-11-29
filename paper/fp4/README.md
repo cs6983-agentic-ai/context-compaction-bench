@@ -52,10 +52,12 @@ against the final numbers.
 ## What is open
 
 - Placeholders (`make todo`): only `\AnnotationKappa` (prints n/a until human labels exist).
-- Hand-typed counts with their source in a comment (not in `numbers.tex`): the L4 tool-call-text
-  counts (`analysis.checks.count_fold`), the accuracy-vs-reward agreement, the later-write count and
-  the decision-timing shares (`~/ccb-scratch/paper-measurement/{agree,bylabel}.py` with the seed-3
-  folder added), and the interim episode count (3,198). All recomputed for seeds 1–3 on 2026-11-28.
+- Hand-typed counts (not in `numbers.tex`), each with the command that regenerates it in a comment
+  beside it: the L4 tool-call-text counts (`analysis.checks.count_fold`), the accuracy-vs-reward
+  agreement and the interim episode count, 3,198 (`analysis.checks.agreement`), the later-write
+  count (`analysis.checks.later_writes`) and the decision-timing shares
+  (`analysis.checks.decision_timing`). `analysis/checks/README.md` lists which sentence each backs.
+  All reproduced from the committed seed folders on 2026-11-28 (fp4-35k.48).
 - `\TODO{...}` passages: author contributions and the authors' part of the AI-use statement.
 - Verbatim-style formatting of p-values: macros such as `\ETwoP` can expand to `<0.001`, so the text
   writes `$p$:~\ETwoP` rather than `$p=\ETwoP$`.
