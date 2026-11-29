@@ -9,6 +9,39 @@ We run τ²-bench customer-service episodes (26 airline + 103 retail tasks) unde
 compaction policies, then label each expected write **correct**, **wrong-argument** or
 **missing**.
 
+## Findings
+
+Final confirmatory analysis (PREREG A4): Qwen3.5-9B, seeds 1–3, 4,810 episodes after rule A2.
+**Answer:** compaction costs accuracy, mostly because the agent skips writes, and no policy differs
+significantly from another after Holm correction. Only 3.9% [2.5, 5.6] of high-information
+gold-write values were last seen more than 4k tokens before the write; the point estimate is below
+the pre-registered 5% threshold (PREREG §8 item 4), so we report the study as one about **the cost
+of recovering compacted state**, not about lost memory.
+
+| Hypothesis | Verdict | Deciding number (95% CI) |
+|---|---|---|
+| H1a summarization vs masking, r = 0.5 | Inconclusive | accuracy L3 − L2 +2.0 pp [−3.2, 7.5], inside the 10 pp margin; but masking is not cheaper: ρ = 1.03 [0.91, 1.18] (needed ≤ 0.75) |
+| H1b gap larger at r = 0.3 than 0.7 | Inconclusive | gap difference −1.5 pp [−5.8, 5.0] |
+| H2 masking/summarization crossover | Disconfirmed | interaction I = −2.7 pp [−5.4, −0.2], upper bound below 5 pp |
+| H3a more missing writes than masking | Inconclusive | L1 − L2 −1.4 pp [−4.2, 1.4]; L3 − L2 −4.2 pp [−7.7, −0.7], Holm p 0.105 |
+| H3b summarization confuses customers most | Inconclusive | L3 vs L1/L2/L4: +1.1, +0.8, −0.9 pp, every CI includes 0 |
+| H4 hybrid within 10 pp and ≥ 10% cheaper | Inconclusive | shortfall +1.7 pp [−1.8, 5.5], inside the margin; but ρ₄ = 1.07 [1.00, 1.17] (needed ≤ 0.90) |
+| Precondition Π1 / Π2 | Met (Π1 narrowly) | Π1: L0 − L1(r = 0.3) = 10.4 pp [5.8, 15.0] vs ≥ 10 pp; Π2: 98.0% [96.8, 98.9] of gold-write decisions under pressure vs ≥ 25% |
+
+- **Accuracy:** full history (L0) 68.2%, compacting policies (L1–L4) 60.7%, a drop of 7.5 pp [4.1, 11.4]. Airline loses 23.1 pp [13.9, 33.2]; retail 3.4 pp [−0.5, 7.1].
+- **Skipped, not misfilled:** the share of missing writes rises 8.9 pp [5.3, 13.2]; the share with a wrong argument changes +0.2 pp [−2.9, 3.2].
+- **Tokens:** compaction does not save tokens per success. L1–L3 are +12.4k to +15.3k over L0 (CIs include 0), L4 +28.8k [7.1k, 52.7k]; in airline +131.5k to +260.0k; only retail L1/L2 save about 27k. Pricing cached prompt tokens at 0.1×, every policy costs more than L0 (+20.1k to +48.5k, all CIs above 0, T22), because compaction breaks the prompt cache.
+- **H2 caveat:** the sign depends on how values are labelled. With the post hoc run-independent instruction label, I = +0.9 pp [−2.4, 4.2] (T24). Neither label shows the ≥ 5 pp crossover.
+- **Interim vs final:** at seeds 1–2, H3a was disconfirmed (L3 − L2 −4.9 pp, Holm p 0.045); with seed 3 it is inconclusive (Holm p 0.105). The other verdicts did not change, and keeping the A2 blocks changes none.
+
+Where to look: [`results/final-2026-11-28/analysis-primary/`](results/final-2026-11-28/analysis-primary/) (`report.pdf`, `tables/` with verdicts in `T9_verdicts.md`, `figures/`, `numbers.tex`) and its [README](results/final-2026-11-28/README.md); the interim look in [`results/interim-2026-11-27-seeds12/`](results/interim-2026-11-27-seeds12/); the paper in [`paper/fp4/`](paper/fp4/); [`docs/DEVIATIONS.md`](docs/DEVIATIONS.md); [`analysis/study/PREREG.md`](analysis/study/PREREG.md); [`docs/PROTOCOL-FREEZE.md`](docs/PROTOCOL-FREEZE.md).
+Reproduce the primary analysis from the committed `eval/` CSVs (after `make setup`; the analysis code is unchanged since `a91ca57`):
+
+```bash
+SEEDS="results/2026-11-25-core-qwen3.5-9b-seed1-dtai results/2026-11-25-core-qwen3.5-9b-seed2 results/2026-11-26-core-qwen3.5-9b-seed3-dtai"
+make analysis RUN="$SEEDS" ANALYSIS_OUT=out/final-check   # compare with results/final-2026-11-28/analysis-primary/
+```
+
 Start here:
 
 - [`docs/FP3_STATUS.md`](docs/FP3_STATUS.md): what is done and what is pending (updated 2026-11-26).

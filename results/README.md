@@ -75,7 +75,7 @@ directory.
 | Folder | What |
 |---|---|
 | `interim-2026-11-27-seeds12/` | the seeds-1+2 verdict run of 2026-11-26 22:46 PST, cited by PREREG A4 as an interim look; frozen, see its README |
-| `final-<date>/` | the final confirmatory analysis (not yet run) |
+| `final-2026-11-28/` | the final confirmatory analysis (PREREG A4; seeds 1–3, 4,810 episodes after A2), run 2026-11-28; see its README. Results summary: the Findings section of the top-level README |
 
 ### How to produce and commit the final analysis
 
