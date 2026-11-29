@@ -3,10 +3,10 @@
 LaTeX sources for the FP4 paper, *What Does Compaction Cost a Customer-Service Agent? Skipped
 Writes, Indistinguishable Policies, and No Token Savings* (two-column, article class, natbib).
 
-**Status: draft, interim.** All results are from seeds 1 and 2
-(`results/interim-2026-11-27-seeds12/`, a look PREREG A4 discloses). The final confirmatory
-analysis runs per PREREG A4 (2026-12-01 12:00 CST, or when seed 3 completes, whichever is first);
-A4 requires the seeds-1+2 verdicts to be reported beside the final result.
+**Status: draft, final numbers.** All results are from the final confirmatory analysis (PREREG A4),
+seeds 1–3, run 2026-11-28 (`results/final-2026-11-28/`). The seeds-1+2 interim look
+(`results/interim-2026-11-27-seeds12/`) is reported beside it, as A4 Change 2 requires (verdict
+table, last column; `numbers-interim.tex`).
 
 ## Build
 
@@ -27,8 +27,9 @@ artefacts are git-ignored.
 | File | What |
 |---|---|
 | `main.tex` | The paper. Every result number is a macro; no number is typed by hand. |
-| `numbers.tex` | **Generated, do not edit.** Byte-identical copy of `<analysis out>/numbers.tex` from `make analysis` (primary, A2 applied). Current copy: `make analysis` on the seed-1 and seed-2 folders on branch fix/sim-nondeterminism (fp4-35k.33, merged with fp4 33a2d8b, 2026-11-28; differs from the 6a183bc copy only by the T27 simulator-noise macros), whose `hypotheses.json` is byte-identical to `results/interim-2026-11-27-seeds12/analysis-primary/`; the interim folder's own `numbers.tex` predates most macros. |
-| `numbers-keepA2.tex` | **Generated, do not edit.** Copy of the A2-kept sensitivity run (`make analysis ... KEEP_A2=1`); macros prefixed `KeepAtwo`, plus `\CompareAtwoVerdictsDiffer` / `\CompareAtwoVerdictChanges` from `COMPARE_WITH` (defined only by the variant run second). |
+| `numbers.tex` | **Generated, do not edit.** Byte-identical copy of `results/final-2026-11-28/analysis-primary/numbers.tex` (primary, A2 applied, seeds 1–3, code `a91ca57`). |
+| `numbers-keepA2.tex` | **Generated, do not edit.** Copy of `results/final-2026-11-28/analysis-keepA2/numbers.tex` (`make analysis ... KEEP_A2=1`); macros prefixed `KeepAtwo`, plus `\CompareAtwoVerdictsDiffer` / `\CompareAtwoVerdictChanges` from `COMPARE_WITH` (defined only by the variant run second). |
+| `numbers-interim.tex` | **Generated, do not edit.** `results/interim-2026-11-27-seeds12/analysis-primary/numbers.tex` with every macro renamed `\Interim<Name>` (`make numbers`, `ANALYSIS_INTERIM`). That file predates most macros; it has the verdicts, contrasts and preconditions. |
 | `missing-macros.tex` | Red placeholders (`\providecommand`) for numbers the paper needs that `numbers.tex` does not define yet. Each prints the interim value from the 2026-11-27 project review or the interim figure CSVs. As soon as `make analysis` emits a macro with the same name, the real value wins. The list feeds ticket fp4-35k.31. |
 | `todo.py` | `make todo`: lists placeholders and whether `numbers.tex` defines them now. |
 | `references.bib` | Bibliography. Header says which entries come from FP2 and which were web-verified on 2026-11-27. |
@@ -45,17 +46,16 @@ make numbers ANALYSIS=../../results/<merged>/analysis ANALYSIS_KEEP=../../result
 make && make todo
 ```
 
-Then read every sentence that interprets a number (direction words such as "fewer", "lowest",
-"within", "borderline"): the prose was written against the interim values.
+Done on 2026-11-28 for `results/final-2026-11-28/` (fp4-35k.1); every direction word was re-read
+against the final numbers.
 
-## What is interim or open
+## What is open
 
-- Results section (`% interim: seeds 1–2; final analysis per PREREG A4`): every number.
-- Placeholders in red (`make todo`): 3 after fp4-35k.31 and fp4-35k.7 (was 72): the first-user-message
-  differences (`\FirstUserMsgDiffers*`, need the sim files; fp4-35k.33) and `\AnnotationKappa`
-  (not started). The L4 tool-call-text share (87%) is typed by hand with its source in a comment,
-  like the D20 counts beside it.
-- `\TODO{...}` passages: final-vs-interim verdict sentence, annotation κ, author contributions, and
-  the authors' part of the AI-use statement.
+- Placeholders (`make todo`): only `\AnnotationKappa` (prints n/a until human labels exist).
+- Hand-typed counts with their source in a comment (not in `numbers.tex`): the L4 tool-call-text
+  counts (`analysis.checks.count_fold`), the accuracy-vs-reward agreement, the later-write count and
+  the decision-timing shares (`~/ccb-scratch/paper-measurement/{agree,bylabel}.py` with the seed-3
+  folder added), and the interim episode count (3,198). All recomputed for seeds 1–3 on 2026-11-28.
+- `\TODO{...}` passages: author contributions and the authors' part of the AI-use statement.
 - Verbatim-style formatting of p-values: macros such as `\ETwoP` can expand to `<0.001`, so the text
   writes `$p$:~\ETwoP` rather than `$p=\ETwoP$`.

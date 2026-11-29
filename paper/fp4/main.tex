@@ -58,7 +58,7 @@ correct, wrong-argument or missing. In the final analysis of three simulator see
 (\NEpisodesAnalysed{} episodes), compaction lowered gold-write accuracy from \AccLZero\% under full history to
 \AccLTwo--\AccLThree\%, and the loss came almost entirely from writes the agent never made:
 the share of missing writes rose by \MissingDiffPoint\pp{} \MissingDiffCI, while
-wrong-argument writes rose by \WrongDiffPoint\pp{} \WrongDiffCI. The loss was
+the wrong-argument share changed by \WrongDiffPoint\pp{} \WrongDiffCI. The loss was
 \AccDropAirline\pp{} in airline, where the kept history often no longer held the customer's
 request, and \AccDropRetail\pp{} \AccDropRetailCI{} in retail. The four policies could not be told
 apart, and pooled over domains none used fewer agent tokens per successful episode than full
@@ -218,7 +218,7 @@ errors to whether the value came from the dialogue or from records, and measure 
 success. The two studies point the same way: compaction is cheap where state can be recovered from
 an external store and harmful where it cannot. In a service dialogue the customer is the only
 store of the request, and that is where we find the harm. Unlike \citet{lindenbauer2025complexity},
-we test whether masking's cost advantage survives short observations; here it does not.
+we test whether masking's cost advantage survives short observations; pooled over domains, it does not.
 
 % =====================================================================================
 \section{Method}
@@ -553,7 +553,7 @@ CIs).
 
 The loss took one form (Figure~\ref{fig:mix}). Pooled over L1--L4, the share of gold writes that
 were missing rose by \MissingDiffPoint\pp{} \MissingDiffCI{} relative to L0, while the share with a
-wrong argument rose by \WrongDiffPoint\pp{} \WrongDiffCI. When a needed value was not in view at
+wrong argument changed by \WrongDiffPoint\pp{} \WrongDiffCI. When a needed value was not in view at
 the decision, \NotInViewMissing\% of those writes were missing, \NotInViewWrong\% wrong and
 \NotInViewCorrect\% correct. The agent seldom wrote a value it could no longer see, though the
 missing share is partly built in: a missing write's view is checked at the episode's end
@@ -690,7 +690,9 @@ system prompt.
 where observations are long. Here observations are short records, a fixed prompt of about 5k tokens
 is re-sent with every call and never compacted, and the preload is masked, summarized or dropped by
 the first compaction round under every policy. Compacting the history therefore removes little of
-each call's cost, while any extra call it causes adds a full prompt. Our cost result is a
+each call's cost, while any extra call it causes adds a full prompt. Only in retail, where the
+preload is large, did truncation and masking save tokens, and only at full price for cached
+tokens. Our cost result is a
 counterexample to the transfer of the coding result, as the original authors anticipated, not a
 contradiction of it.
 
