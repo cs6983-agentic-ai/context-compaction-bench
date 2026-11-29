@@ -582,7 +582,7 @@ integration` adds the tokenizer calibration and the all-129-task checks.
 |---|---|---|
 | τ²-bench version | `harness/config.py: TAU2_SHA`, `scripts/setup_tau2.sh` | D1 |
 | Budgets per task + step cap | `budgets/qwen3-8b.json`, `budgets/qwen3.5-9b.json` | commit `cb6a00e`; sha256 pinned in each manifest |
-| Preflight reports (all 129 tasks, `ok`) | `preflight/qwen3.5-9b.json` | commit `8eacae5`; the sweep refuses to start without them |
+| Preflight reports (all 129 tasks, `ok`) | `preflight/qwen3-8b.json`, `preflight/qwen3.5-9b.json` | commit `8eacae5`; the sweep refuses to start without them |
 | Manifest (`core-qwen3.5-9b`: 5,031 episodes; seed 3 reached fp4 in `0014cfe`, same content as `7a71618` on `sweep-seed3`) | `manifests/core-qwen3.5-9b.json` | model ids and HF revisions, budgets sha256 |
 | Firing replay | `results/replay/<model>.json`, `.first_fire.csv`; hand-check `results/replay/qwen3.5-9b.handcheck.md` (done, PREREG A3) | `make reproduce` |
 | Summarizer prompts | `harness/prompts/summarize_L3.txt`, `summarize_L4.txt` | hash in every trace's meta |

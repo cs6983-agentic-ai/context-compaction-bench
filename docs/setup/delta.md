@@ -463,7 +463,7 @@ cat results/pilot/pilot-qwen3.5-9b/gates/g2.md
 Paste into the chat: the `cat` output, the last 20 lines of the job's `.out` file, and the
 `accounts` line. If G2 failed, its "Next" list names the remedy:
 - **L0 accuracy below 40%:** run the pilot for the next model in spec §10 (D43). Its manifests
-  and preflight report must be built first.
+  must be built first (`preflight/qwen3-8b.json` already exists).
 - **Firing rate or request-before-first-fire:** no GPU needed. The budget factor changes and
   the replay is re-run on the same traces with `--budgets` pointing at the rebuilt file.
   `harness/budgets.py` has no factor option yet, so ask Claude to add it first.
