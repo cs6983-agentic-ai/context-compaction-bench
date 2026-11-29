@@ -7,16 +7,10 @@ sensitivity (A2 blocks kept, python -m analysis.study --keep-a2) runs. Output:
   macros CompareAtwoVerdictsDiffer (count) and CompareAtwoVerdictChanges (text, "none" if no
     change); prefixed Compare in either variant, since only the run made second defines them
   report_line(...)   the sentence the report prints.
-python -m analysis.study --compare-with <other variant's out> runs this on its own outputs;
-    python -m analysis.study.compare PRIMARY_OUT SENSITIVITY_OUT [--out DIR]
-writes the table on its own.
+python -m analysis.study --compare-with <other variant's out> runs this on its own outputs.
 """
 
 from __future__ import annotations
-
-import argparse
-import json
-from pathlib import Path
 
 import pandas as pd
 
@@ -83,25 +77,3 @@ def write_table(t: pd.DataFrame, out_dir) -> pd.DataFrame:
                            "(sensitivity, PREREG §8 item 8).")
     return t
 
-
-def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m analysis.study.compare",
-                                 description=__doc__.split("\n")[0])
-    ap.add_argument("primary", type=Path, help="output folder of the primary analysis")
-    ap.add_argument("sensitivity", type=Path, help="output folder of the --keep-a2 analysis")
-    ap.add_argument("--out", type=Path, help="table folder (default <sensitivity>/tables)")
-    a = ap.parse_args(argv)
-    docs = {}
-    for name, d in (("primary", a.primary), ("sensitivity", a.sensitivity)):
-        scope = json.loads((d / "scope.json").read_text())
-        if scope.get("variant") != name:
-            raise SystemExit(f"error: {d} holds the {scope.get('variant')} analysis, not {name}")
-        docs[name] = side(name, json.loads((d / "hypotheses.json").read_text()))
-    t = compare(docs["primary"], docs["sensitivity"])
-    write_table(t, a.out or a.sensitivity / "tables")
-    print(report_line(t))
-    return 0
-
-
-if __name__ == "__main__":
-    raise SystemExit(main())

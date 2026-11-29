@@ -169,10 +169,6 @@ METRICS = {
 # and wrong-argument shares are ratios of sums over gold writes (an episode counts once per write);
 # leaf error rates are ratios of sums over leaves; tokens per success is Σ tokens ÷ Σ successes.
 EPISODE_W, WRITE_W, LEAF_W = "episode-weighted", "write-weighted", "leaf-weighted"
-WEIGHTING = (f"Weighting: accuracy is the mean of per-episode accuracy ({EPISODE_W}); "
-             f"missing and wrong-argument shares are sums over gold writes ({WRITE_W}); leaf "
-             f"error rates are sums over leaves ({LEAF_W}); confusion rate is a share of "
-             f"episodes; tokens per success is a ratio of sums (all tokens ÷ all successes).")
 
 
 def _require(df: pd.DataFrame, cols, what: str):
