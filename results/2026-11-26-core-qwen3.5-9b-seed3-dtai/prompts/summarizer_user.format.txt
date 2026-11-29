@@ -1,0 +1,14 @@
+<EVENT role=PRIOR_SUMMARY>{previous summary}</EVENT>
+<EVENT role=CUSTOMER>{customer message}</EVENT>
+<EVENT role=AGENT>{agent message}</EVENT>
+<EVENT role=AGENT_TOOL_CALL>{tool}({arguments})</EVENT>
+<EVENT role=TOOL_RESULT tool={tool}>{tool output}</EVENT>
+<CONTEXT>
+<EVENT role=CUSTOMER>{still-visible customer message}</EVENT>
+<EVENT role=AGENT>{still-visible agent message}</EVENT>
+</CONTEXT>
+
+# Format only: one <EVENT> per message part, oldest first. PRIOR_SUMMARY appears
+# only when there is one; L4 folds tool units only (AGENT_TOOL_CALL, TOOL_RESULT,
+# AGENT text sent with a tool call). Text is escaped (&, <, >). System messages
+# and the stub user turn are never events. Built by harness.summarizer.build_input.
