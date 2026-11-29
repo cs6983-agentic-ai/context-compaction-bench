@@ -34,7 +34,7 @@ artefacts are git-ignored.
 | `todo.py` | `make todo`: lists placeholders and whether `numbers.tex` defines them now. |
 | `references.bib` | Bibliography. Header says which entries come from FP2 and which were web-verified on 2026-11-27. |
 | `figures/F8_*`, `F7_*`, `P4_*` | **Generated.** Copies of `make analysis` figures (F8 accuracy drop by domain, F7 tokens per success, P4 failure mix). |
-| `figures/arch.html`, `arch.png` | Figure 1, edited from `paper/fp2/figure/arch2.html` (simulator and agent boxes updated for D42/D53). PNG rendered with headless Chrome at 2800x950. |
+| `figures/arch.html`, `arch.png` | Figure 1, edited from the FP2 figure `paper/fp2/figure/arch2.html` (removed, still in git history), with the simulator and agent boxes updated for D42/D53. PNG rendered with headless Chrome at 2800x950. |
 
 ## Refreshing numbers and figures after the final analysis
 
