@@ -195,6 +195,8 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
   When comparing L4 with L2 (whose placeholder keeps that text visible) or with L3, treat this as part of what L4 does.
   Review R1-2 reported the seed-2 counts (1,376 of 1,578; 582 folded; 314 of 737 rounds); these match.
   Its token figures (median 71, max 1,621) do not. With the pinned Qwen tokenizer the seed-2 values are 61 and 1,304; R1-2 did not record its token method, so the difference is a counting method, not a data difference.
+  *Correction (2026-11-28):* the token figures above were counted with cl100k because count_fold did not configure the pinned tokenizer; with hf:Qwen/Qwen3.5-9B@c2022362 they are seed 1 median 68 / max 1,975, seed 2 median 71 / max 1,621 (seeds 1-2: median 70, max 1,975; seeds 1-3, as in the paper: median 72, max 1,981). Message counts are unchanged.
+  The seed-2 values now equal R1-2's (median 71, max 1,621), so that mismatch was this bug, not a difference in R1-2's method.
 
 ## D21 (2026-11-20): L0 is run and named with r = 1.0
 
