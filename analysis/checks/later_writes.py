@@ -27,14 +27,13 @@ from analysis.checks import evalcsv
 def later_writes(gold, agent) -> dict:
     """{n_writes, n_episodes, episodes} for gold_writes / agent_writes tables (exclusions
     already applied)."""
-    ok = agent[agent["label"].isin(["matched", "extra"])]
+    extra = agent[agent["label"] == "extra"]
     correct = gold[gold["label"] == "correct"]
     n, eps = 0, set()
-    for eid, calls in ok.groupby("episode_id"):
+    for eid, calls in extra.groupby("episode_id"):
         for _, gw in correct[correct["episode_id"] == eid].iterrows():
             later = calls[(calls["call_index"] > gw["agent_call_index"])
-                          & (calls["primary_value"] == gw["primary_value"])
-                          & (calls["label"] == "extra")]
+                          & (calls["primary_value"] == gw["primary_value"])]
             if len(later):
                 n += 1
                 eps.add(eid)
