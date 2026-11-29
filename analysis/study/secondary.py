@@ -73,7 +73,6 @@ from analysis.study import figures as fg
 from analysis.study import stats
 
 C = stats.Cond
-SINGLES = ("L1", "L2", "L3")
 DEPENDENCE_SHARE_MIN = 0.05          # PREREG §8 item 4 [U12]
 NO_VERDICT = "no verdict; unadjusted p (PREREG §8, §5.4)"
 
@@ -82,8 +81,6 @@ LEAF_COLUMNS = ("episode_id", "gold_index", "write_label", "matched", "right_mat
                 "low_info", "provenance_l0", "dependence_l0")
 # per-episode columns added by prepare()
 MATCHED = ("wrong_rec_matched", "n_rec_matched", "wrong_dia_matched", "n_dia_matched")
-REFETCH = ("n_dep_leaves", "n_hi_leaves")
-DEPENDENCE = ("acc_dep", "has_dep", "n_dep_writes")
 # the same without the gold writes the L0 run missed (reading 4); suffix of their columns
 NO_L0_MISS = "L0-missed writes dropped"
 NOMISS = "_nomiss"
