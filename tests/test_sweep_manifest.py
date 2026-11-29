@@ -11,7 +11,7 @@ from harness import sweep, tokens  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 CORE = sorted((ROOT / "manifests").glob("core-*.json"))
-SEEDS = {"core-qwen3-8b": [1, 2], "core-qwen3.5-9b": [1, 2, 3]}   # seed 3: A2 / D56
+SEEDS = {"core-qwen3.5-9b": [1, 2, 3]}   # seed 3: A2 / D56
 
 
 def write_manifest(tmp_path, **changes) -> pathlib.Path:
@@ -22,8 +22,8 @@ def write_manifest(tmp_path, **changes) -> pathlib.Path:
     return p
 
 
-def test_two_core_manifests_exist():
-    assert [p.name for p in CORE] == ["core-qwen3-8b.json", "core-qwen3.5-9b.json"]
+def test_core_manifest_exists():
+    assert [p.name for p in CORE] == ["core-qwen3.5-9b.json"]
 
 
 @pytest.mark.parametrize("path", CORE, ids=lambda p: p.stem)
@@ -120,5 +120,5 @@ def test_shards_are_contiguous_whole_blocks():
 
 def test_select_rejects_seeds_outside_the_manifest():
     specs = sweep.expand(sweep.load_manifest(CORE[0]))
-    with pytest.raises(ValueError, match="3"):
-        sweep.select(specs, seeds=[3])
+    with pytest.raises(ValueError, match="4"):
+        sweep.select(specs, seeds=[4])

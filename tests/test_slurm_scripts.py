@@ -214,7 +214,7 @@ def _fake_sweep_env(tmp_path, run_rc=0):
     (bin_ / "py").write_text(f"""#!/bin/bash
 echo "py $*" >> {calls}
 case "$3" in
-  profile) echo qwen3-8b ;;
+  profile) echo qwen3.5-9b ;;
   stop-after) echo 4800 ;;
   run) case "$*" in *"--label canary"*) exit 0 ;; *) exit {run_rc} ;; esac ;;
 esac
@@ -231,7 +231,7 @@ esac
     env = {**{k: v for k, v in os.environ.items() if k not in ("EXPECT_SHA", "STOP_AFTER")},
            "PATH": f"{bin_}:{os.environ['PATH']}", "SLURM_SUBMIT_DIR": str(repo),
            "SLURM_JOB_ID": "42", "SLURM_ARRAY_JOB_ID": "41", "SLURM_ARRAY_TASK_ID": "0",
-           "SLURM_ARRAY_TASK_COUNT": "1", "MANIFEST": "manifests/pilot-qwen3-8b.json",
+           "SLURM_ARRAY_TASK_COUNT": "1", "MANIFEST": "manifests/pilot-qwen3.5-9b.json",
            "SEEDS": "0", "N_SHARDS": "1", "CANARY": "1"}
     genv = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
             "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"}
@@ -251,8 +251,8 @@ def test_sweep_sbatch_pilot_with_canary_flow(tmp_path):
                      "run", "run"]
     pilot, canary = [x for x in log if " run " in x]
     assert "--stop-after 4800" in pilot and "--shard 0/1" in pilot
-    assert "manifests/core-qwen3-8b.json" in canary and "/canary" in canary
-    assert "--seeds 1 --limit 13" in canary and "sweep/pilot-qwen3-8b/canary" in canary
+    assert "manifests/core-qwen3.5-9b.json" in canary and "/canary" in canary
+    assert "--seeds 1 --limit 13" in canary and "sweep/pilot-qwen3.5-9b/canary" in canary
     assert "warning" not in r.stderr and "SWEEP SHARD OK" in r.stdout
 
 

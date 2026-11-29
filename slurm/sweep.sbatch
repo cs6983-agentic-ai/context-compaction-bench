@@ -18,7 +18,7 @@
 # Submit from the repo root, one seed per submission, seeds in any order (spec §11 gate G3 was
 # waived by PREREG A2, 2026-11-26; seed 3 was added later),
 # pinning the commit the job must run (EXPECT_SHA guard below):
-#   sbatch --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),MANIFEST=manifests/core-qwen3-8b.json,SEEDS=1 slurm/sweep.sbatch
+#   sbatch --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),MANIFEST=manifests/core-qwen3.5-9b.json,SEEDS=1 slurm/sweep.sbatch
 # Half price, may be preempted (runs resume):
 #   sbatch --partition=gpuA100x4-preempt,gpuA40x4-preempt --export=ALL,... slurm/sweep.sbatch
 # Re-run some shards only (keep N_SHARDS at 10):

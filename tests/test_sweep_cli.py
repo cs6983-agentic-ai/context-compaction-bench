@@ -14,13 +14,13 @@ from harness.config import TAU2_SHA  # noqa: E402
 from tests.sweep_fakes import FakeRunOne, patch_trace  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-CORE = ROOT / "manifests" / "core-qwen3-8b.json"
-SERVED = lambda base: ["qwen3-8b"]  # noqa: E731
+CORE = ROOT / "manifests" / "core-qwen3.5-9b.json"
+SERVED = lambda base: ["qwen3.5-9b"]  # noqa: E731
 
 
 @pytest.fixture
 def env(tmp_path, monkeypatch):
-    """A copy of core-qwen3-8b whose preflight report passes, fake trace rules, cl100k in
+    """A copy of core-qwen3.5-9b whose preflight report passes, fake trace rules, cl100k in
     place of the Qwen tokenizer (no HF download), and run keys k1, k2, ..."""
     patch_trace(monkeypatch)
     configured, real = [], sweep.tokens.configure
@@ -31,13 +31,13 @@ def env(tmp_path, monkeypatch):
     for k in ("SLURM_JOB_PARTITION", "SLURM_ARRAY_JOB_ID", "SLURM_JOB_ID"):
         monkeypatch.delenv(k, raising=False)
     pre = tmp_path / "preflight.json"
-    pre.write_text(json.dumps({"ok": True, "tau2_sha": TAU2_SHA, "tokenizer": "qwen3-8b"}))
+    pre.write_text(json.dumps({"ok": True, "tau2_sha": TAU2_SHA, "tokenizer": "qwen3.5-9b"}))
     m = json.loads(CORE.read_text())
     m["preflight"] = str(pre)
     manifest = tmp_path / "m.json"
     manifest.write_text(json.dumps(m))
     server = tmp_path / "server.json"
-    server.write_text(json.dumps({"hf_repo": "Qwen/Qwen3-8B", "revision": m["agent"]["revision"],
+    server.write_text(json.dumps({"hf_repo": "Qwen/Qwen3.5-9B", "revision": m["agent"]["revision"],
                                   "vllm": "0.17.1", "gpu": "NVIDIA A40"}))
     out = tmp_path / "out"
     base = ["run", "--manifest", str(manifest), "--out", str(out), "--api-base", "http://x/v1",
@@ -49,20 +49,20 @@ def env(tmp_path, monkeypatch):
 def test_list_prints_every_episode_id(capsys):
     assert sweep.main(["list", "--manifest", str(CORE)]) == 0
     ids = capsys.readouterr().out.split()
-    assert len(ids) == 3354 and ids[0] == "airline_7_L0_r1.0_s1"
+    assert len(ids) == 5031 and ids[0] == "airline_7_L0_r1.0_s1"
     sweep.main(["list", "--manifest", str(CORE), "--seeds", "1", "--shard", "0/10"])
     assert len(capsys.readouterr().out.split()) == 13 * 13
 
 
 def test_profile(capsys):
     assert sweep.main(["profile", "--manifest", str(CORE)]) == 0
-    assert capsys.readouterr().out.strip() == "qwen3-8b"
+    assert capsys.readouterr().out.strip() == "qwen3.5-9b"
 
 
 def test_run_writes_run_json_and_attempts(env):
     fake = FakeRunOne()
     assert sweep.main(env["base"] + ["--label", "seed1"], run_fn=fake, list_models=SERVED) == 0
-    assert len(fake.calls) == 3 and env["configured"] == ["qwen3-8b"]
+    assert len(fake.calls) == 3 and env["configured"] == ["qwen3.5-9b"]
     rec = json.loads((env["out"] / "runs" / "k1" / "run.json").read_text())
     assert rec["status"] == "finished" and rec["end_utc"] and rec["label"] == "seed1"
     assert rec["counts"]["done"] == 3 and rec["counts"]["specs"] == 3
@@ -137,7 +137,7 @@ def test_run_refuses_without_preflight(env):
 
 def test_run_refuses_a_server_with_another_revision(env, tmp_path):
     bad = tmp_path / "bad.json"
-    bad.write_text(json.dumps({"hf_repo": "Qwen/Qwen3-8B", "revision": "f" * 40}))
+    bad.write_text(json.dumps({"hf_repo": "Qwen/Qwen3.5-9B", "revision": "f" * 40}))
     argv = env["base"][:-1] + [str(bad)]
     with pytest.raises(SystemExit, match="revision"):
         sweep.main(argv, run_fn=FakeRunOne(), list_models=SERVED)
@@ -174,7 +174,7 @@ def test_collect_merges_and_reports_progress(env, capsys):
 
 def test_run_cli_dispatches_subcommands(capsys):
     assert run_cli.main(["sweep", "profile", "--manifest", str(CORE)]) == 0
-    assert capsys.readouterr().out.strip() == "qwen3-8b"
+    assert capsys.readouterr().out.strip() == "qwen3.5-9b"
 
 
 def test_run_quiets_logs_before_the_first_episode(env, monkeypatch):
@@ -209,7 +209,7 @@ def test_run_health_checks_the_served_endpoint(env, monkeypatch):
                         lambda base, model, timeout: probes.append((base, model)) or True)
     sweep.main(env["base"], run_fn=FakeRunOne(), list_models=SERVED)
     assert seen["health"]() is True
-    assert probes == [("http://x/v1", "hosted_vllm/qwen3-8b")]   # agent = user: one probe
+    assert probes == [("http://x/v1", "hosted_vllm/qwen3.5-9b")]   # agent = user: one probe
 
 
 # --------------------------------------------------------------------------- #
