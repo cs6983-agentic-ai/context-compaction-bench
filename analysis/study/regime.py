@@ -60,6 +60,7 @@ import pandas as pd
 
 from analysis.study import numbers as nb
 from analysis.study import stats
+from analysis.study.simulator_noise import SEED_NAMES
 
 TABLE = "T26_compaction_regime"
 JSON = "regime.json"
@@ -449,8 +450,8 @@ def macros(doc: dict | None, prefix: str = "") -> dict:
     """numbers.tex macros; the same names whatever the data, \\NA without a document.
 
     Shares in percent, policies L1–L4 pooled unless named, analysed seeds pooled:
-      Airline/RetailOvershootR<r> (+CI, +SeedOne/SeedTwo points), RetailOvershootMax (max over
-      r; +SeedOne/SeedTwo), AirlineAboveBShare (+CI), AirlineAboveBRounds,
+      Airline/RetailOvershootR<r> (+CI, +SeedOne/SeedTwo/SeedThree points), RetailOvershootMax
+      (max over r; +SeedOne/SeedTwo/SeedThree), AirlineAboveBShare (+CI), AirlineAboveBRounds,
       AirlineRefireShare (+CI), AirlineOvershootRounds, AirlineProtectedOverRounds,
       AirlineProtectedOverShare (of the overshoot rounds; +CI), AirlineFloorOverShare and
       AirlineFloorOverRounds (protected + summary block > r·B), AirlineViewFloorRounds
@@ -483,7 +484,7 @@ def macros(doc: dict | None, prefix: str = "") -> dict:
         for r in rs:
             share(nb.macro_name(D, "Overshoot", "r" + r), dom, POOLED, r, "overshoot",
                   f"{dom} rounds (L1-L4) at r={r} ending above r*B, %")
-            for s, S in ((1, "SeedOne"), (2, "SeedTwo")):
+            for s, S in SEED_NAMES.items():
                 x = seeds.get((s, dom, POOLED, r)) or {}
                 add(nb.macro_name(D, "Overshoot", "r" + r, S), nb.pct(x.get("overshoot")),
                     f"{dom} rounds (L1-L4) at r={r} ending above r*B, seed {s}, %")
@@ -491,7 +492,7 @@ def macros(doc: dict | None, prefix: str = "") -> dict:
         vals = [v for v in vals if v is not None]
         add(f"{D}OvershootMax", nb.pct(max(vals)) if vals else nb.NA,
             f"{dom}: largest share over r of rounds (L1-L4) ending above r*B, %")
-        for s, S in ((1, "SeedOne"), (2, "SeedTwo")):
+        for s, S in SEED_NAMES.items():
             v = [(seeds.get((s, dom, POOLED, r)) or {}).get("overshoot") for r in rs]
             v = [x for x in v if x is not None]
             add(f"{D}OvershootMax{S}", nb.pct(max(v)) if v else nb.NA,

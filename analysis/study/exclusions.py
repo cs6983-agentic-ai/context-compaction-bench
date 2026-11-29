@@ -1,8 +1,8 @@
 """Pre-registered exclusions (PREREG §11 rules 1, 3 and 4; U14, U17; amendment A2), read by
 run_eval and by python -m analysis.study. Pure Python: no τ², no pandas at import.
 
-analysis/study/exclusions.json = {"exclusions": [entry, ...]} (12 rule-A2 blocks as of
-2026-11-27: 4 in seed 1, 8 in seed 2; no U17 entry, DEVIATIONS D61). Entry:
+analysis/study/exclusions.json = {"exclusions": [entry, ...]} (17 rule-A2 blocks as of
+2026-11-28: 4 in seed 1, 8 in seed 2, 5 in seed 3; no U17 entry, DEVIATIONS D61). Entry:
   domain     "airline" | "retail"
   task       τ² task id (str)
   rule       "preflight"  §11.1: the task failed a preflight check
