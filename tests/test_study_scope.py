@@ -1,6 +1,7 @@
 """python -m analysis.study: seeds merged from several folders, the whole-seed rule (amendment
 A2), the manifest's global task set (review B2) and the primary / sensitivity (A2) variants."""
 import json
+import shutil
 
 import pandas as pd
 import pytest
@@ -241,13 +242,23 @@ def _hyp_run(tmp_path):
     return _folder(tmp_path / "run", df), df
 
 
-def test_primary_equals_sensitivity_without_a2_entries(tmp_path, capsys):
+@pytest.fixture(scope="module")
+def hyp_primary(tmp_path_factory):
+    """(run, df, exclusions, out) of one primary analysis of _hyp_run, shared by the tests below;
+    they only read it (the test that edits scope.json works on a copy)."""
+    d = tmp_path_factory.mktemp("hyp")
+    run, df = _hyp_run(d)
+    x = _xfile(d, [])
+    p = d / "p"
+    assert _run([run], p, exclusions=x) == 0
+    return run, df, x, p
+
+
+def test_primary_equals_sensitivity_without_a2_entries(tmp_path, capsys, hyp_primary):
     """With no A2 entry the two variants are the same analysis: same W (manifest-free: data
     tasks), same tables and verdicts, and the comparison finds no difference."""
-    run, _ = _hyp_run(tmp_path)
-    x = _xfile(tmp_path, [])
-    p, s = tmp_path / "p", tmp_path / "s"
-    assert _run([run], p, exclusions=x) == 0
+    run, _, x, p = hyp_primary
+    s = tmp_path / "s"
     assert _run([run], s, "--keep-a2", "--compare-with", str(p), exclusions=x) == 0
     assert "0 verdict(s) differ" in capsys.readouterr().out
     hp, hs = (json.loads((d / "hypotheses.json").read_text()) for d in (p, s))
@@ -276,11 +287,8 @@ def test_compare_states_every_verdict_that_differs():
     assert "H1a: supported (A2 applied) vs inconclusive" in m["CompareAtwoVerdictChanges"].value
 
 
-def test_compare_with_needs_the_other_variant(tmp_path):
-    run, _ = _hyp_run(tmp_path)
-    x = _xfile(tmp_path, [])
-    p = tmp_path / "p"
-    assert _run([run], p, exclusions=x) == 0
+def test_compare_with_needs_the_other_variant(tmp_path, hyp_primary):
+    run, _, x, p = hyp_primary
     with pytest.raises(SystemExit, match="same \\(primary\\) variant"):
         _run([run], tmp_path / "p2", "--compare-with", str(p), exclusions=x)
     with pytest.raises(SystemExit, match="run that variant first"):
@@ -288,11 +296,8 @@ def test_compare_with_needs_the_other_variant(tmp_path):
              exclusions=x)
 
 
-def test_verdicts_of_the_other_variant_are_refused(tmp_path):
-    run, _ = _hyp_run(tmp_path)
-    x = _xfile(tmp_path, [])
-    p = tmp_path / "p"
-    assert _run([run], p, exclusions=x) == 0
+def test_verdicts_of_the_other_variant_are_refused(tmp_path, hyp_primary):
+    run, _, x, p = hyp_primary
     with pytest.raises(SystemExit, match="--verdicts .* is from the primary analysis"):
         _run([run], tmp_path / "s", "--keep-a2", "--verdicts", str(p / "hypotheses.json"),
              exclusions=x)
@@ -376,12 +381,10 @@ def test_model_name_comes_from_run_json(tmp_path):
     assert _model_name(runs) == "Some-Model-7B"
 
 
-def test_compare_with_needs_the_same_runs_seeds_exclusions_and_bootstrap(tmp_path):
+def test_compare_with_needs_the_same_runs_seeds_exclusions_and_bootstrap(tmp_path, hyp_primary):
     """The two variants may differ only in rule A2."""
-    run, df = _hyp_run(tmp_path)
-    x = _xfile(tmp_path, [])
-    p = tmp_path / "p"
-    assert _run([run], p, exclusions=x) == 0
+    run, df, x, shared = hyp_primary
+    p = shutil.copytree(shared, tmp_path / "p")    # scope.json is edited below
     with pytest.raises(SystemExit, match="bootstrap"):            # other n_boot
         main(["--run", str(run), "--out", str(tmp_path / "s1"), "--n-boot", "60",
               "--exclusions", str(x), "--keep-a2", "--compare-with", str(p)])
