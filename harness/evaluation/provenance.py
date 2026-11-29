@@ -41,7 +41,6 @@ MONTHS = ["january", "february", "march", "april", "may", "june", "july", "augus
 ENUM_ARGS = {"cabin", "flight_type", "insurance", "reason"}
 TODAY = date(2024, 5, 15)          # τ²'s simulated "today" (airline policy); "tomorrow" = +1
 INSTRUCTION_LABELS = ("user", "tool", "both", "derived")
-TOOL_SOURCES = ("preload", "fetched")
 _NUMERIC = re.compile(r"-?\d+(\.\d+)?")
 _NUMBER_IN_TEXT = re.compile(r"\$?\d[\d,]*(?:\.\d+)?")
 

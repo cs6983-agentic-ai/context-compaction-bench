@@ -103,9 +103,6 @@ class G3Params:
     conditions: int = CONDITIONS
 
 
-DRAFT_PARAMS = {"sim_cost_multiplier", "max_timeouts", "min_smoke_episodes",
-                "require_canary", "canary_episodes", "max_canary_summarizer_infra",
-                "max_canary_crashes"}   # not fixed by PREREG.md
 SOURCES = {
     "max_parse_failure_rate": "spec §10; PREREG §9.1",
     "max_agent_error_rate": "spec §10; PREREG §9.1",
