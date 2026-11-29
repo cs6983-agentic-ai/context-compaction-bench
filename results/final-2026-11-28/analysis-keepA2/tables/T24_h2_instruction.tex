@@ -1,0 +1,84 @@
+\begin{table}[t]
+\centering
+\small
+\caption{Post hoc H2 sensitivity (fp4-35k.24; written after seeds 1-2 outcomes were seen, PREREG A4; no verdict, unadjusted p): H2 strata by the run-independent instruction label (user/both = dialogue, tool = record-only, derived dropped) and, if given, a strict L0 label (a customer turn counts only before the value's first live agent/tool appearance), beside the primary L0-run label. e\_rec = Err\_rec(L2) - Err\_rec(L3), e\_dia = Err\_dia(L3) - Err\_dia(L2), I = (e\_rec + e\_dia)/2; high-information leaves, primary scoring, ratios of sums; same bootstrap W, percentile 95\% CIs. Sensitivity: A2 blocks kept.}
+\label{tab:T24_h2_instruction}
+\begin{tabular}{llllllllll}
+\toprule
+Analysis & Scope & r & Statistic & Estimate (pp) & 95\% CI (pp) & p (unadj.) & Leaves rec & Leaves dia & Seeds \\
+\midrule
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & pooled & e\_rec & 1.1 & [-2.9, 4.9] & 0.581 & 9918 & 8868 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & pooled & e\_dia & -6.5 & [-11.0, -1.8] & 0.009 & 9918 & 8868 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & pooled & I & -2.7 & [-5.3, -0.3] & 0.032 & 9918 & 8868 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & 0.3 & e\_rec & 3.7 & [-1.9, 9.3] & 0.215 & 3306 & 2956 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & 0.3 & e\_dia & -6.4 & [-13.1, 0.2] & 0.066 & 3306 & 2956 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & 0.3 & I & -1.4 & [-4.4, 1.6] & 0.363 & 3306 & 2956 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & 0.5 & e\_rec & -1.0 & [-7.2, 4.8] & 0.770 & 3306 & 2956 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & 0.5 & e\_dia & -3.7 & [-11.0, 3.2] & 0.317 & 3306 & 2956 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & 0.5 & I & -2.3 & [-6.2, 1.6] & 0.226 & 3306 & 2956 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & 0.7 & e\_rec & 0.5 & [-5.7, 6.3] & 0.823 & 3306 & 2956 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & 0.7 & e\_dia & -9.3 & [-15.9, -1.9] & 0.014 & 3306 & 2956 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & all & 0.7 & I & -4.4 & [-8.2, -0.9] & 0.014 & 3306 & 2956 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & pooled & e\_rec & 1.1 & [-9.0, 13.5] & 0.794 & 2466 & 3096 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & pooled & e\_dia & -11.6 & [-25.1, -0.3] & 0.040 & 2466 & 3096 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & pooled & I & -5.2 & [-12.4, 1.5] & 0.168 & 2466 & 3096 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & 0.3 & e\_rec & 9.5 & [-2.5, 21.9] & 0.133 & 822 & 1032 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & 0.3 & e\_dia & -15.3 & [-30.7, -3.5] & 0.009 & 822 & 1032 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & 0.3 & I & -2.9 & [-10.7, 2.9] & 0.368 & 822 & 1032 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & 0.5 & e\_rec & -6.1 & [-20.2, 11.2] & 0.590 & 822 & 1032 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & 0.5 & e\_dia & -4.7 & [-21.6, 9.8] & 0.471 & 822 & 1032 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & 0.5 & I & -5.4 & [-14.3, 3.0] & 0.270 & 822 & 1032 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & 0.7 & e\_rec & 0.0 & [-17.2, 21.5] & 0.904 & 822 & 1032 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & 0.7 & e\_dia & -14.7 & [-31.3, 2.4] & 0.086 & 822 & 1032 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & airline & 0.7 & I & -7.4 & [-17.5, 2.5] & 0.199 & 822 & 1032 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & pooled & e\_rec & 1.0 & [-2.3, 4.4] & 0.570 & 7452 & 5772 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & pooled & e\_dia & -3.7 & [-7.7, 0.4] & 0.083 & 7452 & 5772 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & pooled & I & -1.3 & [-3.3, 0.9] & 0.236 & 7452 & 5772 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & 0.3 & e\_rec & 1.8 & [-4.6, 8.1] & 0.589 & 2484 & 1924 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & 0.3 & e\_dia & -1.7 & [-9.1, 6.1] & 0.744 & 2484 & 1924 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & 0.3 & I & 0.1 & [-3.2, 3.5] & 0.960 & 2484 & 1924 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & 0.5 & e\_rec & 0.6 & [-4.9, 5.8] & 0.865 & 2484 & 1924 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & 0.5 & e\_dia & -3.1 & [-11.5, 4.8] & 0.478 & 2484 & 1924 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & 0.5 & I & -1.2 & [-5.2, 2.9] & 0.520 & 2484 & 1924 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & 0.7 & e\_rec & 0.7 & [-3.9, 4.8] & 0.737 & 2484 & 1924 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & 0.7 & e\_dia & -6.3 & [-13.0, 0.2] & 0.058 & 2484 & 1924 & 1,2,3 \\
+reference: L0-run label (= e\_rec, e\_dia, I/A9 in hypotheses.json) & retail & 0.7 & I & -2.8 & [-6.2, 0.5] & 0.098 & 2484 & 1924 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & pooled & e\_rec & 3.9 & [0.2, 7.5] & 0.037 & 15840 & 2952 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & pooled & e\_dia & -2.3 & [-8.7, 4.4] & 0.492 & 15840 & 2952 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & pooled & I & 0.8 & [-2.4, 4.0] & 0.685 & 15840 & 2952 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & 0.3 & e\_rec & 4.9 & [-0.8, 10.3] & 0.083 & 5280 & 984 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & 0.3 & e\_dia & -6.1 & [-14.7, 3.1] & 0.177 & 5280 & 984 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & 0.3 & I & -0.6 & [-4.6, 3.3] & 0.722 & 5280 & 984 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & 0.5 & e\_rec & 2.5 & [-2.7, 7.5] & 0.324 & 5280 & 984 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & 0.5 & e\_dia & 5.3 & [-6.2, 16.5] & 0.402 & 5280 & 984 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & 0.5 & I & 3.9 & [-1.4, 9.0] & 0.161 & 5280 & 984 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & 0.7 & e\_rec & 4.3 & [-1.3, 9.5] & 0.122 & 5280 & 984 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & 0.7 & e\_dia & -6.1 & [-17.3, 5.7] & 0.302 & 5280 & 984 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & all & 0.7 & I & -0.9 & [-6.0, 4.5] & 0.702 & 5280 & 984 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & pooled & e\_rec & 8.4 & [-1.9, 21.7] & 0.126 & 4140 & 1404 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & pooled & e\_dia & -3.4 & [-14.8, 9.0] & 0.543 & 4140 & 1404 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & pooled & I & 2.5 & [-4.3, 10.2] & 0.491 & 4140 & 1404 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & 0.3 & e\_rec & 13.5 & [3.0, 27.3] & 0.018 & 1380 & 468 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & 0.3 & e\_dia & -12.0 & [-23.8, 2.0] & 0.097 & 1380 & 468 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & 0.3 & I & 0.8 & [-5.3, 8.3] & 0.844 & 1380 & 468 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & 0.5 & e\_rec & 3.6 & [-8.6, 18.7] & 0.566 & 1380 & 468 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & 0.5 & e\_dia & 9.8 & [-10.9, 27.5] & 0.365 & 1380 & 468 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & 0.5 & I & 6.7 & [-2.7, 16.1] & 0.166 & 1380 & 468 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & 0.7 & e\_rec & 8.0 & [-8.6, 26.2] & 0.359 & 1380 & 468 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & 0.7 & e\_dia & -8.1 & [-29.7, 13.6] & 0.464 & 1380 & 468 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & airline & 0.7 & I & -0.1 & [-10.7, 10.5] & 1.000 & 1380 & 468 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & pooled & e\_rec & 2.3 & [-0.7, 5.2] & 0.152 & 11700 & 1548 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & pooled & e\_dia & -1.3 & [-7.7, 4.6] & 0.738 & 11700 & 1548 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & pooled & I & 0.5 & [-2.5, 3.3] & 0.726 & 11700 & 1548 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & 0.3 & e\_rec & 1.8 & [-4.3, 7.9] & 0.592 & 3900 & 516 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & 0.3 & e\_dia & -0.8 & [-11.1, 11.1] & 0.942 & 3900 & 516 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & 0.3 & I & 0.5 & [-4.1, 5.6] & 0.808 & 3900 & 516 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & 0.5 & e\_rec & 2.1 & [-3.0, 7.2] & 0.439 & 3900 & 516 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & 0.5 & e\_dia & 1.2 & [-12.4, 13.2] & 0.898 & 3900 & 516 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & 0.5 & I & 1.6 & [-4.4, 6.9] & 0.600 & 3900 & 516 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & 0.7 & e\_rec & 3.0 & [-1.6, 7.4] & 0.198 & 3900 & 516 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & 0.7 & e\_dia & -4.3 & [-11.6, 3.4] & 0.319 & 3900 & 516 & 1,2,3 \\
+instruction label: user/both = dialogue, tool = record-only (run-independent) & retail & 0.7 & I & -0.6 & [-4.1, 3.0] & 0.778 & 3900 & 516 & 1,2,3 \\
+\bottomrule
+\end{tabular}
+\end{table}
