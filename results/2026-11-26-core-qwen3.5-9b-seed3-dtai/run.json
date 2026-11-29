@@ -1,0 +1,160 @@
+{
+ "collected_utc": "2026-11-29T01:03:14+00:00",
+ "su_used_total": 3.3425,
+ "su_by_label": {
+  "seed3": 3.3425
+ },
+ "su_unknown_runs": [],
+ "attempts": 1677,
+ "attempt_status": {
+  "done": 1677
+ },
+ "progress": {
+  "1": {
+   "done": 0,
+   "total": 1677
+  },
+  "2": {
+   "done": 0,
+   "total": 1677
+  },
+  "3": {
+   "done": 1677,
+   "total": 1677
+  }
+ },
+ "u14_exhausted": [],
+ "runs": [
+  {
+   "command": "/u/ssura1/ccb/.venv/bin/python -m harness.sweep run --manifest manifests/core-qwen3.5-9b.json --out /u/ssura1/ccb-results/sweep/core-qwen3.5-9b-seed3-dtai --seeds 3 --shard 0/1 --workers 10 --api-base http://127.0.0.1:44747/v1 --server-info /u/ssura1/ccb-results/sweep/core-qwen3.5-9b-seed3-dtai/logs/3684152_0/server.json --billed-since 1795875131 --stop-after 6900 --label seed3",
+   "manifest": {
+    "path": "manifests/core-qwen3.5-9b.json",
+    "sha256": "3f30d52890f950fd108d5ae32ce2c06bbfab4510a532d72472ec3ad17d34f429",
+    "name": "core-qwen3.5-9b"
+   },
+   "git": {
+    "sha": "7a7161835d6d8aac7a966dd3fb8b5c74889e9c98",
+    "dirty": false
+   },
+   "tau2_sha": "96a3ef92329baf908ffe9dfe188cea34e8701d2a",
+   "tau2_clone_sha": "96a3ef92329baf908ffe9dfe188cea34e8701d2a",
+   "versions": {
+    "python": "3.12.16",
+    "litellm": "1.82.6",
+    "tau2": "1.0.1",
+    "vllm": "0.34.0",
+    "torch": "2.14.0",
+    "cuda": "13.0",
+    "cuda_driver": "595.71.05"
+   },
+   "models": {
+    "agent": {
+     "model": "hosted_vllm/qwen3.5-9b",
+     "hf_repo": "Qwen/Qwen3.5-9B",
+     "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    },
+    "user": {
+     "model": "hosted_vllm/qwen3.5-9b",
+     "hf_repo": "Qwen/Qwen3.5-9B",
+     "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"
+    },
+    "overrides": {}
+   },
+   "server": {
+    "profile": "qwen3.5-9b",
+    "hf_repo": "Qwen/Qwen3.5-9B",
+    "served_name": "qwen3.5-9b",
+    "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "serve_cmd": [
+     "/work/nvme/bjff/ssura1/dtai/vllm-venv/bin/vllm",
+     "serve",
+     "Qwen/Qwen3.5-9B",
+     "--served-model-name",
+     "qwen3.5-9b",
+     "--host",
+     "127.0.0.1",
+     "--port",
+     "44747",
+     "--max-model-len",
+     "40960",
+     "--enable-auto-tool-choice",
+     "--tool-call-parser",
+     "qwen3_coder",
+     "--default-chat-template-kwargs",
+     "{\"enable_thinking\": false}",
+     "--enable-prefix-caching",
+     "--gpu-memory-utilization",
+     "0.90",
+     "--seed",
+     "0",
+     "--generation-config",
+     "vllm",
+     "--language-model-only"
+    ],
+    "vllm": "0.34.0",
+    "torch": "2.14.0",
+    "transformers": "5.22.2",
+    "cuda": "13.0",
+    "cuda_driver": "595.71.05",
+    "gpu": "NVIDIA GH200 120GB",
+    "chat_template_sha256": "a4aee8afcf2e0711942cf848899be66016f8d14a889ff9ede07bca099c28f715",
+    "tokenizer_config_sha256": "316230d6a809701f4db5ea8f8fc862bc3a6f3229c937c174e674ff3ca0a64ac8"
+   },
+   "budgets": {
+    "path": "/u/ssura1/ccb/budgets/qwen3.5-9b.json",
+    "sha256": "21f45adfce3626f9b99d921faa0a91de90c9894558a4494f26f262b845271f22"
+   },
+   "preflight": {
+    "path": "/u/ssura1/ccb/preflight/qwen3.5-9b.json",
+    "sha256": "693ed1d71c4c55657dd305ef5cc3fc6d66f251f061ee1fb11194d996322c7102"
+   },
+   "tokenizer": {
+    "spec": "hf:Qwen/Qwen3.5-9B@c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+    "sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42"
+   },
+   "slurm": {
+    "SLURM_JOB_ID": "3684152",
+    "SLURM_ARRAY_JOB_ID": "3684152",
+    "SLURM_ARRAY_TASK_ID": "0",
+    "SLURM_JOB_PARTITION": "ghx4-interactive",
+    "SLURM_JOB_NODELIST": "gh003",
+    "SLURM_GPUS_ON_NODE": "1",
+    "SLURM_RESTART_COUNT": null
+   },
+   "host": "gh003.hsn.cm.delta.internal.ncsa.edu",
+   "label": "seed3",
+   "workers": 10,
+   "selection": {
+    "seeds": [
+     3
+    ],
+    "shard": "0/1",
+    "limit": null,
+    "episodes": 1677,
+    "first": "airline_7_L0_r1.0_s3",
+    "last": "retail_113_L4_r0.7_s3"
+   },
+   "run_key": "20261128T141420Z-j3684152_0",
+   "status": "finished",
+   "start_utc": "2026-11-28T14:14:20+00:00",
+   "billed_since_utc": "2026-11-28T14:12:11+00:00",
+   "end_utc": "2026-11-28T15:52:27+00:00",
+   "gpus": 1,
+   "charge_factor": 2.0,
+   "su_used": 3.3425,
+   "counts": {
+    "specs": 1677,
+    "already_done": 0,
+    "done": 1677,
+    "timeout": 0,
+    "retryable": 0,
+    "exception": 0,
+    "incomplete": 0,
+    "skipped": 0,
+    "exhausted": 0,
+    "locked": 0,
+    "stop_reason": null
+   }
+  }
+ ]
+}

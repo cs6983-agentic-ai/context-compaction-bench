@@ -35,8 +35,10 @@ def test_committed_file_is_valid():
     assert {x["rule"] for x in e.entries} <= {"A2"}
     assert e.without({"A2"}).entries == ()
     assert len(e.blocks()) == len(e.entries)
-    # rule A2 scanned the seed-1 (DeltaAI) and seed-2 runs, every complete episode
-    assert sorted(e.a2_scanned) == [1, 2]
+    # rule A2 scanned the seed-1 (DeltaAI), seed-2 and seed-3 runs, every complete episode
+    assert sorted(e.a2_scanned) == [1, 2, 3]
+    assert e.a2_scanned[3] == {"runs": ["results/2026-11-26-core-qwen3.5-9b-seed3-dtai"],
+                               "complete_episodes": 1677}
     assert e.a2_scanned[1] == {"runs": ["results/2026-11-25-core-qwen3.5-9b-seed1-dtai"],
                                "complete_episodes": 1677}
     assert e.a2_scanned[2] == {"runs": ["results/2026-11-25-core-qwen3.5-9b-seed2"],

@@ -664,3 +664,4 @@ sections above.
   review; fixing them now keeps seed-3 data from shaping them.
 - No hypothesis, verdict rule, threshold, margin, contrast, Holm family, exclusion rule,
   bootstrap seed (20261207) or replicate count (2,000) changes.
+- Approved by the user 2026-11-28 (before any seed-3 outcome was computed); seed 3 completed 2026-11-28 16:50 CST, so the final analysis ran then (A4 Change 1).

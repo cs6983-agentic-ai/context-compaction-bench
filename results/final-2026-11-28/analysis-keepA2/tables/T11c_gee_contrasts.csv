@@ -1,0 +1,11 @@
+outcome,family,id,contrast,r,test,log_or,se,odds_ratio,ci_lo,ci_hi,stat,df,p,note
+accuracy_tool,A,A1,L3 vs L2,0.3,"Wald z, robust",0.1400243755990886,0.11708839216002791,1.150301837811922,0.9144205837956292,1.4470303288461586,1.1958860568152088,1,0.23174102702160526,
+accuracy_tool,A,A2,L3 vs L2,0.5,"Wald z, robust",0.10409460132409087,0.10240987132420502,1.109705429553121,0.9078963506775847,1.3563730479372664,1.0164508555484109,1,0.3094147387410401,
+accuracy_tool,A,A3,L3 vs L2,0.7,"Wald z, robust",0.17157569883786558,0.10212265814947227,1.1871740070236096,0.9718235410417383,1.450244888533692,1.6800943291814638,1,0.09293896406795328,
+accuracy_tool,A,A4,L1-L4 equal,0.3,"Wald chi2 (3 df), robust",,,,,,1.4493300339569524,3,0.6940133137714022,
+accuracy_tool,A,A5,L1-L4 equal,0.5,"Wald chi2 (3 df), robust",,,,,,1.3770912718310149,3,0.710913340436896,
+accuracy_tool,A,A6,L1-L4 equal,0.7,"Wald chi2 (3 df), robust",,,,,,4.822220443506102,3,0.18528759643163942,
+accuracy_tool,A,A8,L4 vs best single (L3),pooled,"Wald z, robust",-0.056175940199718694,0.07567731806855647,0.9453727921796878,0.8150541240567978,1.0965280584622117,-0.7423088137033163,1,0.4579002529871722,"best chosen in-sample by the pooled point estimate (no re-selection as in the bootstrap), so p is optimistic"
+leaf_error,H2,e_rec,"L2 vs L3, record-only",pooled,"Wald z, robust",0.05678374546223566,0.11218207060205666,1.0584268960253493,0.8495155164641265,1.3187133990120148,0.50617487409075,1,0.6127338919487768,"log-odds of leaf error, conditional on write tool and tokens since visible; the bootstrap A9 is a difference of stratum error rates (ratios of sums)"
+leaf_error,H2,e_dia,"L3 vs L2, dialogue",pooled,"Wald z, robust",-0.34233431272615455,0.12823328188554278,0.7101107659559518,0.5522983294241567,0.9130161600385481,-2.669621393857111,1,0.007593681788708836,"log-odds of leaf error, conditional on write tool and tokens since visible; the bootstrap A9 is a difference of stratum error rates (ratios of sums)"
+leaf_error,A,A9,I = (e_rec + e_dia)/2,pooled,"Wald z, robust",-0.1427752836319595,0.07066964096052011,0.8669488646079083,0.7548130058993497,0.9957437510624495,-2.020319923681535,1,0.04335021348353066,"log-odds of leaf error, conditional on write tool and tokens since visible; the bootstrap A9 is a difference of stratum error rates (ratios of sums)"
