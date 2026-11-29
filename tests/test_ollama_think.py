@@ -99,3 +99,13 @@ def test_single_episode_cli_switches_thinking_off_before_running(monkeypatch):
     monkeypatch.setattr(run_cli, "run_one", lambda cfg: calls.append("run") or {})
     run_cli.main(["--task", "0"])
     assert calls == ["quiet", "think_off", "run"]
+
+
+def test_vllm_only_run_skips_the_ollama_patch(monkeypatch):
+    calls = []
+    monkeypatch.setattr(run_cli, "quiet_logs", lambda: None)
+    monkeypatch.setattr(run_cli, "ollama_think_off", lambda: calls.append("think_off"))
+    monkeypatch.setattr(run_cli, "run_one", lambda cfg: {})
+    run_cli.main(["--task", "0", "--model", "hosted_vllm/qwen3.5-9b",
+                  "--user-model", "hosted_vllm/qwen3.5-9b"])
+    assert calls == []

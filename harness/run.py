@@ -118,7 +118,8 @@ def main(argv=None):
         return importlib.import_module(SUBCOMMANDS[argv[0]]).main(argv[1:])
     cfg = config_from_args(build_parser().parse_args(argv))
     quiet_logs()
-    ollama_think_off()
+    if any(m.startswith("ollama_chat/") for m in (cfg.model, cfg.user_model)):
+        ollama_think_off()   # imports a litellm internal; vLLM runs must not depend on it
     summary = run_one(cfg)
     print(json.dumps(summary, indent=2))
 
