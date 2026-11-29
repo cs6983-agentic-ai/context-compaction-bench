@@ -1,0 +1,5 @@
+run,role,job,gpu,max_num_batched_tokens,max_decode_cudagraph_capture_requests,max_cudagraph_capture_size,kv_cache_tokens,max_concurrency,kv_cache_memory_gib,attention_backend,enable_prefix_caching,enable_chunked_prefill,max_seq_len,vllm_version,max_num_batched_tokens_from
+results/2026-11-25-core-qwen3.5-9b-seed1-dtai,analysed,3679358_0,NVIDIA GH200 120GB,8192,512,512,1815387,44.32,66.09,FLASH_ATTN,True,True,40960,0.34.0,scheduler
+results/2026-11-25-core-qwen3.5-9b-seed2,analysed,3678714_0,NVIDIA GH200 120GB,8192,512,512,1815387,44.32,66.09,FLASH_ATTN,True,True,40960,0.34.0,scheduler
+results/2026-11-26-core-qwen3.5-9b-seed3-dtai,analysed,3684152_0,NVIDIA GH200 120GB,8192,512,512,1815387,44.32,66.09,FLASH_ATTN,True,True,40960,0.34.0,scheduler
+results/2026-11-24-core-qwen3.5-9b,cross-check,24488165_0,NVIDIA A40,2048,256,512,625952,15.28,22.52,FLASH_ATTN,True,True,40960,0.34.0,compile_ranges_endpoints
