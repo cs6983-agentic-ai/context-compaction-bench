@@ -51,7 +51,7 @@ as `results/<date>-<RUN_NAME>/`. The study's sweep folders (manifest `core-qwen3
 |---|---|---|---|---|
 | `2026-11-25-core-qwen3.5-9b-seed1-dtai/` | 1 | 3679358, DeltaAI GH200 | 1,677 | D54, D56 |
 | `2026-11-25-core-qwen3.5-9b-seed2/` | 2 | 3678714, DeltaAI GH200 | 1,677 | D53, D56 |
-| `2026-11-26-core-qwen3.5-9b-seed3-dtai/` (planned name; will be added) | 3 | DeltaAI GH200; running | | D56 |
+| `2026-11-26-core-qwen3.5-9b-seed3-dtai/` | 3 | DeltaAI GH200; job 3684152, 1,677 episodes, finished 2026-11-28 | | D56 |
 | `2026-11-24-core-qwen3.5-9b/` | 1 | 24488165, Delta A40 | 113 (cross-check, not analysed) | D47, D54 |
 
 Each folder has a README with how to evaluate and analyse it. Layout of a sweep folder:
@@ -75,7 +75,7 @@ directory.
 | Folder | What |
 |---|---|
 | `interim-2026-11-27-seeds12/` | the seeds-1+2 verdict run of 2026-11-26 22:46 PST, cited by PREREG A4 as an interim look; frozen, see its README |
-| `final-<date>/` | the final confirmatory analysis (not yet run) |
+| `final-2026-11-28/` | the final confirmatory analysis (PREREG A4; seeds 1–3, 4,810 episodes after A2), run 2026-11-28; see its README. Results summary: the Findings section of the top-level README |
 
 ### How to produce and commit the final analysis
 
