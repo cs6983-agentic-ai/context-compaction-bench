@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
 """Build demo/data.js from recorded sweep episodes (stage 1: replay-only demo).
 
-    W=.claude/worktrees/fp4
-    $W/.venv/bin/python demo/build_data.py --repo $W \
-      --run "$W/results/2026-11-25-core-qwen3.5-9b-seed1-dtai=DeltaAI GH200 · seed 1 · analysed" \
-      --run "$W/results/2026-11-25-core-qwen3.5-9b-seed2=DeltaAI GH200 · seed 2 · analysed" \
-      --run "$W/results/2026-11-24-core-qwen3.5-9b=Delta A40 · seed 1 · cross-check, not pooled" \
-      --domain airline --task 7
+    make demo-build     # = build_data.py --repo . --run <each DEMO_RUNS folder> --domain airline --task 7
 
-The first --run is the page's default (the preface excerpt and legend come from it).
+Each --run is a run folder, optionally `=label` (default label: "seed N" from its traces); the
+order is the page's run order and the first run is the page's default.
 
-`--repo` is the checkout whose harness wrote the traces (today: the fp4 worktree). The
+`--repo` is the checkout whose harness wrote the traces. The
 episodes are read through that checkout's own evaluation code, so the demo shows exactly
 what the study measures:
   * the view of every model call is rebuilt with `measures.reconstruct_view` and must hash
