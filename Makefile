@@ -114,4 +114,4 @@ demo-build: ## rebuild demo/data.js from DEMO_RUNS (airline task 7); checks ever
 
 demo: ## open the demo page on the data demo-build last made
 	@test -f demo/data.js || { echo "no demo/data.js yet: run make demo-build" >&2; exit 1; }
-	@if command -v open >/dev/null; then open demo/index.html; else xdg-open demo/index.html; fi
+	@case $$(uname) in Darwin) open demo/index.html;; *) xdg-open demo/index.html;; esac

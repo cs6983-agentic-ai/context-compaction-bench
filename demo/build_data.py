@@ -319,11 +319,12 @@ def main():
                 continue
             eps.append(load_episode(repo, tp, label, facts, task))
             found += 1
-        if found:  # a run with no episodes gets no column
-            runs.append(eps[-1]["run"])
-        print(f"{eps[-1]['run'] if found else path}: {found} episodes" + (f", {skipped} incomplete skipped" if skipped else ""))
-    if not eps:
-        raise SystemExit("no episodes matched")
+        if not found:  # each --run is named on purpose (Makefile DEMO_RUNS); a typo must not drop a seed
+            raise SystemExit(f"{path}: no complete {a.domain} task {a.task} episodes")
+        runs.append(eps[-1]["run"])
+        print(f"{runs[-1]}: {found} episodes" + (f", {skipped} incomplete skipped" if skipped else ""))
+    if len(set(runs)) != len(runs):
+        raise SystemExit(f"duplicate run labels {runs}: give each --run its own =label")
     crit = getattr(task, "evaluation_criteria", None)
     data = {"runs": runs, "domain": a.domain, "task": a.task, "facts": facts, "gold": gold,
             "scenario": scenario, "communicate_info": [str(v) for v in (getattr(crit, "communicate_info", None) or [])],

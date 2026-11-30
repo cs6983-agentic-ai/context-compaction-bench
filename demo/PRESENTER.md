@@ -106,14 +106,14 @@ results."
 ## If asked
 
 - **Cherry-picked?** All 39 copies (13 conditions × 3 seeds) are in the table, matches and all.
-- **Why 0 of 39 study successes?** The communication check expects a total of $1,628, which counts
-  the two reservations being cancelled (fp4 DEVIATIONS D51). It passed in one
+- **Why 0 of 39 study successes?** The communication check expects a total of $1,628, which includes
+  the two reservations being cancelled (`docs/DEVIATIONS.md` D51). It passed in one
   copy (seed 3, L1 r 0.5), whose database did not match.
 - **Is "unsourced" a judgement call?** No: a written value that occurs in no earlier message,
   tool output or tool call. Enums, booleans and numbers are not checked. The HAT009 write in
   beat 1 is not unsourced (9MRJD4's record had it); the evaluator labels it wrong-argument.
 - **Why do seeds differ before any cut?** The customer is an LLM sampled at temperature 0.7 per
-  seed; the agent decodes greedily, but vLLM is not bitwise-deterministic (fp4 DEVIATIONS D40,
+  seed; the agent decodes greedily, but vLLM is not bitwise-deterministic (`docs/DEVIATIONS.md` D40,
   D42; design spec §8). Within a seed, all copies share the customer's first message (§15).
 - **Seed 1, L1 r 0.3, §47–§57?** The customer sent "STOP###", not τ²'s `###STOP###`, so the run
   went on; the agent re-cancelled 59XX6W and 3EMQJ6 (first cancelled at §42, §44) until the

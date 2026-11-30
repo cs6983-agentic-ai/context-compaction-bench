@@ -499,7 +499,7 @@ function renderWitnesses(e) {
     for (const run of DATA.runs) {
       const x = find(run, p, r);
       if (!x) { t += '<td class="none">not recorded</td>'; continue; }
-      const notes = [x.termination === "max_steps" ? "step limit" : x.termination === "user_stop" ? "" : (TERMINATION[x.termination] || x.termination),
+      const notes = [x.termination === "max_steps" ? "step limit" : x.termination === "user_stop" ? "" : esc(TERMINATION[x.termination] || x.termination),
         x.extra_writes ? `${x.extra_writes} extra write${x.extra_writes > 1 ? "s" : ""}` : "",
         x.invented ? `<b class="inv">${x.invented} unsourced</b>` : "",
         x.error_writes ? `${x.error_writes} rejected` : ""].filter(Boolean).join(", ");
