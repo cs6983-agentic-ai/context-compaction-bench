@@ -100,8 +100,6 @@ results."
   asked for. Its re-fetches: zero in all three seeds. Every compacted condition re-fetched in at least two
   seeds, 12 to 34 per condition. Compaction reliably costs re-reads. Whether the database
   matches depends as much on the customer, which is why the study runs many tasks."
-- Colophon: "Nothing is staged. Every view was rebuilt by our code and matched the hash logged
-  when the model was called."
 
 ## If asked
 

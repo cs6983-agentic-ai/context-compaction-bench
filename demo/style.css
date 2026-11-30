@@ -311,7 +311,7 @@ mark.invented { background: var(--pen-wash); color: var(--pen); font-weight: 700
 
 /* ---------- witnesses: every recorded copy ---------- */
 .witnesses { padding: 52px var(--gutter) 36px; border-top: 3px double var(--ink); margin-top: 24px; }
-.witnesses h2, .colophon h2 { margin: 0 0 8px; font: 700 30px/1.15 var(--serif); }
+.witnesses h2 { margin: 0 0 8px; font: 700 30px/1.15 var(--serif); }
 .w-sub { margin: 0 0 22px; color: var(--ink-2); max-width: 72ch; }
 .w-tools { margin: -8px 0 14px; }
 .w-toggle { color: var(--cloth); font-style: italic; text-decoration: underline 1px; text-underline-offset: .2em; text-decoration-color: var(--rule-2); }
@@ -353,15 +353,6 @@ mark.invented { background: var(--pen-wash); color: var(--pen); font-weight: 700
 .w-key-i { display: inline-flex; gap: 6px; align-items: center; }
 .w-key + .w-key { margin-top: 6px; }
 
-/* ---------- colophon ---------- */
-.colophon { padding: 40px var(--gutter) 56px; background: var(--cloth); color: var(--cloth-ink); }
-.colophon h2 { color: var(--cloth-ink); }
-.colophon h3 { font: 700 18px/1.25 var(--serif); margin: 18px 0 6px; color: var(--cloth-ink); }
-.colophon p, .colophon li { color: var(--cloth-soft); font-size: 16px; line-height: 1.5; }
-.colophon code { color: var(--cloth-ink); }
-.col-grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, .8fr); gap: 40px; }
-.refs { padding-left: 18px; margin: 0; }
-.refs li + li { margin-top: 4px; }
 
 /* ---------- preface: front matter on the cloth ---------- */
 .preface { position: fixed; inset: 0; z-index: 50; background: var(--cloth); overflow: auto; display: flex; flex-direction: column; padding: 24px var(--gutter); }
@@ -507,7 +498,6 @@ mark.invented { background: var(--pen-wash); color: var(--pen); font-weight: 700
   .line { grid-template-columns: 40px minmax(0, 1fr); gap: 0 10px; padding-right: 8px; }
   .line.st-dropped .strike { left: 50px; }
   .cut { margin-left: 50px; margin-right: 8px; }
-  .col-grid { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .pol, .lg { grid-template-columns: minmax(0, 1fr); gap: 6px; }
   .lg-cut { margin-left: 0; }
   .pf-title { font-size: 42px; }
@@ -519,8 +509,6 @@ mark.invented { background: var(--pen-wash); color: var(--pen); font-weight: 700
   .text-col { padding-bottom: 0; }
   .line.folded { display: grid; }
   .w-scroll { overflow: visible; }
-  .colophon { background: none; color: var(--ink); }
-  .colophon h2, .colophon h3, .colophon p, .colophon li, .colophon code { color: var(--ink); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }

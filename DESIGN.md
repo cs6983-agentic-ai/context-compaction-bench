@@ -52,7 +52,7 @@ apparatus, policies as sigla, controls as words rather than boxes. Not a dark ch
   No pills or badges on transcript lines.
 - **One pen.** Vermilion means the editor marked this: a cut, a re-fetch, an unsourced value, a
   database that did not match, or keyboard focus. Anything else in vermilion is wrong.
-- **Frame, not column.** Binding blue fills the masthead, preface ground and colophon; in the
+- **Frame, not column.** Binding blue fills the masthead and preface ground; in the
   reading column it is only ink (summarized text, write calls), never a fill behind text.
 - **No white.** The lightest surface is Cool Paper.
 - **Lining figures everywhere.** Alegreya's old-style figures turn L0 into "Lo". They are

@@ -575,27 +575,6 @@ function buildPreface() {
     [["1", "–", "5"], "policy L0 to L4"], [["[", "]"], "cut target r"], [["R"], "next recorded run"], [["A"], "play or pause"],
     [["Home", "End"], "start or end of the run"], [["P"], "preface"], [["?"], "this list"], [["F"], "full screen"]];
   $("#help-keys").innerHTML = keys.map(([ks, d]) => `<dt>${ks.map((x) => x === "–" ? '<span class="to">to</span>' : x === "+" ? '<span class="to">+</span>' : `<kbd>${esc(x)}</kbd>`).join("")}</dt><dd>${esc(d)}</dd>`).join("");
-  $("#col-runs").innerHTML = `Runs: ${esc(DATA.runs.join(", "))}; each condition has its own recording. ${divergence()}`;
-}
-
-/* where the recorded conversations actually part, measured on the data (no claim the data does not hold) */
-const opening = (e) => e.messages[e.greeting + 1];
-const sameMsg = (a, b) => a && b && a.role === b.role && a.text === b.text && JSON.stringify(a.calls || []) === JSON.stringify(b.calls || []);
-function partAt(a, b) { const n = Math.min(a.messages.length, b.messages.length); for (let i = 0; i < n; i++) if (!sameMsg(a.messages[i], b.messages[i])) return i; return n; }
-const firstCut = (e) => { const k = e.calls.find((c) => c.compaction); return k ? k.at : Infinity; };
-function divergence() {
-  const pairs = [];
-  let allSameOpening = DATA.runs.length > 0;
-  for (const run of DATA.runs) {
-    const es = inRun(run);
-    if (new Set(es.map((e) => opening(e) && opening(e).text)).size !== 1) allSameOpening = false;
-    for (let a = 0; a < es.length; a++) for (let b = a + 1; b < es.length; b++) pairs.push([es[a], es[b]]);
-  }
-  if (!allSameOpening || !pairs.length) return "";
-  const at = pairs.map(([a, b]) => partAt(a, b));
-  const early = pairs.some(([a, b], k) => at[k] < Math.min(firstCut(a), firstCut(b)));
-  return `Within ${DATA.runs.length > 1 ? "each run" : "the run"}, all policies’ conversations match through the customer’s first message and part between §${Math.min(...at)} and §${Math.max(...at)}`
-    + (early ? ", some before any compaction." : ".");
 }
 
 /* a real dropped-then-re-fetched passage, from the first recorded run that has one */
