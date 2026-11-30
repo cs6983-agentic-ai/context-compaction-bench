@@ -314,8 +314,6 @@ def main():
     for spec in a.run:
         path, _, label = spec.partition("=")
         path = Path(path)
-        label = label or path.name
-        runs.append(label)
         found = skipped = 0
         for tp in sorted((path / "episodes").glob("*.trace.jsonl.gz")):
             if not pat.match(tp.name):
@@ -325,6 +323,12 @@ def main():
                 continue
             eps.append(load_episode(repo, tp, label, facts, task))
             found += 1
+        if found and not label:  # default label: the run's own seed, from its trace config
+            label = f"seed {eps[-1]['seed']}"
+            for e in eps[-found:]:
+                e["run"] = label
+        label = label or path.name
+        runs.append(label)
         print(f"{label}: {found} episodes" + (f", {skipped} incomplete skipped" if skipped else ""))
     if not eps:
         raise SystemExit("no episodes matched")

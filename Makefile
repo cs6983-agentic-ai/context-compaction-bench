@@ -15,6 +15,9 @@ RUN ?=
 TOKENIZER ?=
 EXCLUSIONS ?=
 N_BOOT ?=
+# the demo's runs, in page order; add a seed's run folder here when it lands
+DEMO_RUNS ?= results/2026-11-25-core-qwen3.5-9b-seed1-dtai results/2026-11-25-core-qwen3.5-9b-seed2 \
+             results/2026-11-26-core-qwen3.5-9b-seed3-dtai
 N_SHARDS ?= 10
 N_WORKERS ?= 10
 SWEEP_TIME ?= 06:00:00
@@ -27,7 +30,7 @@ PY := uv run python
 R := $(OUT)/reproduce
 
 .PHONY: help setup test test-integration preflight budgets replay reproduce sweep-local \
-        pilot sweep smoke collect prompts eval analysis a2
+        pilot sweep smoke collect prompts eval analysis a2 demo demo-build
 
 help: ## list the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## /{printf "%-17s %s\n", $$1, $$2}' Makefile
@@ -105,3 +108,10 @@ analysis: ## figures, tables, numbers.tex, report from <run>/eval; RUN="a b c" m
 a2: ## regenerate exclusion rule A2 (zero-call blocks) from RUN="<run> ..." -> analysis/study/exclusions.json
 	@test -n "$(RUN)" || { echo "usage: make a2 RUN=\"results/<run> [results/<run2> ...]\"" >&2; exit 2; }
 	$(PY) -m analysis.study.first_turn $(foreach r,$(RUN),--run $(r)) --write
+
+demo-build: ## rebuild demo/data.js from DEMO_RUNS (airline task 7); checks every view hash against the traces
+	$(PY) demo/build_data.py --repo . $(foreach r,$(DEMO_RUNS),--run $(r)) --domain airline --task 7
+
+demo: ## open the demo page on the data demo-build last made
+	@test -f demo/data.js || { echo "no demo/data.js yet: run make demo-build" >&2; exit 1; }
+	@if command -v open >/dev/null; then open demo/index.html; else xdg-open demo/index.html; fi
