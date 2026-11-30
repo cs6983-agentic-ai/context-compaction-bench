@@ -6,12 +6,12 @@ const DATA = window.DEMO_DATA;
 const EPS = DATA ? DATA.episodes : [];
 const POLICIES = ["L0", "L1", "L2", "L3", "L4"];
 const POL = {
-  L0: { name: "keep all", long: "L0 · keep all", how: "never compacts, so the model always sees the whole history (the control)" },
+  L0: { name: "keep all", long: "L0 · keep all", how: "never compacts; the model sees the whole history (the control)" },
   L1: { name: "truncate", long: "L1 · truncate", how: "drops the oldest messages whole" },
-  L2: { name: "hide outputs", long: "L2 · hide tool outputs", how: "replaces old tool outputs with “[output hidden]”, then truncates if that is not enough",
+  L2: { name: "hide outputs", long: "L2 · hide tool outputs", how: "replaces old tool outputs with “[output hidden]”, then truncates if needed",
     prod: "Close to Anthropic’s context editing." },
   L3: { name: "summarize", long: "L3 · summarize", how: "has the model fold the oldest messages into a running summary",
-    prod: "Close to the summary compaction Anthropic and OpenAI offer." },
+    prod: "Close to Anthropic’s and OpenAI’s compaction." },
   L4: { name: "hide + summarize", long: "L4 · hide + summarize", how: "keeps customer and agent text, and folds old tool outputs into a summary" },
 };
 const STATE_WORD = { dropped: "dropped", masked: "hidden", summarized: "summarized" };
@@ -140,7 +140,7 @@ function restoreFocus(sig) {
 function render(reset = false) {
   const e = cur();
   clearTimeout(foldTimer);
-  if (!e) { $("#transcript").innerHTML = '<li class="line"><span></span><span class="body">No recorded episode for this choice. Pick another policy or run above.</span></li>'; return; }
+  if (!e) { $("#transcript").innerHTML = '<li class="line"><span></span><span class="body">Not recorded. Pick another policy or run.</span></li>'; return; }
   const sig = focusSig();
   if (reset || e.id !== S.prevKey) { S.prev = new Map(); S.prevFacts = null; S.prevKey = e.id; }
   const lo = firstPos(e), hi = e.messages.length;
@@ -229,17 +229,17 @@ function lineHTML(e, i, st, o = {}) {
     body = `<div class="body"><span class="txt">${withFacts(shown)}</span>${more}${S.open.has(i) && m.brief ? `<span class="raw">${esc(m.text)}</span>` : ""}</div>`;
   } else if (m.text) {
     body = `<div class="body">${withFacts(m.text)}</div>`;
-    if (m.role === "user" && STOP_TOKEN.test(m.text)) body += '<div class="gloss">The simulated customer’s end-of-conversation signal, not something a person would say.</div>';
+    if (m.role === "user" && STOP_TOKEN.test(m.text)) body += '<div class="gloss">The simulated customer’s stop signal.</div>';
   }
   for (const t of (m.calls || [])) {
     let argText = withFacts(fmtArgs(t.args));
     for (const u of (t.unsupported || [])) argText = argText.split(esc(String(u.value))).join(`<mark class="invented">${esc(String(u.value))}</mark>`);
     body += `<div class="call${t.write ? " write" : ""}"><span class="fn">${esc(t.name)}</span>(<wbr>${wbr(argText)})</div>`;
     if (t.unsupported && t.unsupported.length) {
-      notes += `<div class="margin-note invented-note">Unsourced: ${t.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(", ")} appear${t.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${truthLine(t)}</div>`;
+      notes += `<div class="margin-note invented-note">Unsourced: ${t.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(", ")} appear${t.unsupported.length === 1 ? "s" : ""} nowhere earlier.${truthLine(t)}</div>`;
     }
     if (t.repeat) {
-      notes += `<div class="margin-note">Re-fetch: already read at §${t.prev}${t.prev_state ? `, but compaction ${STATE_WORD[t.prev_state]} that copy` : ", and that copy was still in view"}.</div>`;
+      notes += `<div class="margin-note">Re-fetch: already read at §${t.prev}${t.prev_state ? `; compaction ${STATE_WORD[t.prev_state]} that copy` : "; that copy was still in view"}.</div>`;
     }
   }
   const stateTag = st !== "kept" ? `<span class="sr"> (${STATE_WORD[st]})</span>` : "";
@@ -252,7 +252,7 @@ function lineHTML(e, i, st, o = {}) {
 
 function cutHTML(e, i, k) {
   const parts = [k.dropped && `${k.dropped} dropped`, k.masked && `${k.masked} hidden`, k.summarized && `${k.summarized} summarized`].filter(Boolean).join(", ");
-  return `<li class="cut" aria-label="Compaction"><b>Compaction</b> <span>The history reached <span class="tok">${nf.format(k.before)}</span> tokens, over the budget of ${nf.format(e.B)}, and was cut to <span class="tok">${nf.format(k.after)}</span>${parts ? ` (${parts} messages)` : ""} before the agent wrote §${i}.</span></li>`;
+  return `<li class="cut" aria-label="Compaction"><b>Compaction</b> <span>Before §${i}: <span class="tok">${nf.format(k.before)}</span> tokens (budget ${nf.format(e.B)}) cut to <span class="tok">${nf.format(k.after)}</span>${parts ? `; ${parts} messages` : ""}.</span></li>`;
 }
 
 function lacunaHTML(a, b, at, key, openNow, hidden) {
@@ -333,8 +333,8 @@ function truthLine(t) {
   const tr = t.truth || [];
   if (!tr.length) return "";
   const out = tr.filter((x) => !x.in_view).map((x) => x.value), inn = tr.filter((x) => x.in_view).map((x) => x.value);
-  if (out.length && !inn.length) return ` The task’s real ${out.length > 1 ? "values" : "value"}, ${out.map((v) => `<code>${esc(v)}</code>`).join(" and ")}, ${out.length > 1 ? "were" : "was"} out of the model’s view.`;
-  if (inn.length && !out.length) return ` The task’s real ${inn.length > 1 ? "values" : "value"}, ${inn.map((v) => `<code>${esc(v)}</code>`).join(" and ")}, ${inn.length > 1 ? "were" : "was"} still in view.`;
+  if (out.length && !inn.length) return ` The real ${out.length > 1 ? "values" : "value"}, ${out.map((v) => `<code>${esc(v)}</code>`).join(" and ")}, ${out.length > 1 ? "were" : "was"} out of view.`;
+  if (inn.length && !out.length) return ` The real ${inn.length > 1 ? "values" : "value"}, ${inn.map((v) => `<code>${esc(v)}</code>`).join(" and ")}, ${inn.length > 1 ? "were" : "was"} still in view.`;
   return "";
 }
 
@@ -368,7 +368,7 @@ function renderSpine(e, c) {
 
 function renderGauge(e, c) {
   const g = $("#gauge");
-  if (!c) { g.innerHTML = `<p>The agent has not replied yet. Its view holds the ${plural(e.preload_lookups, "lookup")} made in advance and the greeting.</p>`; return; }
+  if (!c) { g.innerHTML = `<p>No reply yet. In view: the ${plural(e.preload_lookups, "lookup")} made in advance and the greeting.</p>`; return; }
   const before = c.compaction ? c.compaction.before : null;
   const seen = (c.view_tokens || 0) + (c.summary_tokens || 0);
   const max = Math.max(e.B * 1.18, before || 0, seen);
@@ -379,9 +379,9 @@ function renderGauge(e, c) {
     ? `<span class="tick${near(e.B)}" style="left:${pct(e.B)}"><span>budget (not applied)</span></span>`
     : `<span class="tick${near(e.B)}" style="left:${pct(e.B)}"><span>budget</span></span><span class="tick target${near(e.target)}" style="left:${pct(e.target)}"><span>cut target</span></span>`;
   const ghost = before ? `<span class="ghost" style="width:${pct(before)}"></span>` : "";
-  let txt = `The model’s latest reply (§${c.at}) was written from <b>${nf.format(seen)}</b> tokens of history${c.summary !== null ? ", including its summary" : ""}.`;
-  if (before) txt += ` Before compaction it was <b>${nf.format(before)}</b>.`;
-  else if (e.policy === "L0") txt += " L0 never compacts, so the history only grows.";
+  let txt = `The latest reply (§${c.at}) saw <b>${nf.format(seen)}</b> tokens${c.summary !== null ? ", summary included" : ""}.`;
+  if (before) txt += ` Before compaction: <b>${nf.format(before)}</b>.`;
+  else if (e.policy === "L0") txt += " L0 never compacts.";
   else txt += ` Compaction fires above <b>${nf.format(e.B)}</b> and cuts to <b>${nf.format(e.target)}</b>.`;
   g.innerHTML = `<div class="bar">${ghost}<span class="fill" style="width:${pct(seen)}"></span>${ticks}</div><p>${txt}</p>`;
 }
@@ -445,7 +445,7 @@ function renderVerdict(e) {
     + `<p>It ended because ${esc(TERMINATION[e.termination] || e.termination)}. ${refetchSentence(e)}</p>`
     + `<p class="v-note">${successLine(e)}</p>`
     + `<ul class="golds">${gold}</ul>`
-    + `${e.invented || e.extra_writes || e.error_writes ? `<ul class="extras">${e.invented ? `<li class="inv"><b>${cap(counted(e.invented, "unsourced value"))}</b> written to the database (appearing nowhere earlier in the conversation)</li>` : ""}${e.extra_writes ? `<li>${cap(counted(e.extra_writes, "extra write"))} the task did not ask for</li>` : ""}${e.error_writes ? `<li>${cap(counted(e.error_writes, "write"))} rejected by the database</li>` : ""}</ul>` : ""}`;
+    + `${e.invented || e.extra_writes || e.error_writes ? `<ul class="extras">${e.invented ? `<li class="inv"><b>${cap(counted(e.invented, "unsourced value"))}</b> written to the database</li>` : ""}${e.extra_writes ? `<li>${cap(counted(e.extra_writes, "extra write"))} the task did not ask for</li>` : ""}${e.error_writes ? `<li>${cap(counted(e.error_writes, "write"))} rejected by the database</li>` : ""}</ul>` : ""}`;
 }
 
 /* the study's own measure (PREREG §3): success = database match × communication check,
@@ -454,7 +454,7 @@ function successLine(e) {
   if (e.communicate === undefined) return "";
   const comm = e.communicate ? "passed here" : `failed here${ALL_COMM_FAIL ? " and in every recording on this page" : ""}`;
   const what = (DATA.communicate_info || []).length ? ` (telling the customer an expected ${DATA.communicate_info.every((v) => /^[\d.,]+$/.test(v)) ? "figure" : "value"})` : "";
-  return `The study counts a success only when the communication check${what} also passes; it ${comm}.`;
+  return `Study success also needs the communication check${what}: ${comm}.`;
 }
 
 function refetchSentence(e) {
@@ -480,7 +480,7 @@ function renderWitnesses(e) {
   tg.setAttribute("aria-expanded", String(S.allConds));
   tg.textContent = S.allConds ? "Show only this condition" : `Show all ${word(conds.length)} conditions`;
   const sub = '<span class="w-res">database</span><span class="w-n">re-fetches</span><span class="w-marks">writes</span><span class="w-note">notes</span>';
-  const runW = `${(99 / DATA.runs.length).toFixed(1)}%`;   // the runs share the width evenly, whichever rows are shown
+  const runW = `${(84 / DATA.runs.length).toFixed(1)}%`;   // the runs share the width evenly, whichever rows are shown
   let t = `<thead><tr><th scope="col" class="w-cond">Condition</th>${DATA.runs.map((r) => `<th scope="col" class="w-run" style="width:${runW}"><span class="w-runname">${esc(r)}</span><span class="w-grid w-sub">${sub}</span></th>`).join("")}`
     + `<th scope="col" class="w-tot"><span class="w-runname">Total <i class="w-only">task ${esc(DATA.task)} only</i></span><span class="w-tgrid w-sub"><span>database</span><span>success</span><span class="w-n">re-fetches</span></span></th></tr></thead><tbody>`;
   let lastP = null;
@@ -496,7 +496,7 @@ function renderWitnesses(e) {
         x.invented ? `<b class="inv">${x.invented} unsourced</b>` : "",
         x.error_writes ? `${x.error_writes} rejected` : ""].filter(Boolean).join(", ");
       const marks = (DATA.gold || []).map((g, k) => writeMark(x.labels[k], goldName(g))).join("");
-      t += `<td class="cell${x === e ? " sel" : ""}"><button class="cell-btn" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}"${x === e ? ' aria-current="true"' : ""} title="${esc(POL[p].long)}${p === "L0" ? "" : `, r = ${r}`}, ${esc(run)}: ${dbWord(x).toLowerCase()}, ${x.agent_calls} replies. Open this run.">`
+      t += `<td class="cell${x === e ? " sel" : ""}"><button class="cell-btn" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}"${x === e ? ' aria-current="true"' : ""} title="${esc(POL[p].long)}${p === "L0" ? "" : `, r = ${r}`}, ${esc(run)}: ${dbWord(x).toLowerCase()}, ${x.agent_calls} replies. Open it.">`
         + `<span class="w-grid"><span class="w-res res ${x.reward === 1 ? "pass" : "fail"}">${x.reward === 1 ? DB.cellYes : DB.cellNo}</span><span class="w-n">${x.repeats}</span><span class="w-marks">${marks}</span><span class="w-note">${notes}</span></span></button></td>`;
     }
     t += totCell(EPS.filter((x) => x.policy === p && (p === "L0" || x.r === r)), `${POL[p].long}${p === "L0" ? "" : `, r = ${r}`}, all runs`) + "</tr>";
@@ -514,30 +514,30 @@ function narrate(e, c) {
   const i = S.pos - 1, m = e.messages[i];
   const lost = c ? c.facts.filter((v) => !v).length : 0;
   if (S.pos === firstPos(e))
-    return `Before the customer says anything, the agent already has the customer’s ${DW.records}, looked up for it in advance (§0–§${e.preload - 2}). <b>Every value the correct actions need is now in the model’s view.</b>`;
+    return `The customer’s ${DW.records} were looked up in advance (§0–§${e.preload - 2}). <b>Every value the correct writes need is in view.</b>`;
   const parts = [];
   if (c && c.at === i && c.compaction) {
-    parts.push(`<b class="pen">Compaction.</b> The history reached ${nf.format(c.compaction.before)} tokens. ${POL[e.policy].long} cut it to ${nf.format(c.compaction.after)} (it ${POL[e.policy].how}).`);
-    parts.push(lost ? `<b>${cap(word(lost))} of the ${word(FACTS.length)} values the correct actions need ${lost === 1 ? "is" : "are"} now out of the model’s view.</b>` : `All ${word(FACTS.length)} values the correct actions need are still somewhere in view.`);
+    parts.push(`<b class="pen">Compaction.</b> ${nf.format(c.compaction.before)} tokens cut to ${nf.format(c.compaction.after)}: ${POL[e.policy].long} ${POL[e.policy].how}.`);
+    parts.push(lost ? `<b>${cap(word(lost))} of the ${word(FACTS.length)} needed values ${lost === 1 ? "is" : "are"} now out of view.</b>` : `All ${word(FACTS.length)} needed values are still in view.`);
   }
   const rep = (m.calls || []).find((t) => t.repeat);
-  if (rep) parts.push(`<b class="pen">Re-fetch.</b> The agent asks for <code>${esc(fmtArgs(rep.args))}</code> again. It already had it at §${rep.prev}${rep.prev_state ? `, but compaction ${STATE_WORD[rep.prev_state]} that copy` : ", and that copy was still in view"}.`);
+  if (rep) parts.push(`<b class="pen">Re-fetch.</b> The agent asks for <code>${esc(fmtArgs(rep.args))}</code> again, already read at §${rep.prev}${rep.prev_state ? `; compaction ${STATE_WORD[rep.prev_state]} that copy` : "; that copy is still in view"}.`);
   const inv = (m.calls || []).find((t) => t.unsupported && t.unsupported.length);
-  if (inv) parts.push(`<b class="pen">Unsourced value.</b> The agent writes <code>${esc(inv.name)}</code> with ${inv.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(" and ")}, which appear${inv.unsupported.length === 1 ? "s" : ""} nowhere earlier in the conversation.${truthLine(inv)}`);
+  if (inv) parts.push(`<b class="pen">Unsourced value.</b> The agent writes <code>${esc(inv.name)}</code> with ${inv.unsupported.map((u) => `<code>${esc(String(u.value))}</code>`).join(" and ")}, which appear${inv.unsupported.length === 1 ? "s" : ""} nowhere earlier.${truthLine(inv)}`);
   const wr = inv ? null : (m.calls || []).find((t) => t.write);
   if (wr) parts.push(`<b>Write.</b> The agent calls <code>${esc(wr.name)}</code>${lost ? ` with ${word(lost)} needed value${lost > 1 ? "s" : ""} out of view` : ""}.`);
   if (S.pos >= e.messages.length) {
-    parts.push(`<b>${dbWord(e)}.</b> It ended because ${esc(TERMINATION[e.termination] || e.termination)}, after ${counted(e.repeats, "re-fetch", "re-fetches")}. Compare this run with the other copies in the table below.`);
+    parts.push(`<b>${dbWord(e)}.</b> It ended because ${esc(TERMINATION[e.termination] || e.termination)}, after ${counted(e.repeats, "re-fetch", "re-fetches")}. Other copies: table below.`);
   }
   if (parts.length) return parts.join(" ");
-  if (e.policy === "L0") return "L0 never compacts, so the model sees the whole history. It is the control.";
-  if (!e.calls.some((k) => k.compaction && k.at <= i)) return `Still under the ${nf.format(e.B)}-token budget, so nothing has been cut.`;
+  if (e.policy === "L0") return "L0 never compacts: the model sees the whole history (the control).";
+  if (!e.calls.some((k) => k.compaction && k.at <= i)) return `Under the ${nf.format(e.B)}-token budget; nothing cut yet.`;
   const full = c.view.filter((v) => v.i !== undefined && v.shown === undefined).length;
   const hid = c.view.filter((v) => v.i !== undefined && v.shown !== undefined).length;
   const present = new Set(); for (let j = 0; j < c.at; j++) present.add(lineState(e, c, j));
   const marks = ["dropped", "masked", "summarized"].filter((s) => present.has(s)).map((s) => `<i>${MARK[s]}</i>`);
-  return `Since the last compaction, the model’s view holds ${full} of the ${c.at} earlier messages in full${hid ? `, ${hid} more only as “[output hidden]”` : ""}${c.summary !== null ? ", and its own summary of the rest" : ""}.`
-    + (marks.length ? ` Lines marked ${marks.join(" or ")} are ones it can no longer read.` : "");
+  return `In view: ${full} of the ${c.at} earlier messages in full${hid ? `, ${hid} as “[output hidden]”` : ""}${c.summary !== null ? ", and its summary of the rest" : ""}.`
+    + (marks.length ? ` It can no longer read lines marked ${marks.join(" or ")}.` : "");
 }
 
 /* ---------------- preface ---------------- */
@@ -557,16 +557,16 @@ function buildPreface() {
   $("#pf-gold").innerHTML = (DATA.gold || []).map((g) => `<li><span class="fn">${esc(g.name)}</span>(<wbr>${wbr(withFacts(fmtArgs(g.args)))})</li>`).join("");
   const said = FACTS.filter((f) => GROUP[f.source] === "user").length, rec = FACTS.filter((f) => GROUP[f.source] === "tool").length;
   $("#pf-catch").innerHTML = rec
-    ? `Of the ${FACTS.length} values these writes need, the customer says ${said ? said : "none"}. ${said ? `The other ${rec}` : "All of them"} appear only in the database records looked up for the agent at the start, and those records are the first thing compaction removes.`
+    ? `Of the ${FACTS.length} values these writes need, the customer says ${said ? said : "none"}. ${said ? `The other ${rec}` : "All of them"} appear only in records looked up at the start, the first thing compaction removes.`
     : "";
   $("#pf-policies").innerHTML = POLICIES.map((p) => `<div class="pol"><div class="name"><b>${p}</b> <span>${esc(POL[p].name)}</span></div><div class="pol-fig">${policySvg(p)}<p>${esc(POL[p].how[0].toUpperCase() + POL[p].how.slice(1))}.${POL[p].prod ? ` <i>${esc(POL[p].prod)}</i>` : ""}</p></div></div>`).join("");
   buildSpecimen();
   buildLegend();
   const keys = [[["Right", "Space"], "next message"], [["Left"], "previous message"], [["Shift", "+", "Right"], "next event (compaction, re-fetch, write)"], [["Shift", "+", "Left"], "previous event"],
-    [["1", "–", "5"], "policy L0 to L4"], [["[", "]"], "cut target r"], [["R"], "switch recorded run"], [["A"], "play or pause"],
+    [["1", "–", "5"], "policy L0 to L4"], [["[", "]"], "cut target r"], [["R"], "next recorded run"], [["A"], "play or pause"],
     [["Home", "End"], "start or end of the run"], [["P"], "preface"], [["?"], "this list"], [["F"], "full screen"]];
   $("#help-keys").innerHTML = keys.map(([ks, d]) => `<dt>${ks.map((x) => x === "–" ? '<span class="to">to</span>' : x === "+" ? '<span class="to">+</span>' : `<kbd>${esc(x)}</kbd>`).join("")}</dt><dd>${esc(d)}</dd>`).join("");
-  $("#col-runs").innerHTML = `Recorded runs: ${esc(DATA.runs.join("; "))}. Each policy has its own recorded conversation. ${divergence()}`;
+  $("#col-runs").innerHTML = `Runs: ${esc(DATA.runs.join(", "))}; each policy has its own recording. ${divergence()}`;
 }
 
 /* where the recorded conversations actually part, measured on the data (no claim the data does not hold) */
@@ -606,7 +606,7 @@ function buildSpecimen() {
         + lineHTML(e, ri, "kept", { idPrefix: "sp" });
       S.pos = saved;
       box.innerHTML = `<ol class="transcript specimen" aria-label="Excerpt from a recorded run">${html}</ol>`
-        + `<p class="caption">From the recording: ${esc(POL[e.policy].long)}${e.policy === "L0" ? "" : `, <i>r</i> = ${e.r}`}, ${esc(e.run)}. Lines §${t.prev - 1} and §${t.prev} were dropped; at §${ri} the agent asks for the same record again.</p>`;
+        + `<p class="caption">Recorded: ${esc(POL[e.policy].long)}${e.policy === "L0" ? "" : `, <i>r</i> = ${e.r}`}, ${esc(e.run)}. §${t.prev - 1} and §${t.prev} were dropped; at §${ri} the agent asks for the same record again.</p>`;
       return;
     }
   }

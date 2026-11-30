@@ -22,8 +22,8 @@
     <article class="pf-page pf-titlepage" data-page="0">
       <div class="pf-titletext">
         <h1 class="pf-title">What the agent still remembers</h1>
-        <p class="pf-lede">An AI agent has a fixed working memory, its <em>context window</em>. When a long conversation outgrows it, a <strong>context compaction</strong> policy decides what to remove. It can drop the oldest messages, hide old database results, or have the model summarize them.</p>
-        <p class="pf-lede">This page replays real conversations of one model, <strong>Qwen3.5-9B</strong>, serving one <span data-bind="domain"></span> customer, recorded under five compaction policies. At every step the page shows the transcript as it happened <em>and</em> exactly which parts the model could still see when it wrote its next reply.</p>
+        <p class="pf-lede">An LLM agent sees its conversation through a fixed-size <em>context window</em>. When the conversation outgrows it, a <strong>context compaction</strong> policy cuts it: it drops the oldest messages, hides old database results, or replaces them with a summary.</p>
+        <p class="pf-lede">Here <strong>Qwen3.5-9B</strong> serves one <span data-bind="domain"></span> customer under five policies. Each step shows the recorded transcript <em>and</em> what the model could still see when it replied.</p>
       </div>
       <figure class="pf-specimen" id="pf-specimen"></figure>
     </article>
@@ -32,12 +32,12 @@
       <h2 class="pf-h">The task</h2>
       <div class="pf-two">
         <div>
-          <p class="pf-p">A simulated customer (also an LLM) contacts <span data-bind="party"></span>. These are the instructions it was given, verbatim from τ²-bench <span data-bind="domain"></span> task <span data-bind="task"></span>:</p>
+          <p class="pf-p">A simulated customer (an LLM) contacts <span data-bind="party"></span> with these instructions, verbatim from τ²-bench <span data-bind="domain"></span> task <span data-bind="task"></span>:</p>
           <blockquote class="pf-scenario" id="pf-scenario"></blockquote>
         </div>
         <div>
-          <h3 class="pf-h3">The correct actions</h3>
-          <p class="pf-p">The benchmark checks the database at the end. Getting it right takes these writes:</p>
+          <h3 class="pf-h3">The correct writes</h3>
+          <p class="pf-p">The benchmark passes the run if the final database matches the result of these writes:</p>
           <ol class="pf-gold" id="pf-gold"></ol>
           <p class="pf-p" id="pf-catch"></p>
         </div>
@@ -46,23 +46,23 @@
 
     <article class="pf-page" data-page="2" hidden>
       <h2 class="pf-h">Five ways to forget</h2>
-      <p class="pf-p">When the history the model sees passes a token budget <var>B</var>, the policy cuts it to a fraction <var>r</var> of <var>B</var> (<var>r</var> = 0.3, 0.5 or 0.7). Each row shows the same twelve messages after one compaction.</p>
+      <p class="pf-p">When the history passes a token budget <var>B</var>, the policy cuts it to <var>r</var>·<var>B</var> (<var>r</var> = 0.3, 0.5 or 0.7). Each row: the same twelve messages after one compaction.</p>
       <div class="pf-policies" id="pf-policies"></div>
-      <p class="pf-p pf-small">On coding agents, hiding old tool outputs matched LLM summarization’s solve rate at about half the cost of keeping everything, though the authors caution this may not hold where tool outputs are short and many facts come from the user, as in customer service (Lindenbauer et al., 2025).</p>
+      <p class="pf-p pf-small">On coding agents, hiding old tool outputs matched summarization’s solve rate at about half the cost of keeping everything; the authors caution this may not hold where many facts come from the user, as in customer service (Lindenbauer et al., 2025).</p>
     </article>
 
     <article class="pf-page" data-page="3" hidden>
-      <h2 class="pf-h">How to read the edition</h2>
-      <p class="pf-p">Each message is a numbered line. A line the model can no longer read keeps its place and gets a mark in the margin.</p>
+      <h2 class="pf-h">How to read it</h2>
+      <p class="pf-p">Each message is a numbered line. A line the model can no longer read stays in place, marked in the margin.</p>
       <div class="pf-legend">
-        <div class="lg"><span class="lg-sample"><span class="lg-no">5</span><span class="lg-text"></span></span><span>Kept: the model still sees this line.</span></div>
-        <div class="lg"><span class="lg-sample dropped"><span class="lg-no">5<i class="mk mk-dropped">om.</i></span><span class="lg-text"></span></span><span>Dropped: cut from the model’s view. Three or more in a row fold into one line you can open.</span></div>
-        <div class="lg"><span class="lg-sample masked"><span class="lg-no">5<i class="mk mk-masked">hid.</i></span><span class="lg-text"></span></span><span>Hidden: the model sees only “[output hidden]” in its place.</span></div>
+        <div class="lg"><span class="lg-sample"><span class="lg-no">5</span><span class="lg-text"></span></span><span>Kept: still in the model’s view.</span></div>
+        <div class="lg"><span class="lg-sample dropped"><span class="lg-no">5<i class="mk mk-dropped">om.</i></span><span class="lg-text"></span></span><span>Dropped: gone from view. Three or more in a row fold into one line you can open.</span></div>
+        <div class="lg"><span class="lg-sample masked"><span class="lg-no">5<i class="mk mk-masked">hid.</i></span><span class="lg-text"></span></span><span>Hidden: the model sees only “[output hidden]”.</span></div>
         <div class="lg"><span class="lg-sample summarized"><span class="lg-no">5<i class="mk mk-summarized">sum.</i></span><span class="lg-text"></span></span><span>Summarized: replaced by the model’s own summary, shown beside the transcript.</span></div>
-        <div class="lg"><span class="lg-sample"><span class="lg-cut">Compaction</span></span><span>A double rule marks each compaction, with the history’s size before and after.</span></div>
-        <div class="lg"><span class="lg-sample"><span class="margin-note sample">Re-fetch: already read at §5</span></span><span>The agent looked up something it had already read.</span></div>
-        <div class="lg"><span class="lg-sample"><mark class="fact" id="lg-fact"></mark></span><span>A value the correct actions need, highlighted while the model can still see it.</span></div>
-        <div class="lg" id="lg-inv-row"><span class="lg-sample"><code id="lg-inv"></code></span><span>Unsourced: a value written to the database that appears nowhere earlier in the conversation.</span></div>
+        <div class="lg"><span class="lg-sample"><span class="lg-cut">Compaction</span></span><span>A compaction, with the history’s size before and after.</span></div>
+        <div class="lg"><span class="lg-sample"><span class="margin-note sample">Re-fetch: already read at §5</span></span><span>The same lookup (tool and arguments) as an earlier successful one.</span></div>
+        <div class="lg"><span class="lg-sample"><mark class="fact" id="lg-fact"></mark></span><span>A value the correct writes need, highlighted while in view.</span></div>
+        <div class="lg" id="lg-inv-row"><span class="lg-sample"><code id="lg-inv"></code></span><span>Unsourced: written to the database, but nowhere earlier in the conversation.</span></div>
       </div>
     </article>
 
@@ -86,7 +86,7 @@
         <span class="steps">
           <button class="tb" data-action="back" title="Back (left arrow)">Back</button>
           <button class="tb tb-next" data-action="next" title="Next (right arrow or Space)">Next</button>
-          <button class="tb" data-action="event" title="Jump to the next compaction, re-fetch or write (Shift + right arrow)">Next event</button>
+          <button class="tb" data-action="event" title="Next compaction, re-fetch or write (Shift + right arrow)">Next event</button>
           <button class="tb" data-action="auto" title="Play (A)" aria-pressed="false">Play</button>
         </span>
       </div>
@@ -97,20 +97,20 @@
 
   <aside class="apparatus" aria-label="Apparatus">
     <section class="ap-block" id="verdict-block" hidden>
-      <h2 class="ap-h">How the run ended</h2>
+      <h2 class="ap-h">Outcome</h2>
       <div class="verdict" id="verdict"></div>
     </section>
     <section class="ap-block" id="epitome-block" hidden>
-      <h2 class="ap-h">The model’s own summary</h2>
+      <h2 class="ap-h">The model’s summary</h2>
       <div class="epitome" id="epitome"></div>
     </section>
     <section class="ap-block">
-      <h2 class="ap-h">Working memory</h2>
+      <h2 class="ap-h">Context size</h2>
       <div class="gauge" id="gauge"></div>
     </section>
     <section class="ap-block">
-      <h2 class="ap-h">Values the correct actions need</h2>
-      <p class="ap-sub">Is each value anywhere in what the model saw for its latest reply?</p>
+      <h2 class="ap-h">Values the correct writes need</h2>
+      <p class="ap-sub">In the model’s view at its latest reply?</p>
       <table class="facts" id="facts"></table>
     </section>
     <section class="ap-block">
@@ -122,15 +122,15 @@
 
 <section class="witnesses" aria-labelledby="w-h">
   <h2 id="w-h">Every recorded copy of this task</h2>
-  <p class="w-sub">Each cell is one recorded run; click one to open it. The same condition can end differently in another run: another seed gives the simulated customer (an LLM) a different opening, and even with the same seed neither model always replies the same way to the same conversation. A single run is an example, not a result; the study’s conclusions come from the full sweep.</p>
+  <p class="w-sub">One cell per recorded episode; click to open it. A condition can end differently across seeds: the seed changes the customer’s opening, and neither model always replies the same way. Totals cover this one task; the study’s conclusions come from the full sweep.</p>
   <p class="w-tools"><button class="linklike w-toggle" id="w-toggle" aria-expanded="false" aria-controls="witness-table">Show all thirteen conditions</button></p>
   <div class="w-scroll"><table class="w-table" id="witness-table"></table></div>
-  <p class="w-key"><span class="w-key-i">Database: whether τ²’s check of the final database matched. The study’s success also needs the communication check.</span></p>
-  <p class="w-key">Writes, in the order the task needs them:
+  <p class="w-key"><span class="w-key-i">Database: τ²’s check of the final database. Study success also needs the communication check.</span></p>
+  <p class="w-key">Writes, in task order:
     <span class="w-key-i"><svg class="mk-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" class="m-ink"/></svg>correct</span>
     <span class="w-key-i"><svg class="mk-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" class="m-pen-ring"/><line x1="4" y1="14" x2="14" y2="4" class="m-pen-line"/></svg>wrong argument</span>
     <span class="w-key-i"><svg class="mk-svg" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="5.5" class="m-ring"/></svg>missing</span>
-    <span class="w-key-i">Notes name extra writes, unsourced values, writes the database rejected, and runs that hit the step limit.</span>
+    <span class="w-key-i">Notes: extra writes, unsourced values, rejected writes, step limit.</span>
   </p>
 </section>
 
@@ -139,7 +139,7 @@
   <div class="col-grid">
     <div>
       <h3>Nothing on this page is staged</h3>
-      <p>Every episode was recorded during the study’s sweep and is replayed here, not regenerated. For every model call, the context shown was rebuilt with the study’s own <code>reconstruct_view</code> and matched the SHA-256 hash logged when the call was made. A re-fetch mark is the study’s re-lookup measure: a call to the same read tool with the same arguments as an earlier successful read, counting the lookups made in advance (a lower bound). Fact marks use the study’s own value matcher. A write value is marked <em>unsourced</em> when it occurs in no earlier message, tool output or tool call (enums, booleans and numbers are not checked).</p>
+      <p>Every episode is replayed from the study’s sweep, not regenerated. Each context shown was rebuilt with the study’s <code>reconstruct_view</code> and matches the SHA-256 hash logged at call time. Re-fetch: the same read tool and arguments as an earlier successful read, counting the lookups made in advance (a lower bound). Fact marks use the study’s value matcher. <em>Unsourced</em>: a write value found in no earlier message, tool output or tool call (enums, booleans and numbers not checked).</p>
       <p id="col-runs"></p>
     </div>
     <div>
@@ -154,7 +154,7 @@
     </div>
     <div>
       <h3>Set in</h3>
-      <p>Alegreya and Alegreya SC by Juan Pablo del Peral (Huerta Tipográfica), JetBrains Mono by JetBrains; all under the SIL Open Font License, bundled so the page works offline.</p>
+      <p>Alegreya and Alegreya SC (Juan Pablo del Peral, Huerta Tipográfica), JetBrains Mono (JetBrains); SIL Open Font License, bundled for offline use.</p>
     </div>
   </div>
 </footer>
