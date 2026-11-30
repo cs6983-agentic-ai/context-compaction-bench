@@ -27,8 +27,9 @@ rather than show anything the study would not measure:
   comparison table shows this. Its totals cover task 7 only. The study's claims come from the
   full sweep.
 - **Database match is not study success.** The page reports τ²'s database check. Study success
-  is that times τ²'s communication check (`analysis/study/PREREG.md` §3). Task 7 fails the
-  communication check in every run (`docs/DEVIATIONS.md` D51), so its study success is always 0.
+  is that times τ²'s communication check (`analysis/study/PREREG.md` §3). Task 7 passes the
+  communication check in 1 of 39 runs, one whose database did not match (`docs/DEVIATIONS.md`
+  D51), so its study success is 0 in all 39.
 - **A repeated read** is the same read tool with the same arguments as an earlier successful
   read (D33). It is a lower bound.
 - **The harness does not label hallucination.** Write values found nowhere earlier in the
