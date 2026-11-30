@@ -45,6 +45,8 @@ const wbr = (html) => html.replace(/(=|, |\()(?![^<]*>)/g, "$1<wbr>")
 const DB = { yes: "Database matched", no: "Database did not match", cellYes: "matched", cellNo: "no match" };
 const dbWord = (e) => e.reward === 1 ? DB.yes : DB.no;
 const ALL_COMM_FAIL = EPS.length > 0 && EPS.every((x) => x.communicate === 0);
+/* the value the communication check expects the agent to tell the customer, e.g. 1628 -> $1,628 */
+const COMM = ((DATA && DATA.communicate_info) || []).map((v) => /^\d+(\.\d+)?$/.test(v) ? "$" + nf.format(+v) : `“${v}”`).join(" and ");
 const STOP_TOKEN = /^\s*###[A-Z_-]+###\s*$/;
 const fmtArgs = (a) => (a && typeof a === "object")
   ? Object.entries(a).map(([k, v]) => `${k}=${typeof v === "string" ? v : JSON.stringify(v).replace(/,(?=["{[])/g, ", ")}`).join(", ")
@@ -381,8 +383,7 @@ function renderGauge(e, c) {
   const ghost = before ? `<span class="ghost" style="width:${pct(before)}"></span>` : "";
   let txt = `The latest reply (§${c.at}) saw <b>${nf.format(seen)}</b> tokens${c.summary !== null ? ", summary included" : ""}.`;
   if (before) txt += ` Before compaction: <b>${nf.format(before)}</b>.`;
-  else if (e.policy === "L0") txt += " L0 never compacts.";
-  else txt += ` Compaction fires above <b>${nf.format(e.B)}</b> and cuts to <b>${nf.format(e.target)}</b>.`;
+  else if (e.policy !== "L0") txt += ` Compaction fires above <b>${nf.format(e.B)}</b> and cuts to <b>${nf.format(e.target)}</b>.`;
   g.innerHTML = `<div class="bar">${ghost}<span class="fill" style="width:${pct(seen)}"></span>${ticks}</div><p>${txt}</p>`;
 }
 
@@ -453,7 +454,7 @@ function renderVerdict(e) {
 function successLine(e) {
   if (e.communicate === undefined) return "";
   const comm = e.communicate ? "passed here" : `failed here${ALL_COMM_FAIL ? " and in every recording on this page" : ""}`;
-  const what = (DATA.communicate_info || []).length ? ` (telling the customer an expected ${DATA.communicate_info.every((v) => /^[\d.,]+$/.test(v)) ? "figure" : "value"})` : "";
+  const what = COMM ? ` (telling the customer the ${COMM} total)` : "";
   return `Study success also needs the communication check${what}: ${comm}.`;
 }
 
@@ -482,7 +483,7 @@ function renderWitnesses(e) {
   const sub = '<span class="w-res">database</span><span class="w-n">re-fetches</span><span class="w-marks">writes</span><span class="w-note">notes</span>';
   const runW = `${(84 / DATA.runs.length).toFixed(1)}%`;   // the runs share the width evenly, whichever rows are shown
   let t = `<thead><tr><th scope="col" class="w-cond">Condition</th>${DATA.runs.map((r) => `<th scope="col" class="w-run" style="width:${runW}"><span class="w-runname">${esc(r)}</span><span class="w-grid w-sub">${sub}</span></th>`).join("")}`
-    + `<th scope="col" class="w-tot"><span class="w-runname">Total <i class="w-only">task ${esc(DATA.task)} only</i></span><span class="w-tgrid w-sub"><span>database</span><span>success</span><span class="w-n">re-fetches</span></span></th></tr></thead><tbody>`;
+    + `<th scope="col" class="w-tot"><span class="w-runname">Total</span><span class="w-tgrid w-sub"><span>database</span><span>success</span><span class="w-n">re-fetches</span></span></th></tr></thead><tbody>`;
   let lastP = null;
   for (const [p, r] of shown) {
     const first = p !== lastP; lastP = p;
@@ -502,7 +503,7 @@ function renderWitnesses(e) {
     t += totCell(EPS.filter((x) => x.policy === p && (p === "L0" || x.r === r)), `${POL[p].long}${p === "L0" ? "" : `, r = ${r}`}, all runs`) + "</tr>";
   }
   // the bottom row always totals every condition, whichever rows are shown
-  t += `</tbody><tfoot><tr><th scope="row" class="w-cond"><b>Total</b><span class="w-r">all ${word(conds.length)} conditions, task ${esc(DATA.task)} only</span></th>`;
+  t += `</tbody><tfoot><tr><th scope="row" class="w-cond"><b>Total</b><span class="w-r">all ${word(conds.length)} conditions</span></th>`;
   for (const run of DATA.runs) {
     const k = tally(inRun(run));
     t += `<td class="w-foot" title="${esc(run)}, all conditions: database matched ${k.db} of ${k.n}, study success ${k.ok} of ${k.n}, ${k.rep} re-fetches"><span class="w-grid"><span class="w-res">${k.db}/${k.n}</span><span class="w-n">${k.rep}</span><span class="w-fs">success ${k.ok}/${k.n}</span></span></td>`;
@@ -527,7 +528,7 @@ function narrate(e, c) {
   const wr = inv ? null : (m.calls || []).find((t) => t.write);
   if (wr) parts.push(`<b>Write.</b> The agent calls <code>${esc(wr.name)}</code>${lost ? ` with ${word(lost)} needed value${lost > 1 ? "s" : ""} out of view` : ""}.`);
   if (S.pos >= e.messages.length) {
-    parts.push(`<b>${dbWord(e)}.</b> It ended because ${esc(TERMINATION[e.termination] || e.termination)}, after ${counted(e.repeats, "re-fetch", "re-fetches")}. Other copies: table below.`);
+    parts.push(`<b>${dbWord(e)}.</b> Compare every copy in the table below.`);
   }
   if (parts.length) return parts.join(" ");
   if (e.policy === "L0") return "L0 never compacts: the model sees the whole history (the control).";
@@ -553,6 +554,7 @@ function buildPreface() {
   $$('[data-bind="task"]').forEach((el) => { el.textContent = DATA.task; });
   $$('[data-bind="domain"]').forEach((el) => { el.textContent = DATA.domain; });
   $$('[data-bind="party"]').forEach((el) => { el.textContent = DW.party; });
+  $$('[data-bind="comm"]').forEach((el) => { el.textContent = COMM; });
   $("#pf-scenario").innerHTML = String(DATA.scenario || "").split(/\n\s*\n|\n/).filter((s) => s.trim()).map((s) => `<p>${esc(s.trim())}</p>`).join("");
   $("#pf-gold").innerHTML = (DATA.gold || []).map((g) => `<li><span class="fn">${esc(g.name)}</span>(<wbr>${wbr(withFacts(fmtArgs(g.args)))})</li>`).join("");
   const said = FACTS.filter((f) => GROUP[f.source] === "user").length, rec = FACTS.filter((f) => GROUP[f.source] === "tool").length;
@@ -566,7 +568,7 @@ function buildPreface() {
     [["1", "–", "5"], "policy L0 to L4"], [["[", "]"], "cut target r"], [["R"], "next recorded run"], [["A"], "play or pause"],
     [["Home", "End"], "start or end of the run"], [["P"], "preface"], [["?"], "this list"], [["F"], "full screen"]];
   $("#help-keys").innerHTML = keys.map(([ks, d]) => `<dt>${ks.map((x) => x === "–" ? '<span class="to">to</span>' : x === "+" ? '<span class="to">+</span>' : `<kbd>${esc(x)}</kbd>`).join("")}</dt><dd>${esc(d)}</dd>`).join("");
-  $("#col-runs").innerHTML = `Runs: ${esc(DATA.runs.join(", "))}; each policy has its own recording. ${divergence()}`;
+  $("#col-runs").innerHTML = `Runs: ${esc(DATA.runs.join(", "))}; each condition has its own recording. ${divergence()}`;
 }
 
 /* where the recorded conversations actually part, measured on the data (no claim the data does not hold) */
@@ -586,7 +588,7 @@ function divergence() {
   const at = pairs.map(([a, b]) => partAt(a, b));
   const early = pairs.some(([a, b], k) => at[k] < Math.min(firstCut(a), firstCut(b)));
   return `Within ${DATA.runs.length > 1 ? "each run" : "the run"}, all policies’ conversations match through the customer’s first message and part between §${Math.min(...at)} and §${Math.max(...at)}`
-    + (early ? ", some before any compaction: neither model always replies the same way." : ".");
+    + (early ? ", some before any compaction." : ".");
 }
 
 /* a real dropped-then-re-fetched passage, from the first recorded run that has one */

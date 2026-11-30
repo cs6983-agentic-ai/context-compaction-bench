@@ -37,7 +37,7 @@
         </div>
         <div>
           <h3 class="pf-h3">The correct writes</h3>
-          <p class="pf-p">The benchmark passes the run if the final database matches the result of these writes:</p>
+          <p class="pf-p">The benchmark passes the run if the final database matches the result of these writes (the study also requires telling the customer the <span data-bind="comm"></span> total):</p>
           <ol class="pf-gold" id="pf-gold"></ol>
           <p class="pf-p" id="pf-catch"></p>
         </div>
@@ -48,12 +48,12 @@
       <h2 class="pf-h">Five ways to forget</h2>
       <p class="pf-p">When the history passes a token budget <var>B</var>, the policy cuts it to <var>r</var>·<var>B</var> (<var>r</var> = 0.3, 0.5 or 0.7). Each row: the same twelve messages after one compaction.</p>
       <div class="pf-policies" id="pf-policies"></div>
-      <p class="pf-p pf-small">On coding agents, hiding old tool outputs matched summarization’s solve rate at about half the cost of keeping everything; the authors caution this may not hold where many facts come from the user, as in customer service (Lindenbauer et al., 2025).</p>
+      <p class="pf-p pf-small">On coding agents, hiding old tool outputs matched summarizing at lower cost; customer service may differ (Lindenbauer et al., 2025).</p>
     </article>
 
     <article class="pf-page" data-page="3" hidden>
       <h2 class="pf-h">How to read it</h2>
-      <p class="pf-p">Each message is a numbered line. A line the model can no longer read stays in place, marked in the margin.</p>
+      <p class="pf-p">Each message is a numbered line (§<var>n</var>). A line the model can no longer read stays in place, marked in the margin.</p>
       <div class="pf-legend">
         <div class="lg"><span class="lg-sample"><span class="lg-no">5</span><span class="lg-text"></span></span><span>Kept: still in the model’s view.</span></div>
         <div class="lg"><span class="lg-sample dropped"><span class="lg-no">5<i class="mk mk-dropped">om.</i></span><span class="lg-text"></span></span><span>Dropped: gone from view. Three or more in a row fold into one line you can open.</span></div>
@@ -122,7 +122,7 @@
 
 <section class="witnesses" aria-labelledby="w-h">
   <h2 id="w-h">Every recorded copy of this task</h2>
-  <p class="w-sub">One cell per recorded episode; click to open it. A condition can end differently across seeds: the seed changes the customer’s opening, and neither model always replies the same way. Totals cover this one task; the study’s conclusions come from the full sweep.</p>
+  <p class="w-sub">One cell per recorded episode; click to open it. A condition can end differently across seeds: the seed changes the customer’s opening, and neither model always replies the same way. Totals cover this one task; the study’s conclusions rest on many tasks.</p>
   <p class="w-tools"><button class="linklike w-toggle" id="w-toggle" aria-expanded="false" aria-controls="witness-table">Show all thirteen conditions</button></p>
   <div class="w-scroll"><table class="w-table" id="witness-table"></table></div>
   <p class="w-key"><span class="w-key-i">Database: τ²’s check of the final database. Study success also needs the communication check.</span></p>
@@ -139,7 +139,7 @@
   <div class="col-grid">
     <div>
       <h3>Nothing on this page is staged</h3>
-      <p>Every episode is replayed from the study’s sweep, not regenerated. Each context shown was rebuilt with the study’s <code>reconstruct_view</code> and matches the SHA-256 hash logged at call time. Re-fetch: the same read tool and arguments as an earlier successful read, counting the lookups made in advance (a lower bound). Fact marks use the study’s value matcher. <em>Unsourced</em>: a write value found in no earlier message, tool output or tool call (enums, booleans and numbers not checked).</p>
+      <p>Every episode is replayed from its recording, not regenerated; each context shown matches the SHA-256 hash logged at call time. Re-fetch counts include the lookups made in advance and are a lower bound. The unsourced check ignores enums, booleans and numbers.</p>
       <p id="col-runs"></p>
     </div>
     <div>
