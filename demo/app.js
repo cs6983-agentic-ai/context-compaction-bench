@@ -86,7 +86,9 @@ const goldName = (g) => `${ACTION[g.name] || g.name.replace(/_/g, " ")} ${shortA
 /* ---------------- state ---------------- */
 const inRun = (run) => EPS.filter((e) => e.run === run);
 const rsFor = (run, p) => [...new Set(inRun(run).filter((e) => e.policy === p).map((e) => e.r))].sort((a, b) => (a ?? 0) - (b ?? 0));
-const find = (run, p, r) => inRun(run).find((e) => e.policy === p && (p === "L0" || e.r === r));
+const inCond = (p, r) => (x) => x.policy === p && (p === "L0" || x.r === r);   // L0 has no r
+const find = (run, p, r) => inRun(run).find(inCond(p, r));
+const condName = (p, r) => `${POL[p].long}${p === "L0" ? "" : `, r = ${r}`}`;
 const S = { run: DATA ? DATA.runs[0] : null, policy: "L1", r: 0.3, pos: 0, timer: null, prev: new Map(), prevFacts: null,
   prevKey: "", open: new Set(), unfold: new Set(), noScroll: false, keepScroll: false, instant: false, allConds: false };
 let foldTimer = null;
@@ -468,14 +470,19 @@ function refetchSentence(e) {
 }
 
 const tally = (xs) => ({ n: xs.length, db: xs.filter((x) => x.reward === 1).length, ok: xs.filter((x) => x.success === 1).length, rep: xs.reduce((s, x) => s + (x.repeats || 0), 0) });
+const totTitle = (what, k) => `${esc(what)}, task ${esc(DATA.task)}: database matched ${k.db} of ${k.n}, study success ${k.ok} of ${k.n}, ${k.rep} re-fetches`;
 function totCell(xs, what) {
   const k = tally(xs);
-  return `<td class="w-tot" title="${esc(what)}, task ${esc(DATA.task)}: database matched ${k.db} of ${k.n}, study success ${k.ok} of ${k.n}, ${k.rep} re-fetches"><span class="w-tgrid"><span>${k.db}/${k.n}</span><span>${k.ok}/${k.n}</span><span class="w-n">${k.rep}</span></span></td>`;
+  return `<td class="w-tot" title="${totTitle(what, k)}"><span class="w-tgrid"><span>${k.db}/${k.n}</span><span>${k.ok}/${k.n}</span><span class="w-n">${k.rep}</span></span></td>`;
 }
+let witnessKey = null;
 function renderWitnesses(e) {
+  const key = `${e.id}|${S.allConds}`;
+  if (key === witnessKey) return;   // the table does not depend on the step; keeps hover and focus during play
+  witnessKey = key;
   const conds = [];
   for (const p of POLICIES) [...new Set(EPS.filter((x) => x.policy === p).map((x) => x.r))].sort((a, b) => (a ?? 0) - (b ?? 0)).forEach((r) => conds.push([p, r]));
-  const isCur = ([p, r]) => p === S.policy && (p === "L0" || r === S.r);
+  const isCur = ([p, r]) => inCond(p, r)(S);
   const shown = S.allConds ? conds : conds.filter(isCur);
   const tg = $("#w-toggle");
   tg.setAttribute("aria-expanded", String(S.allConds));
@@ -497,16 +504,16 @@ function renderWitnesses(e) {
         x.invented ? `<b class="inv">${x.invented} unsourced</b>` : "",
         x.error_writes ? `${x.error_writes} rejected` : ""].filter(Boolean).join(", ");
       const marks = (DATA.gold || []).map((g, k) => writeMark(x.labels[k], goldName(g))).join("");
-      t += `<td class="cell${x === e ? " sel" : ""}"><button class="cell-btn" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}"${x === e ? ' aria-current="true"' : ""} title="${esc(POL[p].long)}${p === "L0" ? "" : `, r = ${r}`}, ${esc(run)}: ${dbWord(x).toLowerCase()}, ${x.agent_calls} replies. Open it.">`
+      t += `<td class="cell${x === e ? " sel" : ""}"><button class="cell-btn" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}"${x === e ? ' aria-current="true"' : ""} title="${esc(condName(p, r))}, ${esc(run)}: ${dbWord(x).toLowerCase()}, ${x.agent_calls} replies. Open it.">`
         + `<span class="w-grid"><span class="w-res res ${x.reward === 1 ? "pass" : "fail"}">${x.reward === 1 ? DB.cellYes : DB.cellNo}</span><span class="w-n">${x.repeats}</span><span class="w-marks">${marks}</span><span class="w-note">${notes}</span></span></button></td>`;
     }
-    t += totCell(EPS.filter((x) => x.policy === p && (p === "L0" || x.r === r)), `${POL[p].long}${p === "L0" ? "" : `, r = ${r}`}, all runs`) + "</tr>";
+    t += totCell(EPS.filter(inCond(p, r)), `${condName(p, r)}, all runs`) + "</tr>";
   }
   // the bottom row always totals every condition, whichever rows are shown
   t += `</tbody><tfoot><tr><th scope="row" class="w-cond"><b>Total</b><span class="w-r">all ${word(conds.length)} conditions</span></th>`;
   for (const run of DATA.runs) {
     const k = tally(inRun(run));
-    t += `<td class="w-foot" title="${esc(run)}, all conditions: database matched ${k.db} of ${k.n}, study success ${k.ok} of ${k.n}, ${k.rep} re-fetches"><span class="w-grid"><span class="w-res">${k.db}/${k.n}</span><span class="w-n">${k.rep}</span><span class="w-fs">success ${k.ok}/${k.n}</span></span></td>`;
+    t += `<td class="w-foot" title="${totTitle(`${run}, all conditions`, k)}"><span class="w-grid"><span class="w-res">${k.db}/${k.n}</span><span class="w-n">${k.rep}</span><span class="w-fs">success ${k.ok}/${k.n}</span></span></td>`;
   }
   $("#witness-table").innerHTML = t + totCell(EPS, "All runs and conditions") + "</tr></tfoot>";
 }

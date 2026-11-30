@@ -346,7 +346,7 @@ mark.invented { background: var(--pen-wash); color: var(--pen); font-weight: 700
 .w-table .w-tot { width: 1%; border-left: 3px double var(--ink-3); padding: 8px 10px; }
 .w-tgrid { display: grid; grid-template-columns: 60px 52px 64px; gap: 0 10px; align-items: center; font-variant-numeric: tabular-nums; }
 .w-table tfoot th, .w-table tfoot td { border-top: 3px double var(--ink); padding: 8px 10px; text-align: left; font-weight: 400; vertical-align: top; }
-.w-table tfoot .w-res, .w-table tfoot .w-n { font-variant-numeric: tabular-nums; }
+.w-table tfoot .w-res { font-variant-numeric: tabular-nums; }
 .w-table tfoot .w-cond { white-space: normal; }
 .w-fs { grid-column: 3 / -1; color: var(--ink-2); font-size: 15px; }
 .w-key { margin: 14px 0 0; color: var(--ink-2); font-size: 16px; display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; }

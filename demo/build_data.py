@@ -272,7 +272,7 @@ def load_episode(repo: Repo, trace_path: Path, run_label: str, facts: list, task
         raise SystemExit(f"{meta['episode_id']}: task_success db_reward {ts['db_reward']} "
                          f"disagrees with the result reward {reward}")
     return {
-        "id": meta["episode_id"], "run": run_label, "seed": int(cfg["seed"]),
+        "id": meta["episode_id"], "run": run_label or f"seed {cfg['seed']}", "seed": int(cfg["seed"]),
         "domain": cfg["domain"], "task": str(cfg["task_id"]), "policy": cfg["policy"],
         "r": None if cfg["policy"] == "L0" else float(cfg["r"]),
         "B": meta["B"], "target": meta["target"], "preload": preload, "greeting": greeting,
@@ -319,13 +319,9 @@ def main():
                 continue
             eps.append(load_episode(repo, tp, label, facts, task))
             found += 1
-        if found and not label:  # default label: the run's own seed, from its trace config
-            label = f"seed {eps[-1]['seed']}"
-            for e in eps[-found:]:
-                e["run"] = label
-        label = label or path.name
-        runs.append(label)
-        print(f"{label}: {found} episodes" + (f", {skipped} incomplete skipped" if skipped else ""))
+        if found:  # a run with no episodes gets no column
+            runs.append(eps[-1]["run"])
+        print(f"{eps[-1]['run'] if found else path}: {found} episodes" + (f", {skipped} incomplete skipped" if skipped else ""))
     if not eps:
         raise SystemExit("no episodes matched")
     crit = getattr(task, "evaluation_criteria", None)
