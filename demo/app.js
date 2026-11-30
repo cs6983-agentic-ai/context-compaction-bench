@@ -466,6 +466,11 @@ function refetchSentence(e) {
   return `${what}; compaction had removed the earlier copy in ${word(h)} of them.`;
 }
 
+const tally = (xs) => ({ n: xs.length, db: xs.filter((x) => x.reward === 1).length, ok: xs.filter((x) => x.success === 1).length, rep: xs.reduce((s, x) => s + (x.repeats || 0), 0) });
+function totCell(xs, what) {
+  const k = tally(xs);
+  return `<td class="w-tot" title="${esc(what)}, task ${esc(DATA.task)}: database matched ${k.db} of ${k.n}, study success ${k.ok} of ${k.n}, ${k.rep} re-fetches"><span class="w-tgrid"><span>${k.db}/${k.n}</span><span>${k.ok}/${k.n}</span><span class="w-n">${k.rep}</span></span></td>`;
+}
 function renderWitnesses(e) {
   const conds = [];
   for (const p of POLICIES) [...new Set(EPS.filter((x) => x.policy === p).map((x) => x.r))].sort((a, b) => (a ?? 0) - (b ?? 0)).forEach((r) => conds.push([p, r]));
@@ -475,7 +480,9 @@ function renderWitnesses(e) {
   tg.setAttribute("aria-expanded", String(S.allConds));
   tg.textContent = S.allConds ? "Show only this condition" : `Show all ${word(conds.length)} conditions`;
   const sub = '<span class="w-res">database</span><span class="w-n">re-fetches</span><span class="w-marks">writes</span><span class="w-note">notes</span>';
-  let t = `<thead><tr><th scope="col" class="w-cond">Condition</th>${DATA.runs.map((r) => `<th scope="col" class="w-run"><span class="w-runname">${esc(r)}</span><span class="w-grid w-sub">${sub}</span></th>`).join("")}</tr></thead><tbody>`;
+  const runW = `${(99 / DATA.runs.length).toFixed(1)}%`;   // the runs share the width evenly, whichever rows are shown
+  let t = `<thead><tr><th scope="col" class="w-cond">Condition</th>${DATA.runs.map((r) => `<th scope="col" class="w-run" style="width:${runW}"><span class="w-runname">${esc(r)}</span><span class="w-grid w-sub">${sub}</span></th>`).join("")}`
+    + `<th scope="col" class="w-tot"><span class="w-runname">Total <i class="w-only">task ${esc(DATA.task)} only</i></span><span class="w-tgrid w-sub"><span>database</span><span>success</span><span class="w-n">re-fetches</span></span></th></tr></thead><tbody>`;
   let lastP = null;
   for (const [p, r] of shown) {
     const first = p !== lastP; lastP = p;
@@ -492,9 +499,15 @@ function renderWitnesses(e) {
       t += `<td class="cell${x === e ? " sel" : ""}"><button class="cell-btn" data-run="${esc(run)}" data-p="${p}" data-r="${r ?? ""}"${x === e ? ' aria-current="true"' : ""} title="${esc(POL[p].long)}${p === "L0" ? "" : `, r = ${r}`}, ${esc(run)}: ${dbWord(x).toLowerCase()}, ${x.agent_calls} replies. Open this run.">`
         + `<span class="w-grid"><span class="w-res res ${x.reward === 1 ? "pass" : "fail"}">${x.reward === 1 ? DB.cellYes : DB.cellNo}</span><span class="w-n">${x.repeats}</span><span class="w-marks">${marks}</span><span class="w-note">${notes}</span></span></button></td>`;
     }
-    t += "</tr>";
+    t += totCell(EPS.filter((x) => x.policy === p && (p === "L0" || x.r === r)), `${POL[p].long}${p === "L0" ? "" : `, r = ${r}`}, all runs`) + "</tr>";
   }
-  $("#witness-table").innerHTML = t + "</tbody>";
+  // the bottom row always totals every condition, whichever rows are shown
+  t += `</tbody><tfoot><tr><th scope="row" class="w-cond"><b>Total</b><span class="w-r">all ${word(conds.length)} conditions, task ${esc(DATA.task)} only</span></th>`;
+  for (const run of DATA.runs) {
+    const k = tally(inRun(run));
+    t += `<td class="w-foot" title="${esc(run)}, all conditions: database matched ${k.db} of ${k.n}, study success ${k.ok} of ${k.n}, ${k.rep} re-fetches"><span class="w-grid"><span class="w-res">${k.db}/${k.n}</span><span class="w-n">${k.rep}</span><span class="w-fs">success ${k.ok}/${k.n}</span></span></td>`;
+  }
+  $("#witness-table").innerHTML = t + totCell(EPS, "All runs and conditions") + "</tr></tfoot>";
 }
 
 function narrate(e, c) {
@@ -562,33 +575,18 @@ const sameMsg = (a, b) => a && b && a.role === b.role && a.text === b.text && JS
 function partAt(a, b) { const n = Math.min(a.messages.length, b.messages.length); for (let i = 0; i < n; i++) if (!sameMsg(a.messages[i], b.messages[i])) return i; return n; }
 const firstCut = (e) => { const k = e.calls.find((c) => c.compaction); return k ? k.at : Infinity; };
 function divergence() {
-  const xc = DATA.runs.filter((r) => /cross-check/i.test(r)), main = DATA.runs.filter((r) => !xc.includes(r));
-  let out = "";
   const pairs = [];
-  let allSameOpening = main.length > 0;
-  for (const run of main) {
+  let allSameOpening = DATA.runs.length > 0;
+  for (const run of DATA.runs) {
     const es = inRun(run);
     if (new Set(es.map((e) => opening(e) && opening(e).text)).size !== 1) allSameOpening = false;
     for (let a = 0; a < es.length; a++) for (let b = a + 1; b < es.length; b++) pairs.push([es[a], es[b]]);
   }
-  if (allSameOpening && pairs.length) {
-    const at = pairs.map(([a, b]) => partAt(a, b));
-    const lo = Math.min(...at), hi = Math.max(...at);
-    const early = pairs.some(([a, b], k) => at[k] < Math.min(firstCut(a), firstCut(b)));
-    out += `Within ${main.length > 1 ? "each analysed run" : "the analysed run"}, every policy’s conversation opens the same way, down to the customer’s first message, and they part between §${lo} and §${hi}`
-      + (early ? ", some before any compaction: neither model always replies the same way to the same conversation." : ".");
-  }
-  for (const run of xc) {
-    const es = inRun(run), seeds = [...new Set(es.map((e) => e.seed))];
-    const twin = (e) => EPS.find((x) => main.includes(x.run) && x.seed === e.seed && x.policy === e.policy && (x.policy === "L0" || x.r === e.r));
-    const paired = es.filter(twin), differ = paired.filter((e) => !sameMsg(opening(e), opening(twin(e))));
-    const used = [...new Set(paired.map((e) => twin(e).run.split(" · ")[0]))];
-    out += ` The run marked “cross-check” ran the same seed-${seeds.join("/")} episodes on a different GPU${used.length ? `; the analysis uses the ${used.join(" and ")} run of seed ${seeds.join("/")}, so the cross-check is kept apart from it` : " and is kept apart from the analysis"}.`;
-    if (paired.length) out += differ.length
-      ? ` In the cross-check, the customer’s first message already differs from the analysed recording in ${word(differ.length)} of the ${word(paired.length)} episodes.`
-      : " Its customer’s first message matches the analysed recording in every episode.";
-  }
-  return out.trim();
+  if (!allSameOpening || !pairs.length) return "";
+  const at = pairs.map(([a, b]) => partAt(a, b));
+  const early = pairs.some(([a, b], k) => at[k] < Math.min(firstCut(a), firstCut(b)));
+  return `Within ${DATA.runs.length > 1 ? "each run" : "the run"}, all policies’ conversations match through the customer’s first message and part between §${Math.min(...at)} and §${Math.max(...at)}`
+    + (early ? ", some before any compaction: neither model always replies the same way." : ".");
 }
 
 /* a real dropped-then-re-fetched passage, from the first recorded run that has one */
@@ -797,7 +795,7 @@ addEventListener("hashchange", () => {
 /* ---------------- start ---------------- */
 (function init() {
   if (!DATA) {
-    document.body.innerHTML = '<main style="padding:48px;font:18px/1.5 Georgia,serif;max-width:60ch"><h1>Data not built</h1><p>demo/data.js is missing. Build it with demo/build_data.py (see demo/README.md), then reload.</p></main>';
+    document.body.innerHTML = '<main style="padding:48px;font:18px/1.5 Georgia,serif;max-width:60ch"><h1>Data not built</h1><p>demo/data.js is missing. Run <code>make demo-build</code>, then <code>make demo</code>.</p></main>';
     return;
   }
   buildPreface();
