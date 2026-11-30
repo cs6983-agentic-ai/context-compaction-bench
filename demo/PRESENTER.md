@@ -27,7 +27,7 @@ checked against `data.js`.
 
 ### 1. Truncation copies the wrong flights (45 s)
 
-`#L1,0.3,21,0`: the page opens here; press Next event once.
+Open the page, press Next event once (`#L1,0.3,21,0`).
 
 - **Compaction before §20.** Only the last record fetched, reservation 9MRJD4, survives. Both
   of XEHM4B's flight numbers are gone.
