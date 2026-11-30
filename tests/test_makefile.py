@@ -16,7 +16,8 @@ def make(*args):
 
 @pytest.mark.parametrize("target", ["help", "setup", "test", "test-integration", "preflight",
                                     "budgets", "replay", "reproduce", "sweep-local", "sweep",
-                                    "smoke", "collect", "eval", "analysis"])
+                                    "smoke", "collect", "prompts", "eval", "analysis",
+                                    "a2"])
 def test_target_exists(target):
     r = make("-n", target, "RUN=results/sweep/x")
     assert r.returncode == 0, r.stderr
@@ -32,11 +33,11 @@ def test_reproduce_covers_both_models():
 
 def test_sweep_local_is_a_tiny_run():
     out = make("-n", "sweep-local", "LOCAL_MODEL=hosted_vllm/m").stdout
-    assert "harness.sweep run --manifest manifests/core-qwen3-8b.json" in out
+    assert "harness.sweep run --manifest manifests/core-qwen3.5-9b.json" in out
     assert "--limit 2" in out and "--model hosted_vllm/m" in out and "--out out/sweep-local" in out
 
 
-@pytest.mark.parametrize("target", ["eval", "analysis"])
+@pytest.mark.parametrize("target", ["eval", "analysis", "a2", "prompts"])
 def test_eval_and_analysis_need_run(target):
     r = make(target)
     assert r.returncode != 0 and f"make {target} RUN=" in r.stderr
@@ -51,6 +52,23 @@ def test_eval_and_analysis_commands():
     assert "analysis.study --run results/sweep/x" in out
     out = make("-n", "analysis", "RUN=r", "N_BOOT=50", "EXCLUSIONS=x.json").stdout
     assert "--n-boot 50" in out and "--exclusions x.json" in out
+    assert "--keep-a2" not in out
+
+
+def test_analysis_merges_seed_folders_and_runs_the_a2_sensitivity():
+    out = make("-n", "analysis", "RUN=results/s1 results/s2 results/s3",
+               "ANALYSIS_OUT=results/merged/analysis").stdout
+    assert ("analysis.study --run results/s1 --run results/s2 --run results/s3 "
+            "--out results/merged/analysis") in out
+    out = make("-n", "analysis", "RUN=a b", "ANALYSIS_OUT=o", "KEEP_A2=1",
+               "PLANNED_SEEDS=1,2,3").stdout
+    assert "--keep-a2" in out and "--planned-seeds 1,2,3" in out
+    for off in ("KEEP_A2=0", "KEEP_A2=", "KEEP_A2=no"):
+        assert "--keep-a2" not in make("-n", "analysis", "RUN=a", off).stdout, off
+    out = make("-n", "analysis", "RUN=a", "KEEP_A2=1", "COMPARE_WITH=p/analysis").stdout
+    assert "--keep-a2 --compare-with p/analysis" in out
+    out = make("-n", "a2", "RUN=results/s1 results/s2").stdout
+    assert "analysis.study.first_turn --run results/s1 --run results/s2 --write" in out
 
 
 def test_reproduce_with_run_adds_eval_and_analysis():
@@ -83,3 +101,9 @@ def test_sweep_submits_n_shards_with_the_pinned_commit():
     out = make("-n", "sweep", "N_SHARDS=12", "SEEDS=1").stdout
     assert "sbatch --array=0-11 --time=06:00:00 --export=ALL," in out
     assert f"EXPECT_SHA={_head()}," in out and "SEEDS=1,N_SHARDS=12,N_WORKERS=10" in out
+
+
+def test_prompts_command():
+    out = make("-n", "prompts", "RUN=results/x").stdout
+    assert "scripts/dump_prompts.py --run results/x" in out and "--commit" not in out
+    assert "--commit abc1234" in make("-n", "prompts", "RUN=results/x", "COMMIT=abc1234").stdout

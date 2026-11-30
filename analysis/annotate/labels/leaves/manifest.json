@@ -1,0 +1,36 @@
+{
+  "kind": "leaves",
+  "seed": 20261207,
+  "domains": [
+    "airline",
+    "retail"
+  ],
+  "n_tasks": 129,
+  "n_leaves": 1163,
+  "n_high_info": 1058,
+  "quotas": {
+    "paraphrase": 16,
+    "derived": 14,
+    "user": 14,
+    "both": 46,
+    "tool-fetched": 10,
+    "tool-preload": 50
+  },
+  "available": {
+    "paraphrase": 16,
+    "derived": 14,
+    "user": 14,
+    "both": 134,
+    "tool-fetched": 25,
+    "tool-preload": 855
+  },
+  "drawn": {
+    "paraphrase": 16,
+    "derived": 14,
+    "user": 14,
+    "both": 46,
+    "tool-fetched": 10,
+    "tool-preload": 50
+  },
+  "n_items": 150
+}

@@ -512,5 +512,156 @@ attached.
     traces keep re-fetches, so 92.6% (raw) is the comparable number (§9.3).
 
 ## 14. Amendments
-None. (Amendments are appended here after approval, each dated and labelled, never by editing the
-sections above.)
+Amendments are appended here after approval, each dated and labelled, never by editing the
+sections above.
+
+### A1 (2026-11-24): One summarizer request per round; L3/L4 sections reordered (DEVIATIONS D49)
+
+- **Change.** An L3/L4 round sends one request to the summarizer, with no re-ask at a halved
+  limit. A reply cut at the cap C is used as written and hard-cut to C by our tokenizer. The
+  summary sections are now in this order. L3: DONE, PENDING, CUSTOMER_REQUEST, IDENTITY, RECORDS.
+  L4: CHANGES, LOOKUPS, RECORDS. The summary cap C = min(512, ⌊0.25 · r · B⌋) (§1) is unchanged.
+- **Reason.** In the first canary, most summaries stopped at C inside RECORDS, so completed and
+  pending actions dropped out of L3/L4 memory (D49).
+- **Data seen when the change was made.**
+  - The smoke test (`results/2026-11-23-smoke-qwen3.5-9b/`): 10 retail tasks × L0 and L2 r 0.5.
+  - The pilot: 20 L0 episodes, seed 0.
+  - The first canary: airline task 7, seed 1, all 13 conditions
+    (`results/2026-11-24-pilot-qwen3.5-9b/canary/`). Summary cut counts and section loss were
+    inspected, and the outcomes were visible.
+- **Overlap with the sweep.** Airline task 7, seed 1 is also a cell of the core sweep. The canary
+  was written to `$OUT/canary` (`slurm/sweep.sbatch`:75), and the sweep counts an episode as done
+  only if its trace is complete in the sweep's own `--out` directory (`harness/sweep.py`:586–588).
+  So the sweep runs that cell fresh and does not reuse the canary episodes.
+- No hypothesis, threshold, contrast or exclusion rule changes.
+
+### A2 (2026-11-26): Zero-call blocks excluded; a third seed; seed order and gate G3 (DEVIATIONS D56)
+
+- **Change 1: zero-call blocks are excluded (new §11 rule 8; review B1).**
+  - For each (domain, task, seed) block, take the user simulator's first message in each of the
+    13 conditions: its reply to the fixed agent greeting (`harness/episode.py`:29), sent before
+    the agent has generated anything.
+  - If that message is a stop message in **any** of the 13 conditions, the whole block is
+    excluded from every condition (block scope, as in U14). A stop message is one that τ²'s
+    `UserSimulator.is_stop` accepts: it contains `###STOP###`, `###TRANSFER###` or
+    `###OUT-OF-SCOPE###` (`tau2bench/src/tau2/user/user_simulator.py`:183–196).
+  - Only the first simulator message is checked. A stop token later in the conversation is an
+    outcome and stays (§11 rule 5).
+  - The rule applies to seeds 1, 2 and 3. Excluded blocks are listed in DEVIATIONS D56 with their
+    token and the conditions it appeared in.
+  - The primary analysis uses this rule. New §8 item 8: every verdict statistic is also reported
+    with these blocks kept, and any verdict that differs is stated.
+- **Change 2: a third seed (replaces "No third seed" in §1 and the resolution of §13 item 1).**
+  - Seed 3 runs all 1,677 episodes of manifest `core-qwen3.5-9b` (129 tasks × 13 conditions),
+    with the settings of seeds 1–2: the code of `5792e68` plus one manifest-only change that adds
+    seed 3; same checkpoint, revision, vLLM flags, budgets and step cap. One DeltaAI GH200 per job
+    (`ghx4-interactive`, 2 h jobs, new episodes start until 6,900 s, as for seed 1 under D54).
+    Expected cost about 3.5–4 SU.
+  - §4.6 now reads: *seeds 1, 2 and 3 are pooled; the analysis uses complete paired task blocks
+    only.* The G3 core-cell clause no longer applies (Change 3).
+  - Seed 3 enters the primary analysis only if it is complete when the final analysis runs: every
+    block of all 13 conditions present, apart from excluded blocks, judged against the global task
+    set (review B2). Otherwise seed 3 is left out of the primary analysis entirely; no contrast
+    uses part of it.
+- **Change 3: seed order and gate G3 (review M1).**
+  - Seed 2 ran before seed 1 (both on DeltaAI; D53, D54), against spec §6.8 and D24. So gate G3
+    (§9.4, "before seed 2") was never run.
+  - G3 does not apply now. It protected the shared Delta balance so that seed 2 could fall back
+    to the core cells. Seeds 1 and 2 ran on a separate DeltaAI allocation, and all 13 conditions
+    ran in both. Actual cost: seed 2 3.51 SU (job 3678714), seed 1 3.38 SU (job 3679358).
+  - The order does not change outcomes: each seed's sampling depends on its seed number, not on
+    when it ran.
+  - Instead of G3: before each seed-3 submission, `accounts` is checked and the DeltaAI balance is
+    recorded.
+- **Reasons.**
+  - Rule 8: the first simulator message comes before any agent action, and the simulator's input
+    (task, prompt, greeting, seed) is the same in all 13 conditions; only sampling noise differs.
+    So it carries no information about the context policy. τ²'s guidelines allow `###STOP###` only
+    when the goal is met and `###OUT-OF-SCOPE###` only when the scenario lacks the information to
+    go on (`tau2bench/data/tau2/user_simulator/simulation_guidelines.md`:14, 16); neither can hold
+    at the greeting, so these are simulator errors. τ² issue #517 and open PR #548 note that such
+    runs are recorded as a normal `USER_STOP`.
+  - Seed 3: precision (an earlier power estimate gives about 12% narrower CIs for H1a and H1b),
+    and it recovers tasks lost to rule 8 (retail 5 is excluded in both seeds 1 and 2).
+- **Data seen when the change was made.**
+  - Rule 8 was proposed in the blind review of 2026-11-25 (14:14,
+    `docs/notes/2026-11-25-blind-review.md`, B1) from process data only: termination reasons,
+    turn counts, the simulator's first messages of seeds 1 and 2, and file and integrity checks.
+    It is a process-only rule: it reads nothing the agent did. The D54 first-turn replay
+    (job 3679358) and the seed-1 first messages, also process data, came later.
+  - Seed 3 was proposed in the direction review of 2026-11-25 (15:50,
+    `docs/notes/2026-11-25-seed2-direction-review.md`). That review computed seed-2 outcome levels
+    pooled over all 13 conditions and bootstrap standard deviations of the contrasts (the source
+    of the ~12% figure), but no outcome by condition.
+  - Before the user approved this amendment on 2026-11-26, the user and/or the team saw seed-2
+    accuracy by condition with CIs: the interim report of 2026-11-25 (23:39,
+    `docs/notes/interim-results.pdf`) and figures P1–P6
+    (`docs/notes/2026-11-26-figures-and-seed-merge.md`). The approved rules match the earlier
+    proposals, except that seed 3 no longer waits for seed 1 to finish by 2026-11-30 (it had
+    finished) and the partial-seed rule was added. Seed 3 has not run, so both rules are fully
+    prospective for it.
+  - Slips by agents, none used: two reviewer agents each printed one score field of one zero-call
+    episode (`n_correct` of retail_18 L0 seed 2; the trace `end` record, with reward, of retail_55
+    L0 seed 2), values forced by the agent never acting, with no condition compared. The agent
+    that drafted this amendment saw, while searching the notes, one line of pooled seed-2 outcome
+    levels and one sentence about a by-condition CI bound.
+- No hypothesis, threshold, margin, contrast or Holm family changes, and no other exclusion rule
+  changes.
+
+### A3 (2026-11-26): Request-lexicon hand-check recorded
+
+- **Record.** The user hand-checked the 30 rows of `results/replay/qwen3.5-9b.handcheck.md`
+  (§9.3 [U11]): request-any **30/30** hand-agreed. The threshold is ≥ 27/30, so the request
+  lexicon (`REQUEST_TERMS`, `harness/replay.py`) stands unchanged.
+- **Late, not changed.** §9.3 asked for this check before approval; it was done after the sweep
+  (blind review M2). The rows are τ² reference trajectories (gpt-4.1), not study episodes, so no
+  study outcome informed it.
+- No hypothesis, threshold, gate, exclusion rule or analysis changes.
+
+### A4 (2026-11-27): Seed-3 stopping rule; interim looks disclosed; added reports (DEVIATIONS D58)
+
+- **Change 1: a fixed stop for seed 3 (replaces A2's "complete when the final analysis runs").**
+  - The final confirmatory analysis runs at **2026-12-01 12:00 CST**, or as soon as seed 3 is
+    complete, whichever comes first.
+  - Seed 3 enters the primary analysis only if it is complete at that moment. Complete means
+    what A2 and `stats.complete_seeds` already define: every block of the global task set, in
+    all 13 conditions, apart from excluded blocks (§11 U14 and rule 8).
+  - Otherwise the primary analysis is seeds 1 and 2. Seed 3 is then reported only as a count of
+    episodes run.
+  - No later run with more seed-3 data replaces the primary result.
+- **Change 2: the interim look is reported.** The paper reports the seeds-1+2 verdicts as an
+  interim look, beside the final result, whichever way they differ. If seed 3 is left out, the
+  two are the same, and the paper says so.
+- **Change 3: added reports.** Descriptive or sensitivity only: no verdicts, no Holm family, no
+  change to any decision rule. They are fixed now, before seed 3 has any data.
+  - Monte Carlo error of every Holm-deciding p: the replicate count, and the spread of each p
+    over bootstrap seeds 1–10 (fp4-35k.9). Verdicts still use seed 20261207 and 2,000 replicates.
+  - The share of decisions with no gold value in view, reported beside Π2 (fp4-35k.8).
+  - A table of T1 and Π2 per domain and per r, as §4.4, §4.5 and §8 item 3 already require
+    (fp4-35k.6).
+  - A success sensitivity without retail tasks 20, 21, 36, 37 and 100. These multi-item modify
+    tasks are hit by an upstream τ² bug in `modify_pending_order_items` (every item gets the last
+    variant), so their success depends on item order (fp4-35k.10).
+- **Outcome looks before this amendment.**
+  1. 2026-11-25: the user unblinded seed 2. The interim report (23:39 PST,
+     `docs/notes/interim-results.pdf`) showed accuracy by condition with CIs and a direction per
+     hypothesis (p. 5: H1a "Summarization 4.8 points ahead", H3a "Reverse"). It was emailed to
+     the team (committed late with its file time and hash: `docs/notes/README-late-commits.md`).
+     A2 records this look as "accuracy by condition"; it also showed directions. The seed-2
+     verdicts were also kept in a tracker memory that every agent session loads.
+  2. 2026-11-26 22:46 PST (2026-11-27 00:46 CST): a full verdict run on seeds 1 and 2, primary
+     and A2-kept (`results/interim-2026-11-27-seeds12/`; not yet in git). It came after A2 was
+     committed, and no amendment mentioned it until now.
+  3. 2026-11-27: a full project review (`docs/notes/2026-11-27-project-review.md`, branch
+     `review/2026-11-27`) read seeds-1+2 outcomes by condition. Its merged verdicts: H1a, H1b,
+     H3b and H4 inconclusive; H2 disconfirmed; H3a disconfirmed but borderline; precondition met.
+- **Data seen when this amendment was written.** Seed-1 and seed-2 outcomes by condition, and the
+  verdicts above, were seen before A4 was written. So A4 was written knowing them. Seed 3
+  (DeltaAI job 3684152, submitted 2026-11-26 17:34 CST) is still pending and has no outcome.
+- **Reasons.** A2 set no date. The team could have waited, looked at both the seeds-1+2 and the
+  seeds-1–3 answers, and picked one (optional stopping). A fixed stop, and reporting the interim
+  look either way, removes that choice. The added reports answer findings of the 2026-11-27
+  review; fixing them now keeps seed-3 data from shaping them.
+- No hypothesis, verdict rule, threshold, margin, contrast, Holm family, exclusion rule,
+  bootstrap seed (20261207) or replicate count (2,000) changes.
+- Approved by the user 2026-11-28 (before any seed-3 outcome was computed); seed 3 completed 2026-11-28 16:50 CST, so the final analysis ran then (A4 Change 1).

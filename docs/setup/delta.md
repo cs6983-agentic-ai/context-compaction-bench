@@ -41,7 +41,7 @@ cat >> ~/.ssh/config <<'EOF'
 
 Host delta
   HostName login.delta.ncsa.illinois.edu
-  User ssura1
+  User <your-delta-username>
   ControlMaster auto
   ControlPath ~/.ssh/cm-%C
   ControlPersist 12h
@@ -108,7 +108,7 @@ git init --bare ~/ccb.git
 ```
 On the Mac:
 ```bash
-cd /Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4
+cd <repo>   # your local clone of this repo
 git remote add delta delta:ccb.git
 git push delta fp4
 ```
@@ -261,8 +261,10 @@ the stop, so a partial run's projected cost is on the high side.
 
 ## 8. Bring results back (Mac)
 
+Note (2026-11-26): the study's committed runs are not in `results/sweep/`; they are in dated folders such as `results/2026-11-25-core-qwen3.5-9b-seed2/` (list in `results/README.md`).
+
 ```bash
-cd /Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4
+cd <repo>   # your local clone of this repo
 rsync -av delta:ccb-results/smoke/ results/smoke/
 rsync -av delta:ccb-results/env/ env/
 rsync -av delta:ccb-results/sweep/ results/sweep/     # after step 9
@@ -272,6 +274,9 @@ Then commit them on the Mac.
 
 ## 9. Sweep (one seed per submission; 6 h per shard)
 
+The study's seeds 1–3 did not run this way: each ran on DeltaAI GH200 nodes as single-shard 2 h
+`ghx4-interactive` jobs, one at a time (D53, D54, D56; [`scripts/deltaai/README.md`](../../scripts/deltaai/README.md)).
+
 Before the first submission: the pilot passed gate G2, `analysis/study/PREREG.md` is
 committed, and the chosen model's manifest (`manifests/core-<model>.json`) and preflight
 report (`preflight/<model>.json`) are committed and pulled. The sweep refuses to start
@@ -280,9 +285,9 @@ without them.
 **Check on the login node first** (CPU only, seconds; the job repeats it before vLLM starts):
 ```bash
 cd ~/ccb && git pull
-uv run python -m harness.sweep check --manifest manifests/core-qwen3-8b.json --seeds 1
+uv run python -m harness.sweep check --manifest manifests/core-qwen3.5-9b.json --seeds 1
 ```
-It must print `check OK: core-qwen3-8b: 1677 episodes ...`.
+It must print `check OK: core-qwen3.5-9b: 1677 episodes ...`.
 
 **Size the shards from the pilot.** Let X be the pilot's throughput in episodes per
 GPU-hour on an A40, vLLM startup excluded: 20 ÷ the elapsed time on the pilot's last progress
@@ -299,7 +304,7 @@ For example X_A40 = 40 gives ceil(9.3) = 10 shards.
 ```bash
 cd ~/ccb && git pull
 accounts
-make sweep SEEDS=1 N_SHARDS=10          # MODEL=qwen3.5-9b if G1 chose it
+make sweep SEEDS=1 N_SHARDS=10          # MODEL defaults to qwen3.5-9b (G1 chose it)
 fp4jobs watch
 ```
 `make sweep` runs `sbatch --array=0-<N_SHARDS-1> --time=06:00:00
@@ -316,7 +321,7 @@ slurm/sweep.sbatch`.
   the same N_SHARDS on every resubmission of a seed; otherwise two shards can overlap. The job
   warns when the array has a different number of tasks than N_SHARDS (fine only when
   re-running some shards, below).
-- Output goes to `~/ccb-results/sweep/core-qwen3-8b/`:
+- Output goes to `~/ccb-results/sweep/core-qwen3.5-9b/`:
   - `episodes/`: one `.sim.json.gz` and one `.trace.jsonl.gz` per episode
     (`episodes/infra/` keeps attempts that hit an infrastructure error)
   - `runs/<start>-j<job>_<shard>/run.json` and `attempts.csv`: one folder per array task
@@ -326,19 +331,21 @@ slurm/sweep.sbatch`.
 - **Resume.** Resubmit only when `squeue -u $USER -n fp4-sweep` shows nothing left for that
   seed (no shard still waiting or running). Then submit the same command again (same
   N_SHARDS): finished episodes are skipped. To resubmit some shards only:
-  `sbatch --array=3,7 --time=06:00:00 --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),MANIFEST=manifests/core-qwen3-8b.json,SEEDS=1,N_SHARDS=10,N_WORKERS=10 slurm/sweep.sbatch`.
+  `sbatch --array=3,7 --time=06:00:00 --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),MANIFEST=manifests/core-qwen3.5-9b.json,SEEDS=1,N_SHARDS=10,N_WORKERS=10 slurm/sweep.sbatch`.
 - **Infrastructure failures (PREREG U14).** An episode gets at most 3 retryable attempts over
   all resubmissions; after that it is skipped and logged `exhausted` in `attempts.csv`, and
   its (task, seed) block is excluded from every condition.
-  `uv run python -m harness.sweep exhausted --out results/sweep/core-qwen3-8b` prints the
+  `uv run python -m harness.sweep exhausted --out results/sweep/core-qwen3.5-9b` prints the
   entries for `analysis/study/exclusions.json` (add them with a DEVIATIONS record);
   `make collect` reports their number.
 - **Half price.** Add `--partition=gpuA100x4-preempt,gpuA40x4-preempt`; a preempted shard
   resumes like a timed-out one.
 - **Progress and SU.** After the rsync in step 8:
-  `make collect RUN=results/sweep/core-qwen3-8b MODEL=qwen3-8b` prints episodes done per
+  `make collect RUN=results/sweep/core-qwen3.5-9b MODEL=qwen3.5-9b` prints episodes done per
   seed and the SU used (an estimate; `accounts` is the authority).
-- **Seed 2** only after gate G3 (spec §11): the same command with `SEEDS=2`.
+- **Other seeds:** the same command with `SEEDS=2` (or `SEEDS=3`). Gate G3 (spec §11) no
+  longer applies (PREREG A2, 2026-11-26). All three seeds ran on DeltaAI: seed 2 first, then
+  seed 1, then seed 3 (D53, D54, D56).
 
 ## Useful commands
 
@@ -358,35 +365,34 @@ The pilot is spec §10's: L0 only, pilot seed 0 (never used in the sweep), 10 ai
 retail tasks, 20 episodes, one GPU job (at most 2 h; at most 2 SU on an A100, 1 SU on an
 A40). The same job then runs the **canary**: one task block of the core manifest, all 13
 conditions (L1-L4 included, which otherwise never run on a GPU before the sweep), seed 1.
-The examples use Qwen3-8B. If gate G1 chose Qwen3.5-9B, replace every `qwen3-8b` below
-with `qwen3.5-9b`.
+The examples use Qwen3.5-9B, the model gate G1 chose (D45).
 
-The canary uses sweep seed 1, but it writes to `~/ccb-results/sweep/pilot-qwen3-8b/canary/`,
+The canary uses sweep seed 1, but it writes to `~/ccb-results/sweep/pilot-qwen3.5-9b/canary/`,
 a scratch folder that is never used for results. The core sweep's resume only looks at
-`~/ccb-results/sweep/core-qwen3-8b/episodes/`, so it does not treat the canary's episodes as
+`~/ccb-results/sweep/core-qwen3.5-9b/episodes/`, so it does not treat the canary's episodes as
 done and runs that block again in the sweep. The canary only shows that the summarizer
 path works on the GPU (gate G2 below); its SU are billed to its own `run.json`, not to the
 pilot's cost per episode.
 
 **Before submitting:** gate G1 is recorded in `docs/DEVIATIONS.md`; the approved
 `analysis/study/PREREG.md` is committed (its thresholds are fixed before the pilot runs,
-spec §9.3); `manifests/pilot-qwen3-8b.json` is committed; the Mac has pushed
+spec §9.3); `manifests/pilot-qwen3.5-9b.json` is committed; the Mac has pushed
 (`git push delta fp4`).
 
 **1. Check, then submit (Delta login node).** One shard, so vLLM starts once:
 ```bash
 cd ~/ccb && git pull
 accounts
-uv run python -m harness.sweep list --manifest manifests/pilot-qwen3-8b.json --seeds 0 > /dev/null
-uv run python -m harness.sweep check --manifest manifests/pilot-qwen3-8b.json --seeds 0
-uv run python -m harness.sweep check --manifest manifests/core-qwen3-8b.json --seeds 1 --limit 13
-make pilot MODEL=qwen3-8b SUBMIT=1
+uv run python -m harness.sweep list --manifest manifests/pilot-qwen3.5-9b.json --seeds 0 > /dev/null
+uv run python -m harness.sweep check --manifest manifests/pilot-qwen3.5-9b.json --seeds 0
+uv run python -m harness.sweep check --manifest manifests/core-qwen3.5-9b.json --seeds 1 --limit 13
+make pilot MODEL=qwen3.5-9b SUBMIT=1
 ```
 The `list` line must end with `20 episodes in 20 task blocks`, and both `check` lines must
-print `check OK`. `make pilot MODEL=qwen3-8b` alone only prints the command; `SUBMIT=1`
+print `check OK`. `make pilot MODEL=qwen3.5-9b` alone only prints the command; `SUBMIT=1`
 also submits it. The command is:
 ```bash
-sbatch --array=0 --time=02:00:00 --job-name=fp4-pilot --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),MANIFEST=manifests/pilot-qwen3-8b.json,SEEDS=0,N_SHARDS=1,N_WORKERS=10,CANARY=1 slurm/sweep.sbatch
+sbatch --array=0 --time=02:00:00 --job-name=fp4-pilot --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),MANIFEST=manifests/pilot-qwen3.5-9b.json,SEEDS=0,N_SHARDS=1,N_WORKERS=10,CANARY=1 slurm/sweep.sbatch
 ```
 The job repeats both checks on the CPU before vLLM starts, and stops at once (exit 3) if
 `~/ccb` moved away from the submitted commit (`EXPECT_SHA`, top of this file).
@@ -399,12 +405,12 @@ The job's output (`~/ccb/slurm-fp4-pilot-*.out`) shows `STOP_AFTER=4800 s after 
 start ...` (2 h minus 2,400 s), then one line per finished episode, then
 `... 20 run now (0 wall-clock timeouts ...), 0 left; SU used 0.9`, the canary's episode
 lines, `CANARY exit 0: ...` and finally `SWEEP SHARD OK`. If episodes are left, run
-`make pilot MODEL=qwen3-8b SUBMIT=1` again: finished pilot and canary episodes are skipped.
+`make pilot MODEL=qwen3.5-9b SUBMIT=1` again: finished pilot and canary episodes are skipped.
 
 **2b. Check the KV cache (manual, after the job).** vLLM's log for the pilot is
-`~/ccb-results/sweep/pilot-qwen3-8b/logs/<job>_0/vllm.log`:
+`~/ccb-results/sweep/pilot-qwen3.5-9b/logs/<job>_0/vllm.log`:
 ```bash
-L=~/ccb-results/sweep/pilot-qwen3-8b/logs/*_0/vllm.log
+L=~/ccb-results/sweep/pilot-qwen3.5-9b/logs/*_0/vllm.log
 grep -h "GPU KV cache size" $L
 grep -h "Maximum concurrency" $L
 grep -hci "preempt" $L
@@ -419,27 +425,27 @@ grep -hci "preempt" $L
 
 **3. Bring it back (Mac).**
 ```bash
-cd /Users/kushalkrishnappa/Playground/context-compaction-bench/.claude/worktrees/fp4
+cd <repo>   # your local clone of this repo
 mkdir -p results/pilot
-rsync -av delta:ccb-results/sweep/pilot-qwen3-8b/ results/pilot/pilot-qwen3-8b/
-make collect RUN=results/pilot/pilot-qwen3-8b MANIFEST=manifests/pilot-qwen3-8b.json
+rsync -av delta:ccb-results/sweep/pilot-qwen3.5-9b/ results/pilot/pilot-qwen3.5-9b/
+make collect RUN=results/pilot/pilot-qwen3.5-9b MANIFEST=manifests/pilot-qwen3.5-9b.json
 ```
 `collect` prints `seed 0: 20/20 episodes done` and the SU used.
 
 **4. Grade, replay, gate (Mac, no GPU).** Put today's `accounts` balance after `--balance`
 (80 is an example):
 ```bash
-make eval RUN=results/pilot/pilot-qwen3-8b
-uv run python -m harness.replay --traces results/pilot/pilot-qwen3-8b
-uv run python -m harness.gates g2 --run results/pilot/pilot-qwen3-8b --balance 80 --out results/pilot/pilot-qwen3-8b/gates/g2
+make eval RUN=results/pilot/pilot-qwen3.5-9b
+uv run python -m harness.replay --traces results/pilot/pilot-qwen3.5-9b
+uv run python -m harness.gates g2 --run results/pilot/pilot-qwen3.5-9b --balance 80 --out results/pilot/pilot-qwen3.5-9b/gates/g2
 ```
-- `replay` writes `results/pilot/pilot-qwen3-8b/replay/l0.json` (firing rate, request
+- `replay` writes `results/pilot/pilot-qwen3.5-9b/replay/l0.json` (firing rate, request
   before first fire) and `l0.first_fire.csv` (one row per firing episode, to hand-check).
 - `gates g2` prints the decision record and writes `gates/g2.md` and `gates/g2.json`. It
   exits 0 when the pilot passes and 1 when it fails. A dagger (†) marks a threshold that
   `analysis/study/PREREG.md` does not fix (proposed by `harness/gates.py`).
 - G2 also fails on any wall-clock timeout in the pilot (the record lists timeouts per
-  condition), and reads the canary from `results/pilot/pilot-qwen3-8b/canary/` (`--canary DIR`
+  condition), and reads the canary from `results/pilot/pilot-qwen3.5-9b/canary/` (`--canary DIR`
   for another place): it needs 13 complete canary episodes, 0 crashes and 0 summarizer
   infrastructure failures (counted from the traces' `summarizer_call` records, since D39 keeps
   them out of the episode's outcome). Model-side summarizer failures and canary timeouts are
@@ -450,20 +456,20 @@ uv run python -m harness.gates g2 --run results/pilot/pilot-qwen3-8b --balance 8
 
 **5. Commit and send to Claude.**
 ```bash
-git add results/pilot/pilot-qwen3-8b
-git commit -m "pilot: qwen3-8b seed 0 L0 (gate G2)"
-cat results/pilot/pilot-qwen3-8b/gates/g2.md
+git add results/pilot/pilot-qwen3.5-9b
+git commit -m "pilot: qwen3.5-9b seed 0 L0 (gate G2)"
+cat results/pilot/pilot-qwen3.5-9b/gates/g2.md
 ```
 Paste into the chat: the `cat` output, the last 20 lines of the job's `.out` file, and the
 `accounts` line. If G2 failed, its "Next" list names the remedy:
-- **L0 accuracy below 40%:** run the pilot for the next model in spec §10 (steps 1-5 with
-  `qwen3.5-9b` swapped for `qwen3-8b`, or the reverse).
+- **L0 accuracy below 40%:** run the pilot for the next model in spec §10 (D43). Its manifests
+  must be built first (`preflight/qwen3-8b.json` already exists).
 - **Firing rate or request-before-first-fire:** no GPU needed. The budget factor changes and
   the replay is re-run on the same traces with `--budgets` pointing at the rebuilt file.
   `harness/budgets.py` has no factor option yet, so ask Claude to add it first.
 - **Crash, overflow, timeout or missing episodes:** the sweep is blocked until the cause is
-  found. Send the `.out` file and `results/pilot/pilot-qwen3-8b/attempts.csv`.
+  found. Send the `.out` file and `results/pilot/pilot-qwen3.5-9b/attempts.csv`.
 - **Canary missing, crashed or with summarizer infrastructure failures:** the sweep is
-  blocked. Send the `.out` file and the traces in `results/pilot/pilot-qwen3-8b/canary/episodes/`.
+  blocked. Send the `.out` file and the traces in `results/pilot/pilot-qwen3.5-9b/canary/episodes/`.
 
 **6. Size the sweep** from the pilot's throughput: step 9 ("Size the shards from the pilot").

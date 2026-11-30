@@ -23,9 +23,9 @@ n_leaves_rec, n_wrong_rec, n_leaves_dia, n_wrong_dia over high-information leave
 right_primary, so leaves of missing writes are wrong: primary scoring).
 
 Figures use the seeds in which all 13 conditions are complete; each T1 contrast uses the seeds in
-which its own conditions are complete (PREREG U15). Colours: reference categorical slots 1–4,
-validated for CVD; each policy also has its own marker and line style, so the figures read in
-grayscale. Rendering is deterministic (Agg, fixed rcParams, no dates in file metadata).
+which its own conditions are complete (PREREG U15). Colours: Okabe-Ito (COLORS), validated for
+CVD; each policy also has its own marker (MARKERS) and line style, so the figures read in
+grayscale. The presentation figures (present.py) use the same COLORS, MARKERS and SHORT names. Rendering is deterministic (Agg, fixed rcParams, no dates in file metadata).
 """
 
 from __future__ import annotations
@@ -47,11 +47,15 @@ from analysis.study import stats  # noqa: E402
 POLICIES = ("L1", "L2", "L3", "L4")
 NAMES = {"L0": "Full history (L0)", "L1": "Truncation (L1)", "L2": "Masking (L2)",
          "L3": "Summarization (L3)", "L4": "Hybrid (L4)"}
-_STYLE = {  # reference palette slots 1–4 + marker + line style (identity never by colour alone)
-    "L1": ("#2a78d6", "o", "-"), "L2": ("#eb6834", "s", "--"),
-    "L3": ("#1baf7a", "^", ":"), "L4": ("#eda100", "D", "-."),
-}
-L0_COLOR = "#52514e"
+SHORT = {"L0": "Full history", "L1": "Truncation", "L2": "Masking", "L3": "Summarization",
+         "L4": "Hybrid"}
+# Okabe-Ito colours (CVD-safe; dataviz validator: all checks pass, worst adjacent deutan ΔE 7.6,
+# legal with the secondary encoding below) + one marker per policy, shared by every figure.
+COLORS = {"L0": "#595959", "L1": "#D55E00", "L2": "#0072B2", "L3": "#009E73", "L4": "#CC79A7"}
+MARKERS = {"L0": "s", "L1": "o", "L2": "^", "L3": "D", "L4": "v"}
+_LINES = {"L1": "-", "L2": "--", "L3": ":", "L4": "-."}
+_STYLE = {p: (COLORS[p], MARKERS[p], _LINES[p]) for p in _LINES}  # identity never colour alone
+L0_COLOR = COLORS["L0"]
 L0_FILL = "#d9d8d4"
 INK, MUTED = "#0b0b0b", "#6b6a66"
 RC = {
@@ -82,13 +86,15 @@ def new_figure(n_panels: int, sharey: bool = True, height: float = 2.6):
     return fig, list(axes)
 
 
-def save_figure(fig: Figure, out_dir, name: str) -> list[Path]:
-    """Write <name>.png and <name>.pdf with no timestamps or software strings in the metadata."""
+def save_figure(fig: Figure, out_dir, name: str, tight: bool = False) -> list[Path]:
+    """Write <name>.png and <name>.pdf with no timestamps or software strings in the metadata.
+    tight=True crops to the drawn content (figures that place text with fig.text)."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     png, pdf = out / f"{name}.png", out / f"{name}.pdf"
-    fig.savefig(png, metadata={"Software": None})
-    fig.savefig(pdf, metadata={"Creator": None, "Producer": None, "CreationDate": None})
+    kw = {"bbox_inches": "tight", "pad_inches": 0.12} if tight else {}
+    fig.savefig(png, metadata={"Software": None}, **kw)
+    fig.savefig(pdf, metadata={"Creator": None, "Producer": None, "CreationDate": None}, **kw)
     return [png, pdf]
 
 
@@ -158,6 +164,13 @@ METRICS = {
 }
 
 
+# How each metric weights its units (review R4-11, fp4-35k.37), stated on every figure and table
+# that shows it: accuracy is the mean of per-episode accuracy (each episode weight 1); the missing
+# and wrong-argument shares are ratios of sums over gold writes (an episode counts once per write);
+# leaf error rates are ratios of sums over leaves; tokens per success is Σ tokens ÷ Σ successes.
+EPISODE_W, WRITE_W, LEAF_W = "episode-weighted", "write-weighted", "leaf-weighted"
+
+
 def _require(df: pd.DataFrame, cols, what: str):
     absent = [c for c in cols if c not in df.columns]
     if absent:
@@ -218,9 +231,11 @@ def conditions(df: pd.DataFrame) -> list[stats.Cond]:
                   if (p, round(r, 9)) in present]
 
 
-def figure_frame(df: pd.DataFrame) -> pd.DataFrame:
-    """The episodes of the seeds in which every condition present is complete (paired points)."""
-    seeds = stats.complete_seeds(df, conditions(df))
+def figure_frame(df: pd.DataFrame, excluded=(), expected=None) -> pd.DataFrame:
+    """The episodes of the seeds in which every condition present is complete (paired points);
+    `excluded` (W.excluded) are the U14/A2 blocks that do not count as missing, `expected`
+    (W.expected) the global task set (stats.complete_seeds)."""
+    seeds = stats.complete_seeds(df, conditions(df), excluded, expected)
     if not seeds:
         raise stats.PairingError("no seed has every condition complete")
     return df[df["seed"].isin(seeds)]
@@ -342,7 +357,7 @@ def _legend(fig, ax):
 
 
 def _by_scope_figure(df, W, out_dir, metric, name, scale, ylabel, sharey):
-    df = figure_frame(df)
+    df = figure_frame(df, W.excluded, W.expected)
     scopes = _scopes(df)
     est = condition_estimates(df, W, metric, scopes=scopes)
     fig, axes = new_figure(len(scopes), sharey=sharey, height=2.7)
@@ -364,22 +379,24 @@ def _by_scope_figure(df, W, out_dir, metric, name, scale, ylabel, sharey):
 def fig_accuracy(df, W, out_dir) -> pd.DataFrame:
     """F1: gold-write accuracy vs r per policy, 95% CIs, L0 band; all tasks and per domain."""
     return _by_scope_figure(df, W, out_dir, "accuracy", "F1_accuracy_vs_r", 100,
-                            "Gold-write accuracy (%)", sharey=True)
+                            f"Gold-write accuracy (%)\nmean over episodes ({EPISODE_W})",
+                            sharey=True)
 
 
 def fig_tokens_per_success(df, W, out_dir) -> pd.DataFrame:
     """F7: agent tokens per successful episode (ratio of sums) vs r per policy, L0 band."""
     return _by_scope_figure(df, W, out_dir, "tps", "F7_tokens_per_success", 1e-3,
-                            "Agent tokens per success (thousands)", sharey=False)
+                            "Agent tokens per success (thousands)\nratio of sums: all "
+                            "tokens ÷ all successes", sharey=False)
 
 
 def fig_failures(df, W, out_dir) -> pd.DataFrame:
     """F5: failure types vs r per policy (all tasks): wrong-argument and missing shares of gold
     writes (ratios of sums) and the same-customer confusion rate (share of episodes)."""
-    df = figure_frame(df)
-    panels = {"wrong_argument_share": "Wrong-argument writes\n(% of gold writes)",
-              "missing_share": "Missing writes\n(% of gold writes)",
-              "confusion_rate": "Same-customer confusion\n(% of episodes)"}
+    df = figure_frame(df, W.excluded, W.expected)
+    panels = {"wrong_argument_share": f"Wrong-argument writes\n(% of gold writes, {WRITE_W})",
+              "missing_share": f"Missing writes\n(% of gold writes, {WRITE_W})",
+              "confusion_rate": f"Same-customer confusion\n(% of episodes, {EPISODE_W})"}
     est = pd.concat([condition_estimates(df, W, m, scopes=("all",)) for m in panels],
                     ignore_index=True)
     top = min(100.0, _top(pd.concat([est["point"], est["ci_hi"]]) * 100) * 1.08)
@@ -403,7 +420,7 @@ def fig_provenance(df, W, out_dir) -> pd.DataFrame:
     """F3: provenance crossover. Leaf error rate (ratio of sums, high-information leaves, missing
     writes' leaves wrong) by L0-run stratum for L2 and L3, with L0 for reference; panels r-pooled
     and each r. Lines that cross between strata are the H2 crossover."""
-    df = figure_frame(df)
+    df = figure_frame(df, W.excluded, W.expected)
     rs = r_values(df)
     panels = [("r-pooled", rs)] + [(f"r = {r:g}", r) for r in rs]
     rows = []
@@ -436,7 +453,7 @@ def fig_provenance(df, W, out_dir) -> pd.DataFrame:
         ax.set_xlim(-0.5, len(STRATUM_ORDER) - 0.5)
         ax.set_ylim(0, top)
         ax.set_title(panel)
-    axes[0].set_ylabel("Leaf error rate (%)")
+    axes[0].set_ylabel(f"Leaf error rate (%)\nsum over leaves ({LEAF_W})")
     fig.supxlabel("Where the value was available (label from the L0 run of the same task and seed)",
                   fontsize=RC["axes.labelsize"])
     _legend(fig, axes[0])
@@ -554,7 +571,7 @@ def contrast_table(df: pd.DataFrame, W: stats.BootWeights,
             row["note"] = "needs leaves.csv (low_info, provenance_l0)"
             rows.append(row)
             continue
-        seeds = stats.complete_seeds(df, conds)
+        seeds = stats.complete_seeds(df, conds, W.excluded, W.expected)
         if not seeds:
             row["note"] = "not run"
             rows.append(row)
@@ -593,7 +610,54 @@ def table_contrasts(df, W, out_dir) -> pd.DataFrame:
     write_table(t, out_dir, "T1_contrasts", display=shown,
                 caption="Planned contrasts (PREREG §5): family A and RQ3 with Holm within family; "
                         "margin tests E1-E2 with Holm across both. Paired task-clustered "
-                        "bootstrap, percentile 95% CIs.")
+                        "bootstrap, percentile 95% CIs. Accuracy (family A, E) is the mean of "
+                        f"per-episode accuracy ({EPISODE_W}); share missing (B1-B2) is "
+                        f"missing ÷ gold writes summed over episodes ({WRITE_W}); A9's leaf "
+                        f"error rates are summed over leaves ({LEAF_W}); confusion rate "
+                        f"(B3-B5) is a share of episodes ({EPISODE_W}).")
+    return t
+
+
+
+# --- T12: agent replies cut at the completion cap (D48) ------------------------------------------
+def length_cut_table(df: pd.DataFrame) -> pd.DataFrame | None:
+    """Per domain, policy and r: episodes, episodes with a cut reply, cut replies, agent
+    replies and the share of replies cut, and summaries cut at C out of summarizer calls (D49). None when episodes.csv has no agent_length_cuts
+    (an evaluation run before D48). A diagnostic, not a pre-registered test (D48)."""
+    if "agent_length_cuts" not in df.columns:
+        return None
+    zero = pd.Series(0, index=df.index)
+    d = df.assign(r=df["r"].where(df["policy"] != "L0"),
+                  cut=df["agent_length_cuts"].fillna(0).astype(int),
+                  calls=df["n_model_calls"].fillna(0).astype(int),
+                  scut=df.get("summary_length_cuts", zero).fillna(0).astype(int),
+                  scalls=df.get("summarizer_calls", zero).fillna(0).astype(int))
+    g = d.groupby(["domain", "policy", "r"], dropna=False, sort=True)
+    t = pd.DataFrame({"episodes": g.size(), "episodes_cut": g["cut"].apply(lambda s: int((s > 0).sum())),
+                      "cut_replies": g["cut"].sum(), "agent_replies": g["calls"].sum(),
+                      "summary_cuts": g["scut"].sum(), "summaries": g["scalls"].sum()}).reset_index()
+    t["cut_share"] = t["cut_replies"] / t["agent_replies"].where(t["agent_replies"] > 0)
+    t["summary_cut_share"] = t["summary_cuts"] / t["summaries"].where(t["summaries"] > 0)
+    return t
+
+
+def table_length_cuts(df, out_dir) -> pd.DataFrame | None:
+    """T12: write T12_length_cuts.{csv,tex,md}, or nothing when the column is absent."""
+    t = length_cut_table(df)
+    if t is None:
+        return None
+    shown = pd.DataFrame({
+        "Domain": t["domain"], "Policy": t["policy"],
+        "r": t["r"].map(lambda v: "" if pd.isna(v) else f"{v:g}"),
+        "Episodes": t["episodes"], "Episodes with a cut": t["episodes_cut"],
+        "Cut replies": t["cut_replies"], "Agent replies": t["agent_replies"],
+        "Cut share": t["cut_share"].map(lambda v: "" if pd.isna(v) else f"{100 * v:.1f}%"),
+        "Summaries cut": [f"{c}/{n}" if n else "" for c, n in zip(t["summary_cuts"], t["summaries"])]})
+    write_table(t, out_dir, "T12_length_cuts", display=shown,
+                caption="Agent replies that stopped at the 2,048-token completion cap (D48) "
+                        "and L3/L4 summaries that stopped at the summary cap C (D49), by "
+                        "condition. Diagnostic: an uneven share across policies would "
+                        "confound the policy contrasts.")
     return t
 
 

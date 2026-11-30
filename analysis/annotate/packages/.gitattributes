@@ -1,0 +1,3 @@
+# Generated packets keep tau2 task text verbatim (some lines end in spaces); files are SHA-256-pinned
+# in analysis/annotate/labels/leaves/SHA256SUMS, so they must not be whitespace-fixed.
+*/packets/*.html -whitespace

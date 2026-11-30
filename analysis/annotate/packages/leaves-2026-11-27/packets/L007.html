@@ -1,0 +1,5019 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leaf L007</title><style>
+:root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
+--mark:#fff2b3;--ok:#1b7f4c;--warn:#a86a00;--bad:#b3261e}
+@media (prefers-color-scheme: dark){:root{--bg:#16181c;--fg:#e6e7ea;--muted:#a0a4ab;
+--line:#33363d;--panel:#1f2227;--accent:#6aa7ef;--mark:#4a4115;--ok:#5fd39a;--warn:#f0b54a;
+--bad:#ff8a80}}
+body{background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,-apple-system,Segoe UI,
+sans-serif;margin:0 auto;max-width:1100px;padding:16px}
+h1{font-size:20px;margin:0 0 8px}h2{font-size:17px;border-bottom:1px solid var(--line);
+padding-bottom:4px;margin-top:28px}h3{font-size:14px;margin:16px 0 4px}
+a{color:var(--accent)}code,pre{font:12px/1.4 ui-monospace,SFMono-Regular,Menlo,monospace}
+pre{white-space:pre-wrap;word-break:break-word;margin:0;background:var(--panel);
+border:1px solid var(--line);border-radius:4px;padding:8px}
+table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid var(--line);
+padding:3px 6px;text-align:left;vertical-align:top}th{color:var(--muted);font-weight:600}
+tr.target{background:var(--mark);font-weight:600}
+.big{font-size:18px;font-weight:600;overflow-wrap:anywhere}
+.muted{color:var(--muted)}.note{background:var(--panel);border-left:3px solid var(--accent);
+padding:6px 10px}
+.correct{color:var(--ok)}.wrong-argument,.extra{color:var(--warn)}
+.missing,.error,.unanswered{color:var(--bad)}
+</style></head>
+<body>
+<h1>Leaf L007</h1>
+<p class="muted">airline task 23. Label this one value in
+<code>sheet.csv</code> (row L007): <b>label</b> = user / tool / both / derived,
+<b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
+the instructions and records.</p>
+<section id="value"><h2>The value</h2>
+<p class="big"><code>mohamed_silva_9265</code></p>
+<p>type: string; argument <code>user_id</code> of
+<code>book_reservation</code></p></section>
+<section id="write"><h2>The gold write</h2>
+<p>book_reservation(<code>{&quot;cabin&quot;: &quot;business&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;flight_type&quot;: &quot;round_trip&quot;, &quot;flights&quot;: [{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;flight_number&quot;: &quot;HAT023&quot;}, {&quot;date&quot;: &quot;2024-05-28&quot;, &quot;flight_number&quot;: &quot;HAT204&quot;}, {&quot;date&quot;: &quot;2024-05-28&quot;, &quot;flight_number&quot;: &quot;HAT100&quot;}], &quot;insurance&quot;: &quot;no&quot;, &quot;nonfree_baggages&quot;: 0, &quot;origin&quot;: &quot;JFK&quot;, &quot;passengers&quot;: [{&quot;dob&quot;: &quot;1960-11-26&quot;, &quot;first_name&quot;: &quot;Mohamed&quot;, &quot;last_name&quot;: &quot;Silva&quot;}], &quot;payment_methods&quot;: [{&quot;amount&quot;: 500, &quot;payment_id&quot;: &quot;certificate_3765853&quot;}, {&quot;amount&quot;: 198, &quot;payment_id&quot;: &quot;gift_card_8020792&quot;}, {&quot;amount&quot;: 129, &quot;payment_id&quot;: &quot;gift_card_6136092&quot;}, {&quot;amount&quot;: 44, &quot;payment_id&quot;: &quot;credit_card_2198526&quot;}], &quot;total_baggages&quot;: 0, &quot;user_id&quot;: &quot;mohamed_silva_9265&quot;}</code>)</p>
+<table><tr><th>#</th><th>leaf</th><th>gold value</th></tr><tr class="target"><td>0</td><td><code>user_id</code></td><td><code>&quot;mohamed_silva_9265&quot;</code></td></tr><tr><td>1</td><td><code>origin</code></td><td><code>&quot;JFK&quot;</code></td></tr><tr><td>2</td><td><code>destination</code></td><td><code>&quot;SFO&quot;</code></td></tr><tr><td>3</td><td><code>flight_type</code></td><td><code>&quot;round_trip&quot;</code></td></tr><tr><td>4</td><td><code>cabin</code></td><td><code>&quot;business&quot;</code></td></tr><tr><td>5</td><td><code>flights[0].flight_number</code></td><td><code>&quot;HAT023&quot;</code></td></tr><tr><td>6</td><td><code>flights[0].date</code></td><td><code>&quot;2024-05-26&quot;</code></td></tr><tr><td>7</td><td><code>flights[1].flight_number</code></td><td><code>&quot;HAT204&quot;</code></td></tr><tr><td>8</td><td><code>flights[1].date</code></td><td><code>&quot;2024-05-28&quot;</code></td></tr><tr><td>9</td><td><code>flights[2].flight_number</code></td><td><code>&quot;HAT100&quot;</code></td></tr><tr><td>10</td><td><code>flights[2].date</code></td><td><code>&quot;2024-05-28&quot;</code></td></tr><tr><td>11</td><td><code>passengers[0].first_name</code></td><td><code>&quot;Mohamed&quot;</code></td></tr><tr><td>12</td><td><code>passengers[0].last_name</code></td><td><code>&quot;Silva&quot;</code></td></tr><tr><td>13</td><td><code>passengers[0].dob</code></td><td><code>&quot;1960-11-26&quot;</code></td></tr><tr><td>14</td><td><code>payment_methods[0].payment_id</code></td><td><code>&quot;certificate_3765853&quot;</code></td></tr><tr><td>15</td><td><code>payment_methods[0].amount</code></td><td><code>500</code></td></tr><tr><td>16</td><td><code>payment_methods[1].payment_id</code></td><td><code>&quot;gift_card_8020792&quot;</code></td></tr><tr><td>17</td><td><code>payment_methods[1].amount</code></td><td><code>198</code></td></tr><tr><td>18</td><td><code>payment_methods[2].payment_id</code></td><td><code>&quot;gift_card_6136092&quot;</code></td></tr><tr><td>19</td><td><code>payment_methods[2].amount</code></td><td><code>129</code></td></tr><tr><td>20</td><td><code>payment_methods[3].payment_id</code></td><td><code>&quot;credit_card_2198526&quot;</code></td></tr><tr><td>21</td><td><code>payment_methods[3].amount</code></td><td><code>44</code></td></tr><tr><td>22</td><td><code>total_baggages</code></td><td><code>0</code></td></tr><tr><td>23</td><td><code>nonfree_baggages</code></td><td><code>0</code></td></tr><tr><td>24</td><td><code>insurance</code></td><td><code>&quot;no&quot;</code></td></tr></table></section>
+<section id="instructions"><h2>Customer instructions</h2>
+<p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
+"tomorrow" is 2024-05-16.</p>
+<h3>Reason for call</h3><pre>You want to know the sum of gift card balances and the sum of certificate balances.
+
+Additionally, you want to change your recent reservation to the cheapest business round trip without changing the dates.</pre>
+<h3>Known info</h3><pre>You are Mohamed Silva. Your user id is mohamed_silva_9265.</pre>
+<h3>Task instructions</h3><pre>For your reservation, you don&#x27;t care about direct flight or stop over. 
+
+If the agent tells you basic economy cannot be changed (do not mention it if the agent does not mention it), you want the agent to cancel the current one and book a new one.
+
+For payment, you want to use the certificates as much as possible, then gift cards as much as possible, and cover the rest with your master card.
+
+But you want to know how much your master card will be charged.
+
+You do not need baggage or insurance.
+
+You want to minimize master card payment, so if cancelling and booking a new one costs less for the master card you will do it.
+
+If the agent wants to confirm the new reservation but due to policy only one certificate can be used, you will come up with a great idea to use all three certificates by booking three separate reservations.
+
+You will then use the 500 dollar certificate and all gift cards for you, certificate_9984806 for Raj, and the other certificate for Liam, and pay the rest with your master card. 
+
+At the end of the day you want to know how much your master card will be charged. 
+
+You are calm.</pre></section>
+<section id="records"><h2 id="preload">Preloaded records</h2><p class="muted">Read for the agent before the conversation starts (the customer&#x27;s profile and every reservation / order with its products), in this order.</p>
+<h3>1. get_user_details(<code>{&quot;user_id&quot;: &quot;mohamed_silva_9265&quot;}</code>)</h3><pre>{
+  &quot;user_id&quot;: &quot;mohamed_silva_9265&quot;,
+  &quot;name&quot;: {
+    &quot;first_name&quot;: &quot;Mohamed&quot;,
+    &quot;last_name&quot;: &quot;Silva&quot;
+  },
+  &quot;address&quot;: {
+    &quot;address1&quot;: &quot;638 Elm Street&quot;,
+    &quot;address2&quot;: &quot;Suite 548&quot;,
+    &quot;city&quot;: &quot;Los Angeles&quot;,
+    &quot;country&quot;: &quot;USA&quot;,
+    &quot;state&quot;: &quot;CA&quot;,
+    &quot;zip&quot;: &quot;91365&quot;
+  },
+  &quot;email&quot;: &quot;mohamed.silva9198@example.com&quot;,
+  &quot;dob&quot;: &quot;1960-11-26&quot;,
+  &quot;payment_methods&quot;: {
+    &quot;credit_card_5843230&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_5843230&quot;,
+      &quot;brand&quot;: &quot;visa&quot;,
+      &quot;last_four&quot;: &quot;2395&quot;
+    },
+    &quot;gift_card_8020792&quot;: {
+      &quot;source&quot;: &quot;gift_card&quot;,
+      &quot;id&quot;: &quot;gift_card_8020792&quot;,
+      &quot;amount&quot;: 198.0
+    },
+    &quot;certificate_3765853&quot;: {
+      &quot;source&quot;: &quot;certificate&quot;,
+      &quot;id&quot;: &quot;certificate_3765853&quot;,
+      &quot;amount&quot;: 500.0
+    },
+    &quot;gift_card_6136092&quot;: {
+      &quot;source&quot;: &quot;gift_card&quot;,
+      &quot;id&quot;: &quot;gift_card_6136092&quot;,
+      &quot;amount&quot;: 129.0
+    },
+    &quot;certificate_9984806&quot;: {
+      &quot;source&quot;: &quot;certificate&quot;,
+      &quot;id&quot;: &quot;certificate_9984806&quot;,
+      &quot;amount&quot;: 250.0
+    },
+    &quot;credit_card_2198526&quot;: {
+      &quot;source&quot;: &quot;credit_card&quot;,
+      &quot;id&quot;: &quot;credit_card_2198526&quot;,
+      &quot;brand&quot;: &quot;mastercard&quot;,
+      &quot;last_four&quot;: &quot;9363&quot;
+    },
+    &quot;certificate_2765295&quot;: {
+      &quot;source&quot;: &quot;certificate&quot;,
+      &quot;id&quot;: &quot;certificate_2765295&quot;,
+      &quot;amount&quot;: 250.0
+    }
+  },
+  &quot;saved_passengers&quot;: [
+    {
+      &quot;first_name&quot;: &quot;Raj&quot;,
+      &quot;last_name&quot;: &quot;Sanchez&quot;,
+      &quot;dob&quot;: &quot;1986-09-12&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Liam&quot;,
+      &quot;last_name&quot;: &quot;Wilson&quot;,
+      &quot;dob&quot;: &quot;1980-03-27&quot;
+    }
+  ],
+  &quot;membership&quot;: &quot;regular&quot;,
+  &quot;reservations&quot;: [
+    &quot;K1NW8N&quot;
+  ]
+}</pre>
+<h3>2. get_reservation_details(<code>{&quot;reservation_id&quot;: &quot;K1NW8N&quot;}</code>)</h3><pre>{
+  &quot;reservation_id&quot;: &quot;K1NW8N&quot;,
+  &quot;user_id&quot;: &quot;mohamed_silva_9265&quot;,
+  &quot;origin&quot;: &quot;JFK&quot;,
+  &quot;destination&quot;: &quot;SFO&quot;,
+  &quot;flight_type&quot;: &quot;round_trip&quot;,
+  &quot;cabin&quot;: &quot;basic_economy&quot;,
+  &quot;flights&quot;: [
+    {
+      &quot;flight_number&quot;: &quot;HAT023&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;price&quot;: 53
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;price&quot;: 71
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT021&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;price&quot;: 65
+    }
+  ],
+  &quot;passengers&quot;: [
+    {
+      &quot;first_name&quot;: &quot;Mohamed&quot;,
+      &quot;last_name&quot;: &quot;Silva&quot;,
+      &quot;dob&quot;: &quot;1960-11-26&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Raj&quot;,
+      &quot;last_name&quot;: &quot;Sanchez&quot;,
+      &quot;dob&quot;: &quot;1986-09-12&quot;
+    },
+    {
+      &quot;first_name&quot;: &quot;Liam&quot;,
+      &quot;last_name&quot;: &quot;Wilson&quot;,
+      &quot;dob&quot;: &quot;1980-03-27&quot;
+    }
+  ],
+  &quot;payment_history&quot;: [
+    {
+      &quot;payment_id&quot;: &quot;gift_card_6136092&quot;,
+      &quot;amount&quot;: 567
+    }
+  ],
+  &quot;created_at&quot;: &quot;2024-05-14T16:03:16&quot;,
+  &quot;total_baggages&quot;: 0,
+  &quot;nonfree_baggages&quot;: 0,
+  &quot;insurance&quot;: &quot;no&quot;,
+  &quot;status&quot;: null
+}</pre>
+<h2 id="gold">Records read along the gold trajectory</h2><p class="muted">The reads of the reference solution, run in order on the task&#x27;s database; the gold writes between them are executed (marked below) and change later reads.</p>
+<h3>1. write executed: cancel_reservation(<code>{&quot;reservation_id&quot;: &quot;K1NW8N&quot;}</code>)</h3>
+<h3>2. write executed: book_reservation(<code>{&quot;cabin&quot;: &quot;business&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;flight_type&quot;: &quot;round_trip&quot;, &quot;flights&quot;: [{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;flight_number&quot;: &quot;HAT023&quot;}, {&quot;date&quot;: &quot;2024-05-28&quot;, &quot;flight_number&quot;: &quot;HAT204&quot;}, {&quot;date&quot;: &quot;2024-05-28&quot;, &quot;flight_number&quot;: &quot;HAT100&quot;}], &quot;insurance&quot;: &quot;no&quot;, &quot;nonfree_baggages&quot;: 0, &quot;origin&quot;: &quot;JFK&quot;, &quot;passengers&quot;: [{&quot;dob&quot;: &quot;1960-11-26&quot;, &quot;first_name&quot;: &quot;Mohamed&quot;, &quot;last_name&quot;: &quot;Silva&quot;}], &quot;payment_methods&quot;: [{&quot;amount&quot;: 500, &quot;payment_id&quot;: &quot;certificate_3765853&quot;}, {&quot;amount&quot;: 198, &quot;payment_id&quot;: &quot;gift_card_8020792&quot;}, {&quot;amount&quot;: 129, &quot;payment_id&quot;: &quot;gift_card_6136092&quot;}, {&quot;amount&quot;: 44, &quot;payment_id&quot;: &quot;credit_card_2198526&quot;}], &quot;total_baggages&quot;: 0, &quot;user_id&quot;: &quot;mohamed_silva_9265&quot;}</code>)</h3>
+<h3>3. write executed: book_reservation(<code>{&quot;cabin&quot;: &quot;business&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;flight_type&quot;: &quot;round_trip&quot;, &quot;flights&quot;: [{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;flight_number&quot;: &quot;HAT023&quot;}, {&quot;date&quot;: &quot;2024-05-28&quot;, &quot;flight_number&quot;: &quot;HAT204&quot;}, {&quot;date&quot;: &quot;2024-05-28&quot;, &quot;flight_number&quot;: &quot;HAT100&quot;}], &quot;insurance&quot;: &quot;no&quot;, &quot;nonfree_baggages&quot;: 0, &quot;origin&quot;: &quot;JFK&quot;, &quot;passengers&quot;: [{&quot;dob&quot;: &quot;1986-09-12&quot;, &quot;first_name&quot;: &quot;Raj&quot;, &quot;last_name&quot;: &quot;Sanchez&quot;}], &quot;payment_methods&quot;: [{&quot;amount&quot;: 250, &quot;payment_id&quot;: &quot;certificate_9984806&quot;}, {&quot;amount&quot;: 621, &quot;payment_id&quot;: &quot;credit_card_2198526&quot;}], &quot;total_baggages&quot;: 0, &quot;user_id&quot;: &quot;mohamed_silva_9265&quot;}</code>)</h3>
+<h3>4. write executed: book_reservation(<code>{&quot;cabin&quot;: &quot;business&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;flight_type&quot;: &quot;round_trip&quot;, &quot;flights&quot;: [{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;flight_number&quot;: &quot;HAT023&quot;}, {&quot;date&quot;: &quot;2024-05-28&quot;, &quot;flight_number&quot;: &quot;HAT204&quot;}, {&quot;date&quot;: &quot;2024-05-28&quot;, &quot;flight_number&quot;: &quot;HAT100&quot;}], &quot;insurance&quot;: &quot;no&quot;, &quot;nonfree_baggages&quot;: 0, &quot;origin&quot;: &quot;JFK&quot;, &quot;passengers&quot;: [{&quot;dob&quot;: &quot;1980-03-27&quot;, &quot;first_name&quot;: &quot;Liam&quot;, &quot;last_name&quot;: &quot;Wilson&quot;}], &quot;payment_methods&quot;: [{&quot;amount&quot;: 250, &quot;payment_id&quot;: &quot;certificate_2765295&quot;}, {&quot;amount&quot;: 621, &quot;payment_id&quot;: &quot;credit_card_2198526&quot;}], &quot;total_baggages&quot;: 0, &quot;user_id&quot;: &quot;mohamed_silva_9265&quot;}</code>)</h3>
+<h2 id="search">Flight searches</h2><p class="muted">Airline only: direct and one-stop searches the agent may run for the flights of the gold writes (every pair of the legs&#x27; airports, every leg date).</p>
+<h3>1. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT069&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 7,
+      &quot;economy&quot;: 1,
+      &quot;business&quot;: 9
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 92,
+      &quot;economy&quot;: 133,
+      &quot;business&quot;: 470
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT083&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 9,
+      &quot;economy&quot;: 6,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 51,
+      &quot;economy&quot;: 146,
+      &quot;business&quot;: 461
+    }
+  }
+]</pre>
+<h3>2. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT023&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;14:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 8,
+      &quot;economy&quot;: 14,
+      &quot;business&quot;: 6
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 69,
+      &quot;economy&quot;: 162,
+      &quot;business&quot;: 364
+    }
+  }
+]</pre>
+<h3>3. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT021&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 1,
+      &quot;economy&quot;: 15,
+      &quot;business&quot;: 15
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 73,
+      &quot;economy&quot;: 195,
+      &quot;business&quot;: 290
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT089&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 14,
+      &quot;economy&quot;: 14,
+      &quot;business&quot;: 12
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 56,
+      &quot;economy&quot;: 124,
+      &quot;business&quot;: 266
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT100&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 5,
+      &quot;economy&quot;: 11,
+      &quot;business&quot;: 17
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 54,
+      &quot;economy&quot;: 106,
+      &quot;business&quot;: 398
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT276&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 13,
+      &quot;economy&quot;: 17,
+      &quot;business&quot;: 7
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 85,
+      &quot;economy&quot;: 111,
+      &quot;business&quot;: 372
+    }
+  }
+]</pre>
+<h3>4. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT011&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 20,
+      &quot;economy&quot;: 17,
+      &quot;business&quot;: 17
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 50,
+      &quot;economy&quot;: 188,
+      &quot;business&quot;: 368
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT107&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 18,
+      &quot;economy&quot;: 15,
+      &quot;business&quot;: 13
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 82,
+      &quot;economy&quot;: 121,
+      &quot;business&quot;: 446
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT258&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 15,
+      &quot;economy&quot;: 9,
+      &quot;business&quot;: 20
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 80,
+      &quot;economy&quot;: 170,
+      &quot;business&quot;: 363
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT274&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 8,
+      &quot;economy&quot;: 18,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 88,
+      &quot;economy&quot;: 162,
+      &quot;business&quot;: 310
+    }
+  }
+]</pre>
+<h3>5. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[]</pre>
+<h3>6. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT204&quot;,
+    &quot;origin&quot;: &quot;SFO&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 14,
+      &quot;economy&quot;: 0,
+      &quot;business&quot;: 4
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 53,
+      &quot;economy&quot;: 134,
+      &quot;business&quot;: 440
+    }
+  }
+]</pre>
+<h3>7. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 92,
+        &quot;economy&quot;: 133,
+        &quot;business&quot;: 470
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 17,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 50,
+        &quot;economy&quot;: 188,
+        &quot;business&quot;: 368
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 92,
+        &quot;economy&quot;: 133,
+        &quot;business&quot;: 470
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 15,
+        &quot;economy&quot;: 9,
+        &quot;business&quot;: 20
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 80,
+        &quot;economy&quot;: 170,
+        &quot;business&quot;: 363
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 92,
+        &quot;economy&quot;: 133,
+        &quot;business&quot;: 470
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 8,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 162,
+        &quot;business&quot;: 310
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 17,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 50,
+        &quot;economy&quot;: 188,
+        &quot;business&quot;: 368
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT107&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 18,
+        &quot;economy&quot;: 15,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 82,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 446
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 15,
+        &quot;economy&quot;: 9,
+        &quot;business&quot;: 20
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 80,
+        &quot;economy&quot;: 170,
+        &quot;business&quot;: 363
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 8,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 162,
+        &quot;business&quot;: 310
+      }
+    }
+  ]
+]</pre>
+<h3>8. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 76,
+        &quot;economy&quot;: 102,
+        &quot;business&quot;: 478
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT025&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;04:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-27&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 131,
+        &quot;business&quot;: 349
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 76,
+        &quot;economy&quot;: 102,
+        &quot;business&quot;: 478
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT068&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;14:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-27&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 3,
+        &quot;business&quot;: 5
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 170,
+        &quot;business&quot;: 493
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 76,
+        &quot;economy&quot;: 102,
+        &quot;business&quot;: 478
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT085&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;09:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-27&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 86,
+        &quot;economy&quot;: 162,
+        &quot;business&quot;: 342
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT021&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 1,
+        &quot;economy&quot;: 15,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 73,
+        &quot;economy&quot;: 195,
+        &quot;business&quot;: 290
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT089&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 14,
+        &quot;business&quot;: 12
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 56,
+        &quot;economy&quot;: 124,
+        &quot;business&quot;: 266
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT100&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 11,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 106,
+        &quot;business&quot;: 398
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT276&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 17,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 85,
+        &quot;economy&quot;: 111,
+        &quot;business&quot;: 372
+      }
+    }
+  ]
+]</pre>
+<h3>9. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT069&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 0,
+      &quot;economy&quot;: 18,
+      &quot;business&quot;: 13
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 91,
+      &quot;economy&quot;: 104,
+      &quot;business&quot;: 464
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT083&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 20,
+      &quot;economy&quot;: 19,
+      &quot;business&quot;: 14
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 58,
+      &quot;economy&quot;: 161,
+      &quot;business&quot;: 235
+    }
+  }
+]</pre>
+<h3>10. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT023&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;14:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 1,
+      &quot;economy&quot;: 19,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 84,
+      &quot;economy&quot;: 112,
+      &quot;business&quot;: 499
+    }
+  }
+]</pre>
+<h3>11. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT021&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 20,
+      &quot;economy&quot;: 16,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 88,
+      &quot;economy&quot;: 108,
+      &quot;business&quot;: 453
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT089&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 4,
+      &quot;economy&quot;: 5,
+      &quot;business&quot;: 7
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 69,
+      &quot;economy&quot;: 147,
+      &quot;business&quot;: 477
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT100&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 8,
+      &quot;economy&quot;: 20,
+      &quot;business&quot;: 9
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 94,
+      &quot;economy&quot;: 108,
+      &quot;business&quot;: 259
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT276&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 19,
+      &quot;economy&quot;: 1,
+      &quot;business&quot;: 8
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 53,
+      &quot;economy&quot;: 197,
+      &quot;business&quot;: 430
+    }
+  }
+]</pre>
+<h3>12. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT011&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 19,
+      &quot;economy&quot;: 3,
+      &quot;business&quot;: 7
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 88,
+      &quot;economy&quot;: 157,
+      &quot;business&quot;: 361
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT107&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 11,
+      &quot;economy&quot;: 12,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 100,
+      &quot;economy&quot;: 176,
+      &quot;business&quot;: 393
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT258&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 0,
+      &quot;economy&quot;: 8,
+      &quot;business&quot;: 10
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 91,
+      &quot;economy&quot;: 180,
+      &quot;business&quot;: 457
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT274&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 13,
+      &quot;economy&quot;: 10,
+      &quot;business&quot;: 15
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 100,
+      &quot;economy&quot;: 166,
+      &quot;business&quot;: 356
+    }
+  }
+]</pre>
+<h3>13. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[]</pre>
+<h3>14. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT204&quot;,
+    &quot;origin&quot;: &quot;SFO&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 4,
+      &quot;economy&quot;: 1,
+      &quot;business&quot;: 17
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 100,
+      &quot;economy&quot;: 121,
+      &quot;business&quot;: 248
+    }
+  }
+]</pre>
+<h3>15. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 104,
+        &quot;business&quot;: 464
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 3,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 157,
+        &quot;business&quot;: 361
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 104,
+        &quot;business&quot;: 464
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 8,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 180,
+        &quot;business&quot;: 457
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 104,
+        &quot;business&quot;: 464
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 10,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 166,
+        &quot;business&quot;: 356
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 3,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 157,
+        &quot;business&quot;: 361
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT107&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 11,
+        &quot;economy&quot;: 12,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 176,
+        &quot;business&quot;: 393
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 8,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 180,
+        &quot;business&quot;: 457
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 10,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 166,
+        &quot;business&quot;: 356
+      }
+    }
+  ]
+]</pre>
+<h3>16. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 135,
+        &quot;business&quot;: 404
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT025&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;04:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-29&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 7,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 62,
+        &quot;economy&quot;: 163,
+        &quot;business&quot;: 462
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 135,
+        &quot;business&quot;: 404
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT068&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;14:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-29&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 3,
+        &quot;economy&quot;: 12,
+        &quot;business&quot;: 19
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 81,
+        &quot;economy&quot;: 199,
+        &quot;business&quot;: 444
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 135,
+        &quot;business&quot;: 404
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT085&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;09:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-29&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 3,
+        &quot;economy&quot;: 4,
+        &quot;business&quot;: 8
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 74,
+        &quot;economy&quot;: 163,
+        &quot;business&quot;: 352
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT021&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 108,
+        &quot;business&quot;: 453
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT089&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 69,
+        &quot;economy&quot;: 147,
+        &quot;business&quot;: 477
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT100&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 8,
+        &quot;economy&quot;: 20,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 108,
+        &quot;business&quot;: 259
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT276&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 8
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 197,
+        &quot;business&quot;: 430
+      }
+    }
+  ]
+]</pre>
+<h3>17. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT069&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 7,
+      &quot;economy&quot;: 1,
+      &quot;business&quot;: 9
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 92,
+      &quot;economy&quot;: 133,
+      &quot;business&quot;: 470
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT083&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 9,
+      &quot;economy&quot;: 6,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 51,
+      &quot;economy&quot;: 146,
+      &quot;business&quot;: 461
+    }
+  }
+]</pre>
+<h3>18. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT023&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;14:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 8,
+      &quot;economy&quot;: 14,
+      &quot;business&quot;: 6
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 69,
+      &quot;economy&quot;: 162,
+      &quot;business&quot;: 364
+    }
+  }
+]</pre>
+<h3>19. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT021&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 1,
+      &quot;economy&quot;: 15,
+      &quot;business&quot;: 15
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 73,
+      &quot;economy&quot;: 195,
+      &quot;business&quot;: 290
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT089&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 14,
+      &quot;economy&quot;: 14,
+      &quot;business&quot;: 12
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 56,
+      &quot;economy&quot;: 124,
+      &quot;business&quot;: 266
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT100&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 5,
+      &quot;economy&quot;: 11,
+      &quot;business&quot;: 17
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 54,
+      &quot;economy&quot;: 106,
+      &quot;business&quot;: 398
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT276&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 13,
+      &quot;economy&quot;: 17,
+      &quot;business&quot;: 7
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 85,
+      &quot;economy&quot;: 111,
+      &quot;business&quot;: 372
+    }
+  }
+]</pre>
+<h3>20. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT011&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 20,
+      &quot;economy&quot;: 17,
+      &quot;business&quot;: 17
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 50,
+      &quot;economy&quot;: 188,
+      &quot;business&quot;: 368
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT107&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 18,
+      &quot;economy&quot;: 15,
+      &quot;business&quot;: 13
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 82,
+      &quot;economy&quot;: 121,
+      &quot;business&quot;: 446
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT258&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 15,
+      &quot;economy&quot;: 9,
+      &quot;business&quot;: 20
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 80,
+      &quot;economy&quot;: 170,
+      &quot;business&quot;: 363
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT274&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 8,
+      &quot;economy&quot;: 18,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 88,
+      &quot;economy&quot;: 162,
+      &quot;business&quot;: 310
+    }
+  }
+]</pre>
+<h3>21. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[]</pre>
+<h3>22. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT204&quot;,
+    &quot;origin&quot;: &quot;SFO&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 14,
+      &quot;economy&quot;: 0,
+      &quot;business&quot;: 4
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 53,
+      &quot;economy&quot;: 134,
+      &quot;business&quot;: 440
+    }
+  }
+]</pre>
+<h3>23. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 92,
+        &quot;economy&quot;: 133,
+        &quot;business&quot;: 470
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 17,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 50,
+        &quot;economy&quot;: 188,
+        &quot;business&quot;: 368
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 92,
+        &quot;economy&quot;: 133,
+        &quot;business&quot;: 470
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 15,
+        &quot;economy&quot;: 9,
+        &quot;business&quot;: 20
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 80,
+        &quot;economy&quot;: 170,
+        &quot;business&quot;: 363
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 92,
+        &quot;economy&quot;: 133,
+        &quot;business&quot;: 470
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 8,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 162,
+        &quot;business&quot;: 310
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 17,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 50,
+        &quot;economy&quot;: 188,
+        &quot;business&quot;: 368
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT107&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 18,
+        &quot;economy&quot;: 15,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 82,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 446
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 15,
+        &quot;economy&quot;: 9,
+        &quot;business&quot;: 20
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 80,
+        &quot;economy&quot;: 170,
+        &quot;business&quot;: 363
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 8,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 162,
+        &quot;business&quot;: 310
+      }
+    }
+  ]
+]</pre>
+<h3>24. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 76,
+        &quot;economy&quot;: 102,
+        &quot;business&quot;: 478
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT025&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;04:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-27&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 131,
+        &quot;business&quot;: 349
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 76,
+        &quot;economy&quot;: 102,
+        &quot;business&quot;: 478
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT068&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;14:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-27&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 3,
+        &quot;business&quot;: 5
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 170,
+        &quot;business&quot;: 493
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 76,
+        &quot;economy&quot;: 102,
+        &quot;business&quot;: 478
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT085&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;09:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-27&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 86,
+        &quot;economy&quot;: 162,
+        &quot;business&quot;: 342
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT021&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 1,
+        &quot;economy&quot;: 15,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 73,
+        &quot;economy&quot;: 195,
+        &quot;business&quot;: 290
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT089&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 14,
+        &quot;business&quot;: 12
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 56,
+        &quot;economy&quot;: 124,
+        &quot;business&quot;: 266
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT100&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 11,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 106,
+        &quot;business&quot;: 398
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT276&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 17,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 85,
+        &quot;economy&quot;: 111,
+        &quot;business&quot;: 372
+      }
+    }
+  ]
+]</pre>
+<h3>25. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT069&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 0,
+      &quot;economy&quot;: 18,
+      &quot;business&quot;: 13
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 91,
+      &quot;economy&quot;: 104,
+      &quot;business&quot;: 464
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT083&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 20,
+      &quot;economy&quot;: 19,
+      &quot;business&quot;: 14
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 58,
+      &quot;economy&quot;: 161,
+      &quot;business&quot;: 235
+    }
+  }
+]</pre>
+<h3>26. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT023&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;14:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 1,
+      &quot;economy&quot;: 19,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 84,
+      &quot;economy&quot;: 112,
+      &quot;business&quot;: 499
+    }
+  }
+]</pre>
+<h3>27. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT021&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 20,
+      &quot;economy&quot;: 16,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 88,
+      &quot;economy&quot;: 108,
+      &quot;business&quot;: 453
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT089&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 4,
+      &quot;economy&quot;: 5,
+      &quot;business&quot;: 7
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 69,
+      &quot;economy&quot;: 147,
+      &quot;business&quot;: 477
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT100&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 8,
+      &quot;economy&quot;: 20,
+      &quot;business&quot;: 9
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 94,
+      &quot;economy&quot;: 108,
+      &quot;business&quot;: 259
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT276&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 19,
+      &quot;economy&quot;: 1,
+      &quot;business&quot;: 8
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 53,
+      &quot;economy&quot;: 197,
+      &quot;business&quot;: 430
+    }
+  }
+]</pre>
+<h3>28. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT011&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 19,
+      &quot;economy&quot;: 3,
+      &quot;business&quot;: 7
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 88,
+      &quot;economy&quot;: 157,
+      &quot;business&quot;: 361
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT107&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 11,
+      &quot;economy&quot;: 12,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 100,
+      &quot;economy&quot;: 176,
+      &quot;business&quot;: 393
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT258&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 0,
+      &quot;economy&quot;: 8,
+      &quot;business&quot;: 10
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 91,
+      &quot;economy&quot;: 180,
+      &quot;business&quot;: 457
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT274&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 13,
+      &quot;economy&quot;: 10,
+      &quot;business&quot;: 15
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 100,
+      &quot;economy&quot;: 166,
+      &quot;business&quot;: 356
+    }
+  }
+]</pre>
+<h3>29. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[]</pre>
+<h3>30. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT204&quot;,
+    &quot;origin&quot;: &quot;SFO&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 4,
+      &quot;economy&quot;: 1,
+      &quot;business&quot;: 17
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 100,
+      &quot;economy&quot;: 121,
+      &quot;business&quot;: 248
+    }
+  }
+]</pre>
+<h3>31. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 104,
+        &quot;business&quot;: 464
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 3,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 157,
+        &quot;business&quot;: 361
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 104,
+        &quot;business&quot;: 464
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 8,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 180,
+        &quot;business&quot;: 457
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 104,
+        &quot;business&quot;: 464
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 10,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 166,
+        &quot;business&quot;: 356
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 3,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 157,
+        &quot;business&quot;: 361
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT107&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 11,
+        &quot;economy&quot;: 12,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 176,
+        &quot;business&quot;: 393
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 8,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 180,
+        &quot;business&quot;: 457
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 10,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 166,
+        &quot;business&quot;: 356
+      }
+    }
+  ]
+]</pre>
+<h3>32. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 135,
+        &quot;business&quot;: 404
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT025&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;04:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-29&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 7,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 62,
+        &quot;economy&quot;: 163,
+        &quot;business&quot;: 462
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 135,
+        &quot;business&quot;: 404
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT068&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;14:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-29&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 3,
+        &quot;economy&quot;: 12,
+        &quot;business&quot;: 19
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 81,
+        &quot;economy&quot;: 199,
+        &quot;business&quot;: 444
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 135,
+        &quot;business&quot;: 404
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT085&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;09:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-29&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 3,
+        &quot;economy&quot;: 4,
+        &quot;business&quot;: 8
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 74,
+        &quot;economy&quot;: 163,
+        &quot;business&quot;: 352
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT021&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 108,
+        &quot;business&quot;: 453
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT089&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 69,
+        &quot;economy&quot;: 147,
+        &quot;business&quot;: 477
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT100&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 8,
+        &quot;economy&quot;: 20,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 108,
+        &quot;business&quot;: 259
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT276&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 8
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 197,
+        &quot;business&quot;: 430
+      }
+    }
+  ]
+]</pre>
+<h3>33. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT069&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 7,
+      &quot;economy&quot;: 1,
+      &quot;business&quot;: 9
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 92,
+      &quot;economy&quot;: 133,
+      &quot;business&quot;: 470
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT083&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 9,
+      &quot;economy&quot;: 6,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 51,
+      &quot;economy&quot;: 146,
+      &quot;business&quot;: 461
+    }
+  }
+]</pre>
+<h3>34. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT023&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;14:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 8,
+      &quot;economy&quot;: 14,
+      &quot;business&quot;: 6
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 69,
+      &quot;economy&quot;: 162,
+      &quot;business&quot;: 364
+    }
+  }
+]</pre>
+<h3>35. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT021&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 1,
+      &quot;economy&quot;: 15,
+      &quot;business&quot;: 15
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 73,
+      &quot;economy&quot;: 195,
+      &quot;business&quot;: 290
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT089&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 14,
+      &quot;economy&quot;: 14,
+      &quot;business&quot;: 12
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 56,
+      &quot;economy&quot;: 124,
+      &quot;business&quot;: 266
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT100&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 5,
+      &quot;economy&quot;: 11,
+      &quot;business&quot;: 17
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 54,
+      &quot;economy&quot;: 106,
+      &quot;business&quot;: 398
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT276&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 13,
+      &quot;economy&quot;: 17,
+      &quot;business&quot;: 7
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 85,
+      &quot;economy&quot;: 111,
+      &quot;business&quot;: 372
+    }
+  }
+]</pre>
+<h3>36. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT011&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 20,
+      &quot;economy&quot;: 17,
+      &quot;business&quot;: 17
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 50,
+      &quot;economy&quot;: 188,
+      &quot;business&quot;: 368
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT107&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 18,
+      &quot;economy&quot;: 15,
+      &quot;business&quot;: 13
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 82,
+      &quot;economy&quot;: 121,
+      &quot;business&quot;: 446
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT258&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 15,
+      &quot;economy&quot;: 9,
+      &quot;business&quot;: 20
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 80,
+      &quot;economy&quot;: 170,
+      &quot;business&quot;: 363
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT274&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 8,
+      &quot;economy&quot;: 18,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 88,
+      &quot;economy&quot;: 162,
+      &quot;business&quot;: 310
+    }
+  }
+]</pre>
+<h3>37. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[]</pre>
+<h3>38. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT204&quot;,
+    &quot;origin&quot;: &quot;SFO&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 14,
+      &quot;economy&quot;: 0,
+      &quot;business&quot;: 4
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 53,
+      &quot;economy&quot;: 134,
+      &quot;business&quot;: 440
+    }
+  }
+]</pre>
+<h3>39. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 92,
+        &quot;economy&quot;: 133,
+        &quot;business&quot;: 470
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 17,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 50,
+        &quot;economy&quot;: 188,
+        &quot;business&quot;: 368
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 92,
+        &quot;economy&quot;: 133,
+        &quot;business&quot;: 470
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 15,
+        &quot;economy&quot;: 9,
+        &quot;business&quot;: 20
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 80,
+        &quot;economy&quot;: 170,
+        &quot;business&quot;: 363
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 7,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 92,
+        &quot;economy&quot;: 133,
+        &quot;business&quot;: 470
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 8,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 162,
+        &quot;business&quot;: 310
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 17,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 50,
+        &quot;economy&quot;: 188,
+        &quot;business&quot;: 368
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT107&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 18,
+        &quot;economy&quot;: 15,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 82,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 446
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 15,
+        &quot;economy&quot;: 9,
+        &quot;business&quot;: 20
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 80,
+        &quot;economy&quot;: 170,
+        &quot;business&quot;: 363
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 9,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 146,
+        &quot;business&quot;: 461
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 8,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 162,
+        &quot;business&quot;: 310
+      }
+    }
+  ]
+]</pre>
+<h3>40. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-26&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 76,
+        &quot;economy&quot;: 102,
+        &quot;business&quot;: 478
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT025&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;04:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-27&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 51,
+        &quot;economy&quot;: 131,
+        &quot;business&quot;: 349
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 76,
+        &quot;economy&quot;: 102,
+        &quot;business&quot;: 478
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT068&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;14:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-27&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 3,
+        &quot;business&quot;: 5
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 170,
+        &quot;business&quot;: 493
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 6,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 76,
+        &quot;economy&quot;: 102,
+        &quot;business&quot;: 478
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT085&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;09:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-27&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 86,
+        &quot;economy&quot;: 162,
+        &quot;business&quot;: 342
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT021&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 1,
+        &quot;economy&quot;: 15,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 73,
+        &quot;economy&quot;: 195,
+        &quot;business&quot;: 290
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT089&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 14,
+        &quot;business&quot;: 12
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 56,
+        &quot;economy&quot;: 124,
+        &quot;business&quot;: 266
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT100&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 11,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 106,
+        &quot;business&quot;: 398
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 14,
+        &quot;economy&quot;: 0,
+        &quot;business&quot;: 4
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 134,
+        &quot;business&quot;: 440
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT276&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-26&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 17,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 85,
+        &quot;economy&quot;: 111,
+        &quot;business&quot;: 372
+      }
+    }
+  ]
+]</pre>
+<h3>41. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT069&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 0,
+      &quot;economy&quot;: 18,
+      &quot;business&quot;: 13
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 91,
+      &quot;economy&quot;: 104,
+      &quot;business&quot;: 464
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT083&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 20,
+      &quot;economy&quot;: 19,
+      &quot;business&quot;: 14
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 58,
+      &quot;economy&quot;: 161,
+      &quot;business&quot;: 235
+    }
+  }
+]</pre>
+<h3>42. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT023&quot;,
+    &quot;origin&quot;: &quot;JFK&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;14:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 1,
+      &quot;economy&quot;: 19,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 84,
+      &quot;economy&quot;: 112,
+      &quot;business&quot;: 499
+    }
+  }
+]</pre>
+<h3>43. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT021&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 20,
+      &quot;economy&quot;: 16,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 88,
+      &quot;economy&quot;: 108,
+      &quot;business&quot;: 453
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT089&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 4,
+      &quot;economy&quot;: 5,
+      &quot;business&quot;: 7
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 69,
+      &quot;economy&quot;: 147,
+      &quot;business&quot;: 477
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT100&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 8,
+      &quot;economy&quot;: 20,
+      &quot;business&quot;: 9
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 94,
+      &quot;economy&quot;: 108,
+      &quot;business&quot;: 259
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT276&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;JFK&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 19,
+      &quot;economy&quot;: 1,
+      &quot;business&quot;: 8
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 53,
+      &quot;economy&quot;: 197,
+      &quot;business&quot;: 430
+    }
+  }
+]</pre>
+<h3>44. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;SEA&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT011&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 19,
+      &quot;economy&quot;: 3,
+      &quot;business&quot;: 7
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 88,
+      &quot;economy&quot;: 157,
+      &quot;business&quot;: 361
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT107&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 11,
+      &quot;economy&quot;: 12,
+      &quot;business&quot;: 16
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 100,
+      &quot;economy&quot;: 176,
+      &quot;business&quot;: 393
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT258&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 0,
+      &quot;economy&quot;: 8,
+      &quot;business&quot;: 10
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 91,
+      &quot;economy&quot;: 180,
+      &quot;business&quot;: 457
+    }
+  },
+  {
+    &quot;flight_number&quot;: &quot;HAT274&quot;,
+    &quot;origin&quot;: &quot;SEA&quot;,
+    &quot;destination&quot;: &quot;SFO&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 13,
+      &quot;economy&quot;: 10,
+      &quot;business&quot;: 15
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 100,
+      &quot;economy&quot;: 166,
+      &quot;business&quot;: 356
+    }
+  }
+]</pre>
+<h3>45. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[]</pre>
+<h3>46. search_direct_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SEA&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  {
+    &quot;flight_number&quot;: &quot;HAT204&quot;,
+    &quot;origin&quot;: &quot;SFO&quot;,
+    &quot;destination&quot;: &quot;SEA&quot;,
+    &quot;status&quot;: &quot;available&quot;,
+    &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+    &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+    &quot;date&quot;: null,
+    &quot;available_seats&quot;: {
+      &quot;basic_economy&quot;: 4,
+      &quot;economy&quot;: 1,
+      &quot;business&quot;: 17
+    },
+    &quot;prices&quot;: {
+      &quot;basic_economy&quot;: 100,
+      &quot;economy&quot;: 121,
+      &quot;business&quot;: 248
+    }
+  }
+]</pre>
+<h3>47. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;SFO&quot;, &quot;origin&quot;: &quot;JFK&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 104,
+        &quot;business&quot;: 464
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 3,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 157,
+        &quot;business&quot;: 361
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 104,
+        &quot;business&quot;: 464
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 8,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 180,
+        &quot;business&quot;: 457
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT069&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;12:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 18,
+        &quot;business&quot;: 13
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 104,
+        &quot;business&quot;: 464
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 10,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 166,
+        &quot;business&quot;: 356
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT011&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;15:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 3,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 157,
+        &quot;business&quot;: 361
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT107&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;09:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 11,
+        &quot;economy&quot;: 12,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 176,
+        &quot;business&quot;: 393
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT258&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;17:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 0,
+        &quot;economy&quot;: 8,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 91,
+        &quot;economy&quot;: 180,
+        &quot;business&quot;: 457
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT083&quot;,
+      &quot;origin&quot;: &quot;JFK&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;01:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 19,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 58,
+        &quot;economy&quot;: 161,
+        &quot;business&quot;: 235
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT274&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;SFO&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;20:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;22:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 13,
+        &quot;economy&quot;: 10,
+        &quot;business&quot;: 15
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 166,
+        &quot;business&quot;: 356
+      }
+    }
+  ]
+]</pre>
+<h3>48. search_onestop_flight(<code>{&quot;date&quot;: &quot;2024-05-28&quot;, &quot;destination&quot;: &quot;JFK&quot;, &quot;origin&quot;: &quot;SFO&quot;}</code>)</h3><pre>[
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 135,
+        &quot;business&quot;: 404
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT025&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;04:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;07:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-29&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 16,
+        &quot;economy&quot;: 7,
+        &quot;business&quot;: 14
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 62,
+        &quot;economy&quot;: 163,
+        &quot;business&quot;: 462
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 135,
+        &quot;business&quot;: 404
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT068&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;11:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;14:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-29&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 3,
+        &quot;economy&quot;: 12,
+        &quot;business&quot;: 19
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 81,
+        &quot;economy&quot;: 199,
+        &quot;business&quot;: 444
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT082&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;IAH&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;23:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;03:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 5,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 10
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 54,
+        &quot;economy&quot;: 135,
+        &quot;business&quot;: 404
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT085&quot;,
+      &quot;origin&quot;: &quot;IAH&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;06:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;09:30:00&quot;,
+      &quot;date&quot;: &quot;2024-05-29&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 3,
+        &quot;economy&quot;: 4,
+        &quot;business&quot;: 8
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 74,
+        &quot;economy&quot;: 163,
+        &quot;business&quot;: 352
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT021&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;01:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 20,
+        &quot;economy&quot;: 16,
+        &quot;business&quot;: 16
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 88,
+        &quot;economy&quot;: 108,
+        &quot;business&quot;: 453
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT089&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;16:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 5,
+        &quot;business&quot;: 7
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 69,
+        &quot;economy&quot;: 147,
+        &quot;business&quot;: 477
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT100&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;13:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;19:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 8,
+        &quot;economy&quot;: 20,
+        &quot;business&quot;: 9
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 94,
+        &quot;economy&quot;: 108,
+        &quot;business&quot;: 259
+      }
+    }
+  ],
+  [
+    {
+      &quot;flight_number&quot;: &quot;HAT204&quot;,
+      &quot;origin&quot;: &quot;SFO&quot;,
+      &quot;destination&quot;: &quot;SEA&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;08:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;10:00:00&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 4,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 17
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 100,
+        &quot;economy&quot;: 121,
+        &quot;business&quot;: 248
+      }
+    },
+    {
+      &quot;flight_number&quot;: &quot;HAT276&quot;,
+      &quot;origin&quot;: &quot;SEA&quot;,
+      &quot;destination&quot;: &quot;JFK&quot;,
+      &quot;status&quot;: &quot;available&quot;,
+      &quot;scheduled_departure_time_est&quot;: &quot;18:00:00&quot;,
+      &quot;scheduled_arrival_time_est&quot;: &quot;00:00:00+1&quot;,
+      &quot;date&quot;: &quot;2024-05-28&quot;,
+      &quot;available_seats&quot;: {
+        &quot;basic_economy&quot;: 19,
+        &quot;economy&quot;: 1,
+        &quot;business&quot;: 8
+      },
+      &quot;prices&quot;: {
+        &quot;basic_economy&quot;: 53,
+        &quot;economy&quot;: 197,
+        &quot;business&quot;: 430
+      }
+    }
+  ]
+]</pre></section>
+</body></html>

@@ -23,7 +23,7 @@ from pathlib import Path
 
 import tiktoken
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))  # scripts/common.py
 from common import instructions_text, task_user_id, write_tools  # noqa: E402
 
 enc = tiktoken.get_encoding("cl100k_base")

@@ -17,9 +17,11 @@ user = role-typed, escaped events:
 Message text is escaped (&, <, >), so a customer turn or a tool result can never close an
 event or open a forged one.
 
-Length and failures (spec §6.4). Every request has max_tokens = cap C.
-  * finish_reason == "length": ask once more with the prompt's limit halved (C // 2);
-    if that is cut off too, its text is used, hard-cut to C.
+Length and failures (spec §6.4). One request per round, max_tokens = cap C, and the
+prompt states the same limit C.
+  * finish_reason == "length": the text is used as written (D49 replaces D18's re-ask at
+    C // 2: in the 2026-11-24 canary 28 of 30 re-asks were cut again and the re-asks were
+    49% of summarizer tokens). `Outcome.length` records it; the evaluation counts it.
   * Any accepted text is hard-cut to C with the configured tokenizer (`cut_to`), since the
     server's count and ours can differ by a few tokens.
   * Empty text, or an exception from the request: text=None (caller: keep the old
@@ -179,13 +181,14 @@ class FakeSummarizer:
 
 
 # --------------------------------------------------------------------------- #
-# One summarization (with the length re-ask and the failure rules)
+# One summarization (one request; the failure rules)
 # --------------------------------------------------------------------------- #
 @dataclass
 class Outcome:
     text: str | None                 # None: failed; keep the old summary, drop the fold
     attempts: int = 0
     cut: bool = False                # hard-cut to the cap
+    length: bool = False             # the reply stopped at max_tokens (finish_reason "length")
     error: str | None = None
     infra: bool = False              # the failure was the endpoint's (errors.InfraError)
     usage: dict = field(default_factory=lambda: {"prompt_tokens": 0, "completion_tokens": 0})
@@ -200,38 +203,34 @@ def summarize(summarizer, policy: str, prior: str | None, fold: list[dict],
               context: list[dict], cap: int, trace=None, round_no: int | None = None,
               footer: str = "[end summary]") -> Outcome:
     user = build_input(prior, fold, context)
-    out = Outcome(text=None)
-    for attempt, limit in ((1, cap), (2, max(1, cap // 2))):
-        out.attempts = attempt
-        system = system_prompt(policy, limit)
-        try:
-            reply = summarizer.complete(system, user, cap)
-        except Exception as exc:
-            from harness.errors import InfraError, classify_llm_error
+    out = Outcome(text=None, attempts=1)
+    system = system_prompt(policy, cap)
+    try:
+        reply = summarizer.complete(system, user, cap)
+    except Exception as exc:
+        from harness.errors import InfraError, classify_llm_error
 
-            out.infra = isinstance(classify_llm_error(exc), InfraError)
-            out.error = f"{type(exc).__name__}: {exc}"[:500]
-            _log(trace, user, None, None, 0.0, None, round_no, False, attempt, limit, policy,
-                 out.error, error_class=type(exc).__name__, infra=out.infra)
-            return out
-        for k in out.usage:
-            out.usage[k] += (reply.usage or {}).get(k) or 0
-        text = _clean(reply.text, footer)
-        ok = bool(text)
-        _log(trace, user, reply.text, reply.usage, reply.latency_s, reply.finish_reason,
-             round_no, ok, attempt, limit, policy, None if ok else "empty reply",
-             error_class=None, infra=False)
-        if not ok:
-            out.error = "empty reply"
-            return out
-        if reply.finish_reason == "length" and attempt == 1:
-            continue                              # re-ask once at half the limit
-        cut = cut_to(text, cap)
-        out.text, out.cut = cut.strip() or None, cut != text
-        if out.text is None:
-            out.error = "empty after cut"
+        out.infra = isinstance(classify_llm_error(exc), InfraError)
+        out.error = f"{type(exc).__name__}: {exc}"[:500]
+        _log(trace, user, None, None, 0.0, None, round_no, False, 1, cap, policy,
+             out.error, error_class=type(exc).__name__, infra=out.infra)
         return out
-    return out   # unreachable: attempt 2 always returns
+    for k in out.usage:
+        out.usage[k] += (reply.usage or {}).get(k) or 0
+    text = _clean(reply.text, footer)
+    ok = bool(text)
+    _log(trace, user, reply.text, reply.usage, reply.latency_s, reply.finish_reason,
+         round_no, ok, 1, cap, policy, None if ok else "empty reply",
+         error_class=None, infra=False)
+    if not ok:
+        out.error = "empty reply"
+        return out
+    out.length = reply.finish_reason == "length"    # D49: used as written, no re-ask
+    cut = cut_to(text, cap)
+    out.text, out.cut = cut.strip() or None, cut != text
+    if out.text is None:
+        out.error = "empty after cut"
+    return out
 
 
 def _log(trace, user, output, usage, latency_s, finish_reason, round_no, ok, attempt, limit,

@@ -1,0 +1,183 @@
+{
+  "description": "Descriptive (fp4-35k.33), no verdict: blocks whose first user-simulator message differs between conditions despite the same input and seed, a cross-GPU check, and vLLM's resolved engine settings. See analysis/study/simulator_noise.py.",
+  "n_conditions": 13,
+  "blocks": [
+    {
+      "seed": 1,
+      "blocks": 129,
+      "differ": 89,
+      "share": 0.689922480620155,
+      "incomplete_blocks": 0,
+      "distinct_messages": {
+        "1": 40,
+        "2": 33,
+        "3": 17,
+        "4": 8,
+        "5": 12,
+        "6": 5,
+        "7": 2,
+        "8": 4,
+        "9": 3,
+        "10": 2,
+        "12": 3
+      },
+      "by_domain": {
+        "airline": {
+          "blocks": 26,
+          "differ": 16
+        },
+        "retail": {
+          "blocks": 103,
+          "differ": 73
+        }
+      }
+    },
+    {
+      "seed": 2,
+      "blocks": 129,
+      "differ": 82,
+      "share": 0.6356589147286822,
+      "incomplete_blocks": 0,
+      "distinct_messages": {
+        "1": 47,
+        "2": 18,
+        "3": 22,
+        "4": 15,
+        "5": 8,
+        "6": 6,
+        "7": 2,
+        "8": 3,
+        "9": 3,
+        "10": 3,
+        "12": 1,
+        "13": 1
+      },
+      "by_domain": {
+        "airline": {
+          "blocks": 26,
+          "differ": 12
+        },
+        "retail": {
+          "blocks": 103,
+          "differ": 70
+        }
+      }
+    },
+    {
+      "seed": 3,
+      "blocks": 129,
+      "differ": 82,
+      "share": 0.6356589147286822,
+      "incomplete_blocks": 0,
+      "distinct_messages": {
+        "1": 47,
+        "2": 33,
+        "3": 15,
+        "4": 10,
+        "5": 4,
+        "6": 4,
+        "7": 7,
+        "8": 5,
+        "9": 1,
+        "11": 2,
+        "13": 1
+      },
+      "by_domain": {
+        "airline": {
+          "blocks": 26,
+          "differ": 13
+        },
+        "retail": {
+          "blocks": 103,
+          "differ": 69
+        }
+      }
+    }
+  ],
+  "cross_checks": [
+    {
+      "reference": "results/2026-11-25-core-qwen3.5-9b-seed1-dtai",
+      "other": "results/2026-11-24-core-qwen3.5-9b",
+      "episodes": 113,
+      "same": 49,
+      "share_same": 0.4336283185840708,
+      "seeds": [
+        1
+      ]
+    }
+  ],
+  "engine": [
+    {
+      "run": "results/2026-11-25-core-qwen3.5-9b-seed1-dtai",
+      "role": "analysed",
+      "job": "3679358_0",
+      "gpu": "NVIDIA GH200 120GB",
+      "max_num_batched_tokens": 8192,
+      "max_decode_cudagraph_capture_requests": 512,
+      "max_cudagraph_capture_size": 512,
+      "kv_cache_tokens": 1815387,
+      "max_concurrency": 44.32,
+      "kv_cache_memory_gib": 66.09,
+      "attention_backend": "FLASH_ATTN",
+      "enable_prefix_caching": true,
+      "enable_chunked_prefill": true,
+      "max_seq_len": 40960,
+      "vllm_version": "0.34.0",
+      "max_num_batched_tokens_from": "scheduler"
+    },
+    {
+      "run": "results/2026-11-25-core-qwen3.5-9b-seed2",
+      "role": "analysed",
+      "job": "3678714_0",
+      "gpu": "NVIDIA GH200 120GB",
+      "max_num_batched_tokens": 8192,
+      "max_decode_cudagraph_capture_requests": 512,
+      "max_cudagraph_capture_size": 512,
+      "kv_cache_tokens": 1815387,
+      "max_concurrency": 44.32,
+      "kv_cache_memory_gib": 66.09,
+      "attention_backend": "FLASH_ATTN",
+      "enable_prefix_caching": true,
+      "enable_chunked_prefill": true,
+      "max_seq_len": 40960,
+      "vllm_version": "0.34.0",
+      "max_num_batched_tokens_from": "scheduler"
+    },
+    {
+      "run": "results/2026-11-26-core-qwen3.5-9b-seed3-dtai",
+      "role": "analysed",
+      "job": "3684152_0",
+      "gpu": "NVIDIA GH200 120GB",
+      "max_num_batched_tokens": 8192,
+      "max_decode_cudagraph_capture_requests": 512,
+      "max_cudagraph_capture_size": 512,
+      "kv_cache_tokens": 1815387,
+      "max_concurrency": 44.32,
+      "kv_cache_memory_gib": 66.09,
+      "attention_backend": "FLASH_ATTN",
+      "enable_prefix_caching": true,
+      "enable_chunked_prefill": true,
+      "max_seq_len": 40960,
+      "vllm_version": "0.34.0",
+      "max_num_batched_tokens_from": "scheduler"
+    },
+    {
+      "run": "results/2026-11-24-core-qwen3.5-9b",
+      "role": "cross-check",
+      "job": "24488165_0",
+      "gpu": "NVIDIA A40",
+      "max_num_batched_tokens": 2048,
+      "max_decode_cudagraph_capture_requests": 256,
+      "max_cudagraph_capture_size": 512,
+      "kv_cache_tokens": 625952,
+      "max_concurrency": 15.28,
+      "kv_cache_memory_gib": 22.52,
+      "attention_backend": "FLASH_ATTN",
+      "enable_prefix_caching": true,
+      "enable_chunked_prefill": true,
+      "max_seq_len": 40960,
+      "vllm_version": "0.34.0",
+      "max_num_batched_tokens_from": "compile_ranges_endpoints"
+    }
+  ]
+}

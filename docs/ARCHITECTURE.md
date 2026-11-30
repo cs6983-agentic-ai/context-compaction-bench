@@ -8,7 +8,10 @@ row in a CSV. Every function and file named here exists in the repo at the time 
 
 The design behind it is `docs/superpowers/specs/2026-11-19-fp4-design.md` (cited "spec §n").
 The method it implements is `paper/fp2/method.md` (cited "FP2 §n"). Every place where the code
-departs from either one is listed in `docs/DEVIATIONS.md` (cited "D1"–"D26").
+departs from either one is listed in `docs/DEVIATIONS.md` (cited "D1"–"D67").
+
+*Update 2026-11-28:* the state table in §2 and the run and seed lines below are current as of
+the final analysis (seeds 1-3, `results/final-2026-11-28/`). Other sections still describe the code at `6879b64`.
 
 Contents
 
@@ -101,18 +104,18 @@ the gold writes from it (spec §7).
 | Trace format v1 + exact view reconstruction | MUST | built |
 | Resumable sweep, `run.json`, `attempts.csv`, SLURM scripts | MUST | built |
 | Offline firing replay + `make reproduce` for budgets and replay | MUST | built; `results/replay/` committed |
-| Smoke test runner (`harness/smoke.py`, `slurm/smoke.sbatch`) | MUST | built; no smoke run is committed under `results/` yet |
-| Pilot and sweep runs | MUST | **not run yet** (no `results/sweep/` directory) |
+| Smoke test runner (`harness/smoke.py`, `slurm/smoke.sbatch`) | MUST | built; run in `results/2026-11-23-smoke-qwen3.5-9b/` (gate G1) |
+| Pilot and sweep runs | MUST | pilot + canary in `results/2026-11-24-pilot-qwen3.5-9b/` (gate G2); sweep seeds 1–3 done (`results/2026-11-25-core-qwen3.5-9b-seed1-dtai/`, `-seed2/`, `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/`; D53, D54, D56); final analysis in `results/final-2026-11-28/` (PREREG A4) |
 | Evaluator: matching, labels, leaf scoring | MUST | built (`matching.py`) |
 | Evaluator: instruction-level provenance, `CustomerIndex` | MUST | built (`provenance.py`) |
-| Evaluator: per-episode provenance label (H2's primary stratifier) | MUST | **not built**: `provenance.episode_labels` raises `NotImplementedError` |
-| Evaluator: value-in-context, under-pressure, tokens-since-visible, confusion rates, success, tokens | MUST | **not built**: `measures.py` holds only view reconstruction |
-| `run_eval.py` CLI writing `eval/*.csv` | MUST | **in progress** (separate branch at the time of writing) |
+| Evaluator: per-episode provenance label (H2's primary stratifier) | MUST | built (`provenance.episode_labels`) |
+| Evaluator: value-in-context, under-pressure, tokens-since-visible, confusion rates, success, tokens | MUST | built (`measures.py`, `run_eval.py`) |
+| `run_eval.py` CLI writing `eval/*.csv` | MUST | built (`make eval`) |
 | Statistics core, hypothesis verdicts, F1/F3/F5/F7/T1/T9 | MUST | built; verdict thresholds follow the approved `PREREG.md` |
 | `analysis/study/PREREG.md` (approved, frozen) | MUST | done: approved 2026-11-20, frozen before the pilot (commit `ee1160d`) |
 | Viewer showing the context before/after each compaction | SHOULD | minimal FP3 table viewer; the full viewer is in progress |
-| Annotation tooling (`analysis/annotate/`) | SHOULD | **not built** |
-| `numbers.tex`, remaining figures, GEE | SHOULD | **not built** |
+| Annotation tooling (`analysis/annotate/`) | SHOULD | built; labelling not done yet (needs teammates) |
+| `numbers.tex`, remaining figures, GEE | SHOULD | built (`numbers.py`, `present.py`, `gee.py`) |
 
 ---
 
@@ -169,7 +172,7 @@ context_manager → summarizer → agent → errors → trace → sweep. The res
   cap from the file and refuses a file built with another tokenizer or another preload
   (`BudgetMismatch`). This replaced FP3's hard-coded `d_ref_tokens=1900`, `max_steps=30`
   (defect 5).
-- **CLI:** `python -m harness.budgets --tokenizer qwen3-8b --out budgets/qwen3-8b.json`.
+- **CLI:** `python -m harness.budgets --tokenizer qwen3.5-9b --out budgets/qwen3.5-9b.json`.
 - **Spec:** §6.2, §6.6; FP2 §2.4; D5, D6, D7.
 
 ### `replay.py` — does compaction actually fire? (164 lines)
@@ -228,7 +231,9 @@ The heart of the study. One **stateful** manager per episode.
   - `L2`: replace the oldest tool results with `placeholder(...)` text
     `[output hidden: tool({...args})]`; if still over r·B, truncate (defect 2: always, D12).
   - `L3` and `L4`, via `SummarizingManager`: fold the oldest units into a running summary.
-    L3 folds any unit; L4 folds only tool units and keeps customer and agent text verbatim.
+    L3 folds any unit; L4 folds only tool units and keeps customer turns and agent messages
+    without tool calls verbatim. Text the agent writes in a tool-call message is folded with
+    its unit (87% of live tool-call messages carry text; D20 correction).
     The summary cap C is reserved *before* the call (`_choose_fold`), the summary is
     returned by `summary_block()` and placed in the system message (D16, D17, D20).
 - **Key functions to show:** `ContextManager.compact`, `_fire`, `L2._compact_round`,
@@ -238,9 +243,10 @@ The heart of the study. One **stateful** manager per episode.
 ### `summarizer.py` and `prompts/` — L3/L4 summaries (290 lines)
 - **Purpose:** `summarize(...)` builds the summarizer's input as role-typed, escaped
   `<EVENT role=...>` blocks plus the still-visible dialogue as read-only `<CONTEXT>`
-  (`build_input`, `render_events`), calls the injected summarizer, and handles failures:
-  `finish_reason == length` → re-ask once at half the limit (D18), then `cut_to` the cap C;
-  empty reply or exception, infrastructure errors included → return `text=None` (`infra`
+  (`build_input`, `render_events`), makes one request per round (max_tokens = C), and handles
+  failures: `finish_reason == length` → the text is used as written, with no re-ask
+  (`Outcome.length` records it; D49 replaced D18's half-limit re-ask); any accepted text is
+  hard-cut to the cap C with our tokenizer (`cut_to`); empty reply or exception, infrastructure errors included → return `text=None` (`infra`
   set for an endpoint failure), so the manager keeps the old summary and drops the units it
   would have folded; the episode goes on and is not re-run (D39, which replaces D19).
 - **Implementations:** `Summarizer` is a protocol. `FakeSummarizer` is scripted (tests).
@@ -305,7 +311,7 @@ The heart of the study. One **stateful** manager per episode.
 ### Smaller files
 | File | Lines | What it does |
 |---|---|---|
-| `run.py` | 63 | `python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1` runs one episode; `python -m harness.run sweep|preflight|budgets|replay ...` forwards to those modules. |
+| `run.py` | 127 | `python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1` runs one episode (`--study`: the core manifest's tokenizer, budgets and step cap; thinking off for Ollama models); `python -m harness.run sweep|preflight|budgets|replay ...` forwards to those modules. |
 | `smoke.py` | 234 | the Nov 21 smoke test (spec §10): n retail tasks × {L0, L2} at seed 0, vLLM metrics before/after, projected sweep cost (`summarize`, `metric_deltas`). |
 | `reproduce.py` | 84 | `compare_budgets`, `compare_replay`: rebuilt files must equal the committed ones (`make reproduce`, spec §8, D26). |
 | `viewer.py` | 38 | trace → one HTML table, one row per record (FP3 viewer; the before/after viewer is in progress). |
@@ -350,7 +356,9 @@ The heart of the study. One **stateful** manager per episode.
 `python -m harness.evaluation.run_eval --run results/<run>` walks `results/<run>/episodes/`, calls the functions above and
 writes `results/<run>/eval/*.csv` (dictionary: `docs/evaluation-csv.md`). It applies the
 pre-registered exclusions in `analysis/study/exclusions.json` (`analysis/study/exclusions.py`,
-PREREG §11, U14/U17) to every condition and records them in `eval/exclusions.json`.
+PREREG §11, U14/U17, A2) to every condition and records them in `eval/exclusions.json`. A2
+zero-call blocks are the exception: they are evaluated, and the analysis drops them (primary)
+or keeps them (`--keep-a2`, sensitivity).
 
 ---
 
@@ -427,15 +435,16 @@ Makefile targets (`make help` lists them):
 | `smoke`, `sweep SEEDS=1` | Delta login node | `sbatch` the smoke job / the sweep array |
 | `collect RUN=...` | anywhere | merge a sweep's per-invocation logs |
 | `eval RUN=...` | laptop | `run_eval` → `<run>/eval/*.csv` + `eval/exclusions.json` (`TOKENIZER=`, `EXCLUSIONS=`) |
+| `a2 RUN=...` | laptop | `analysis.study.first_turn --write` → rule A2 entries and the scanned seeds (`a2_scanned_seeds`) in `analysis/study/exclusions.json`; `analysis` refuses a seed not scanned |
 | `analysis RUN=...` | laptop | `analysis.study` → `<run>/analysis/` figures, tables, `hypotheses.json`, `numbers.tex` (`N_BOOT=`) |
 
 ---
 
 ## 7. The life of one episode
 
-Take `retail_0_L2_r0.5_s1`: retail task 0, observation masking, r = 0.5, seed 1, Qwen3-8B.
-From `budgets/qwen3-8b.json`: P = 12,490, D_ref = 1,806, so B = 12,490 + ⌊0.25 × 1,806⌋ = 12,941
-and the target is r·B = 6,470 tokens.
+Take `retail_0_L2_r0.5_s1`: retail task 0, observation masking, r = 0.5, seed 1, Qwen3.5-9B.
+From `budgets/qwen3.5-9b.json`: P = 12,587, D_ref = 1,863, so B = 12,587 + ⌊0.25 × 1,863⌋ = 13,052
+and the target is r·B = 6,526 tokens.
 
 ```
 manifest row ──► sweep.expand / select ──► sweep.run_config ──► RunConfig
@@ -494,15 +503,15 @@ Step by step, with file:line at commit `6879b64`:
 
 ```
 visible history tokens (view + summary)
-     B = 12,941 ┤        ╱│        ╱│        ╱│       fires when the view is over B
+     B = 13,052 ┤        ╱│        ╱│        ╱│       fires when the view is over B
                 │      ╱  │      ╱  │      ╱  │
                 │    ╱    │    ╱    │    ╱    │
                 │  ╱      │  ╱      │  ╱      │
                 │╱        │╱        │╱        │╱
-  r·B = 6,470   ┤         └ round 1 └ round 2 └ round 3   compacted to <= r·B
+  r·B = 6,526   ┤         └ round 1 └ round 2 └ round 3   compacted to <= r·B
                 │
                 └──────────────────────────────────────► model calls
-   (P alone is 12,490, so the first round must compact part of the preload itself)
+   (P alone is 12,587, so the first round must compact part of the preload itself)
 ```
 
 Between rounds the view grows by about (1 − r)·B tokens, so r controls both how much is kept
@@ -513,7 +522,7 @@ and how often compaction fires (spec §6.3). L0 is the flat line: it never fires
   simulator, so the seed goes with every agent and simulator request.
 - Empty-reply retries use seed + k (`agent.py:105`).
 - `LiteLLMSummarizer` uses the episode seed (`config.summarizer_args`).
-- Smoke and pilot use seed 0, the sweep seeds 1 and 2 (manifest `seeds`).
+- Smoke and pilot use seed 0, the sweep seeds 1, 2 and 3 (manifest `seeds`; seed 3 added by PREREG A2).
 - The bootstrap uses `stats.DEFAULT_SEED` = 20261207.
 - vLLM is not bitwise-deterministic, so results are reproduced by replaying the logged
   traces, not by re-running the model (spec §8).
@@ -539,7 +548,8 @@ The trace stores message indices, never message text; the text is in `<id>.sim.j
 
 ## 9. How to verify the claims: which test proves what
 
-`uv run pytest -q` runs 640 unit tests (no GPU, no LLM, no network). `uv run pytest -q -m
+`uv run pytest -q` runs the unit tests (no GPU, no LLM, no network; 1,186 passed on
+2026-11-27). `uv run pytest -q -m
 integration` adds the tokenizer calibration and the all-129-task checks.
 
 | Claim | Test |
@@ -556,7 +566,7 @@ integration` adds the tokenizer calibration and the all-129-task checks.
 | Token counts match the real chat templates | `tests/test_tokens_calibration.py` (integration) |
 | A gold replay scores 1.0 with every write correct | `tests/test_scripted_gold_episode.py` |
 | View reconstruction equals the logged hash at every call | `tests/test_trace_reconstruction.py::test_reconstructed_view_hash_equals_logged_hash_at_every_call` |
-| L3/L4 summaries: cap, re-ask, failure rules | `tests/test_summarizer.py`, `test_summarizer_rounds.py`, `test_context_manager_summary.py`, `test_scripted_summary_episode.py` |
+| L3/L4 summaries: cap, length cuts (no re-ask, D49), failure rules | `tests/test_summarizer.py`, `test_summarizer_rounds.py`, `test_context_manager_summary.py`, `test_scripted_summary_episode.py` |
 | Matching labels mutated replays correctly | `tests/test_matching_tau2.py` (dropped write, swapped payment, wrong order) |
 | Provenance labeler reproduces the FP2 analysis | `tests/test_provenance_tau2.py::test_rows_reproduce_provenance_json` |
 | Bootstrap recovers a planted 15-pp effect; Holm matches statsmodels | `tests/test_stats.py::test_bootstrap_recovers_planted_15pp_effect`, `test_holm_matches_statsmodels` |
@@ -573,12 +583,12 @@ integration` adds the tokenizer calibration and the all-129-task checks.
 | τ²-bench version | `harness/config.py: TAU2_SHA`, `scripts/setup_tau2.sh` | D1 |
 | Budgets per task + step cap | `budgets/qwen3-8b.json`, `budgets/qwen3.5-9b.json` | commit `cb6a00e`; sha256 pinned in each manifest |
 | Preflight reports (all 129 tasks, `ok`) | `preflight/qwen3-8b.json`, `preflight/qwen3.5-9b.json` | commit `8eacae5`; the sweep refuses to start without them |
-| Manifests (3,354 episodes each) | `manifests/core-qwen3-8b.json`, `manifests/core-qwen3.5-9b.json` | model ids and HF revisions, budgets sha256 |
-| Firing replay | `results/replay/<model>.json`, `.first_fire.csv`; hand-check `results/replay/qwen3.5-9b.handcheck.md` (pending, user) | `make reproduce` |
+| Manifest (`core-qwen3.5-9b`: 5,031 episodes; seed 3 reached fp4 in `0014cfe`, same content as `7a71618` on `sweep-seed3`) | `manifests/core-qwen3.5-9b.json` | model ids and HF revisions, budgets sha256 |
+| Firing replay | `results/replay/<model>.json`, `.first_fire.csv`; hand-check `results/replay/qwen3.5-9b.handcheck.md` (done, PREREG A3) | `make reproduce` |
 | Summarizer prompts | `harness/prompts/summarize_L3.txt`, `summarize_L4.txt` | hash in every trace's meta |
 | vLLM flags | `slurm/serve_vllm.sh`, `slurm/models/*.env` | recorded per job in `logs/.../server.json` |
 | Pre-registration | `analysis/study/PREREG.md` (approved 2026-11-20, frozen) | spec §9 |
-| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D26 |
+| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D67 |
 | Runs | `results/<run>/` (see `results/README.md`) | immutable once committed |
 
 ---

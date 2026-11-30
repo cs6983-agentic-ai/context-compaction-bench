@@ -1,0 +1,4 @@
+item,scope,statistic,point,ci_lo,ci_hi,threshold,framing,n_episodes,n_hi_leaves,n_dep_leaves,seeds,note
+8.4,all,"dependence share, L0",0.03768763973171511,0.02343603880922693,0.05294584573848399,0.05,cost of recovering compacted state,387,3131,118,"1,2,3",framing rule on the all-tasks point estimate (< 5%)
+8.4,airline,"dependence share, L0",0.05825242718446602,0.022218390804597702,0.09683084457289654,0.05,,78,927,54,"1,2,3",per domain: descriptive
+8.4,retail,"dependence share, L0",0.029038112522686024,0.01710442011412885,0.04386125452724049,0.05,,309,2204,64,"1,2,3",per domain: descriptive

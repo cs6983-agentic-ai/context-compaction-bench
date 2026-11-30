@@ -1,0 +1,5 @@
+outcome,label,family,link,cov_struct,cov_type,clusters,n_clusters,cluster_size_min,cluster_size_max,n_obs,n_episodes,n_events,dep_param,converged,reference,domain_reference,covariates,statsmodels,warnings,note
+accuracy,gold write correct,binomial,logit,exchangeable,robust,"task (domain, task)",129,39,195,8697,5031,5124,0.24323284298357345,True,L0,airline,,0.15.0,,
+missing,gold write missing,binomial,logit,exchangeable,robust,"task (domain, task)",129,39,195,8697,5031,2463,0.23018502316597778,True,L0,airline,,0.15.0,,
+success,task success,binomial,logit,exchangeable,robust,"task (domain, task)",129,39,39,5031,5031,2418,0.3740896783957511,True,L0,airline,,0.15.0,,
+confused,any same-customer confusion,binomial,logit,exchangeable,robust,"task (domain, task)",129,39,39,5031,5031,491,0.30070011204988084,True,L0,airline,,0.15.0,,

@@ -41,6 +41,8 @@ CLI (also `python -m harness.run sweep ...`):
   python -m harness.sweep list    --manifest M [--seeds 1] [--shard 0/10] [--limit N]
   python -m harness.sweep run     --manifest M --out DIR --api-base URL [--shard i/n] ...
   python -m harness.sweep collect --out DIR [--manifest M]   merge runs/* -> run.json, attempts.csv
+                                   after the D52 integrity check (exit 1, nothing written,
+                                   if a trace lacks one meta/end or an episode has 2 done/timeout)
   python -m harness.sweep profile --manifest M               slurm/models profile to serve
   python -m harness.sweep check   --manifest M [--seeds 1] [--shard i/n]
                                    preflight + budgets guard, no server (before vLLM starts)
@@ -60,6 +62,7 @@ import sys
 import threading
 import time
 import urllib.request
+import zlib
 from collections import Counter
 from concurrent.futures import ThreadPoolExecutor, as_completed
 
@@ -758,7 +761,51 @@ def cmd_run(a, argv, run_fn=None, list_models=served_models) -> int:
     return exit_code(counts)
 
 
+MAX_LISTED = 50   # integrity problems printed in full; the rest are counted
+FINAL = ("done", TIMEOUT)   # terminal attempt statuses: at most one per episode
+
+
+def integrity_problems(out_dir) -> tuple[int, list[str]]:
+    """(traces checked, problems) for the D52 checks that `collect` enforces:
+      * every trace (episodes/*.trace.jsonl.gz and the set-aside episodes/infra/ ones) reads
+        cleanly and has exactly one `meta` record (first) and one `end` record (last);
+      * the merged attempts.csv (runs/*/attempts.csv) has at most one terminal row (`done`
+        or `timeout`: a final outcome, never re-run) per episode.
+    Two jobs that both run an episode (D52's lock takeover and NFS risks) leave two terminal
+    rows and may leave a corrupted trace; analysis must not start on such a run. Only record
+    kinds and attempt statuses are read."""
+    eps = pathlib.Path(out_dir) / "episodes"
+    paths = sorted(eps.glob("*.trace.jsonl.gz")) + sorted(eps.glob("infra/*.trace.jsonl.gz"))
+    problems = []
+    for p in paths:
+        name = p.relative_to(eps).as_posix()
+        try:
+            kinds = trace.record_kinds(str(p))
+        except (OSError, EOFError, ValueError, zlib.error) as e:
+            problems.append(f"{name}: unreadable ({type(e).__name__})")
+            continue
+        problems += [f"{name}: {m}" for m in trace.structure_problems(kinds)]
+    final = Counter(r["episode_id"] for r in runlog.attempt_rows(out_dir)
+                    if r["status"] in FINAL)
+    problems += [f"attempts.csv: {eid} has {n} terminal (`done`/`timeout`) rows "
+                 "(expected at most 1)" for eid, n in sorted(final.items()) if n > 1]
+    return len(paths), problems
+
+
 def cmd_collect(a) -> int:
+    n_traces, problems = integrity_problems(a.out)
+    if problems:
+        for line in problems[:MAX_LISTED]:
+            print(f"integrity: {line}", file=sys.stderr)
+        if len(problems) > MAX_LISTED:
+            print(f"integrity: ... and {len(problems) - MAX_LISTED} more", file=sys.stderr)
+        print(f"collect FAILED: {len(problems)} integrity problem"
+              f"{'' if len(problems) == 1 else 's'} in {a.out} ({n_traces} traces checked; "
+              "D52: one meta and one end record per trace, at most one done/timeout row per "
+              "episode). run.json and attempts.csv were not written.", file=sys.stderr)
+        return 1
+    print(f"integrity OK: {n_traces} traces with one meta and one end record each; "
+          "no episode has two terminal (done/timeout) rows")
     extra = {}
     if a.manifest:
         specs = expand(load_manifest(a.manifest))

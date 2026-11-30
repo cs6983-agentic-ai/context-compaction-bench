@@ -118,9 +118,71 @@ def test_numbers_tex_fills_every_computable_macro(run):
         assert m[nb.macro_name(h, "Reason")] != NA
     assert m["PreconditionMet"] in ("met", "not met") and m["PreconditionReason"] != NA
     assert (m["BootReplicates"], m["BootSeed"]) == (str(N_BOOT), str(stats.DEFAULT_SEED))
-    assert (m["ExclusionEntries"], m["ExcludedEpisodes"]) == ("0", "0")
+    from analysis.study import exclusions as ex      # the committed file's entries of the
+    seeds = {1}                                       # grid's seed (A2; none hits its tasks)
+    applied = [e for e in ex.load().entries if e["scope"] != "block" or e["seed"] in seeds]
+    assert (m["ExclusionEntries"], m["ExcludedEpisodes"]) == (str(len(applied)), "0")
     # design and exclusion macros come from committed files: none is \NA
     design = nb.merge(nb.design_numbers(), nb.exclusion_numbers(0, 0, 0, 0))
     assert [k for k in design if m[k] == NA] == []
-    na = sorted(k for k, v in m.items() if v == NA)
-    assert len(na) < len(m) // 10, na
+    # PREREG §8 macros (secondary.py): the same as in process with the same W; every analysis
+    # runs on the full grid, so \NA only where a value is undefined (e.g. no dependence write)
+    from analysis.study import secondary as sec
+    res = sec.compute(df, lv, W)
+    assert res["skipped"] == {}
+    for t in ("h2", "refetch", "dependence"):
+        assert not (res[t]["note"] == "not run").any(), t
+    smac = sec.macros(res)
+    assert {k: m[k] for k in smac} == {k: v.value for k, v in smac.items()}
+    # T24 (h2_instruction.py, post hoc): its strict rows need --h2-strict-labels, so they are
+    # \NA here by design; the instruction-label I is computable on the grid
+    from analysis.study import h2_instruction as h2i
+    tmac = h2i.macros(None)
+    assert m["HTwoInstrIPoint"] != NA and m["HTwoStrictIPoint"] == NA
+    # cache-aware cost (fp4-35k.34): the grid's traces use cl100k (no chat template), so T22 is
+    # skipped and its macros are \NA by design
+    from analysis.study import cache_cost as cc
+    cmac = cc.macros(None)
+    assert all(m[k] == NA for k in cmac)
+    # annotation κ and the D59 sensitivity (fp4-35k.47) need --human-labels: \NA by design
+    from analysis.study import annotation_sens as asn
+    amac = asn.macros(None)
+    assert all(m[k] == NA for k in amac)
+    na = sorted(k for k, v in m.items()
+                if v == NA and k not in smac and k not in cmac and k not in tmac
+                and k not in amac)
+    assert len(na) < (len(m) - len(smac) - len(cmac) - len(tmac) - len(amac)) // 10, na
+    # §8.4, all tasks: defined on the grid (a share of 0 is a value), so never \NA
+    assert [k for k in _all_tasks(smac, ("Refetch",)) if m[k] == NA] == []
+    # §8.5: no L0 value of the grid is last visible > 4k tokens before its write (max ~3.8k),
+    # so the subset is empty and its contrasts are undefined; test_dependence_subset_macros_
+    # filled covers them on the same CSVs with a lower cutoff
+    assert lv["dependence_l0"].astype(str).str.lower().eq("false").all()
+    assert res["dependence"]["n_episodes"].sum() == 0
+
+
+def _all_tasks(macros, prefixes):
+    """The §8 macros of the all-tasks rows (per-domain shares left out)."""
+    return [k for k in macros if k.startswith(prefixes)
+            and not k.startswith(("RefetchShareAirline", "RefetchShareRetail"))]
+
+
+def test_dependence_subset_macros_filled(run, tmp_path):
+    """The evaluator's CSVs with dependence_l0 recomputed at a 1,000-token cutoff (the grid's
+    histories are too short for 4,000): every all-tasks §8.4 and §8.5 macro is filled."""
+    from analysis.study import secondary as sec
+    from analysis.study.__main__ import main
+    from tests.test_numbers import parse
+
+    out, _ = run
+    ev = tmp_path / "run" / "eval"
+    shutil.copytree(out / "eval", ev)
+    lv = pd.read_csv(ev / "leaves.csv")
+    lv["dependence_l0"] = lv["tokens_since_visible_l0"].fillna(0) > 1000
+    assert lv["dependence_l0"].any()
+    lv.to_csv(ev / "leaves.csv", index=False)
+    assert main(["--run", str(tmp_path / "run"), "--n-boot", str(N_BOOT)]) == 0
+    m = parse((tmp_path / "run" / "analysis" / "numbers.tex").read_text())
+    names = _all_tasks(sec.macros(None), ("Refetch", "Dep"))
+    assert len(names) > 80
+    assert [k for k in names if m[k] == NA] == []
