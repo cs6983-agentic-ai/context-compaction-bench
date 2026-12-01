@@ -1,6 +1,6 @@
 # Working with GPU jobs on Delta
 
-`slurm/fp4jobs.sh` wraps the Slurm commands we use. Run it on a Delta **login node**.
+`slurm/fp4jobs.sh` wraps the Slurm commands we use. Run it on a Delta login node.
 GPU work only ever happens inside a submitted job.
 
 ## Install (one time)

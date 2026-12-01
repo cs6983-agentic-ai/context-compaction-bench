@@ -37,9 +37,9 @@ does it still call tools with the right arguments? To answer it, the code runs �
 customer-service conversations under five context policies (L0–L4), saves everything that
 happened, then grades and analyses the saved files.
 
-The code is split into three layers. **They talk to each other only through files on disk.**
-That is the main design choice: layer 1 needs a GPU, layers 2 and 3 do not, so the evaluator
-and the analysis can be built, fixed and re-run on a laptop from committed traces (spec §5).
+The code is split into three layers, and they talk to each other only through files on disk.
+We chose this because layer 1 needs a GPU and layers 2 and 3 do not, so the evaluator and the
+analysis can be built, fixed and re-run on a laptop from committed traces (spec §5).
 
 ```
   inputs (committed)                       LAYER 1  harness/            needs vLLM on a GPU
@@ -209,7 +209,7 @@ context_manager → summarizer → agent → errors → trace → sweep. The res
 - **Spec:** §6.5, §6.7; FP2 §2.2.
 
 ### `context_manager.py` — the five policies (405 lines, over the 300 target)
-The heart of the study. One **stateful** manager per episode.
+The policies under test. One stateful manager per episode.
 
 - **Input/output:** `compact(history)` gets the full history as dicts before every model call
   and returns `(view, event_or_None)`: what the model sees after the pinned system prompt,
@@ -259,7 +259,7 @@ The heart of the study. One **stateful** manager per episode.
 ### `agent.py` — `CompactingAgent` (121 lines)
 - **Purpose:** τ²'s `LLMAgent`, with one method overridden: `_generate_next_message`. Before
   each model call it turns `state.messages` into dicts, asks the manager for the view, writes
-  a `compaction` record if a round fired, and sends **pinned system prompt + view** to the
+  a `compaction` record if a round fired, and sends the pinned system prompt + view to the
   model. `state.messages` itself stays the complete trajectory.
 - **Key functions:** `_generate_next_message`; `_system_messages` (appends the L3/L4 summary
   block to the one system message, leaving the pinned text byte-identical);
@@ -272,7 +272,7 @@ The heart of the study. One **stateful** manager per episode.
 ### `errors.py` — how an agent-side failure ends an episode (85 lines)
 - **Purpose:** `AgentTermination` subclasses name the ending: `EmptyAgentResponse`
   (`agent_empty`), `ContextOverflow` (τ²'s `CONTEXT_WINDOW_EXCEEDED`), `InfraError`
-  (connection, timeout, 5xx; the only **retryable** one), `ModelError` (malformed output).
+  (connection, timeout, 5xx; the only retryable one), `ModelError` (malformed output).
   `classify_llm_error(exc)` maps a LiteLLM exception to one of them, or `None` to re-raise.
 - **Why:** at the pinned τ² SHA an exception inside the agent escapes the orchestrator and
   the trajectory is lost. `tau2_adapter.close_early` catches it and closes the run properly.
@@ -357,14 +357,14 @@ The heart of the study. One **stateful** manager per episode.
 writes `results/<run>/eval/*.csv` (dictionary: `docs/evaluation-csv.md`). It applies the
 pre-registered exclusions in `analysis/study/exclusions.json` (`analysis/study/exclusions.py`,
 PREREG §11, U14/U17, A2) to every condition and records them in `eval/exclusions.json`. A2
-zero-call blocks are the exception: they are evaluated, and the analysis drops them (primary)
+zero-call blocks are the exception. They are evaluated, and the analysis drops them (primary)
 or keeps them (`--keep-a2`, sensitivity).
 
 ---
 
 ## 5. Layer 3: the analysis (`analysis/study/`)
 
-Layer 3 reads **only** the eval CSVs. No τ², no traces.
+Layer 3 reads only the eval CSVs. It does not import τ² or read traces.
 
 ### `stats.py` — the statistics core (481 lines, over the 300 target)
 - **Purpose:** a paired, task-clustered, domain-stratified bootstrap. `weights(...)` draws one
@@ -378,7 +378,7 @@ Layer 3 reads **only** the eval CSVs. No τ², no traces.
 - **Spec:** §6.11; PREREG §4–§5.
 
 ### `hypotheses.py` — verdicts (540 lines, over the 300 target)
-- **Purpose:** one pure function per hypothesis — `h1a`, `h1b`, `h2`, `h3a`, `h3b`, `h4` — plus
+- **Purpose:** one pure function per hypothesis (`h1a`, `h1b`, `h2`, `h3a`, `h3b`, `h4`) plus
   `precondition` (assay sensitivity: is L0 − L1 at r = 0.3 big enough to test anything?). They
   take estimates (`Est`: point, CI, p) and return a `Result` with a `Verdict` (supported /
   disconfirmed / partial / inconclusive) and a reason. `evaluate(df, W)` computes every
@@ -419,7 +419,7 @@ any change is a dated amendment appended in its §14 (spec §9).
 | `slurm/sweep.sbatch` | 10-task array; each task serves the model on 1 GPU and runs one shard |
 | `slurm/fp4jobs.sh` | login-node helper: `status`, `watch`, `submit`, `out`, `info`, `history`, `cancel` |
 
-The harness runs **inside the same SLURM job** as vLLM and talks to it on `127.0.0.1:8000`.
+The harness runs inside the same SLURM job as vLLM and talks to it on `127.0.0.1:8000`.
 The step-by-step guide is `docs/setup/delta.md`; job handling is `docs/setup/delta-jobs.md`.
 
 Makefile targets (`make help` lists them):
@@ -482,8 +482,8 @@ Step by step, with file:line at commit `6879b64`:
    `harness/tau2_adapter.py:359`) creates the `CompactingAgent` (`:383`), attaches the manager
    (`:389`), builds the `Orchestrator` (`:397`) and runs it (`:408`). On every agent turn,
    `CompactingAgent._generate_next_message` (`harness/agent.py`):
-   - `to_dicts(state.messages)` (`agent.py:53`) — the full history so far;
-   - `self._mgr.compact(history)` (`:54`) — fires only if the visible history is over B;
+   - `to_dicts(state.messages)` (`agent.py:53`) returns the full history so far;
+   - `self._mgr.compact(history)` (`:54`) fires only if the visible history is over B;
    - if a round fired, `self._trace.compaction(...)` (`:56`) writes the event and snapshot;
    - `from_dicts` (`:58`) maps the view back to τ² messages;
    - `_generate_with_retries(self._system_messages(state) + view)` (`:63`) calls the model;
@@ -515,7 +515,7 @@ visible history tokens (view + summary)
 ```
 
 Between rounds the view grows by about (1 − r)·B tokens, so r controls both how much is kept
-and how often compaction fires (spec §6.3). L0 is the flat line: it never fires.
+and how often compaction fires (spec §6.3). L0 is the flat line because it never fires.
 
 ### Where the seed enters
 - `RunConfig.seed` → `Orchestrator(seed=...)`, which calls `set_seed` on the agent and the user

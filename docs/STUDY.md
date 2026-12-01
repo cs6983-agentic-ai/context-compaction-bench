@@ -5,7 +5,7 @@ The full numbers, pipeline and runs behind the [README](../README.md). Abbreviat
 T-numbers are the analysis tables in
 [`results/final-2026-11-28/analysis-primary/tables/`](../results/final-2026-11-28/analysis-primary/tables/);
 "T19 D8" is contrast D8 in table T19, not a DEVIATIONS entry. *Exploratory* marks results added
-after the seed 1–2 looks: unadjusted CIs, no verdict.
+after the seed 1–2 looks; they have unadjusted CIs and no verdict.
 
 ## Findings
 
@@ -63,7 +63,7 @@ brew install ollama && ollama serve &
 ollama pull qwen3.5:9b
 ```
 
-GPU runs happen on NCSA Delta: set up with [`docs/setup/delta.md`](../docs/setup/delta.md), then
+GPU runs happen on NCSA Delta. Set up with [`docs/setup/delta.md`](../docs/setup/delta.md), then
 submit and watch jobs with [`docs/setup/delta-jobs.md`](../docs/setup/delta-jobs.md).
 
 ## Running episodes and the study

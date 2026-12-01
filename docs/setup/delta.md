@@ -274,7 +274,7 @@ Then commit them on the Mac.
 
 ## 9. Sweep (one seed per submission; 6 h per shard)
 
-The study's seeds 1–3 did not run this way: each ran on DeltaAI GH200 nodes as single-shard 2 h
+The study's seeds 1–3 ran differently. Each ran on DeltaAI GH200 nodes as single-shard 2 h
 `ghx4-interactive` jobs, one at a time (D53, D54, D56; [`scripts/deltaai/README.md`](../../scripts/deltaai/README.md)).
 
 Before the first submission: the pilot passed gate G2, `analysis/study/PREREG.md` is
@@ -292,7 +292,7 @@ It must print `check OK: core-qwen3.5-9b: 1677 episodes ...`.
 **Size the shards from the pilot.** Let X be the pilot's throughput in episodes per
 GPU-hour on an A40, vLLM startup excluded: 20 ÷ the elapsed time on the pilot's last progress
 line (the `+h:mm:ss` after the clock time counts from the start of the run, after startup).
-If the pilot ran on an A100, X_A40 is not measured: use the A40/A100 ratio of the smoke tests
+If the pilot ran on an A100, X_A40 is not measured, so use the A40/A100 ratio of the smoke tests
 if both GPUs were smoke-tested, otherwise ask before guessing. Then, for one seed (1,677
 episodes) with 6-hour jobs, of which about 4.5 h run episodes (startup and the 2,400 s stop
 margin take the rest):
@@ -419,7 +419,7 @@ grep -hci "preempt" $L
   With 10 workers, agent and simulator share the server, so up to 10 requests run at once;
   C below about 10 means long episodes compete for KV cache.
 - Any preemption warning (`... is preempted by PreemptionMode.RECOMPUTE ...`, or a count
-  above 0) means requests were evicted and recomputed: throughput drops and the sweep's
+  above 0) means requests were evicted and recomputed, so throughput drops and the sweep's
   projected cost is too low. Report it with the G2 record; fewer workers (N_WORKERS=8) is
   the usual fix.
 

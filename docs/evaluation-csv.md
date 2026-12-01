@@ -19,7 +19,7 @@ only, which must be a call of `tool`. The kept writes are renumbered from 0 in
 `gold_writes.csv`. It holds 17 entries, all A2 blocks (4 in seed 1,
 8 in seed 2, 5 in seed 3) and no U17 entry (the gold-defect review is recorded in
 DEVIATIONS D61). Every entry applies to every condition. `run_eval` skips the
-excluded episodes, except A2 blocks: those are evaluated, so the analysis can report both the
+excluded episodes, except A2 blocks. It evaluates those, so the analysis can report both the
 primary result (A2 applied) and the sensitivity result (A2 blocks kept). `run_eval` also removes
 excluded gold writes from the effective gold, prints both counts and writes
 `eval/exclusions.json` (the entries, their source and sha256, `n_excluded_episodes`,
@@ -36,7 +36,7 @@ Conventions:
 - Rows are sorted by `episode_id`. Empty cell = None. Booleans are `True`/`False`; columns
   marked 0/1 are integers. Columns marked JSON hold JSON text.
 - **Identity columns** start every file: `episode_id`, `domain`, `task` (string), `seed` (int),
-  `policy` (`L0`–`L4`), `r` (float; **empty for L0**, read as NaN by pandas).
+  `policy` (`L0`–`L4`), `r` (float; empty for L0, read as NaN by pandas).
 - **L0 join.** Every row of every policy carries the fields of the L0 run of the same
   (domain, task, seed): the columns ending in `_l0`. `provenance_l0` is the **primary H2
   stratifier**; `provenance` (each run's own label) is the sensitivity column. `has_l0` is False
@@ -148,7 +148,7 @@ Conventions:
 - Agent tokens include empty-reply retries (PREREG U16): the trace logs each discarded reply's
   usage (`model_call.retry_usage`) and the totals (`end.agent_usage`). Traces written before
   those fields have no retry usage, so their retries are missing.
-- A failed summary is an outcome, not an exclusion (D39): whatever the cause (empty reply,
+- A failed summary counts as an outcome and does not exclude the episode (D39): whatever the cause (empty reply,
   model error, endpoint failure), the round keeps the previous summary, drops the units it would
   have folded (`compaction.event.rule` `summarize_failed`, `summary_ok` false, `summary_infra`
   true for an endpoint failure) and the episode goes on. Endpoint failures are counted

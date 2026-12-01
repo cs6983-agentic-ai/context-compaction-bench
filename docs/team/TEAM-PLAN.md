@@ -3,7 +3,7 @@
 A proposal for the team to agree on (Discord, or the Wednesday meeting). Nothing here is
 decided until the four of us say yes. Ticket: fp4-35k.16.
 
-**Why now.** The paper and repo are due **2026-12-07** (FP4). In FP5 each of us presents a part.
+**Why now.** The paper and repo are due 2026-12-07 (FP4). In FP5 each of us presents a part.
 In FP7 the course staff ask each of us about the project structure and "the scripts you've
 written", and the grade is weighted by how that goes. The git history so far is almost all one
 person. Each of us should own one paper section and one code area, and be able to explain that
@@ -18,13 +18,13 @@ code without help.
 | Sidhartha Yadav Vadlakonda | Method: measures; Discussion and limitations (incl. the deviations and the annotation result) | Scoring: `harness/evaluation/` (`matching.py`, `provenance.py`, `measures.py`, `run_eval.py`) and `analysis/annotate/` | How an episode is scored, and the label check (κ) |
 | Kushal Krishnappa | Results, abstract, final edit | Analysis: `analysis/study/` (`stats.py`, `hypotheses.py`, `secondary.py`, `figures.py`, `PREREG.md`), `Makefile`, `harness/reproduce.py` | Results and what they mean |
 
-Swap rows freely; the point is one section and one area each, with no gaps.
+Swap rows freely, as long as each of us keeps one section and one area and nothing is left uncovered.
 
 **How to get ready for FP7 in your area (about 3–4 hours).**
 1. Read your files' part of `docs/ARCHITECTURE.md` (it is written as the walkthrough map) and
    its section 7, "The life of one episode".
 2. Run your area's tests (`make setup` once, then `uv run pytest -q tests/test_<file>*.py`) and
-   read one test per file: it shows what the code promises.
+   read one test per file to see what the code promises.
 3. Follow one real episode through your code with the trace viewer (`harness/viewer.py`).
 4. Make at least one real change in your area through a PR: a test, a docstring, a fix from
    `bd ready`. Small is fine. At the walkthrough, be honest about who wrote what.
