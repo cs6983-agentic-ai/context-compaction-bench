@@ -11,7 +11,7 @@ SEED1 = ROOT / "results/2026-11-25-core-qwen3.5-9b-seed1-dtai"
 
 
 def _load(name):
-    # Loaded by path under another name: harness.evaluation.run_eval is a different module.
+    # Load by path under another name, because harness.evaluation.run_eval is a different module.
     spec = importlib.util.spec_from_file_location(f"root_{name}", ROOT / f"{name}.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)

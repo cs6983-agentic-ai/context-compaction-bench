@@ -11,15 +11,15 @@
 (Not to be confused with harness/evaluation/run_eval.py, the grader that writes the eval CSVs;
 the root run_eval.py runs episodes.)
 
-Input: <run>/eval/episodes.csv (one row per graded episode, written by
+It reads <run>/eval/episodes.csv (one row per graded episode, written by
 `python -m harness.evaluation.run_eval`, i.e. `make eval`) and <run>/attempts.csv (wall time).
-The committed eval/ CSVs are read, never written. When a run has no eval/episodes.csv, or --out
-is given, the traces are graded again with harness.evaluation.run_eval into <out>/<run name>/eval
-(default <out>: out/score_eval), never into results/.
+It never writes the committed eval/ CSVs. When a run has no eval/episodes.csv, or --out is given,
+it grades the traces again with harness.evaluation.run_eval into <out>/<run name>/eval (default
+<out>: out/score_eval), never into results/.
 
-Exclusions: the pre-registered ones in analysis/study/exclusions.json (PREREG §11, amendment A2),
-applied the way `python -m analysis.study` applies them to the CSVs (primary analysis): every
-episode of an excluded task or (task, seed) block is dropped in every condition.
+It drops every episode of a task or (task, seed) block excluded in analysis/study/exclusions.json
+(PREREG §11, amendment A2), in every condition, as `python -m analysis.study` does for the
+primary analysis.
 
 Columns, per condition (L0, then each policy at each r) and over all episodes:
   episodes            graded episodes after exclusions

@@ -60,15 +60,15 @@ of airline's expected writes correctly (CI 13.9 to 33.2); retail drops 3.4 pp (C
 Pooled over both domains, accuracy goes from 68.2% to 60.7%, 7.5 pp (CI 4.1 to 11.4). All three
 are contrast D1 in table T19, exploratory: the "vs L0" contrasts were added on 2026-11-27, after
 the seed 1–2 looks and before the seed-3 results. Retail compaction mostly removes the preloaded
-records: in every retail task the kept window r·B is smaller than P at every r
+records. In every retail task the kept window r·B is smaller than P at every r
 (`budgets/qwen3.5-9b.json`), and retail L1–L4 episodes average 1.17 compaction rounds (table T20).
 
 **In airline, the 44-step cap matters.** Of the compacted airline episodes with a missing write,
 57.9% ended at the study's 44-step cap (retail 4.2%; exploratory, `numbers.tex` macros
-`MissingEndMaxStepsAirline` and `MissingEndMaxStepsRetail`). The cap is the study's own
-(PREREG §10: p99 of the reference runs' step counts, plus 1). Being capped is itself an outcome of
-compaction. So the agent fails to reach or make writes; whether it lost the information or just
-needs more steps is open.
+`MissingEndMaxStepsAirline` and `MissingEndMaxStepsRetail`). The study set the cap
+itself (PREREG §10: p99 of the reference runs' step counts, plus 1). Being capped is itself an
+outcome of compaction. So the agent fails to reach or make writes, and we cannot tell whether it
+lost the information or needs more steps.
 
 **Mostly missing writes; misfilling not ruled out.** The share of expected writes with no
 matching write rises 8.9 pp (CI 5.3 to 13.2); the share with a wrong argument moves +0.2 pp
@@ -80,24 +80,24 @@ Among writes the agent did make, wrong arguments go from 15.8% to 18.0% (table T
 margin tests were (table T1): L3 is not ahead of L2 by 10 pp or more at r = 0.5 (E1, Holm
 p = 0.006), and L4 is not behind the best single policy by 10 pp or more (E2, Holm p < 0.001).
 The policy-contrast CIs are about ±5 pp, too wide to rank smaller differences. Of six hypotheses,
-one (H2, a masking/summarization crossover) is disconfirmed and five are inconclusive. L3 means
-capped 9B summaries: 82% of L3 summaries (1,705 of 2,076) and 65% of L4 summaries stopped at
-their cap of min(512, 0.25·r·B) tokens (table T12).
+one (H2, a masking/summarization crossover) is disconfirmed and five are inconclusive. Most
+summaries hit their cap of min(512, 0.25·r·B) tokens: 82% of L3 summaries (1,705 of 2,076) and
+65% of L4 summaries (table T12). So L3 here means capped 9B summaries.
 
 **Tokens.** Counting every token at full price (the pre-registered pricing), compaction did not
 lower tokens per success pooled over both domains: L1–L3 are +12.4k to +15.3k over L0 (CIs
 include 0), L4 +28.8k (CI 7.1k to 52.7k). In retail, L1 and L2 do save about 27k tokens per
 success (−27.2k, CI −54.0k to −4.6k; −27.5k, CI −51.6k to −6.1k). These are contrasts D4–D7 in
 table T19, exploratory. Tokens per success also rises when fewer tasks succeed, so it partly
-counts the accuracy loss a second time. Sensitivity only (table T22, exploratory): pricing cached
-prompt tokens at 0.1×, every policy costs more than L0, because compaction breaks the prompt
-cache (83.5% of prompt tokens are cache hits under L0, 64.7–76.0% under L1–L4).
+counts the accuracy loss a second time. In a sensitivity check (table T22, exploratory) that
+prices cached prompt tokens at 0.1×, every policy costs more than L0, because compaction breaks
+the prompt cache (83.5% of prompt tokens are cache hits under L0, 64.7–76.0% under L1–L4).
 
 **Memory.** In L0 episodes, 3.9% (CI 2.5 to 5.6) of needed high-information values were last
-seen more than 4k tokens before the write, below the pre-registered 5% (table T15). By domain
-(an exploratory split) it is 3.1% in retail but 5.8% (CI 2.2 to 9.7) in airline, and the 4k threshold is larger than 23 of
-the 26 airline budgets B. "Recovery cost, not lost memory" fits retail; for airline it is not
-established.
+seen more than 4k tokens before the write, below the pre-registered 5% (table T15). Split by
+domain (exploratory), it is 3.1% in retail but 5.8% (CI 2.2 to 9.7) in airline, and the 4k
+threshold is larger than 23 of the 26 airline budgets B. "Recovery cost, not lost memory" fits
+retail; for airline it is not established.
 
 **What this study does not show:** that compaction of long conversations hurts; which policy is
 best (differences under 10 pp cannot be ranked); that the tasks never solved, even under L0, say
@@ -149,16 +149,17 @@ context-compaction-bench/
    out of date.
 2. **Running and scoring are separate.** `run_eval.py` (`harness.run` / `harness.sweep`) saves
    a trace and the τ² simulation per episode. `score_eval.py` and `make eval` read the saved
-   records and make no model calls, so a fixed check is a re-grade in seconds, not a re-run.
+   records and make no model calls, so after fixing a check you re-grade in seconds instead of
+   re-running episodes.
    (Each `result.json` carries quick write labels for monitoring; every reported number comes
    from the offline grader.)
 3. **A condition is a setting.** The policies live in one dictionary, `POLICIES` in
    `harness/context_manager.py`; a condition is `--policy L0..L4 --r 0.3|0.5|0.7` on the command
    line, and a grid of conditions is the `conditions` list of a manifest in `manifests/`.
 
-`run_eval.py` and `score_eval.py` at the root follow the course example's names. The grader's
-own CLI is also called `run_eval`, `harness/evaluation/run_eval.py`; it writes the eval CSVs
-that `score_eval.py` reads (and calls when they are missing).
+`run_eval.py` and `score_eval.py` at the root take their names from the course example. The
+grader's own CLI, `harness/evaluation/run_eval.py`, is also called `run_eval`; it writes the eval
+CSVs that `score_eval.py` reads, and `score_eval.py` calls it when they are missing.
 
 ## Dependencies
 
@@ -252,8 +253,8 @@ uv run python score_eval.py out/sweep                                          #
 
 It reads the committed `eval/*.csv` and never writes into `results/`. When a run has no eval
 CSVs, or `--out DIR` is given, it grades the traces again (`harness.evaluation.run_eval`) into
-`DIR/<run name>/eval/` (default `out/score_eval/`). `make eval RUN=<run>` is the grader alone; it
-writes into `<run>/eval/`, so use it on your own runs, not on the committed ones.
+`DIR/<run name>/eval/` (default `out/score_eval/`). `make eval RUN=<run>` runs the grader alone
+and writes into `<run>/eval/`, so use it only on your own runs.
 
 The full confirmatory analysis (hypothesis verdicts, bootstrap CIs, figures, tables,
 `report.pdf`) runs on the three seed folders:
@@ -269,8 +270,8 @@ uv run python score_eval.py results/2026-11-25-core-qwen3.5-9b-seed1-dtai \
 
 Compare `out/final-check/` with the frozen output in
 [`results/final-2026-11-28/analysis-primary/`](results/final-2026-11-28/analysis-primary/)
-(`report.pdf`, `tables/` with the verdicts in `T9_verdicts.md`, `figures/`, `numbers.tex`). The
-frozen results were made at commit `a91ca57`; the current code reproduces every table, figure,
+(`report.pdf`, `tables/` with the verdicts in `T9_verdicts.md`, `figures/`, `numbers.tex`). We
+made the frozen results at commit `a91ca57`; the current code reproduces every table, figure,
 verdict and `report.pdf` byte for byte. Only `numbers.tex` gains eight seed-3 overshoot macros,
 and `regime.json`, `scope.json` and `cache_cost.json` differ in run time and code commit. (After
 re-grading with `--out`, a few labels name the `out/` copies of the seed folders instead of
@@ -309,7 +310,7 @@ mkdir -p out && uv run python -m harness.viewer \
     -o out/airline_7_L3_r0.5_s1.html                     # the conversation as an HTML page
 ```
 
-Pass `-o`: without it the viewer writes the page next to the trace, inside `results/`.
+Pass `-o`. Without it, the viewer writes the page next to the trace, inside `results/`.
 
 ## No API keys
 

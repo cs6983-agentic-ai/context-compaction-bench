@@ -1,12 +1,12 @@
-# Pinned Python dependencies, for pip users. The source of truth is pyproject.toml + uv.lock:
+# Pinned Python dependencies, for pip users. The source of truth is pyproject.toml + uv.lock, and
 # `make setup` (or `uv sync`) is the supported install. Regenerate this file with
 #   uv export --no-hashes --format requirements-txt --no-emit-project --no-emit-package tau2
 #
-# τ²-bench is not listed here: it is a local clone, installed by `make setup`
+# τ²-bench is not listed here because it is a local clone, installed by `make setup`
 # (scripts/setup_tau2.sh clones github.com/sierra-research/tau2-bench at commit 96a3ef9 into
 # ./tau2bench). uv's export would list it as "-e ./tau2bench", which fails without the clone, and
 # the project itself as "-e .", whose dependency "tau2" pip would then look for on PyPI (the wrong
-# package). Both lines are left out. pip route, from the repo root:
+# package). This file leaves both lines out. To install with pip, from the repo root:
 #   python3.12 -m venv .venv && . .venv/bin/activate
 #   scripts/setup_tau2.sh                 # the pinned τ² clone at ./tau2bench
 #   pip install -e ./tau2bench
