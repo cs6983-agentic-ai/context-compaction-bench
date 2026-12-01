@@ -16,8 +16,8 @@ seed) blocks (`scope: block`: U14, and A2 zero-call blocks) and single gold-writ
 the optional `gold_index` (an int, the write's position in the task's effective gold, i.e. its
 `gold_writes.gold_index` in an eval without gold_write exclusions) it removes that one write
 only, which must be a call of `tool`. The kept writes are renumbered from 0 in
-`gold_writes.csv`. As of 2026-11-27 it holds 12 entries, all A2 blocks (4 in seed 1,
-8 in seed 2; commit `0014cfe`) and no U17 entry (the gold-defect review is recorded in
+`gold_writes.csv`. It holds 17 entries, all A2 blocks (4 in seed 1,
+8 in seed 2, 5 in seed 3) and no U17 entry (the gold-defect review is recorded in
 DEVIATIONS D61). Every entry applies to every condition. `run_eval` skips the
 excluded episodes, except A2 blocks: those are evaluated, so the analysis can report both the
 primary result (A2 applied) and the sensitivity result (A2 blocks kept). `run_eval` also removes
