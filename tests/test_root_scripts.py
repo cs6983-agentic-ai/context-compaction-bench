@@ -34,7 +34,7 @@ def test_pilot_l0_row():
     assert rows[0][1]["gold_writes"] == 34
 
 
-def test_seed1_on_pilot_tasks_table5():
+def test_seed1_on_pilot_tasks():
     lines = []
     _, rows = score_eval.score(SEED1, tasks_from=PILOT, echo=lines.append)
     assert any("13 episodes excluded (A2 retail 5 seed 1)" in x for x in lines)
@@ -56,6 +56,22 @@ def test_half_up_rounding():
 def test_out_under_results_is_refused():
     with pytest.raises(SystemExit):
         score_eval.main([str(PILOT), "--out", str(ROOT / "results/scratch")])
+
+
+def test_tasks_from_missing_or_empty_exits(tmp_path, capsys):
+    with pytest.raises(SystemExit) as e:
+        score_eval.main([str(PILOT), "--tasks-from", str(tmp_path / "nope")])
+    assert e.value.code not in (0, None)
+    (tmp_path / "empty").mkdir()
+    with pytest.raises(SystemExit) as e:
+        score_eval.main([str(PILOT), "--tasks-from", str(tmp_path / "empty")])
+    assert "has no episodes" in str(e.value.code)
+
+
+def test_missing_exclusions_file_exits_cleanly(tmp_path):
+    with pytest.raises(SystemExit) as e:
+        score_eval.main([str(PILOT), "--exclusions", str(tmp_path / "nope.json")])
+    assert "cannot read exclusions file" in str(e.value.code)
 
 
 def test_regrade_into_out_matches_committed(tmp_path):

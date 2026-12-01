@@ -20,54 +20,84 @@ booking a flight, we labelled what the agent did: **correct**, **wrong argument*
 | L4 | Mask, then summarize |
 
 Compaction fires when the history exceeds the task's budget B and cuts it to r·B, with
-r = 0.3, 0.5 or 0.7. In practice this tests early, tight-window compaction of short service
-dialogues: the kept windows r·B were 0.4k to 16k tokens (median 1.3k in airline, 5.6k in retail;
-[`budgets/qwen3.5-9b.json`](budgets/qwen3.5-9b.json)), against the model's 40,960-token context.
+r = 0.3, 0.5 or 0.7. B is fixed per task before the study, B = P + 0.25·D_ref, where P is the
+size of the preloaded records (the customer's records placed in the history at the start) and
+D_ref the dialogue length of τ²-bench's reference runs; it is frozen in
+[`budgets/qwen3.5-9b.json`](budgets/qwen3.5-9b.json). In practice this tests early, tight-window
+compaction of short service dialogues: the kept windows r·B were 0.4k to 16k tokens (median 1.3k
+in airline, 5.6k in retail; same file), against the model's 40,960-token context.
+
+## Quick start
+
+```bash
+make setup                                                          # τ² clone, Python env, tokenizers (network once)
+uv run python score_eval.py results/2026-11-24-pilot-qwen3.5-9b     # score the saved pilot records (no model calls)
+uv run python run_eval.py --study --domain retail --task 0 --seed 1 --policy L2 --r 0.5   # one episode (needs Ollama or vLLM)
+```
 
 ## What we found
 
-The numbers come from the [registered final analysis](results/final-2026-11-28/) (T-numbers are
-its tables in `analysis-primary/tables/`) or from the frozen budgets file. *Post hoc* marks results
-added after the data were seen.
+The numbers come from the [registered final analysis](results/final-2026-11-28/) ("table T19" is
+`analysis-primary/tables/T19_*`) or from the frozen budgets file. Terms:
+
+- **pp**: percentage points. **CI**: 95% confidence interval from the pre-registered
+  task-clustered bootstrap.
+- **Holm**: the Holm correction for testing several contrasts at once; "Holm-significant" means
+  p < 0.05 after it.
+- **E1, E2**: the two pre-registered margin tests. E1: L3 is not ahead of L2 by 10 pp or more at
+  r = 0.5. E2: L4 is not behind the best single policy by 10 pp or more.
+- **Seed 1–2 looks, exploratory**: the plan was amended (amendment A4) after looking at the
+  results of seeds 1 and 2. Results marked *exploratory* were added after those looks; they have
+  unadjusted CIs and no verdict.
+- **High-information values**: argument values such as ids, names and amounts (not booleans,
+  enums or small integers).
+- **A2 blocks**: (task, seed) blocks excluded by pre-registered rule A2 because the simulated
+  customer's first message was a stop message, before any agent turn, in at least one condition
+  of the block (17 blocks, 221 episodes).
 
 **Airline loses a lot; retail barely, if at all.** Under compaction the agent made 23.1 pp fewer
-of airline's expected writes correctly (95% CI 13.9 to 33.2); retail drops 3.4 pp (CI −0.5 to
-7.1). These per-domain drops are descriptive (T19), added under amendment A4 after the seed 1–2
-looks. The pooled drop, 68.2% → 60.7% (7.5 pp, CI 4.1 to 11.4), is exploratory and post hoc:
-episode-weighted, and added after unblinding. Retail compaction is mostly one deletion of the
-preloaded records: in every retail task the kept window r·B is smaller than the preloaded
-records at every r (`budgets/qwen3.5-9b.json`), so the first round removes preloaded records,
-and a compacted retail episode has 1.17 rounds on average (T20).
+of airline's expected writes correctly (CI 13.9 to 33.2); retail drops 3.4 pp (CI −0.5 to 7.1).
+Pooled over both domains, accuracy goes from 68.2% to 60.7%, 7.5 pp (CI 4.1 to 11.4). All three
+are contrast D1 in table T19, exploratory: the "vs L0" contrasts were added on 2026-11-27, after
+the seed 1–2 looks and before the seed-3 results. Retail compaction mostly removes the preloaded
+records: in every retail task the kept window r·B is smaller than P at every r
+(`budgets/qwen3.5-9b.json`), and retail L1–L4 episodes average 1.17 compaction rounds (table T20).
 
 **In airline, the 44-step cap matters.** Of the compacted airline episodes with a missing write,
-57.9% ended at τ²-bench's 44-step cap (retail 4.2%; `numbers.tex`, `MissingEndMaxSteps`). Being
-capped is itself an outcome of compaction. So the agent fails to reach or make writes; whether it
-lost the information or just needs more steps is open.
+57.9% ended at the study's 44-step cap (retail 4.2%; exploratory, `numbers.tex` macros
+`MissingEndMaxStepsAirline` and `MissingEndMaxStepsRetail`). The cap is the study's own
+(PREREG §10: p99 of the reference runs' step counts, plus 1). Being capped is itself an outcome of
+compaction. So the agent fails to reach or make writes; whether it lost the information or just
+needs more steps is open.
 
 **Mostly missing writes; misfilling not ruled out.** The share of expected writes with no
 matching write rises 8.9 pp (CI 5.3 to 13.2); the share with a wrong argument moves +0.2 pp
 (CI −2.9 to 3.2). A write never made cannot be wrong, so that share understates misfilling.
-Among writes the agent did make, wrong arguments go from 15.8% to 18.0%, +2.2 pp (CI −1.5 to
-5.7; T20 and T19 D8, descriptive); in airline +8.1 pp (CI −3.5 to 19.0).
+Among writes the agent did make, wrong arguments go from 15.8% to 18.0% (table T20), +2.2 pp
+(CI −1.5 to 5.7; contrast D8 in table T19, exploratory); in airline +8.1 pp (CI −3.5 to 19.0).
 
-**No policy was shown to beat another.** No family-A or RQ3 contrast was Holm-significant. The
-two registered margin tests were: L3 does not beat L2 by 10 pp or more at r = 0.5 (E1, Holm
-p = 0.006), and L4 falls short of the best single policy by less than 10 pp (E2, Holm p < 0.001)
-(T1). Smaller differences cannot be ranked; the study was not powered for them. Of six
-hypotheses, one (H2, a masking/summarization crossover) is disconfirmed and five are
-inconclusive. L3 means capped 9B summaries: 82% of L3 summaries (1,705 of 2,076) and 65% of L4
-summaries stopped at their cap of min(512, 0.25·r·B) tokens (T12).
+**No policy was shown to beat another.** No family-A or RQ3 contrast was Holm-significant. Both
+margin tests were (table T1): L3 is not ahead of L2 by 10 pp or more at r = 0.5 (E1, Holm
+p = 0.006), and L4 is not behind the best single policy by 10 pp or more (E2, Holm p < 0.001).
+The policy-contrast CIs are about ±5 pp, too wide to rank smaller differences. Of six hypotheses,
+one (H2, a masking/summarization crossover) is disconfirmed and five are inconclusive. L3 means
+capped 9B summaries: 82% of L3 summaries (1,705 of 2,076) and 65% of L4 summaries stopped at
+their cap of min(512, 0.25·r·B) tokens (table T12).
 
-**Tokens.** At the pre-registered full price (every token counted), compaction did not lower
-tokens per success: L1–L3 are +12.4k to +15.3k over L0 (CIs include 0), L4 +28.8k (CI 7.1k to
-52.7k) (T19 D4–D7). Tokens per success also rises when fewer tasks succeed, so it partly counts
-the accuracy loss a second time. Sensitivity only (T22, descriptive): pricing cached prompt
-tokens at 0.1×, every policy costs more than L0, as compaction breaks the prompt cache.
+**Tokens.** Counting every token at full price (the pre-registered pricing), compaction did not
+lower tokens per success pooled over both domains: L1–L3 are +12.4k to +15.3k over L0 (CIs
+include 0), L4 +28.8k (CI 7.1k to 52.7k). In retail, L1 and L2 do save about 27k tokens per
+success (−27.2k, CI −54.0k to −4.6k; −27.5k, CI −51.6k to −6.1k). These are contrasts D4–D7 in
+table T19, exploratory. Tokens per success also rises when fewer tasks succeed, so it partly
+counts the accuracy loss a second time. Sensitivity only (table T22, exploratory): pricing cached
+prompt tokens at 0.1×, every policy costs more than L0, because compaction breaks the prompt
+cache (83.5% of prompt tokens are cache hits under L0, 64.7–76.0% under L1–L4).
 
-**Memory.** 3.9% (CI 2.5 to 5.6) of needed high-information values were last seen more than 4k
-tokens before the write, below the pre-registered 5% (T15). By domain it is 3.1% in retail but
-5.8% (CI 2.2 to 9.7) in airline, and the 4k threshold is larger than 23 of the 26 airline budgets
-B, so it says little about airline. "Recovery cost, not lost memory" fits retail, not airline.
+**Memory.** In L0 episodes, 3.9% (CI 2.5 to 5.6) of needed high-information values were last
+seen more than 4k tokens before the write, below the pre-registered 5% (table T15). By domain
+(an exploratory split) it is 3.1% in retail but 5.8% (CI 2.2 to 9.7) in airline, and the 4k threshold is larger than 23 of
+the 26 airline budgets B. "Recovery cost, not lost memory" fits retail; for airline it is not
+established.
 
 **What this study does not show:** that compaction of long conversations hurts; which policy is
 best (differences under 10 pp cannot be ranked); that the tasks never solved, even under L0, say
@@ -153,7 +183,7 @@ make test     # unit tests: no GPU, no LLM, no network
 make help     # every other target
 ```
 
-Prefix the commands below with `uv run` (or activate `.venv`); run them from the repo root.
+Run the commands below from the repo root.
 
 ## Running each condition
 
@@ -216,7 +246,7 @@ wrong-argument shares (pooled over expected writes), compaction rounds, wall tim
 uv run python score_eval.py results/2026-11-24-pilot-qwen3.5-9b                # the pilot: 20 L0 episodes
 uv run python score_eval.py results/2026-11-25-core-qwen3.5-9b-seed1-dtai      # one seed: 1,677 episodes
 uv run python score_eval.py results/2026-11-25-core-qwen3.5-9b-seed1-dtai \
-    --tasks-from results/2026-11-24-pilot-qwen3.5-9b                           # seed 1 on the pilot's tasks (Table 5)
+    --tasks-from results/2026-11-24-pilot-qwen3.5-9b                           # seed 1 on the pilot's tasks (Table 5 of the FP3 report)
 uv run python score_eval.py out/sweep                                          # your own run (grades it first)
 ```
 
@@ -229,9 +259,12 @@ The full confirmatory analysis (hypothesis verdicts, bootstrap CIs, figures, tab
 `report.pdf`) runs on the three seed folders:
 
 ```bash
-SEEDS="results/2026-11-25-core-qwen3.5-9b-seed1-dtai results/2026-11-25-core-qwen3.5-9b-seed2 results/2026-11-26-core-qwen3.5-9b-seed3-dtai"
-make analysis RUN="$SEEDS" ANALYSIS_OUT=out/final-check                 # from the committed eval CSVs, under a minute
-uv run python score_eval.py $SEEDS --analysis --out out/final-check     # the same after re-grading every trace
+make analysis ANALYSIS_OUT=out/final-check RUN="results/2026-11-25-core-qwen3.5-9b-seed1-dtai \
+    results/2026-11-25-core-qwen3.5-9b-seed2 results/2026-11-26-core-qwen3.5-9b-seed3-dtai"
+                                         # from the committed eval CSVs, under a minute
+uv run python score_eval.py results/2026-11-25-core-qwen3.5-9b-seed1-dtai \
+    results/2026-11-25-core-qwen3.5-9b-seed2 results/2026-11-26-core-qwen3.5-9b-seed3-dtai \
+    --analysis --out out/final-check     # the same after re-grading every trace
 ```
 
 Compare `out/final-check/` with the frozen output in
@@ -280,10 +313,12 @@ Pass `-o`: without it the viewer writes the page next to the trace, inside `resu
 
 ## No API keys
 
-Every model is self-hosted (vLLM or Ollama), so nothing needs a key and nothing reads a `.env`
-file. [`example.env`](example.env) lists the few optional variables that are read (the Hugging
-Face cache, LiteLLM's offline cost map, Ollama's address); the model server is the `--api-base`
-flag.
+Every model is self-hosted (vLLM or Ollama), so nothing needs a key. [`example.env`](example.env)
+lists the few optional variables that are read (the Hugging Face cache, LiteLLM's offline cost
+map, Ollama's address); the model server is the `--api-base` flag. Our code does not read `.env`,
+but LiteLLM and τ² call `load_dotenv()` at import, which loads a `.env` from the working
+directory. So `cp example.env .env` and uncommenting a line works when you run from the repo
+root; exporting the variable in your shell always works.
 
 ## Where to look
 

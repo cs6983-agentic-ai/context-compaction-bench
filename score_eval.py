@@ -199,16 +199,32 @@ def load_run(run: Path, out: Path | None, exclusions: str | None) -> tuple[Path,
     return folder, read_csv(folder / "eval" / "episodes.csv")
 
 
+def load_exclusions(path: str | None):
+    try:
+        return excl_mod.load(path)
+    except (OSError, ValueError) as e:      # missing file, bad JSON, invalid entry
+        sys.exit(f"error: cannot read exclusions file {path or excl_mod.DEFAULT_PATH}: {e}")
+
+
 def score(run: Path, out: Path | None = None, tasks_from: Path | None = None,
           exclusions: str | None = None, echo=print) -> tuple[Path, list[tuple[str, dict]]]:
+    ex = load_exclusions(exclusions)
+    if not run.is_dir():
+        sys.exit(f"error: run folder {run} not found")
+    keep = None
+    if tasks_from is not None:
+        if not tasks_from.is_dir():
+            sys.exit(f"error: --tasks-from {tasks_from} is not a run folder")
+        keep = task_set(tasks_from)
+        if not keep:
+            sys.exit(f"error: --tasks-from {tasks_from} has no episodes (no eval/episodes.csv "
+                     f"rows and no episodes/*.trace.jsonl.gz)")
     folder, rows = load_run(run, out, exclusions)
     echo(f"{run}: {len(rows)} graded episodes in {folder / 'eval' / 'episodes.csv'}")
-    if tasks_from is not None:
-        keep = task_set(tasks_from)
+    if keep is not None:
         rows = [r for r in rows if (r["domain"], r["task"]) in keep]
         echo(f"  restricted to the {len(keep)} (domain, task) pairs of {tasks_from}: "
              f"{len(rows)} episodes")
-    ex = excl_mod.load(exclusions)
     dropped: dict = defaultdict(int)
     kept = []
     for r in rows:
@@ -220,6 +236,8 @@ def score(run: Path, out: Path | None = None, tasks_from: Path | None = None,
     blocks = ", ".join(f"{rule} {d} {t} seed {s}" for rule, d, t, s in sorted(dropped))
     echo(f"  exclusions ({ex.path}): {sum(dropped.values())} episodes excluded"
          + (f" ({blocks})" if blocks else ""))
+    if not kept:
+        sys.exit(f"error: no episodes of {run} are left to score")
     tasks = {(r["domain"], r["task"]) for r in kept}
     echo(f"  {len(kept)} episodes, {len(tasks)} task{'' if len(tasks) == 1 else 's'}")
     return folder, table(kept, wall_times(run))

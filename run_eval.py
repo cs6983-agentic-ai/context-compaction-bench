@@ -12,7 +12,8 @@ A whole condition grid from a manifest (harness.sweep run; L0 + L1-L4 x r in {0.
         --out out/sweep --api-base http://127.0.0.1:8000/v1
     python run_eval.py sweep list --manifest manifests/core-qwen3.5-9b.json   # just list episodes
 
-Records go to <out>/episodes/<id>.trace.jsonl.gz and <id>.sim.json.gz (default --out out/). Score
+Records go to <out>/episodes/<id>.trace.jsonl.gz and <id>.sim.json.gz (one episode: default
+--out out/; a manifest grid, i.e. `sweep run`: --out is required). Score
 them with `python score_eval.py <run folder>`. Running episodes needs a model server (vLLM, or
 Ollama for the default --model); no API keys.
 
