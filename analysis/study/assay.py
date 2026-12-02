@@ -37,7 +37,6 @@ Skipped, with a printed reason, when leaves.csv or its value_in_context column i
 
 from __future__ import annotations
 
-import numpy as np
 import pandas as pd
 
 from analysis.study import figures as fg
@@ -50,19 +49,28 @@ POLICIES = fg.POLICIES
 ALL = "L1-L4"
 LEAF_COLUMNS = ("episode_id", "gold_index", "write_label", "low_info", "value_in_context")
 # (write label in leaves.csv, short key used in columns and macros, macro word)
-OUTCOMES = (("missing", "missing", "Missing"), ("wrong-argument", "wrong", "Wrong"),
-            ("correct", "correct", "Correct"))
+OUTCOMES = (
+    ("missing", "missing", "Missing"),
+    ("wrong-argument", "wrong", "Wrong"),
+    ("correct", "correct", "Correct"),
+)
 NIV = "n_not_in_view"
 NO_VERDICT = "descriptive (PREREG A4 Change 3); no verdict"
 SHARES = ("pressure", "niv") + tuple(k for _, k, _ in OUTCOMES)
-COLUMNS = (["scope", "policies", "r", "n_episodes", "n_gold_writes", "n_pressure", NIV]
-           + [f"n_niv_{k}" for _, k, _ in OUTCOMES]
-           + [f"{s}_{x}" for s in SHARES for x in ("point", "lo", "hi")] + ["seeds", "note"])
-D31_SENTENCE = ("Pi2 counts a decision as under pressure even when the value is still visible "
-                "elsewhere in the view (D31), so Pi2 does not show assay sensitivity.")
+COLUMNS = (
+    ["scope", "policies", "r", "n_episodes", "n_gold_writes", "n_pressure", NIV]
+    + [f"n_niv_{k}" for _, k, _ in OUTCOMES]
+    + [f"{s}_{x}" for s in SHARES for x in ("point", "lo", "hi")]
+    + ["seeds", "note"]
+)
+D31_SENTENCE = (
+    "Pi2 counts a decision as under pressure even when the value is still visible "
+    "elsewhere in the view (D31), so Pi2 does not show assay sensitivity."
+)
 
 
 # --- per-episode columns -------------------------------------------------------------------------
+
 
 def prepare(df: pd.DataFrame, leaves: pd.DataFrame | None) -> tuple[pd.DataFrame, str | None]:
     """df plus n_not_in_view (gold writes with a high-information value not in view at the
@@ -83,8 +91,9 @@ def prepare(df: pd.DataFrame, leaves: pd.DataFrame | None) -> tuple[pd.DataFrame
     if lv["low_info"].isna().any():
         raise ValueError("leaves.csv: low_info must be True or False on every row")
     off = lv[~lv["low_info"].astype(bool) & (lv["value_in_context"] == False)]  # noqa: E712
-    w = off[["episode_id", "gold_index", "write_label"]].drop_duplicates(["episode_id",
-                                                                         "gold_index"])
+    w = off[["episode_id", "gold_index", "write_label"]].drop_duplicates(
+        ["episode_id", "gold_index"]
+    )
     out[NIV] = sec._per_episode(out, w.groupby("episode_id").size()).astype(int)
     for label, key, _ in OUTCOMES:
         part = w[w["write_label"] == label]
@@ -93,6 +102,7 @@ def prepare(df: pd.DataFrame, leaves: pd.DataFrame | None) -> tuple[pd.DataFrame
 
 
 # --- the table -----------------------------------------------------------------------------------
+
 
 def _share(d, num: str, den: str, conds, W) -> stats.Boot:
     """Σnum ÷ Σden over the conditions' episodes, computed as Π2 is in hypotheses.evaluate."""
@@ -129,8 +139,10 @@ def table(d: pd.DataFrame, W: stats.BootWeights) -> pd.DataFrame:
             row = {**base, "n_episodes": len(used), "seeds": seeds, "note": NO_VERDICT}
             for c in ("n_gold_writes", "n_pressure", NIV, *(f"n_niv_{k}" for _, k, _ in OUTCOMES)):
                 row[c] = int(used[c].sum())
-            ests = {"pressure": _share(dd, "n_pressure", "n_gold_writes", conds, Ws),
-                    "niv": _share(dd, NIV, "n_gold_writes", conds, Ws)}
+            ests = {
+                "pressure": _share(dd, "n_pressure", "n_gold_writes", conds, Ws),
+                "niv": _share(dd, NIV, "n_gold_writes", conds, Ws),
+            }
             for _, k, _ in OUTCOMES:
                 ests[k] = _share(dd, f"n_niv_{k}", NIV, conds, Ws)
             for k, b in ests.items():
@@ -144,28 +156,44 @@ _pct = fg._pp
 
 
 def _ci(t, k):
-    return [f"[{_pct(a)}, {_pct(b)}]" if pd.notna(a) else (n if n == "not run" else "n/a")
-            for a, b, n in zip(t[f"{k}_lo"], t[f"{k}_hi"], t["note"])]
+    return [
+        f"[{_pct(a)}, {_pct(b)}]" if pd.notna(a) else (n if n == "not run" else "n/a")
+        for a, b, n in zip(t[f"{k}_lo"], t[f"{k}_hi"], t["note"])
+    ]
 
 
 def write_table(t: pd.DataFrame, out_dir, label: str = "") -> None:
     tail = f" {label.rstrip('.')}." if label else ""
-    shown = pd.DataFrame({
-        "Scope": t["scope"], "Policies": t["policies"], "r": t["r"],
-        "Decisions": t["n_gold_writes"], "Pi2: under pressure (%)": t["pressure_point"].map(_pct),
-        "95% CI": _ci(t, "pressure"), "Value not in view (%)": t["niv_point"].map(_pct),
-        "95% CI ": _ci(t, "niv"), "Not in view": t[NIV],
-        **{f"of them {lab} (%)": t[f"{k}_point"].map(_pct) for lab, k, _ in OUTCOMES},
-        "Seeds": t["seeds"]})
-    fg.write_table(t, out_dir, TABLE, display=shown,
-                   caption="Value not in view, beside Pi2 (PREREG A4 Change 3; descriptive, no "
-                           "verdict): share of L1-L4 gold-write decisions with at least one "
-                           "high-information gold value not in the view at the decision call, "
-                           "and Pi2, the share under pressure (PREREG 6). " + D31_SENTENCE +
-                           " Outcome columns: write labels among the decisions with a value not "
-                           "in view; for a missing write the decision call is the episode's "
-                           "last call (PREREG 3). Ratios of sums; paired task-clustered "
-                           "bootstrap, percentile 95% CIs." + tail)
+    shown = pd.DataFrame(
+        {
+            "Scope": t["scope"],
+            "Policies": t["policies"],
+            "r": t["r"],
+            "Decisions": t["n_gold_writes"],
+            "Pi2: under pressure (%)": t["pressure_point"].map(_pct),
+            "95% CI": _ci(t, "pressure"),
+            "Value not in view (%)": t["niv_point"].map(_pct),
+            "95% CI ": _ci(t, "niv"),
+            "Not in view": t[NIV],
+            **{f"of them {lab} (%)": t[f"{k}_point"].map(_pct) for lab, k, _ in OUTCOMES},
+            "Seeds": t["seeds"],
+        }
+    )
+    fg.write_table(
+        t,
+        out_dir,
+        TABLE,
+        display=shown,
+        caption="Value not in view, beside Pi2 (PREREG A4 Change 3; descriptive, no "
+        "verdict): share of L1-L4 gold-write decisions with at least one "
+        "high-information gold value not in the view at the decision call, "
+        "and Pi2, the share under pressure (PREREG 6). "
+        + D31_SENTENCE
+        + " Outcome columns: write labels among the decisions with a value not "
+        "in view; for a missing write the decision call is the episode's "
+        "last call (PREREG 3). Ratios of sums; paired task-clustered "
+        "bootstrap, percentile 95% CIs." + tail,
+    )
 
 
 def compute(df: pd.DataFrame, leaves: pd.DataFrame | None, W: stats.BootWeights) -> dict:
@@ -194,6 +222,7 @@ def macros(res: dict | None, rs=None) -> dict:
     rs: the r grid of the names (default hypotheses.DEFAULT_RULES.rs)."""
     from analysis.study import numbers as nb
     from analysis.study.hypotheses import DEFAULT_RULES
+
     rs = tuple(DEFAULT_RULES.rs if rs is None else rs)
     t = (res or {}).get("table")
     out: dict = {}
@@ -209,31 +238,59 @@ def macros(res: dict | None, rs=None) -> dict:
 
     def share(name, row, k, doc):
         add(name, nb.pct(row[f"{k}_point"]) if row is not None else nb.NA, f"{doc}, %")
-        add(name + "CI", nb.ci(row[f"{k}_lo"], row[f"{k}_hi"], nb.pct) if row is not None
-            else nb.NA, f"{doc}: 95% CI")
+        add(
+            name + "CI",
+            nb.ci(row[f"{k}_lo"], row[f"{k}_hi"], nb.pct) if row is not None else nb.NA,
+            f"{doc}: 95% CI",
+        )
 
     top = find()
     where = "L1-L4 gold-write decisions, r-pooled"
-    share("NotInViewShare", top, "niv", f"decisions with a high-information gold value not in "
-                                        f"view at the decision call, {where}")
+    share(
+        "NotInViewShare",
+        top,
+        "niv",
+        f"decisions with a high-information gold value not in view at the decision call, {where}",
+    )
     share("NotInViewPressure", top, "pressure", f"under-pressure share (= pi2, D31), {where}")
     for _, k, word in OUTCOMES:
         share(f"NotInView{word}", top, k, f"of the decisions with a value not in view, {k}")
-    add("NotInViewWrites", nb.count(top[NIV]) if top is not None else nb.NA,
-        f"decisions with a value not in view, {where}")
-    add("NotInViewDecisions", nb.count(top["n_gold_writes"]) if top is not None else nb.NA,
-        f"{where} (denominator)")
-    add("NotInViewSeeds", ", ".join(str(top["seeds"]).split(",")) if top is not None else nb.NA,
-        "seeds used")
+    add(
+        "NotInViewWrites",
+        nb.count(top[NIV]) if top is not None else nb.NA,
+        f"decisions with a value not in view, {where}",
+    )
+    add(
+        "NotInViewDecisions",
+        nb.count(top["n_gold_writes"]) if top is not None else nb.NA,
+        f"{where} (denominator)",
+    )
+    add(
+        "NotInViewSeeds",
+        ", ".join(str(top["seeds"]).split(",")) if top is not None else nb.NA,
+        "seeds used",
+    )
     for dom in sec.DOMAINS:
-        share(nb.macro_name("NotInViewShare", dom), find(scope=dom), "niv",
-              f"value-not-in-view share, {dom}")
+        share(
+            nb.macro_name("NotInViewShare", dom),
+            find(scope=dom),
+            "niv",
+            f"value-not-in-view share, {dom}",
+        )
     for r in rs:
-        share(nb.macro_name("NotInViewShare", "r", r), find(r=f"{r:g}"), "niv",
-              f"value-not-in-view share, L1-L4 at r = {r:g}")
+        share(
+            nb.macro_name("NotInViewShare", "r", r),
+            find(r=f"{r:g}"),
+            "niv",
+            f"value-not-in-view share, L1-L4 at r = {r:g}",
+        )
     for p in POLICIES:
-        share(nb.macro_name("NotInViewShare", p), find(policies=p), "niv",
-              f"value-not-in-view share, {p}, r-pooled")
+        share(
+            nb.macro_name("NotInViewShare", p),
+            find(policies=p),
+            "niv",
+            f"value-not-in-view share, {p}, r-pooled",
+        )
     return out
 
 
@@ -252,8 +309,13 @@ def report_facts(res: dict | None) -> dict | None:
     def one(row, k, what):
         if row["note"] == "not run":
             return [LABEL, what, "n/a", "not run", ""]
-        return [LABEL, what, f"{_pct(row[f'{k}_point'])}%",
-                f"[{_pct(row[f'{k}_lo'])}, {_pct(row[f'{k}_hi'])}]", str(row["seeds"])]
+        return [
+            LABEL,
+            what,
+            f"{_pct(row[f'{k}_point'])}%",
+            f"[{_pct(row[f'{k}_lo'])}, {_pct(row[f'{k}_hi'])}]",
+            str(row["seeds"]),
+        ]
 
     pooled = t[(t["policies"] == ALL) & (t["r"].astype(str) == "pooled")]
     rows = []
@@ -266,9 +328,11 @@ def report_facts(res: dict | None) -> dict | None:
         rows.append(one(top, k, f"of the decisions not in view: {lab}"))
     bullet = D31_SENTENCE
     if top["note"] != "not run":
-        bullet = (f"{D31_SENTENCE[:-1]}: Pi2 = {_pct(top['pressure_point'])}%, while "
-                  f"{_pct(top['niv_point'])}% of L1-L4 gold-write decisions had a gold value "
-                  f"out of view (PREREG A4; per domain, r and policy in {TABLE}).")
+        bullet = (
+            f"{D31_SENTENCE[:-1]}: Pi2 = {_pct(top['pressure_point'])}%, while "
+            f"{_pct(top['niv_point'])}% of L1-L4 gold-write decisions had a gold value "
+            f"out of view (PREREG A4; per domain, r and policy in {TABLE})."
+        )
     return {"rows": rows, "bullets": [bullet]}
 
 

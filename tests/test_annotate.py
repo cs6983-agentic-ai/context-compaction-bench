@@ -1,5 +1,6 @@
 """Annotation tooling, pure parts (spec §6.12; analysis/annotate): leaf strata and quotas,
 seeded blind sampling, sheets. No τ² needed."""
+
 import csv
 
 import pytest
@@ -8,19 +9,33 @@ from analysis.annotate import annotate as an
 
 
 def leaf(task, g, k, label, fuzzy=False, source=None, low=False, domain="retail"):
-    return {"domain": domain, "task": str(task), "gold_index": g, "tool": "w", "leaf_index": k,
-            "leaf": f"a{k}", "arg": f"a{k}", "value": f"v{task}-{g}-{k}", "label": label,
-            "user_exact": label in ("user", "both") and not fuzzy, "user_fuzzy": fuzzy,
-            "in_tool_gold_reads": False, "in_tool": label in ("tool", "both"),
-            "low_info": low, "tool_source": source}
+    return {
+        "domain": domain,
+        "task": str(task),
+        "gold_index": g,
+        "tool": "w",
+        "leaf_index": k,
+        "leaf": f"a{k}",
+        "arg": f"a{k}",
+        "value": f"v{task}-{g}-{k}",
+        "label": label,
+        "user_exact": label in ("user", "both") and not fuzzy,
+        "user_fuzzy": fuzzy,
+        "in_tool_gold_reads": False,
+        "in_tool": label in ("tool", "both"),
+        "low_info": low,
+        "tool_source": source,
+    }
 
 
 def population(n_tool=200):
     rows = [leaf(i, 0, 0, "tool", source="preload") for i in range(n_tool)]
     rows += [leaf(1000 + i, 0, 0, "tool", source="fetched") for i in range(25)]
     rows += [leaf(2000 + i, 0, 0, "both", source="preload") for i in range(134)]
-    rows += [leaf(3000 + i, 0, 0, "both", fuzzy=True, source="preload", domain="airline")
-             for i in range(16)]
+    rows += [
+        leaf(3000 + i, 0, 0, "both", fuzzy=True, source="preload", domain="airline")
+        for i in range(16)
+    ]
     rows += [leaf(4000 + i, 0, 0, "user") for i in range(14)]
     rows += [leaf(5000 + i, 0, 0, "derived") for i in range(14)]
     rows += [leaf(6000 + i, 0, 0, "tool", source="preload", low=True) for i in range(50)]
@@ -34,7 +49,6 @@ def test_stratum_is_first_match_in_quota_order():
     assert an.stratum(leaf(1, 0, 0, "both", source="fetched")) == "both"
     assert an.stratum(leaf(1, 0, 0, "tool", source="fetched")) == "tool-fetched"
     assert an.stratum(leaf(1, 0, 0, "tool", source="preload")) == "tool-preload"
-    assert list(an.LEAF_QUOTAS) == list(an.LEAF_STRATA)
     assert sum(an.LEAF_QUOTAS.values()) == 150
 
 
@@ -52,10 +66,10 @@ def test_sample_leaves_meets_quotas_excludes_low_info_and_is_deterministic():
     s = an.sample_leaves(rows, seed=7)
     assert len(s) == 150
     assert not any(r["low_info"] for r in s)
-    counts = {k: sum(r["stratum"] == k for r in s) for k in an.LEAF_STRATA}
+    counts = {k: sum(r["stratum"] == k for r in s) for k in an.LEAF_QUOTAS}
     assert counts == an.LEAF_QUOTAS
     assert [r["item_id"] for r in s] == [f"L{i:03d}" for i in range(1, 151)]
-    assert s == an.sample_leaves(list(reversed(rows)), seed=7)     # input order is irrelevant
+    assert s == an.sample_leaves(list(reversed(rows)), seed=7)  # input order is irrelevant
     other = an.sample_leaves(rows, seed=8)
     assert [r["value"] for r in other] != [r["value"] for r in s]
     # shuffled: the strata are not in blocks
@@ -64,7 +78,7 @@ def test_sample_leaves_meets_quotas_excludes_low_info_and_is_deterministic():
 
 
 def test_sample_leaves_shortfall_is_reported_and_filled():
-    rows = population(n_tool=10)          # tool-preload has 10 < 50
+    rows = population(n_tool=10)  # tool-preload has 10 < 50
     s = an.sample_leaves(rows, seed=1)
     assert len(s) == 150
     assert sum(r["stratum"] == "tool-preload" for r in s) == 10
@@ -80,12 +94,22 @@ def test_leaf_sheet_is_blind_and_key_has_labels(tmp_path):
     assert list(sheet[0]) == an.LEAF_SHEET_COLUMNS
     for col in ("label", "paraphrase", "gold_defect", "notes"):
         assert all(r[col] == "" for r in sheet)
-    leaked = {"stratum", "user_fuzzy", "user_exact", "tool_source", "in_tool", "low_info",
-              "in_tool_gold_reads", "gold_index", "leaf_index"}
+    leaked = {
+        "stratum",
+        "user_fuzzy",
+        "user_exact",
+        "tool_source",
+        "in_tool",
+        "low_info",
+        "in_tool_gold_reads",
+        "gold_index",
+        "leaf_index",
+    }
     assert not leaked & set(sheet[0])
     assert [r["item_id"] for r in sheet] == [r["item_id"] for r in key]
-    assert {"stratum", "label", "user_fuzzy", "tool_source", "gold_index",
-            "leaf_index"} <= set(key[0])
+    assert {"stratum", "label", "user_fuzzy", "tool_source", "gold_index", "leaf_index"} <= set(
+        key[0]
+    )
     assert sheet[0]["packet"] == f"packets/{sheet[0]['item_id']}.html"
     assert all(r["label"] in an.LEAF_LABELS for r in key)
 

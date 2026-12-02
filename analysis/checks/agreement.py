@@ -56,8 +56,9 @@ def agreement(df) -> dict:
     dis = df[~agree_db]
     cats = [category(r) for _, r in dis.iterrows()]
     counts = {c: cats.count(c) for c in CATEGORIES}
-    step_extra = sum(c == "step_cap" and r["extra_write"] == 1
-                     for c, (_, r) in zip(cats, dis.iterrows()))
+    step_extra = sum(
+        c == "step_cap" and r["extra_write"] == 1 for c, (_, r) in zip(cats, dis.iterrows())
+    )
     return {
         "n_episodes": n,
         "agree_db": int(agree_db.sum()),
@@ -68,8 +69,9 @@ def agreement(df) -> dict:
         "acc1_reward0": len(dis) - counts["acc_lt1_reward1"],
         "categories": counts,
         "step_cap_with_extra": int(step_extra),
-        "episodes": {c: sorted(e for e, k in zip(dis["episode_id"], cats) if k == c)
-                     for c in LISTED},
+        "episodes": {
+            c: sorted(e for e, k in zip(dis["episode_id"], cats) if k == c) for c in LISTED
+        },
     }
 
 

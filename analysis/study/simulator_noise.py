@@ -48,15 +48,25 @@ JSON = "simulator_noise.json"
 SECTION = "Simulator non-determinism (fp4-35k.33, descriptive)"
 SEED_NAMES = {1: "SeedOne", 2: "SeedTwo", 3: "SeedThree"}
 # Folders that re-ran episode ids of an analysed seed on other hardware and are not analysed.
-CROSS_CHECKS = ("results/2026-11-24-core-qwen3.5-9b",)    # seed 1, first 113 episodes, A40 (D54)
-ENGINE_COLUMNS = ("max_num_batched_tokens", "max_decode_cudagraph_capture_requests",
-                  "max_cudagraph_capture_size", "kv_cache_tokens", "max_concurrency",
-                  "kv_cache_memory_gib", "attention_backend", "enable_prefix_caching",
-                  "enable_chunked_prefill", "max_seq_len", "vllm_version")
+CROSS_CHECKS = ("results/2026-11-24-core-qwen3.5-9b",)  # seed 1, first 113 episodes, A40 (D54)
+ENGINE_COLUMNS = (
+    "max_num_batched_tokens",
+    "max_decode_cudagraph_capture_requests",
+    "max_cudagraph_capture_size",
+    "kv_cache_tokens",
+    "max_concurrency",
+    "kv_cache_memory_gib",
+    "attention_backend",
+    "enable_prefix_caching",
+    "enable_chunked_prefill",
+    "max_seq_len",
+    "vllm_version",
+)
 
 
 def _root() -> Path:
     from analysis.study import exclusions as ex
+
     return ex.ROOT
 
 
@@ -68,6 +78,7 @@ def _shown(run) -> str:
 
 
 # --- first user messages -------------------------------------------------------------------------
+
 
 def message_key(message: dict | None) -> str | None:
     """sha256 of a message's text and tool calls (None: the simulator never spoke)."""
@@ -90,9 +101,16 @@ def first_messages(run) -> list[dict]:
             messages = json.load(f)["messages"]
         msg = first_user_message(messages, meta.get("preload_msgs"))
         cond = "L0" if cfg["policy"] == "L0" else f"{cfg['policy']} r={float(cfg['r'])}"
-        rows.append({"episode_id": meta["episode_id"], "domain": cfg["domain"],
-                     "task": str(cfg["task_id"]), "seed": int(cfg["seed"]), "cond": cond,
-                     "key": message_key(msg)})
+        rows.append(
+            {
+                "episode_id": meta["episode_id"],
+                "domain": cfg["domain"],
+                "task": str(cfg["task_id"]),
+                "seed": int(cfg["seed"]),
+                "cond": cond,
+                "key": message_key(msg),
+            }
+        )
     return rows
 
 
@@ -104,8 +122,15 @@ def block_counts(rows: list[dict], seed: int, n_conds: int | None, tasks=None) -
         if r["seed"] == seed and (tasks is None or (r["domain"], r["task"]) in tasks):
             by_block.setdefault((r["domain"], r["task"]), {})[r["cond"]] = r["key"]
     if not by_block:
-        return {"seed": seed, "blocks": 0, "differ": 0, "share": None, "incomplete_blocks": 0,
-                "distinct_messages": {}, "by_domain": {}}
+        return {
+            "seed": seed,
+            "blocks": 0,
+            "differ": 0,
+            "share": None,
+            "incomplete_blocks": 0,
+            "distinct_messages": {},
+            "by_domain": {},
+        }
     need = n_conds or max(len(b) for b in by_block.values())
     full = {k: b for k, b in by_block.items() if len(b) == need}
     distinct = {k: len(set(b.values())) for k, b in full.items()}
@@ -117,11 +142,15 @@ def block_counts(rows: list[dict], seed: int, n_conds: int | None, tasks=None) -
     hist: dict = {}
     for n in distinct.values():
         hist[str(n)] = hist.get(str(n), 0) + 1
-    return {"seed": seed, "blocks": len(full), "differ": differ,
-            "share": differ / len(full) if full else None,
-            "incomplete_blocks": len(by_block) - len(full),
-            "distinct_messages": dict(sorted(hist.items(), key=lambda kv: int(kv[0]))),
-            "by_domain": by_domain}
+    return {
+        "seed": seed,
+        "blocks": len(full),
+        "differ": differ,
+        "share": differ / len(full) if full else None,
+        "incomplete_blocks": len(by_block) - len(full),
+        "distinct_messages": dict(sorted(hist.items(), key=lambda kv: int(kv[0]))),
+        "by_domain": by_domain,
+    }
 
 
 def cross_check(reference: list[dict], other: list[dict]) -> dict:
@@ -129,12 +158,16 @@ def cross_check(reference: list[dict], other: list[dict]) -> dict:
     ref = {r["episode_id"]: r["key"] for r in reference}
     common = [r for r in other if r["episode_id"] in ref]
     same = sum(r["key"] == ref[r["episode_id"]] for r in common)
-    return {"episodes": len(common), "same": same,
-            "share_same": same / len(common) if common else None,
-            "seeds": sorted({r["seed"] for r in common})}
+    return {
+        "episodes": len(common),
+        "same": same,
+        "share_same": same / len(common) if common else None,
+        "seeds": sorted({r["seed"] for r in common}),
+    }
 
 
 # --- engine settings -----------------------------------------------------------------------------
+
 
 def engine_rows(run, role: str) -> list[dict]:
     """One row per <run>/logs/<job>/vllm.log: GPU (server.json) and the resolved settings."""
@@ -145,17 +178,30 @@ def engine_rows(run, role: str) -> list[dict]:
         sj = log.parent / "server.json"
         server = json.loads(sj.read_text()) if sj.exists() else {}
         settings = server.get("engine") or vllm_log.from_file(log)
-        rows.append({"run": _shown(run), "role": role, "job": log.parent.name,
-                     "gpu": server.get("gpu"),
-                     **{k: settings.get(k) for k in ENGINE_COLUMNS},
-                     "max_num_batched_tokens_from": settings.get("max_num_batched_tokens_from")})
+        rows.append(
+            {
+                "run": _shown(run),
+                "role": role,
+                "job": log.parent.name,
+                "gpu": server.get("gpu"),
+                **{k: settings.get(k) for k in ENGINE_COLUMNS},
+                "max_num_batched_tokens_from": settings.get("max_num_batched_tokens_from"),
+            }
+        )
     return rows
 
 
 # --- document ------------------------------------------------------------------------------------
 
-def run(runs: Sequence[Path], seeds: Sequence[int], n_conds: int | None = None, tasks=None,
-        cross_checks: Sequence[str] = CROSS_CHECKS, log=print) -> dict | None:
+
+def run(
+    runs: Sequence[Path],
+    seeds: Sequence[int],
+    n_conds: int | None = None,
+    tasks=None,
+    cross_checks: Sequence[str] = CROSS_CHECKS,
+    log=print,
+) -> dict | None:
     """The T27 document, or None (printed reason) when the episode files cannot be read."""
     try:
         by_run = [(r, first_messages(r)) for r in runs]
@@ -180,20 +226,29 @@ def run(runs: Sequence[Path], seeds: Sequence[int], n_conds: int | None = None, 
             if c["episodes"]:
                 checks.append({"reference": _shown(r), "other": folder, **c})
     for b in blocks:
-        log(f"simulator noise: seed {b['seed']}: first user message differs between conditions "
-            f"in {b['differ']} of {b['blocks']} blocks")
+        log(
+            f"simulator noise: seed {b['seed']}: first user message differs between conditions "
+            f"in {b['differ']} of {b['blocks']} blocks"
+        )
     for c in checks:
-        log(f"simulator noise: {c['other']} vs {c['reference']}: same first message in "
-            f"{c['same']} of {c['episodes']} episodes")
-    return {"description": "Descriptive (fp4-35k.33), no verdict: blocks whose first "
-                           "user-simulator message differs between conditions despite the same "
-                           "input and seed, a cross-GPU check, and vLLM's resolved engine "
-                           "settings. See analysis/study/simulator_noise.py.",
-            "n_conditions": n_conds, "blocks": blocks, "cross_checks": checks,
-            "engine": engine}
+        log(
+            f"simulator noise: {c['other']} vs {c['reference']}: same first message in "
+            f"{c['same']} of {c['episodes']} episodes"
+        )
+    return {
+        "description": "Descriptive (fp4-35k.33), no verdict: blocks whose first "
+        "user-simulator message differs between conditions despite the same "
+        "input and seed, a cross-GPU check, and vLLM's resolved engine "
+        "settings. See analysis/study/simulator_noise.py.",
+        "n_conditions": n_conds,
+        "blocks": blocks,
+        "cross_checks": checks,
+        "engine": engine,
+    }
 
 
 # --- outputs -------------------------------------------------------------------------------------
+
 
 def _pct(x) -> str:
     return "" if x is None else f"{100 * x:.1f}"
@@ -201,32 +256,67 @@ def _pct(x) -> str:
 
 def tables(doc: dict) -> dict:
     """{name: (raw, shown)} for T27_simulator_noise and T27_engine_settings."""
-    raw = pd.DataFrame([{"comparison": "conditions of a block", "seed": b["seed"],
-                         "units": "blocks", "n": b["blocks"], "differ": b["differ"],
-                         "share_differ": b["share"],
-                         "incomplete_blocks": b["incomplete_blocks"]} for b in doc["blocks"]]
-                       + [{"comparison": f"{c['other']} vs {c['reference']}",
-                           "seed": ",".join(map(str, c["seeds"])), "units": "episodes",
-                           "n": c["episodes"], "differ": c["episodes"] - c["same"],
-                           "share_differ": 1 - c["share_same"], "incomplete_blocks": None}
-                          for c in doc["cross_checks"]])
-    shown = pd.DataFrame({"Comparison": raw["comparison"], "Seed": raw["seed"],
-                          "Units": raw["units"], "N": raw["n"], "Differ": raw["differ"],
-                          "Differ %": [_pct(x) for x in raw["share_differ"]]}) \
-        if len(raw) else raw
+    raw = pd.DataFrame(
+        [
+            {
+                "comparison": "conditions of a block",
+                "seed": b["seed"],
+                "units": "blocks",
+                "n": b["blocks"],
+                "differ": b["differ"],
+                "share_differ": b["share"],
+                "incomplete_blocks": b["incomplete_blocks"],
+            }
+            for b in doc["blocks"]
+        ]
+        + [
+            {
+                "comparison": f"{c['other']} vs {c['reference']}",
+                "seed": ",".join(map(str, c["seeds"])),
+                "units": "episodes",
+                "n": c["episodes"],
+                "differ": c["episodes"] - c["same"],
+                "share_differ": 1 - c["share_same"],
+                "incomplete_blocks": None,
+            }
+            for c in doc["cross_checks"]
+        ]
+    )
+    shown = (
+        pd.DataFrame(
+            {
+                "Comparison": raw["comparison"],
+                "Seed": raw["seed"],
+                "Units": raw["units"],
+                "N": raw["n"],
+                "Differ": raw["differ"],
+                "Differ %": [_pct(x) for x in raw["share_differ"]],
+            }
+        )
+        if len(raw)
+        else raw
+    )
     eng = pd.DataFrame(doc["engine"])
     eshown = eng
     if len(eng):
-        eshown = pd.DataFrame({
-            "Run": eng["run"].str.replace("results/", "", regex=False), "Job": eng["job"],
-            "GPU": eng["gpu"],
-            "Batched tokens": [f"{v}" + ("*" if f == "compile_ranges_endpoints" else "")
-                               if v is not None else "" for v, f in
-                               zip(eng["max_num_batched_tokens"],
-                                   eng["max_num_batched_tokens_from"])],
-            "Decode graphs up to": eng["max_decode_cudagraph_capture_requests"],
-            "KV cache tokens": eng["kv_cache_tokens"],
-            "Concurrency": eng["max_concurrency"]})
+        eshown = pd.DataFrame(
+            {
+                "Run": eng["run"].str.replace("results/", "", regex=False),
+                "Job": eng["job"],
+                "GPU": eng["gpu"],
+                "Batched tokens": [
+                    f"{v}" + ("*" if f == "compile_ranges_endpoints" else "")
+                    if v is not None
+                    else ""
+                    for v, f in zip(
+                        eng["max_num_batched_tokens"], eng["max_num_batched_tokens_from"]
+                    )
+                ],
+                "Decode graphs up to": eng["max_decode_cudagraph_capture_requests"],
+                "KV cache tokens": eng["kv_cache_tokens"],
+                "Concurrency": eng["max_concurrency"],
+            }
+        )
     return {TABLE: (raw, shown), ENGINE_TABLE: (eng, eshown)}
 
 
@@ -235,41 +325,47 @@ def write(doc: dict | None, out, tabs) -> list[Path]:
     if doc is None:
         return []
     from analysis.study import figures as fg
+
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     path = out / JSON
     path.write_text(json.dumps(doc, indent=2, allow_nan=False) + "\n")
     t = tables(doc)
-    cap = ("Simulator non-determinism (descriptive; no verdict). Blocks (domain, task, seed) "
-           "with a complete episode in every condition whose first user-simulator message "
-           "(reply to the fixed greeting, same input and seed in every condition) is not the "
-           "same in all conditions; every block counts, A2 blocks included. Cross-check rows: "
-           "the same episode ids re-run on another GPU, compared episode by episode. The "
-           "differences come from vLLM batching (see T27_engine_settings).")
-    ecap = ("vLLM engine settings resolved at start-up, per job, from vllm.log (not set by the "
-            "serve command). Batched tokens: max_num_batched_tokens (* inferred from the "
-            "compile range, which vLLM sets to it; the A40 log has no scheduler line). Decode "
-            "graphs up to: largest decode batch (requests) with a captured CUDA graph. "
-            "Concurrency: requests of the full context length the KV cache holds.")
+    cap = (
+        "Simulator non-determinism (descriptive; no verdict). Blocks (domain, task, seed) "
+        "with a complete episode in every condition whose first user-simulator message "
+        "(reply to the fixed greeting, same input and seed in every condition) is not the "
+        "same in all conditions; every block counts, A2 blocks included. Cross-check rows: "
+        "the same episode ids re-run on another GPU, compared episode by episode. The "
+        "differences come from vLLM batching (see T27_engine_settings)."
+    )
+    ecap = (
+        "vLLM engine settings resolved at start-up, per job, from vllm.log (not set by the "
+        "serve command). Batched tokens: max_num_batched_tokens (* inferred from the "
+        "compile range, which vLLM sets to it; the A40 log has no scheduler line). Decode "
+        "graphs up to: largest decode batch (requests) with a captured CUDA graph. "
+        "Concurrency: requests of the full context length the KV cache holds."
+    )
     files = [path]
     files += fg.write_table(t[TABLE][0], tabs, TABLE, caption=cap, display=t[TABLE][1])
-    files += fg.write_table(t[ENGINE_TABLE][0], tabs, ENGINE_TABLE, caption=ecap,
-                            display=t[ENGINE_TABLE][1])
+    files += fg.write_table(
+        t[ENGINE_TABLE][0], tabs, ENGINE_TABLE, caption=ecap, display=t[ENGINE_TABLE][1]
+    )
     return files
 
 
 def macros(doc: dict | None, prefix: str = "") -> dict:
     """numbers.tex macros; the same names whatever the data, \\NA when absent.
 
-      FirstUserMsgDiffers<Seed>       blocks whose first user message differs between conditions
-      FirstUserMsgBlocks<Seed>        blocks with every condition complete (the denominator)
-      FirstUserMsgDiffersShare<Seed>  the share, %
-        for Seed in SeedOne, SeedTwo, SeedThree (\\NA until that seed is analysed);
-      FirstUserMsgCrossGPUSame / FirstUserMsgCrossGPUEpisodes  episodes of the cross-check
-        folder (A40) with the same first message as the analysed run (GH200) / compared;
-      EngineBatchedTokens, EngineDecodeGraphMax, EngineKVCacheTokens  the analysed runs'
-        resolved settings (\\NA unless every analysed job agrees), and CrossGPUBatchedTokens,
-        CrossGPUDecodeGraphMax, CrossGPUKVCacheTokens for the cross-check folder's jobs.
+    FirstUserMsgDiffers<Seed>       blocks whose first user message differs between conditions
+    FirstUserMsgBlocks<Seed>        blocks with every condition complete (the denominator)
+    FirstUserMsgDiffersShare<Seed>  the share, %
+      for Seed in SeedOne, SeedTwo, SeedThree (\\NA until that seed is analysed);
+    FirstUserMsgCrossGPUSame / FirstUserMsgCrossGPUEpisodes  episodes of the cross-check
+      folder (A40) with the same first message as the analysed run (GH200) / compared;
+    EngineBatchedTokens, EngineDecodeGraphMax, EngineKVCacheTokens  the analysed runs'
+      resolved settings (\\NA unless every analysed job agrees), and CrossGPUBatchedTokens,
+      CrossGPUDecodeGraphMax, CrossGPUKVCacheTokens for the cross-check folder's jobs.
     """
     out: dict = {}
 
@@ -279,36 +375,58 @@ def macros(doc: dict | None, prefix: str = "") -> dict:
     by_seed = {} if doc is None else {b["seed"]: b for b in doc["blocks"]}
     for s, S in SEED_NAMES.items():
         b = by_seed.get(s) or {}
-        add(f"FirstUserMsgDiffers{S}", nb.count(b.get("differ")) if b.get("blocks") else nb.NA,
-            f"seed {s}: blocks whose first user-simulator message differs between conditions")
-        add(f"FirstUserMsgBlocks{S}", nb.count(b.get("blocks")) if b.get("blocks") else nb.NA,
-            f"seed {s}: blocks with a complete episode in every condition")
-        add(f"FirstUserMsgDiffersShare{S}", nb.pct(b.get("share")),
-            f"seed {s}: share of blocks whose first user message differs, %")
+        add(
+            f"FirstUserMsgDiffers{S}",
+            nb.count(b.get("differ")) if b.get("blocks") else nb.NA,
+            f"seed {s}: blocks whose first user-simulator message differs between conditions",
+        )
+        add(
+            f"FirstUserMsgBlocks{S}",
+            nb.count(b.get("blocks")) if b.get("blocks") else nb.NA,
+            f"seed {s}: blocks with a complete episode in every condition",
+        )
+        add(
+            f"FirstUserMsgDiffersShare{S}",
+            nb.pct(b.get("share")),
+            f"seed {s}: share of blocks whose first user message differs, %",
+        )
     checks = [] if doc is None else doc["cross_checks"]
     same = sum(c["same"] for c in checks) if checks else None
     eps = sum(c["episodes"] for c in checks) if checks else None
-    add("FirstUserMsgCrossGPUSame", nb.count(same),
-        "cross-check episodes (other GPU) with the same first user message as the analysed run")
+    add(
+        "FirstUserMsgCrossGPUSame",
+        nb.count(same),
+        "cross-check episodes (other GPU) with the same first user message as the analysed run",
+    )
     add("FirstUserMsgCrossGPUEpisodes", nb.count(eps), "cross-check episodes compared")
     engine = [] if doc is None else doc["engine"]
     for role, head in (("analysed", "Engine"), ("cross-check", "CrossGPU")):
         rows = [r for r in engine if r["role"] == role]
         for col, name, what in (
-                ("max_num_batched_tokens", "BatchedTokens", "max_num_batched_tokens"),
-                ("max_decode_cudagraph_capture_requests", "DecodeGraphMax",
-                 "largest decode batch with a captured CUDA graph"),
-                ("kv_cache_tokens", "KVCacheTokens", "KV cache size, tokens")):
+            ("max_num_batched_tokens", "BatchedTokens", "max_num_batched_tokens"),
+            (
+                "max_decode_cudagraph_capture_requests",
+                "DecodeGraphMax",
+                "largest decode batch with a captured CUDA graph",
+            ),
+            ("kv_cache_tokens", "KVCacheTokens", "KV cache size, tokens"),
+        ):
             vals = {r[col] for r in rows}
-            add(head + name, nb.count(vals.pop()) if len(vals) == 1 else nb.NA,
-                f"vLLM resolved {what} ({role} jobs; \\NA unless they agree)")
+            add(
+                head + name,
+                nb.count(vals.pop()) if len(vals) == 1 else nb.NA,
+                f"vLLM resolved {what} ({role} jobs; \\NA unless they agree)",
+            )
     return out
 
 
 def status(doc: dict | None):
     if doc is None:
         return "skipped"
-    return {"blocks": [{k: b[k] for k in ("seed", "blocks", "differ")} for b in doc["blocks"]],
-            "cross_checks": [{k: c[k] for k in ("other", "episodes", "same")}
-                             for c in doc["cross_checks"]],
-            "engine_jobs": len(doc["engine"])}
+    return {
+        "blocks": [{k: b[k] for k in ("seed", "blocks", "differ")} for b in doc["blocks"]],
+        "cross_checks": [
+            {k: c[k] for k in ("other", "episodes", "same")} for c in doc["cross_checks"]
+        ],
+        "engine_jobs": len(doc["engine"]),
+    }

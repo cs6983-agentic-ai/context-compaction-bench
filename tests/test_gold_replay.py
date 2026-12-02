@@ -1,6 +1,7 @@
 """Defect 4: τ²'s evaluator swallows gold-action exceptions, so a gold replay can score
 1.0 even when a gold write fails. Our replay (tau2_adapter.replay_gold) fails loudly.
 Read-only τ², no LLM calls."""
+
 import pytest
 
 pytest.importorskip("tau2")
@@ -28,22 +29,32 @@ def test_replay_raises_when_a_gold_write_fails():
 
 def test_replay_accepts_listed_exclusions_and_noops():
     task = t.load_task("retail", "64")
-    out = t.replay_gold("retail", task, _preload("retail", "64"),
-                        expect_error=excluded_tools("retail", "64"))
+    out = t.replay_gold(
+        "retail", task, _preload("retail", "64"), expect_error=excluded_tools("retail", "64")
+    )
     assert [(w["name"], w["error"], w["changed"]) for w in out["writes"]] == [
         ("exchange_delivered_order_items", True, False),
-        ("modify_pending_order_items", False, True)]
+        ("modify_pending_order_items", False, True),
+    ]
     with pytest.raises(t.GoldReplayError, match="modify_user_address"):
         t.replay_gold("retail", t.load_task("retail", "110"), _preload("retail", "110"))
-    t.replay_gold("retail", t.load_task("retail", "110"), _preload("retail", "110"),
-                  expect_noop=noop_tools("retail", "110"))
+    t.replay_gold(
+        "retail",
+        t.load_task("retail", "110"),
+        _preload("retail", "110"),
+        expect_noop=noop_tools("retail", "110"),
+    )
 
 
 def test_replay_raises_when_an_excluded_write_succeeds():
     task = t.load_task("retail", "0")
     with pytest.raises(t.GoldReplayError, match="expected an error"):
-        t.replay_gold("retail", task, _preload("retail", "0"),
-                      expect_error={t.gold_writes(task, "retail")[0]["name"]})
+        t.replay_gold(
+            "retail",
+            task,
+            _preload("retail", "0"),
+            expect_error={t.gold_writes(task, "retail")[0]["name"]},
+        )
 
 
 @pytest.mark.parametrize("domain,tid", [("airline", "7"), ("airline", "8"), ("retail", "64")])
@@ -51,6 +62,6 @@ def test_gold_trajectory_scores_1_and_preload_alone_scores_0(domain, tid):
     task = t.load_task(domain, tid)
     pre = _preload(domain, tid)
     out = t.replay_gold(domain, task, pre, expect_error=excluded_tools(domain, tid))
-    assert out["trajectory"][:len(pre)] == pre
+    assert out["trajectory"][: len(pre)] == pre
     assert t.env_reward(domain, task, out["trajectory"], pre) == 1.0
     assert t.env_reward(domain, task, pre, pre) == 0.0

@@ -28,8 +28,9 @@ def make_ann_run(seed: int = 0):
     eps, lv = make_sec_run(seed)
     meta = eps.set_index("episode_id")[["domain", "task", "seed", "policy"]]
     x = lv.join(meta, on="episode_id")
-    l0 = x[x["policy"] == "L0"].set_index(["domain", "task", "seed", "gold_index",
-                                           "leaf_index"])["provenance_l0"]
+    l0 = x[x["policy"] == "L0"].set_index(["domain", "task", "seed", "gold_index", "leaf_index"])[
+        "provenance_l0"
+    ]
     lv = lv.copy()
     lv["domain"], lv["task"] = x["domain"].to_numpy(), x["task"].to_numpy()
     # one instruction label per leaf (seed 1's L0 label), as the labeler is run-independent
@@ -40,10 +41,15 @@ def make_ann_run(seed: int = 0):
     hi = lv[~lv["low_info"].astype(bool)]
     dep = hi[hi["dependence_l0"].astype(bool)]
     eps = eps.copy()
-    eps["n_dependence"] = eps["episode_id"].map(dep.groupby("episode_id").size()) \
-        .fillna(0).astype(int)
-    eps["wrong_dependence"] = eps["episode_id"].map(
-        (~dep["right_primary"]).groupby(dep["episode_id"]).sum()).fillna(0).astype(int)
+    eps["n_dependence"] = (
+        eps["episode_id"].map(dep.groupby("episode_id").size()).fillna(0).astype(int)
+    )
+    eps["wrong_dependence"] = (
+        eps["episode_id"]
+        .map((~dep["right_primary"]).groupby(dep["episode_id"]).sum())
+        .fillna(0)
+        .astype(int)
+    )
     return eps, lv
 
 
@@ -55,14 +61,23 @@ def human_from(lv, flips=None, para=None):
     u = u[~u["low_info"].astype(bool)].reset_index(drop=True)
     flips, para = flips or {}, para or set()
     keys = list(zip(u["domain"], u["task"], u["gold_index"], u["leaf_index"]))
-    return pd.DataFrame({
-        "item_id": [f"L{i:03d}" for i in range(len(u))], "domain": u["domain"],
-        "task": u["task"].astype(str), "gold_index": u["gold_index"],
-        "tool": "w", "leaf_index": u["leaf_index"], "leaf": "x", "value": "v",
-        "stratum": "tool-preload", "labeler_label": u["instruction_label"],
-        "labeler_paraphrase": "no",
-        "human_label": [flips.get(k, lab) for k, lab in zip(keys, u["instruction_label"])],
-        "human_paraphrase": ["yes" if k in para else "no" for k in keys]})
+    return pd.DataFrame(
+        {
+            "item_id": [f"L{i:03d}" for i in range(len(u))],
+            "domain": u["domain"],
+            "task": u["task"].astype(str),
+            "gold_index": u["gold_index"],
+            "tool": "w",
+            "leaf_index": u["leaf_index"],
+            "leaf": "x",
+            "value": "v",
+            "stratum": "tool-preload",
+            "labeler_label": u["instruction_label"],
+            "labeler_paraphrase": "no",
+            "human_label": [flips.get(k, lab) for k, lab in zip(keys, u["instruction_label"])],
+            "human_paraphrase": ["yes" if k in para else "no" for k in keys],
+        }
+    )
 
 
 @pytest.fixture(scope="module")
@@ -82,12 +97,18 @@ def _typed(h):
 
 # --- selection ------------------------------------------------------------------------------------
 
+
 def test_disagree_is_one_vs_rest_per_category_and_always_drops_human_derived():
-    h = _typed(pd.DataFrame({
-        "labeler_label": ["tool", "tool", "both", "user", "derived", "tool"],
-        "human_label": ["tool", "both", "user", "user", "tool", "derived"],
-        "labeler_paraphrase": ["no", "no", "no", "yes", "no", "no"],
-        "human_paraphrase": ["no", "no", "no", "no", "no", "no"]}))
+    h = _typed(
+        pd.DataFrame(
+            {
+                "labeler_label": ["tool", "tool", "both", "user", "derived", "tool"],
+                "human_label": ["tool", "both", "user", "user", "tool", "derived"],
+                "labeler_paraphrase": ["no", "no", "no", "yes", "no", "no"],
+                "human_paraphrase": ["no", "no", "no", "no", "no", "no"],
+            }
+        )
+    )
     assert asn.disagree(h, ()).tolist() == [False] * 6
     assert asn.disagree(h, ("tool",)).tolist() == [False, True, False, False, True, True]
     assert asn.disagree(h, ("both",)).tolist() == [False, True, True, False, False, True]
@@ -98,21 +119,38 @@ def test_disagree_is_one_vs_rest_per_category_and_always_drops_human_derived():
 
 def test_variants_follow_the_flags():
     assert asn.variants([]) == [("primary", ()), ("any", asn.CATEGORIES)]
-    assert asn.variants(["tool"]) == [("primary", ()), ("flagged", ("tool",)),
-                                      ("any", asn.CATEGORIES)]
+    assert asn.variants(["tool"]) == [
+        ("primary", ()),
+        ("flagged", ("tool",)),
+        ("any", asn.CATEGORIES),
+    ]
     assert [v for v, _ in asn.variants(["tool", "paraphrase"])] == [
-        "primary", "flagged", "tool", "paraphrase", "any"]
+        "primary",
+        "flagged",
+        "tool",
+        "paraphrase",
+        "any",
+    ]
 
 
 def test_read_flags_from_summary(tmp_path):
     p = tmp_path / "human_labels.csv"
     assert asn.read_flags(p) is None
-    (tmp_path / "summary.json").write_text(json.dumps({"flags": [
-        {"column": "paraphrase", "category": "(all)"}, {"column": "label", "category": "tool"}]}))
+    (tmp_path / "summary.json").write_text(
+        json.dumps(
+            {
+                "flags": [
+                    {"column": "paraphrase", "category": "(all)"},
+                    {"column": "label", "category": "tool"},
+                ]
+            }
+        )
+    )
     assert asn.read_flags(p) == ["tool", "paraphrase"]
 
 
 # --- recount and statistics -----------------------------------------------------------------------
+
 
 def test_recount_of_full_leaves_reproduces_the_episode_columns(data):
     df, lv, _ = data
@@ -149,10 +187,13 @@ def test_disagreeing_leaf_is_dropped_in_every_episode_condition_and_seed(data):
     df, lv, W = data
     # leaf 0 of airline task 0, gold 0: labeler tool (record-only); humans say both
     k = ("airline", "0", 0, 0)
-    res = asn.compute(df, lv, W, asn.read_human_labels_frame(human_from(lv, {k: "both"})),
-                      ["tool"])
-    sel = (lv["domain"] == "airline") & (lv["task"] == "0") & (lv["gold_index"] == 0) & \
-          (lv["leaf_index"] == 0)
+    res = asn.compute(df, lv, W, asn.read_human_labels_frame(human_from(lv, {k: "both"})), ["tool"])
+    sel = (
+        (lv["domain"] == "airline")
+        & (lv["task"] == "0")
+        & (lv["gold_index"] == 0)
+        & (lv["leaf_index"] == 0)
+    )
     info = res["variants"]["flagged"]
     assert info["n_items_dropped"] == 1 and info["n_leaf_rows_dropped"] == int(sel.sum()) == 26
     # by hand: the same leaves removed, the columns recounted, hypotheses.evaluate
@@ -164,11 +205,11 @@ def test_disagreeing_leaf_is_dropped_in_every_episode_condition_and_seed(data):
     f = res["table"].query("variant == 'flagged'").set_index("statistic")
     assert f.loc["H2 e_rec", "point"] == pytest.approx(ev2.contrasts["e_rec"].point)
     assert f.loc["H2 I (A9)", "point"] == pytest.approx(ev2.contrasts["A9"].point)
-    assert f.loc["H2 e_rec", "primary"] == pytest.approx(hy.evaluate(df, W).contrasts[
-        "e_rec"].point)
+    assert f.loc["H2 e_rec", "primary"] == pytest.approx(
+        hy.evaluate(df, W).contrasts["e_rec"].point
+    )
     # a paraphrase-only disagreement does not touch the tool variant
-    res2 = asn.compute(df, lv, W, asn.read_human_labels_frame(human_from(lv, para={k})),
-                       ["tool"])
+    res2 = asn.compute(df, lv, W, asn.read_human_labels_frame(human_from(lv, para={k})), ["tool"])
     assert res2["variants"]["flagged"]["n_leaf_rows_dropped"] == 0
     assert res2["variants"]["any"]["n_leaf_rows_dropped"] == 26
 
@@ -197,6 +238,7 @@ def test_macros_are_na_without_labels_and_keep_their_names():
 
 # --- end to end: synthetic sheets and key -> kappa --adjudicated -> analysis.study ---------------
 
+
 def _sheets_and_key(tmp_path, lv):
     """Two synthetic annotator sheets, a key (labeler = instruction label) and a manifest for
     12 high-information leaves; annotator B differs on one item (adjudicated), and both say
@@ -204,12 +246,24 @@ def _sheets_and_key(tmp_path, lv):
     h = human_from(lv)
     h = h[h["labeler_label"] != "derived"].head(12).reset_index(drop=True)
     h["item_id"] = [f"L{i:03d}" for i in range(1, len(h) + 1)]
-    key_rows = [{"item_id": r.item_id, "domain": r.domain, "task": r.task,
-                 "gold_index": r.gold_index, "tool": "w", "leaf_index": r.leaf_index,
-                 "leaf": "x", "arg": "x", "value": "v",
-                 "stratum": "both" if r.labeler_label == "both" else "tool-preload",
-                 "label": r.labeler_label, "user_fuzzy": False, "tool_source": "preload"}
-                for r in h.itertuples()]
+    key_rows = [
+        {
+            "item_id": r.item_id,
+            "domain": r.domain,
+            "task": r.task,
+            "gold_index": r.gold_index,
+            "tool": "w",
+            "leaf_index": r.leaf_index,
+            "leaf": "x",
+            "arg": "x",
+            "value": "v",
+            "stratum": "both" if r.labeler_label == "both" else "tool-preload",
+            "label": r.labeler_label,
+            "user_fuzzy": False,
+            "tool_source": "preload",
+        }
+        for r in h.itertuples()
+    ]
     key = tmp_path / "key.csv"
     an.write_csv(key, an.LEAF_KEY_COLUMNS, key_rows)
     labs = list(h["labeler_label"])
@@ -220,24 +274,43 @@ def _sheets_and_key(tmp_path, lv):
     b[(target + 1) % len(b)] = "derived"
     paths = []
     for name, ls in (("aa", a), ("bb", b)):
-        rows = [{"item_id": i, "domain": "d", "task": "t", "tool": "w", "leaf": "x",
-                 "value": "v", "packet": "p", "label": lab, "paraphrase": "no"}
-                for i, lab in zip(h["item_id"], ls)]
+        rows = [
+            {
+                "item_id": i,
+                "domain": "d",
+                "task": "t",
+                "tool": "w",
+                "leaf": "x",
+                "value": "v",
+                "packet": "p",
+                "label": lab,
+                "paraphrase": "no",
+            }
+            for i, lab in zip(h["item_id"], ls)
+        ]
         p = tmp_path / f"leaves_{name}.csv"
         an.write_csv(p, an.LEAF_SHEET_COLUMNS, rows)
         paths.append(p)
     strata = [r["stratum"] for r in key_rows]
-    man = {"available": {"both": 100, "tool-preload": 800},
-           "drawn": {s: strata.count(s) for s in ("both", "tool-preload")}}
+    man = {
+        "available": {"both": 100, "tool-preload": 800},
+        "drawn": {s: strata.count(s) for s in ("both", "tool-preload")},
+    }
     mpath = tmp_path / "manifest.json"
     mpath.write_text(json.dumps(man))
     split = (target + 1) % len(b)
-    return paths, key, mpath, h.loc[target, "item_id"], (h.loc[split, "item_id"],
-                                                         h.loc[split, "labeler_label"])
+    return (
+        paths,
+        key,
+        mpath,
+        h.loc[target, "item_id"],
+        (h.loc[split, "item_id"], h.loc[split, "labeler_label"]),
+    )
 
 
 def _cli(tmp_path, eps, lv, *extra):
     from analysis.study.__main__ import main
+
     run = tmp_path / "run"
     if not run.exists():
         (run / "eval").mkdir(parents=True)
@@ -245,12 +318,25 @@ def _cli(tmp_path, eps, lv, *extra):
         lv.to_csv(run / "eval" / "leaves.csv", index=False)
     x = tmp_path / "exclusions.json"
     x.write_text(json.dumps({"a2_scanned_seeds": SCANNED, "exclusions": []}))
-    return main(["--run", str(run), "--n-boot", "60", "--exclusions", str(x), "--no-mc-error",
-                 "--no-cache-cost", "--no-regime", *extra])
+    return main(
+        [
+            "--run",
+            str(run),
+            "--n-boot",
+            "60",
+            "--exclusions",
+            str(x),
+            "--no-mc-error",
+            "--no-cache-cost",
+            "--no-regime",
+            *extra,
+        ]
+    )
 
 
 def test_end_to_end_fake_labels_file(tmp_path, capsys):
     from analysis.annotate.__main__ import main as annotate
+
     eps, lv = make_ann_run()
     out = tmp_path / "run" / "analysis"
     assert _cli(tmp_path, eps, lv) == 0
@@ -262,16 +348,32 @@ def test_end_to_end_fake_labels_file(tmp_path, capsys):
 
     paths, key, mpath, agreed, (split, split_label) = _sheets_and_key(tmp_path, lv)
     lab = tmp_path / "labels"
-    assert annotate(["kappa", "--labels", *map(str, paths), "--key", str(key),
-                     "--out", str(lab)]) == 0
+    assert (
+        annotate(["kappa", "--labels", *map(str, paths), "--key", str(key), "--out", str(lab)]) == 0
+    )
     adj = an.read_csv(lab / "adjudication.csv")
     assert {r["item_id"] for r in adj} == {agreed, split}
     for r in adj:
         r["adjudicated_label"] = split_label if r["item_id"] == split else ""
     an.write_csv(lab / "adjudication.csv", list(adj[0]), adj)
-    assert annotate(["kappa", "--labels", *map(str, paths), "--key", str(key), "--out",
-                     str(lab), "--adjudicated", str(lab / "adjudication.csv"),
-                     "--manifest", str(mpath)]) == 0
+    assert (
+        annotate(
+            [
+                "kappa",
+                "--labels",
+                *map(str, paths),
+                "--key",
+                str(key),
+                "--out",
+                str(lab),
+                "--adjudicated",
+                str(lab / "adjudication.csv"),
+                "--manifest",
+                str(mpath),
+            ]
+        )
+        == 0
+    )
     summary = json.loads((lab / "summary.json").read_text())
     # 12 items: one tool -> both flip keeps κ(tool) at 0.83 but flags `both` (and the unused
     # categories, whose κ is undefined)
@@ -285,7 +387,7 @@ def test_end_to_end_fake_labels_file(tmp_path, capsys):
     t = pd.read_csv(out / "tables" / f"{asn.TABLE}.csv")
     assert {"primary", "flagged", "any"} <= set(t["variant"])
     flagged = t[t["variant"] == "flagged"]
-    assert (flagged["n_items_dropped"] == 1).all()             # the item humans call both
+    assert (flagged["n_items_dropped"] == 1).all()  # the item humans call both
     m = parse((out / "numbers.tex").read_text())
     k = pd.read_csv(lab / "kappa.csv")
     pair = k[(k["pair"] == "aa-bb") & (k["column"] == "label") & (k["category"] == "(all)")]

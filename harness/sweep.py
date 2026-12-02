@@ -37,7 +37,7 @@ The sweep refuses to start without a passing preflight report for the manifest's
 the exact budgets file the manifest pins, and (with --api-base) a server that serves the
 manifest's models at the pinned revision.
 
-CLI (also `python -m harness.run sweep ...`):
+CLI:
   python -m harness.sweep list    --manifest M [--seeds 1] [--shard 0/10] [--limit N]
   python -m harness.sweep run     --manifest M --out DIR --api-base URL [--shard i/n] ...
   python -m harness.sweep collect --out DIR [--manifest M]   merge runs/* -> run.json, attempts.csv
@@ -50,6 +50,7 @@ CLI (also `python -m harness.run sweep ...`):
                                    seconds from job start to stop starting episodes
   python -m harness.sweep exhausted --out DIR                 U14 block exclusions (JSON)
 """
+
 import argparse
 import json
 import os
@@ -73,22 +74,41 @@ from harness.runlog import sha256_file
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 POLICIES = ("L0", "L1", "L2", "L3", "L4")
 DOMAINS = ("airline", "retail")
-L0_R = 1.0   # L0 never compacts; r = 1.0 ("keep everything") names it in ids and configs
-OUTCOMES = ("done", "timeout", "retryable", "exception", "incomplete", "skipped",
-            "exhausted", "locked")
-U14_ATTEMPTS = 3      # PREREG §11.4 [U14]: retryable attempts before the block is excluded
+L0_R = 1.0  # L0 never compacts; r = 1.0 ("keep everything") names it in ids and configs
+OUTCOMES = (
+    "done",
+    "timeout",
+    "retryable",
+    "exception",
+    "incomplete",
+    "skipped",
+    "exhausted",
+    "locked",
+)
+U14_ATTEMPTS = 3  # PREREG §11.4 [U14]: retryable attempts before the block is excluded
 EXHAUSTED = "exhausted"
 LOCKED = "locked"
-LOCK_STALE_S = 3 * 3600   # longer than any live episode (1200 s wall clock + retries)
-STOP_MARGIN_S = 2400      # STOP_AFTER = time limit - this: the 1200 s orchestrator timeout,
+LOCK_STALE_S = 3 * 3600  # longer than any live episode (1200 s wall clock + retries)
+STOP_MARGIN_S = 2400  # STOP_AFTER = time limit - this: the 1200 s orchestrator timeout,
 #                           a retry with backoff, and the job's teardown
 DEFAULT_STOP_AFTER = 5700  # when the time limit is unknown: a 2 h job (7200 - 1200 - 300)
-TIMEOUT = "timeout"   # τ²'s TerminationReason.TIMEOUT value: the episode's wall clock ran out
+TIMEOUT = "timeout"  # τ²'s TerminationReason.TIMEOUT value: the episode's wall clock ran out
 # τ²'s llm_utils.py:51-53 gives LiteLLM ONE shared httpx client with max_connections=10,
 # so at most 10 requests are in flight per process; extra workers would only queue there.
 TAU2_POOL_CAP = 10
-REQUIRED = ("name", "profile", "agent", "user", "tokenizer", "budgets", "budgets_sha256",
-            "preflight", "conditions", "domains", "seeds")
+REQUIRED = (
+    "name",
+    "profile",
+    "agent",
+    "user",
+    "tokenizer",
+    "budgets",
+    "budgets_sha256",
+    "preflight",
+    "conditions",
+    "domains",
+    "seeds",
+)
 
 
 # --------------------------------------------------------------------------- #
@@ -164,9 +184,18 @@ def expand(manifest: dict) -> list[dict]:
     conds = conditions(manifest)
     tasks = study_tasks(manifest)
     return [
-        {"id": episode_id(domain, tid, pol, r, seed), "block": f"{domain}_{tid}_s{seed}",
-         "domain": domain, "task_id": tid, "policy": pol, "r": r, "seed": seed}
-        for seed in manifest["seeds"] for domain, tid in tasks for pol, r in conds
+        {
+            "id": episode_id(domain, tid, pol, r, seed),
+            "block": f"{domain}_{tid}_s{seed}",
+            "domain": domain,
+            "task_id": tid,
+            "policy": pol,
+            "r": r,
+            "seed": seed,
+        }
+        for seed in manifest["seeds"]
+        for domain, tid in tasks
+        for pol, r in conds
     ]
 
 
@@ -192,7 +221,7 @@ def select(specs: list[dict], seeds=None, shard=(0, 1), limit: int | None = None
     i, n = shard
     q, rem = divmod(len(blocks), n)
     start = i * q + min(i, rem)
-    mine = set(blocks[start:start + q + (1 if i < rem else 0)])
+    mine = set(blocks[start : start + q + (1 if i < rem else 0)])
     specs = [s for s in specs if s["block"] in mine]
     return specs[:limit] if limit else specs
 
@@ -207,18 +236,26 @@ def check_budgets(manifest: dict, specs: list[dict]) -> dict:
         raise SystemExit(f"{path} not found")
     got = sha256_file(path)
     if got != manifest["budgets_sha256"]:
-        raise SystemExit(f"{path} has sha256 {got[:12]}, the manifest pins "
-                         f"{manifest['budgets_sha256'][:12]}: budgets are frozen (spec §6.2)")
+        raise SystemExit(
+            f"{path} has sha256 {got[:12]}, the manifest pins "
+            f"{manifest['budgets_sha256'][:12]}: budgets are frozen (spec §6.2)"
+        )
     b = json.loads(path.read_text())
     h = b["header"]
     want = tokens.PINNED.get(manifest["tokenizer"], manifest["tokenizer"])
     if h["tokenizer"] != want:
-        raise SystemExit(f"{path} was built with tokenizer {h['tokenizer']}, "
-                         f"the manifest uses {want}")
+        raise SystemExit(
+            f"{path} was built with tokenizer {h['tokenizer']}, the manifest uses {want}"
+        )
     if h["tau2_sha"] != TAU2_SHA:
         raise SystemExit(f"{path} was built with τ² {h['tau2_sha']}, expected {TAU2_SHA}")
-    missing = sorted({f"{s['domain']} {s['task_id']}" for s in specs
-                      if s["task_id"] not in b["tasks"].get(s["domain"], {})})
+    missing = sorted(
+        {
+            f"{s['domain']} {s['task_id']}"
+            for s in specs
+            if s["task_id"] not in b["tasks"].get(s["domain"], {})
+        }
+    )
     if missing:
         raise SystemExit(f"{path}: tasks not in the budgets file: {missing[:5]}")
     rs = {float(r) for r in h["rs"]}
@@ -234,7 +271,7 @@ def served_models(api_base: str, timeout: float = 10) -> list[str]:
         return [m["id"] for m in json.load(r)["data"]]
 
 
-HEALTH_TIMEOUT_S = 30   # a 1-token request; vLLM schedules it at once even under load
+HEALTH_TIMEOUT_S = 30  # a 1-token request; vLLM schedules it at once even under load
 
 
 def server_responds(api_base: str, model: str, timeout: float = HEALTH_TIMEOUT_S) -> bool:
@@ -242,14 +279,23 @@ def server_responds(api_base: str, model: str, timeout: float = HEALTH_TIMEOUT_S
     HTTP 200 within `timeout` seconds. GET /models is not enough: vLLM's API server can
     answer it while the engine is hung."""
     name = model.split("/", 1)[1] if "/" in model else model
-    body = json.dumps({"model": name, "max_tokens": 1, "temperature": 0,
-                       "messages": [{"role": "user", "content": "ping"}]}).encode()
-    req = urllib.request.Request(api_base.rstrip("/") + "/chat/completions", data=body,
-                                 headers={"content-type": "application/json"})
+    body = json.dumps(
+        {
+            "model": name,
+            "max_tokens": 1,
+            "temperature": 0,
+            "messages": [{"role": "user", "content": "ping"}],
+        }
+    ).encode()
+    req = urllib.request.Request(
+        api_base.rstrip("/") + "/chat/completions",
+        data=body,
+        headers={"content-type": "application/json"},
+    )
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             return r.status == 200
-    except (OSError, ValueError):     # URLError/HTTPError/timeouts are OSErrors
+    except (OSError, ValueError):  # URLError/HTTPError/timeouts are OSErrors
         return False
 
 
@@ -271,15 +317,26 @@ def check_revision(manifest: dict, server: dict | None) -> None:
         return
     want = manifest["agent"]
     if server.get("hf_repo") != want["hf_repo"]:
-        raise SystemExit(f"server loaded {server.get('hf_repo')}, the manifest's agent is "
-                         f"{want['hf_repo']}")
+        raise SystemExit(
+            f"server loaded {server.get('hf_repo')}, the manifest's agent is {want['hf_repo']}"
+        )
     if server.get("revision") != want["revision"]:
-        raise SystemExit(f"server loaded {want['hf_repo']} revision {server.get('revision')}, "
-                         f"the manifest pins revision {want['revision']}")
+        raise SystemExit(
+            f"server loaded {want['hf_repo']} revision {server.get('revision')}, "
+            f"the manifest pins revision {want['revision']}"
+        )
 
 
-def guard(manifest: dict, specs: list[dict], *, api_base=None, user_api_base=None,
-          server=None, models=None, list_models=served_models) -> dict:
+def guard(
+    manifest: dict,
+    specs: list[dict],
+    *,
+    api_base=None,
+    user_api_base=None,
+    server=None,
+    models=None,
+    list_models=served_models,
+) -> dict:
     """Every check that must pass before the first episode. `models` = (agent, user)
     overrides for local runs; they skip the revision check."""
     from harness.preflight import require_preflight
@@ -318,15 +375,17 @@ def stop_after_seconds(time_left: str, elapsed: float = 0, margin: float = STOP_
     --stop-after 0 would mean no deadline."""
     left = parse_slurm_duration(time_left)
     if left is None:
-        return DEFAULT_STOP_AFTER, (f"warning: job time left {time_left!r} not understood; "
-                                    f"STOP_AFTER={DEFAULT_STOP_AFTER}")
+        return DEFAULT_STOP_AFTER, (
+            f"warning: job time left {time_left!r} not understood; STOP_AFTER={DEFAULT_STOP_AFTER}"
+        )
     return max(1, int(left + elapsed - margin)), None
 
 
 def retryable_attempts(out_dir) -> Counter:
     """Retryable attempts per episode id over every invocation in `out_dir` (U14)."""
-    return Counter(r["episode_id"] for r in runlog.attempt_rows(out_dir)
-                   if r["status"] == "retryable")
+    return Counter(
+        r["episode_id"] for r in runlog.attempt_rows(out_dir) if r["status"] == "retryable"
+    )
 
 
 def u14_exhausted(out_dir, attempts: int = U14_ATTEMPTS, date: str | None = None) -> list:
@@ -341,21 +400,33 @@ def u14_exhausted(out_dir, attempts: int = U14_ATTEMPTS, date: str | None = None
             r = info[eid]
             blocks.setdefault((r["domain"], str(r["task_id"]), int(r["seed"])), []).append(eid)
     date = date or time.strftime("%Y-%m-%d", time.gmtime())
-    return [{"domain": d, "task": t, "rule": "U14", "scope": "block", "seed": seed,
-             "reason": f"{', '.join(eids)}: {attempts} retryable attempts (infrastructure "
-                       f"errors) in {out_dir}/attempts.csv",
-             "date": date}
-            for (d, t, seed), eids in sorted(blocks.items())]
+    return [
+        {
+            "domain": d,
+            "task": t,
+            "rule": "U14",
+            "scope": "block",
+            "seed": seed,
+            "reason": f"{', '.join(eids)}: {attempts} retryable attempts (infrastructure "
+            f"errors) in {out_dir}/attempts.csv",
+            "date": date,
+        }
+        for (d, t, seed), eids in sorted(blocks.items())
+    ]
 
 
 def job_running(job_id) -> bool | None:
     """Whether Slurm job `job_id` is still queued or running (squeue); None if unknown."""
     try:
-        r = subprocess.run(["squeue", "-h", "-j", str(job_id), "-o", "%T"],
-                           capture_output=True, text=True, timeout=30)
+        r = subprocess.run(
+            ["squeue", "-h", "-j", str(job_id), "-o", "%T"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        )
     except (OSError, subprocess.TimeoutExpired):
         return None
-    if r.returncode != 0:        # a job squeue no longer knows: "Invalid job id specified"
+    if r.returncode != 0:  # a job squeue no longer knows: "Invalid job id specified"
         return False if "nvalid job id" in r.stderr else None
     return bool(r.stdout.strip())
 
@@ -374,11 +445,20 @@ class EpisodeLocks:
     """<out>/locks/<episode id>.lock, created with O_EXCL while an episode runs (one writer
     per episode). The file holds its owner: Slurm job id, host, pid, time."""
 
-    def __init__(self, out_dir, owner: dict | None = None, stale_s: float = LOCK_STALE_S,
-                 job_running=job_running, clock=time.time):
+    def __init__(
+        self,
+        out_dir,
+        owner: dict | None = None,
+        stale_s: float = LOCK_STALE_S,
+        job_running=job_running,
+        clock=time.time,
+    ):
         self.dir = pathlib.Path(out_dir) / "locks"
-        self.owner = owner or {"job": os.environ.get("SLURM_JOB_ID"),
-                               "host": socket.gethostname(), "pid": os.getpid()}
+        self.owner = owner or {
+            "job": os.environ.get("SLURM_JOB_ID"),
+            "host": socket.gethostname(),
+            "pid": os.getpid(),
+        }
         self.stale_s, self.job_running, self.clock = stale_s, job_running, clock
 
     def path(self, eid: str) -> pathlib.Path:
@@ -396,13 +476,14 @@ class EpisodeLocks:
             held = json.loads(path.read_text())
         except FileNotFoundError:
             return True
-        except (OSError, ValueError):     # being written right now: not stale yet
+        except (OSError, ValueError):  # being written right now: not stale yet
             return False
         me = self.owner
         if held.get("job"):
-            if held["job"] == me.get("job"):          # this job, an earlier incarnation?
+            if held["job"] == me.get("job"):  # this job, an earlier incarnation?
                 return held.get("host") != me.get("host") or (
-                    held.get("pid") != me.get("pid") and not _pid_alive(held.get("pid")))
+                    held.get("pid") != me.get("pid") and not _pid_alive(held.get("pid"))
+                )
             return self.job_running(held["job"]) is False
         return held.get("host") == me.get("host") and not _pid_alive(held.get("pid"))
 
@@ -417,8 +498,10 @@ class EpisodeLocks:
                     return False
                 # Move the stale lock aside under a unique name: only one taker's rename
                 # succeeds; the others find it gone and race on O_EXCL again.
-                aside = path.with_name(f"{path.name}.stale.{self.owner.get('host')}."
-                                       f"{self.owner.get('pid')}.{threading.get_ident()}")
+                aside = path.with_name(
+                    f"{path.name}.stale.{self.owner.get('host')}."
+                    f"{self.owner.get('pid')}.{threading.get_ident()}"
+                )
                 try:
                     os.rename(path, aside)
                     aside.unlink()
@@ -440,15 +523,24 @@ class EpisodeLocks:
 # --------------------------------------------------------------------------- #
 # Running a shard
 # --------------------------------------------------------------------------- #
-def run_config(manifest: dict, spec: dict, out_dir, *, api_base=None, user_api_base=None,
-               models=None) -> RunConfig:
+def run_config(
+    manifest: dict, spec: dict, out_dir, *, api_base=None, user_api_base=None, models=None
+) -> RunConfig:
     """One episode's RunConfig. max_steps None -> the budgets file's cap. The manifest's HF
     revisions are recorded (spec §6.1) unless `models` overrides the served models."""
     agent, user = models or (manifest["agent"]["model"], manifest["user"]["model"])
     return RunConfig(
-        domain=spec["domain"], task_id=spec["task_id"], policy=spec["policy"], r=spec["r"],
-        seed=spec["seed"], model=agent, user_model=user, api_base=api_base,
-        user_api_base=user_api_base, max_steps=manifest.get("max_steps"), out_dir=str(out_dir),
+        domain=spec["domain"],
+        task_id=spec["task_id"],
+        policy=spec["policy"],
+        r=spec["r"],
+        seed=spec["seed"],
+        model=agent,
+        user_model=user,
+        api_base=api_base,
+        user_api_base=user_api_base,
+        max_steps=manifest.get("max_steps"),
+        out_dir=str(out_dir),
         tokenizer=manifest["tokenizer"],
         budgets_file=os.path.relpath(repo_path(manifest["budgets"])),
         model_revision=None if models else manifest["agent"]["revision"],
@@ -460,8 +552,9 @@ class Stopper:
     """Shared stop flag: past the deadline, `max_failures` failed episodes in a row, or a
     failed health check after a failed attempt (`health() -> bool`, None: no check)."""
 
-    def __init__(self, deadline: float | None = None, max_failures: int = 5, clock=time.time,
-                 health=None):
+    def __init__(
+        self, deadline: float | None = None, max_failures: int = 5, clock=time.time, health=None
+    ):
         self.deadline, self.max_failures, self.clock = deadline, max_failures, clock
         self.health = health
         self.reason: str | None = None
@@ -499,36 +592,78 @@ def set_aside(out_dir, eid: str, attempt: int) -> None:
             shutil.move(str(p), dest / p.name.replace(eid, f"{eid}.a{attempt}", 1))
 
 
-def run_episode(spec: dict, cfg: RunConfig, *, run_fn, log, stop: Stopper, prior: int,
-                retries: int, backoff: float, sleep, prior_retryable: int = 0,
-                locks=None) -> str:
+def run_episode(
+    spec: dict,
+    cfg: RunConfig,
+    *,
+    run_fn,
+    log,
+    stop: Stopper,
+    prior: int,
+    retries: int,
+    backoff: float,
+    sleep,
+    prior_retryable: int = 0,
+    locks=None,
+) -> str:
     """One episode with retries, under its lock (`locks`: EpisodeLocks or None), and at most
     U14_ATTEMPTS retryable attempts over all runs (`prior_retryable` already made).
     Returns done | timeout | retryable | exception | incomplete | skipped | exhausted | locked."""
     if stop.stopped():
         return "skipped"
     if prior_retryable >= U14_ATTEMPTS:
-        log.write(spec, prior, time.time(), EXHAUSTED,
-                  error=f"U14: {prior_retryable} retryable attempts; block excluded")
+        log.write(
+            spec,
+            prior,
+            time.time(),
+            EXHAUSTED,
+            error=f"U14: {prior_retryable} retryable attempts; block excluded",
+        )
         return EXHAUSTED
     if locks is None:
-        return _attempts(spec, cfg, run_fn=run_fn, log=log, stop=stop, prior=prior,
-                         retries=min(retries, U14_ATTEMPTS - prior_retryable - 1),
-                         backoff=backoff, sleep=sleep)
+        return _attempts(
+            spec,
+            cfg,
+            run_fn=run_fn,
+            log=log,
+            stop=stop,
+            prior=prior,
+            retries=min(retries, U14_ATTEMPTS - prior_retryable - 1),
+            backoff=backoff,
+            sleep=sleep,
+        )
     if not locks.acquire(spec["id"]):
         return LOCKED
     try:
         if trace.is_complete(trace.episode_paths(cfg.out_dir, spec["id"])[1]):
-            return LOCKED                 # another job finished it after this one started
-        return _attempts(spec, cfg, run_fn=run_fn, log=log, stop=stop, prior=prior,
-                         retries=min(retries, U14_ATTEMPTS - prior_retryable - 1),
-                         backoff=backoff, sleep=sleep)
+            return LOCKED  # another job finished it after this one started
+        return _attempts(
+            spec,
+            cfg,
+            run_fn=run_fn,
+            log=log,
+            stop=stop,
+            prior=prior,
+            retries=min(retries, U14_ATTEMPTS - prior_retryable - 1),
+            backoff=backoff,
+            sleep=sleep,
+        )
     finally:
         locks.release(spec["id"])
 
 
-def _attempts(spec: dict, cfg: RunConfig, *, run_fn, log, stop: Stopper, prior: int,
-              retries: int, backoff: float, sleep) -> str:
+def _attempts(
+    spec: dict,
+    cfg: RunConfig,
+    *,
+    run_fn,
+    log,
+    stop: Stopper,
+    prior: int,
+    retries: int,
+    backoff: float,
+    sleep,
+) -> str:
     outcome = "skipped"
     for k in range(retries + 1):
         if stop.stopped():
@@ -537,8 +672,9 @@ def _attempts(spec: dict, cfg: RunConfig, *, run_fn, log, stop: Stopper, prior: 
         try:
             s = run_fn(cfg)
             if s.get("episode_id") != spec["id"]:
-                raise ValueError(f"run_one returned episode_id {s.get('episode_id')!r}, "
-                                 f"expected {spec['id']!r}")
+                raise ValueError(
+                    f"run_one returned episode_id {s.get('episode_id')!r}, expected {spec['id']!r}"
+                )
         except Exception as e:  # noqa: BLE001 - logged; a resume runs it again
             log.write(spec, attempt, t0, "exception", error=f"{type(e).__name__}: {e}")
             stop.record(False)
@@ -570,24 +706,39 @@ def progress_line(spec: dict, outcome: str, counts: Counter, t0: float, clock=ti
     failed = sum(counts[k] for k in FAILED)
     total = counts["specs"] - counts["already_done"]
     el = int(clock() - t0)
-    return (f"{time.strftime('%H:%M:%S')} +{el // 3600}:{el % 3600 // 60:02d}:{el % 60:02d} "
-            f"{spec['id']} {outcome} | {finished}/{total} finished ({counts['done']} done, "
-            f"{counts[TIMEOUT]} timeout, {failed} failed"
-            + (f", {counts[EXHAUSTED]} exhausted" if counts[EXHAUSTED] else "")
-            + (f", {counts[LOCKED]} locked" if counts[LOCKED] else "")
-            + f", {left_count(counts)} left)")
+    return (
+        f"{time.strftime('%H:%M:%S')} +{el // 3600}:{el % 3600 // 60:02d}:{el % 60:02d} "
+        f"{spec['id']} {outcome} | {finished}/{total} finished ({counts['done']} done, "
+        f"{counts[TIMEOUT]} timeout, {failed} failed"
+        + (f", {counts[EXHAUSTED]} exhausted" if counts[EXHAUSTED] else "")
+        + (f", {counts[LOCKED]} locked" if counts[LOCKED] else "")
+        + f", {left_count(counts)} left)"
+    )
 
 
-def run_shard(specs: list[dict], make_cfg, out_dir, log, *, workers: int = 8, retries: int = 2,
-              backoff: float = 30.0, deadline: float | None = None, max_failures: int = 5,
-              run_fn=None, sleep=time.sleep, on_progress=None, health=None, locks=None,
-              echo=None) -> dict:
+def run_shard(
+    specs: list[dict],
+    make_cfg,
+    out_dir,
+    log,
+    *,
+    workers: int = 8,
+    retries: int = 2,
+    backoff: float = 30.0,
+    deadline: float | None = None,
+    max_failures: int = 5,
+    run_fn=None,
+    sleep=time.sleep,
+    on_progress=None,
+    health=None,
+    locks=None,
+    echo=None,
+) -> dict:
     """Run the specs that are not done yet, in order, on `workers` threads; returns counts.
     locks: EpisodeLocks (default: <out_dir>/locks); echo(line): a progress line per episode."""
     if run_fn is None:
         from harness.episode import run_one as run_fn
-    done = {s["id"] for s in specs
-            if trace.is_complete(trace.episode_paths(out_dir, s["id"])[1])}
+    done = {s["id"] for s in specs if trace.is_complete(trace.episode_paths(out_dir, s["id"])[1])}
     todo = [s for s in specs if s["id"] not in done]
     prior = runlog.prior_attempts(out_dir)
     prior_retryable = retryable_attempts(out_dir)
@@ -597,11 +748,23 @@ def run_shard(specs: list[dict], make_cfg, out_dir, log, *, workers: int = 8, re
     t0 = time.time()
     ex = ThreadPoolExecutor(max_workers=workers)
     try:
-        futures = {ex.submit(run_episode, s, make_cfg(s), run_fn=run_fn, log=log, stop=stop,
-                             prior=prior[s["id"]], retries=retries, backoff=backoff,
-                             sleep=sleep, prior_retryable=prior_retryable[s["id"]],
-                             locks=locks): s
-                   for s in todo}
+        futures = {
+            ex.submit(
+                run_episode,
+                s,
+                make_cfg(s),
+                run_fn=run_fn,
+                log=log,
+                stop=stop,
+                prior=prior[s["id"]],
+                retries=retries,
+                backoff=backoff,
+                sleep=sleep,
+                prior_retryable=prior_retryable[s["id"]],
+                locks=locks,
+            ): s
+            for s in todo
+        }
         for f in as_completed(futures):
             outcome = f.result()
             counts[outcome] += 1
@@ -621,8 +784,10 @@ def run_shard(specs: list[dict], make_cfg, out_dir, log, *, workers: int = 8, re
 # CLI
 # --------------------------------------------------------------------------- #
 def build_parser() -> argparse.ArgumentParser:
-    p = argparse.ArgumentParser(prog="python -m harness.sweep",
-                                description="Run the study sweep from a manifest (spec §6.8).")
+    p = argparse.ArgumentParser(
+        prog="python -m harness.sweep",
+        description="Run the study sweep from a manifest (spec §6.8).",
+    )
     sub = p.add_subparsers(dest="cmd", required=True)
 
     def selection(sp):
@@ -639,14 +804,26 @@ def build_parser() -> argparse.ArgumentParser:
     r.add_argument("--user-api-base", default=None, help="simulator endpoint (default: --api-base)")
     r.add_argument("--model", default=None, help="override the manifest's agent (local runs only)")
     r.add_argument("--user-model", default=None, help="override the simulator (default: --model)")
-    r.add_argument("--workers", type=int, default=8,
-                   help=f"episodes in flight (at most {TAU2_POOL_CAP}: τ²'s connection pool)")
+    r.add_argument(
+        "--workers",
+        type=int,
+        default=8,
+        help=f"episodes in flight (at most {TAU2_POOL_CAP}: τ²'s connection pool)",
+    )
     r.add_argument("--retries", type=int, default=2, help="re-runs of a retryable episode")
     r.add_argument("--backoff", type=float, default=30.0, help="seconds x retry number")
-    r.add_argument("--stop-after", type=float, default=None,
-                   help="start no episode after this many seconds from --billed-since")
-    r.add_argument("--billed-since", type=float, default=None,
-                   help="epoch seconds the SLURM job started (default: now)")
+    r.add_argument(
+        "--stop-after",
+        type=float,
+        default=None,
+        help="start no episode after this many seconds from --billed-since",
+    )
+    r.add_argument(
+        "--billed-since",
+        type=float,
+        default=None,
+        help="epoch seconds the SLURM job started (default: now)",
+    )
     r.add_argument("--max-consecutive-failures", type=int, default=5)
     r.add_argument("--server-info", default=None, help="JSON from slurm's server_info")
     r.add_argument("--label", default=None, help="budget tier for run.json, e.g. seed1")
@@ -655,12 +832,19 @@ def build_parser() -> argparse.ArgumentParser:
     c.add_argument("--manifest", default=None, help="also report progress per seed")
     pr = sub.add_parser("profile", help="print the slurm/models profile to serve")
     pr.add_argument("--manifest", required=True)
-    selection(sub.add_parser("check", help="preflight + budgets guard without a server "
-                                           "(run before vLLM starts)"))
+    selection(
+        sub.add_parser(
+            "check", help="preflight + budgets guard without a server (run before vLLM starts)"
+        )
+    )
     sa = sub.add_parser("stop-after", help="STOP_AFTER from the job's time left (squeue %%L)")
     sa.add_argument("--time-left", required=True, help="squeue -h -j $SLURM_JOB_ID -o %%L")
-    sa.add_argument("--elapsed", type=float, default=0,
-                    help="seconds since the job started (added back to the time left)")
+    sa.add_argument(
+        "--elapsed",
+        type=float,
+        default=0,
+        help="seconds since the job started (added back to the time left)",
+    )
     sa.add_argument("--margin", type=float, default=STOP_MARGIN_S)
     ex = sub.add_parser("exhausted", help="U14 block exclusions (exclusions.json entries)")
     ex.add_argument("--out", required=True)
@@ -670,8 +854,9 @@ def build_parser() -> argparse.ArgumentParser:
 def cmd_list(a) -> int:
     specs = select(expand(load_manifest(a.manifest)), a.seeds, a.shard, a.limit)
     print("\n".join(s["id"] for s in specs))
-    print(f"{len(specs)} episodes in {len({s['block'] for s in specs})} task blocks",
-          file=sys.stderr)
+    print(
+        f"{len(specs)} episodes in {len({s['block'] for s in specs})} task blocks", file=sys.stderr
+    )
     return 0
 
 
@@ -705,40 +890,92 @@ def cmd_run(a, argv, run_fn=None, list_models=served_models) -> int:
     specs = select(expand(m), a.seeds, a.shard, a.limit)
     models = (a.model, a.user_model or a.model) if a.model else None
     server = json.loads(pathlib.Path(a.server_info).read_text()) if a.server_info else None
-    guard(m, specs, api_base=a.api_base, user_api_base=a.user_api_base, server=server,
-          models=models, list_models=list_models)
-    tokens.configure(m["tokenizer"])   # once, before the worker threads
+    guard(
+        m,
+        specs,
+        api_base=a.api_base,
+        user_api_base=a.user_api_base,
+        server=server,
+        models=models,
+        list_models=list_models,
+    )
+    tokens.configure(m["tokenizer"])  # once, before the worker threads
     workers = a.workers
     if workers > TAU2_POOL_CAP:
-        print(f"warning: --workers {workers} exceeds τ²'s LiteLLM connection pool "
-              f"(max_connections={TAU2_POOL_CAP}); using {TAU2_POOL_CAP}", file=sys.stderr)
+        print(
+            f"warning: --workers {workers} exceeds τ²'s LiteLLM connection pool "
+            f"(max_connections={TAU2_POOL_CAP}); using {TAU2_POOL_CAP}",
+            file=sys.stderr,
+        )
         workers = TAU2_POOL_CAP
     since = a.billed_since or time.time()
     key = runlog.run_key()
     base = runlog.provenance(
-        m, argv, budgets_path=repo_path(m["budgets"]), preflight_path=repo_path(m["preflight"]),
-        server=server, overrides={"model": models[0], "user_model": models[1]} if models else None)
-    base.update(label=a.label, workers=workers, selection={
-        "seeds": a.seeds, "shard": f"{a.shard[0]}/{a.shard[1]}", "limit": a.limit,
-        "episodes": len(specs), "first": specs[0]["id"] if specs else None,
-        "last": specs[-1]["id"] if specs else None})
-    rec = runlog.RunRecord(a.out, key, base, billed_since=since,
-                           factor=runlog.charge_factor(os.environ.get("SLURM_JOB_PARTITION")),
-                           gpus=int(os.environ.get("SLURM_GPUS_ON_NODE") or 1))
+        m,
+        argv,
+        budgets_path=repo_path(m["budgets"]),
+        preflight_path=repo_path(m["preflight"]),
+        server=server,
+        overrides={"model": models[0], "user_model": models[1]} if models else None,
+    )
+    base.update(
+        label=a.label,
+        workers=workers,
+        selection={
+            "seeds": a.seeds,
+            "shard": f"{a.shard[0]}/{a.shard[1]}",
+            "limit": a.limit,
+            "episodes": len(specs),
+            "first": specs[0]["id"] if specs else None,
+            "last": specs[-1]["id"] if specs else None,
+        },
+    )
+    rec = runlog.RunRecord(
+        a.out,
+        key,
+        base,
+        billed_since=since,
+        factor=runlog.charge_factor(os.environ.get("SLURM_JOB_PARTITION")),
+        gpus=int(os.environ.get("SLURM_GPUS_ON_NODE") or 1),
+    )
     log = runlog.AttemptLog(rec.dir / "attempts.csv", key)
-    make_cfg = lambda s: run_config(m, s, a.out, api_base=a.api_base,  # noqa: E731
-                                    user_api_base=a.user_api_base, models=models)
+    make_cfg = lambda s: run_config(
+        m,
+        s,
+        a.out,
+        api_base=a.api_base,  # noqa: E731
+        user_api_base=a.user_api_base,
+        models=models,
+    )
     agent, user = models or (m["agent"]["model"], m["user"]["model"])
     endpoints = list(dict.fromkeys([(a.api_base, agent), (a.user_api_base or a.api_base, user)]))
-    health = (lambda: all(server_responds(b, mod, timeout=HEALTH_TIMEOUT_S)  # noqa: E731
-                          for b, mod in endpoints)) if a.api_base else None
+    health = (
+        (
+            lambda: all(
+                server_responds(b, mod, timeout=HEALTH_TIMEOUT_S)  # noqa: E731
+                for b, mod in endpoints
+            )
+        )
+        if a.api_base
+        else None
+    )
     status, counts = "crashed", None
     try:
-        counts = run_shard(specs, make_cfg, a.out, log, workers=workers, retries=a.retries,
-                           backoff=a.backoff, max_failures=a.max_consecutive_failures,
-                           deadline=since + a.stop_after if a.stop_after else None,
-                           run_fn=run_fn, on_progress=lambda c: rec.update(counts=c),
-                           health=health, echo=lambda line: print(line, flush=True))
+        counts = run_shard(
+            specs,
+            make_cfg,
+            a.out,
+            log,
+            workers=workers,
+            retries=a.retries,
+            backoff=a.backoff,
+            max_failures=a.max_consecutive_failures,
+            deadline=since + a.stop_after if a.stop_after else None,
+            run_fn=run_fn,
+            on_progress=lambda c: rec.update(counts=c),
+            health=health,
+            echo=lambda line: print(line, flush=True),
+        )
         status = f"stopped: {counts['stop_reason']}" if counts["stop_reason"] else "finished"
     except (KeyboardInterrupt, SystemExit):
         status = "terminated"
@@ -746,23 +983,27 @@ def cmd_run(a, argv, run_fn=None, list_models=served_models) -> int:
     finally:
         rec.update(end=True, status=status, **({"counts": counts} if counts else {}))
     left = left_count(counts)
-    print(f"{key}: {status}; {counts['done'] + counts[TIMEOUT]} run now "
-          f"({counts[TIMEOUT]} wall-clock timeout{'' if counts[TIMEOUT] == 1 else 's'}, "
-          f"reward 0, not re-run), {counts['already_done']} already done, "
-          f"{left} left; SU used {rec.data['su_used']}; {rec.path}")
+    print(
+        f"{key}: {status}; {counts['done'] + counts[TIMEOUT]} run now "
+        f"({counts[TIMEOUT]} wall-clock timeout{'' if counts[TIMEOUT] == 1 else 's'}, "
+        f"reward 0, not re-run), {counts['already_done']} already done, "
+        f"{left} left; SU used {rec.data['su_used']}; {rec.path}"
+    )
     if left:
         failed = sum(counts[k] for k in FAILED)
-        print(f"{left} left: {counts['skipped']} not started"
-              f"{' (' + counts['stop_reason'] + ')' if counts['stop_reason'] else ''}, "
-              f"{failed} failed ({', '.join(f'{counts[k]} {k}' for k in FAILED)}), "
-              f"{counts[EXHAUSTED]} exhausted (U14: `python -m harness.sweep exhausted "
-              f"--out {a.out}`), {counts[LOCKED]} locked by another job; "
-              f"resubmit the same command to continue")
+        print(
+            f"{left} left: {counts['skipped']} not started"
+            f"{' (' + counts['stop_reason'] + ')' if counts['stop_reason'] else ''}, "
+            f"{failed} failed ({', '.join(f'{counts[k]} {k}' for k in FAILED)}), "
+            f"{counts[EXHAUSTED]} exhausted (U14: `python -m harness.sweep exhausted "
+            f"--out {a.out}`), {counts[LOCKED]} locked by another job; "
+            f"resubmit the same command to continue"
+        )
     return exit_code(counts)
 
 
-MAX_LISTED = 50   # integrity problems printed in full; the rest are counted
-FINAL = ("done", TIMEOUT)   # terminal attempt statuses: at most one per episode
+MAX_LISTED = 50  # integrity problems printed in full; the rest are counted
+FINAL = ("done", TIMEOUT)  # terminal attempt statuses: at most one per episode
 
 
 def integrity_problems(out_dir) -> tuple[int, list[str]]:
@@ -785,10 +1026,12 @@ def integrity_problems(out_dir) -> tuple[int, list[str]]:
             problems.append(f"{name}: unreadable ({type(e).__name__})")
             continue
         problems += [f"{name}: {m}" for m in trace.structure_problems(kinds)]
-    final = Counter(r["episode_id"] for r in runlog.attempt_rows(out_dir)
-                    if r["status"] in FINAL)
-    problems += [f"attempts.csv: {eid} has {n} terminal (`done`/`timeout`) rows "
-                 "(expected at most 1)" for eid, n in sorted(final.items()) if n > 1]
+    final = Counter(r["episode_id"] for r in runlog.attempt_rows(out_dir) if r["status"] in FINAL)
+    problems += [
+        f"attempts.csv: {eid} has {n} terminal (`done`/`timeout`) rows (expected at most 1)"
+        for eid, n in sorted(final.items())
+        if n > 1
+    ]
     return len(paths), problems
 
 
@@ -799,13 +1042,18 @@ def cmd_collect(a) -> int:
             print(f"integrity: {line}", file=sys.stderr)
         if len(problems) > MAX_LISTED:
             print(f"integrity: ... and {len(problems) - MAX_LISTED} more", file=sys.stderr)
-        print(f"collect FAILED: {len(problems)} integrity problem"
-              f"{'' if len(problems) == 1 else 's'} in {a.out} ({n_traces} traces checked; "
-              "D52: one meta and one end record per trace, at most one done/timeout row per "
-              "episode). run.json and attempts.csv were not written.", file=sys.stderr)
+        print(
+            f"collect FAILED: {len(problems)} integrity problem"
+            f"{'' if len(problems) == 1 else 's'} in {a.out} ({n_traces} traces checked; "
+            "D52: one meta and one end record per trace, at most one done/timeout row per "
+            "episode). run.json and attempts.csv were not written.",
+            file=sys.stderr,
+        )
         return 1
-    print(f"integrity OK: {n_traces} traces with one meta and one end record each; "
-          "no episode has two terminal (done/timeout) rows")
+    print(
+        f"integrity OK: {n_traces} traces with one meta and one end record each; "
+        "no episode has two terminal (done/timeout) rows"
+    )
     extra = {}
     if a.manifest:
         specs = expand(load_manifest(a.manifest))
@@ -818,20 +1066,24 @@ def cmd_collect(a) -> int:
     extra["u14_exhausted"] = u14_exhausted(a.out)
     index = runlog.collect(a.out, extra)
     if extra["u14_exhausted"]:
-        print(f"U14: {len(extra['u14_exhausted'])} (task, seed) blocks exhausted their 3 "
-              f"attempts; add `python -m harness.sweep exhausted --out {a.out}` entries to "
-              "analysis/study/exclusions.json with a DEVIATIONS record")
+        print(
+            f"U14: {len(extra['u14_exhausted'])} (task, seed) blocks exhausted their 3 "
+            f"attempts; add `python -m harness.sweep exhausted --out {a.out}` entries to "
+            "analysis/study/exclusions.json with a DEVIATIONS record"
+        )
     for seed, p in extra.get("progress", {}).items():
         print(f"seed {seed}: {p['done']}/{p['total']} episodes done")
     done = sum(p["done"] for p in extra.get("progress", {}).values())
     per = f", {index['su_used_total'] / done:.4f} per done episode" if done else ""
-    print(f"SU used {index['su_used_total']} over {len(index['runs'])} runs{per}; "
-          f"{index['attempts']} attempts {index['attempt_status']}")
+    print(
+        f"SU used {index['su_used_total']} over {len(index['runs'])} runs{per}; "
+        f"{index['attempts']} attempts {index['attempt_status']}"
+    )
     return 0
 
 
 def _on_sigterm(signum, frame):
-    raise SystemExit(128 + signum)   # SLURM preemption/time limit: run.json says "terminated"
+    raise SystemExit(128 + signum)  # SLURM preemption/time limit: run.json says "terminated"
 
 
 def main(argv=None, run_fn=None, list_models=served_models) -> int:
@@ -848,11 +1100,15 @@ def main(argv=None, run_fn=None, list_models=served_models) -> int:
         m = load_manifest(a.manifest)
         specs = select(expand(m), a.seeds, a.shard, a.limit)
         if not specs:
-            raise SystemExit(f"{a.manifest}: no episodes selected (seeds {a.seeds}, shard "
-                             f"{a.shard[0]}/{a.shard[1]})")
+            raise SystemExit(
+                f"{a.manifest}: no episodes selected (seeds {a.seeds}, shard "
+                f"{a.shard[0]}/{a.shard[1]})"
+            )
         guard(m, specs)
-        print(f"check OK: {m['name']}: {len(specs)} episodes (seeds {a.seeds or m['seeds']}, "
-              f"shard {a.shard[0]}/{a.shard[1]}); preflight and budgets pass")
+        print(
+            f"check OK: {m['name']}: {len(specs)} episodes (seeds {a.seeds or m['seeds']}, "
+            f"shard {a.shard[0]}/{a.shard[1]}); preflight and budgets pass"
+        )
         return 0
     if a.cmd == "stop-after":
         secs, warning = stop_after_seconds(a.time_left, a.elapsed, a.margin)
@@ -863,7 +1119,7 @@ def main(argv=None, run_fn=None, list_models=served_models) -> int:
     if a.cmd == "exhausted":
         print(json.dumps(u14_exhausted(a.out), indent=1))
         return 0
-    quiet_logs()   # τ²'s DEBUG logging would flood the SLURM .out
+    quiet_logs()  # τ²'s DEBUG logging would flood the SLURM .out
     previous = signal.signal(signal.SIGTERM, _on_sigterm)
     try:
         return cmd_run(a, argv, run_fn=run_fn, list_models=list_models)

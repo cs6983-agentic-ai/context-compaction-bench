@@ -18,6 +18,7 @@ Checks
 
 Run: uv run python -m harness.preflight --out preflight.json [--tokenizer cl100k]
 """
+
 import argparse
 import datetime
 import json
@@ -45,8 +46,9 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 def _git(cwd, *args) -> str:
-    return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
-                          check=True).stdout.strip()
+    return subprocess.run(
+        ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+    ).stdout.strip()
 
 
 def check_clone(clone=ROOT / "tau2bench") -> list[str]:
@@ -78,9 +80,13 @@ def check_task(domain: str, task) -> dict:
         row["n_preload_calls"] = sum(1 for m in preload if getattr(m, "tool_calls", None))
         row["P"] = tokens.count_tokens(t.to_dicts(preload))
         stage = "gold"
-        replay = t.replay_gold(domain, task, preload,
-                               expect_error=excluded_tools(domain, tid),
-                               expect_noop=noop_tools(domain, tid))
+        replay = t.replay_gold(
+            domain,
+            task,
+            preload,
+            expect_error=excluded_tools(domain, tid),
+            expect_noop=noop_tools(domain, tid),
+        )
         row["n_effective_writes"] = len(effective_gold_writes(domain, task))
         stage = "reward"
         row["gold_reward"] = t.env_reward(domain, task, replay["trajectory"], preload)
@@ -101,9 +107,16 @@ def overflow_check(rows: list[dict], pinned: dict[str, int]) -> dict:
         if "P" not in r:
             continue
         d_ref = budgets.d_ref(r["domain"], r["task_id"])
-        table.append({"domain": r["domain"], "task_id": r["task_id"], "P": r["P"],
-                      "pinned": pinned[r["domain"]], "D_ref": d_ref,
-                      "total": r["P"] + pinned[r["domain"]] + 2 * d_ref})
+        table.append(
+            {
+                "domain": r["domain"],
+                "task_id": r["task_id"],
+                "P": r["P"],
+                "pinned": pinned[r["domain"]],
+                "D_ref": d_ref,
+                "total": r["P"] + pinned[r["domain"]] + 2 * d_ref,
+            }
+        )
     table.sort(key=lambda x: -x["total"])
     worst = table[0]["total"] if table else None
     ok = worst is not None and worst < WINDOW
@@ -114,9 +127,12 @@ def overflow_check(rows: list[dict], pinned: dict[str, int]) -> dict:
         "headroom": None if worst is None else WINDOW - worst,
         "max_P": max(table, key=lambda x: x["P"]) if table else None,
         "worst": table[:10],
-        "decision": None if ok else (
+        "decision": None
+        if ok
+        else (
             "Worst-case L0 history does not fit the window. Do not sweep: ask the user "
-            "whether to keep the per-order retail preload (spec §2, §6.5)."),
+            "whether to keep the per-order retail preload (spec §2, §6.5)."
+        ),
     }
 
 
@@ -127,8 +143,10 @@ def run_preflight(clone=ROOT / "tau2bench") -> dict:
     rows, counts = [], {}
     for domain in ("airline", "retail"):
         tasks = study_tasks(domain)
-        counts[domain] = {"tasks": len(tasks),
-                          "writes": sum(len(effective_gold_writes(domain, x)) for x in tasks)}
+        counts[domain] = {
+            "tasks": len(tasks),
+            "writes": sum(len(effective_gold_writes(domain, x)) for x in tasks),
+        }
         if counts[domain] != EXPECTED[domain]:
             errors.append(f"tasks: {domain} has {counts[domain]}, expected {EXPECTED[domain]}")
         rows += [check_task(domain, task) for task in tasks]
@@ -144,7 +162,7 @@ def run_preflight(clone=ROOT / "tau2bench") -> dict:
         git_sha, git_dirty = None, None
     return {
         "ok": not errors,
-        "created": datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+        "created": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
         "seconds": round(time.time() - start, 1),
         "tau2_sha": TAU2_SHA,
         "git_sha": git_sha,
@@ -168,8 +186,9 @@ def require_preflight(path, tokenizer: str | None = None) -> dict:
     if report.get("tau2_sha") != TAU2_SHA:
         raise SystemExit(f"{p}: made with τ² {report.get('tau2_sha')}, expected {TAU2_SHA}")
     if tokenizer is not None and report.get("tokenizer") != tokenizer:
-        raise SystemExit(f"{p}: made with tokenizer {report.get('tokenizer')}, "
-                         f"sweep uses {tokenizer}")
+        raise SystemExit(
+            f"{p}: made with tokenizer {report.get('tokenizer')}, sweep uses {tokenizer}"
+        )
     return report
 
 
@@ -179,6 +198,7 @@ def main(argv=None) -> int:
     ap.add_argument("--tokenizer", default="cl100k", help="spec passed to tokens.configure")
     a = ap.parse_args(argv)
     from loguru import logger  # τ² logs every tool call at DEBUG and swallowed gold errors
+
     logger.remove()
     logger.add(sys.stderr, level="ERROR")
     tokens.configure(a.tokenizer)
@@ -186,11 +206,15 @@ def main(argv=None) -> int:
     report["tokenizer"] = a.tokenizer
     pathlib.Path(a.out).write_text(json.dumps(report, indent=1))
     o = report["overflow"]
-    print(f"preflight {'OK' if report['ok'] else 'FAILED'} in {report['seconds']}s: "
-          f"{report['counts']}")
-    print(f"overflow: worst {o['max_total']} of {o['window']} tokens "
-          f"({o['worst'][0]['domain'] if o['worst'] else '-'} "
-          f"{o['worst'][0]['task_id'] if o['worst'] else '-'}), headroom {o['headroom']}")
+    print(
+        f"preflight {'OK' if report['ok'] else 'FAILED'} in {report['seconds']}s: "
+        f"{report['counts']}"
+    )
+    print(
+        f"overflow: worst {o['max_total']} of {o['window']} tokens "
+        f"({o['worst'][0]['domain'] if o['worst'] else '-'} "
+        f"{o['worst'][0]['task_id'] if o['worst'] else '-'}), headroom {o['headroom']}"
+    )
     for e in report["errors"][:20]:
         print("  " + e)
     return 0 if report["ok"] else 1

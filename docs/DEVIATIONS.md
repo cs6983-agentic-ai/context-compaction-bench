@@ -4,6 +4,11 @@ Every departure from the FP2 method (`paper/fp2/method.md`) or the FP4 spec
 (`docs/superpowers/specs/2026-11-19-fp4-design.md`), dated, with its reason and its effect
 on results. Planned FP2 deviations (spec §16) are added here when they take effect.
 
+Spec §n = `docs/superpowers/specs/2026-11-19-fp4-design.md` and FP2 §n = `paper/fp2` (`method.md`);
+both removed in the 2026-12-01 cleanup — read them with `git show b3243116:<path>`; FP2 is also
+`docs/submissions/FP2_Group3_Related_Work_Method.pdf`. The same applies to
+`results/2026-11-22-serve-check`, `-11-23-smoke`, `-11-24-pilot` and `analysis/feasibility`.
+
 ## D1 (2026-11-20): τ² installed from a pinned clone, not a git URL
 
 - **Spec §8 planned:** depend on `tau2 @ git+https://github.com/sierra-research/tau2-bench@<sha>`.
@@ -731,3 +736,11 @@ on results. Planned FP2 deviations (spec §16) are added here when they take eff
 - **Done:** the spot-check is not run, and no simulator-error rate is estimated. Its tooling is removed from `analysis/annotate` (this commit): the `spotcheck` sheet kind, the `S1`–`S7` codes, the sampler, packet and builder, the `spotcheck` CLI command, and Job 3 of `GUIDELINES.md`. The leaf and failure tooling is unchanged, and the failure taxonomy keeps its `F10` simulator-error code. The copy of the guidelines sent to annotators (`analysis/annotate/packages/`) is left as sent.
 - **Why:** the team decided not to spend the annotation time before the deadline.
 - **Effect on results:** none on any hypothesis, verdict or reported number. No episode is excluded for a simulator error (rule 5 keeps them), so simulator-error episodes stay in every analysis, as before. The paper reports no simulator-error rate of its own; it cites τ²-bench's 40–47% (Barres et al., 2025). Simulator variability is still reported, but it is not an error rate: T27_simulator_noise (`analysis/study/simulator_noise.py`, D65) counts the blocks whose first simulator message differs between conditions, per seed, and the A40 cross-check; `\LZeroSeedCorr` and `\SeedResidualShare` (`analysis/study/numbers.py`) give the seed-to-seed variation.
+
+## D68 (2026-12-01): Repository cleanup: old runs, drafts and unused analysis outputs removed
+
+- **Removed paths** (readable at `b3243116`): `results/2026-11-22-serve-check/`, `results/2026-11-23-smoke-qwen3.5-9b/`, `results/2026-11-24-pilot-qwen3.5-9b/`; `paper/fp2/`; `docs/superpowers/`, `docs/team/`, `docs/literature/`; `analysis/feasibility/` (its `out/provenance.json` moved to `tests/fixtures/provenance_fp2.json`); `scripts/deltaai/*.snapshot-2026-11-27`; `paper/fp4/missing-macros.tex`, `paper/fp4/todo.py` and the PNG copies of the F7, F8 and P4 figures in `paper/fp4/figures/` (the PDFs the paper uses stay).
+- **A40-era tooling removed:** `harness/smoke.py`, `harness/gates.py`, `slurm/smoke.sbatch`, `slurm/serve_check.sbatch` and `make smoke`. The sweep ran on DeltaAI (`scripts/deltaai/`). The G1 and G2 gate records stay in git history.
+- **Analysis code removed that only produced unused outputs:** the strict H2 labeller (`--h2-strict-labels`), the T16b no-L0-miss contrast rows with their `DepNoLZeroMiss*` macros, and the `AgentCutShare*` macros. All were post hoc or descriptive and none is in PREREG. The share row `\DependenceShareNoLZeroMiss*` stays.
+- **Tests:** duplicate tests removed; each claim in `docs/ARCHITECTURE.md` §9 still has a test.
+- **Effect on results:** none. `hypotheses.json` (primary and keep-A2) is byte-identical to `results/final-2026-11-28/`. That folder is left as generated, so it still contains the removed rows and macros.

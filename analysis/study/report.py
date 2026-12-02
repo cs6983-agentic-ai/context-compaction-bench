@@ -22,17 +22,28 @@ from reportlab.lib.pagesizes import landscape, letter
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import inch
 from reportlab.lib.utils import ImageReader
-from reportlab.platypus import (BaseDocTemplate, Frame, Image, ListFlowable, ListItem,
-                                PageBreak, PageTemplate, Paragraph, Spacer, Table, TableStyle)
+from reportlab.platypus import (
+    BaseDocTemplate,
+    Frame,
+    Image,
+    ListFlowable,
+    ListItem,
+    PageBreak,
+    PageTemplate,
+    Paragraph,
+    Spacer,
+    Table,
+    TableStyle,
+)
 
 from analysis.study import hypotheses as hy
 from analysis.study import present as pr
 from analysis.study import secondary as sec
 
 POLICIES = pr.POLICIES
-MODEL = "the agent model"   # fallback; the name comes from run.json (facts["model"])
+MODEL = "the agent model"  # fallback; the name comes from run.json (facts["model"])
 HYPOTHESES = ("H1a", "H1b", "H2", "H3a", "H3b", "H4")
-PREDICTED = {   # PREREG §2, in plain words
+PREDICTED = {  # PREREG §2, in plain words
     "H1a": "Masking about as accurate as summarization, and at least 25% cheaper",
     "H1b": "Policies differ more at 30% kept than at 70%",
     "H2": "Masking loses database facts; summarization loses what the customer said",
@@ -42,26 +53,57 @@ PREDICTED = {   # PREREG §2, in plain words
 }
 FIGURE_PAGES = ("P1_loss_vs_full", "P2_cost_map", "P3_loss_by_r", "P4_failure_mix")
 FILES = {**{n[:2]: n for n in FIGURE_PAGES}, "P5": "P5_hypotheses", "P6": "P6_h2_crossover"}
-SECTIONS = {"P1": "Accuracy vs full history", "P2": "Cost per solved task",
-            "P3": "How much memory is kept", "P4": "What went wrong", "P5": "Hypotheses",
-            "P6": "H2 in detail"}   # page headings; the figure's own title states the finding
-_ASCII = {"−": "-", "≥": ">=", "≤": "<=", "→": "->", "←": "<-", "↑": "^", "✓": "", "✗": "",
-          "◐": "", "τ": "tau", "Δ": "delta", "’": "'", "‘": "'", "“": '"', "”": '"'}
+SECTIONS = {
+    "P1": "Accuracy vs full history",
+    "P2": "Cost per solved task",
+    "P3": "How much memory is kept",
+    "P4": "What went wrong",
+    "P5": "Hypotheses",
+    "P6": "H2 in detail",
+}  # page headings; the figure's own title states the finding
+_ASCII = {
+    "−": "-",
+    "≥": ">=",
+    "≤": "<=",
+    "→": "->",
+    "←": "<-",
+    "↑": "^",
+    "✓": "",
+    "✗": "",
+    "◐": "",
+    "τ": "tau",
+    "Δ": "delta",
+    "’": "'",
+    "‘": "'",
+    "“": '"',
+    "”": '"',
+}
 
 PAGE = landscape(letter)
 M = 0.55 * inch
 W = PAGE[0] - 2 * M
 INK, MUTED = colors.HexColor("#1d1d1f"), colors.HexColor("#666666")
-H1 = ParagraphStyle("h1", fontName="Helvetica-Bold", fontSize=22, leading=27, textColor=INK,
-                    spaceAfter=4)
-H2 = ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=17, leading=21, textColor=INK,
-                    spaceAfter=8)
-SUB = ParagraphStyle("sub", fontName="Helvetica", fontSize=12, leading=16, textColor=MUTED,
-                     spaceAfter=14)
-LAB = ParagraphStyle("lab", fontName="Helvetica-Bold", fontSize=12.5, leading=16, textColor=INK,
-                     spaceBefore=6, spaceAfter=4)
-FRAMING = ParagraphStyle("framing", fontName="Helvetica", fontSize=11, leading=14.5,
-                         textColor=INK, spaceAfter=4)
+H1 = ParagraphStyle(
+    "h1", fontName="Helvetica-Bold", fontSize=22, leading=27, textColor=INK, spaceAfter=4
+)
+H2 = ParagraphStyle(
+    "h2", fontName="Helvetica-Bold", fontSize=17, leading=21, textColor=INK, spaceAfter=8
+)
+SUB = ParagraphStyle(
+    "sub", fontName="Helvetica", fontSize=12, leading=16, textColor=MUTED, spaceAfter=14
+)
+LAB = ParagraphStyle(
+    "lab",
+    fontName="Helvetica-Bold",
+    fontSize=12.5,
+    leading=16,
+    textColor=INK,
+    spaceBefore=6,
+    spaceAfter=4,
+)
+FRAMING = ParagraphStyle(
+    "framing", fontName="Helvetica", fontSize=11, leading=14.5, textColor=INK, spaceAfter=4
+)
 BUL = ParagraphStyle("bul", fontName="Helvetica", fontSize=12, leading=16, textColor=INK)
 CELL = ParagraphStyle("cell", fontName="Helvetica", fontSize=10, leading=12.5, textColor=INK)
 CELLB = ParagraphStyle("cellb", parent=CELL, fontName="Helvetica-Bold")
@@ -120,8 +162,11 @@ def _list(changes: dict) -> str:
     def fmt(x):
         x = _num(x)
         return f"{x * 100:+.1f}" if _finite([x]) else "n/a"
-    return ", ".join(f"{_name(p)} {fmt(changes[p]['point'])}" for p in POLICIES
-                     if p in changes) + " points"
+
+    return (
+        ", ".join(f"{_name(p)} {fmt(changes[p]['point'])}" for p in POLICIES if p in changes)
+        + " points"
+    )
 
 
 # --- PREREG §8.4 framing (fp4-35k.5) ----------------------------------------------------------
@@ -130,11 +175,15 @@ def _list(changes: dict) -> str:
 # heading follow facts["framing"] (present.framing_facts); without it the wording is neutral.
 
 RECOVERY, MEMORY = sec.FRAMING[True], sec.FRAMING[False]
-TITLES = {RECOVERY: "The cost of recovering compacted state in LLM agents",
-          MEMORY: "Lost memory under context compaction in LLM agents",
-          None: "Context compaction for LLM agents"}
-H2_TEST = ("Lost-memory test (H2: masking loses database facts, summarization loses what the "
-           "customer said)")
+TITLES = {
+    RECOVERY: "The cost of recovering compacted state in LLM agents",
+    MEMORY: "Lost memory under context compaction in LLM agents",
+    None: "Context compaction for LLM agents",
+}
+H2_TEST = (
+    "Lost-memory test (H2: masking loses database facts, summarization loses what the "
+    "customer said)"
+)
 
 
 def framing(f) -> str | None:
@@ -147,20 +196,31 @@ def framing_line(f) -> str:
     """The cover line: which framing §8.4 chose and why (share, range, threshold)."""
     fr, which = f.get("framing") or {}, framing(f)
     if which is None or fr.get("share") is None:
-        return ("Framing (PREREG §8.4): the share of needed values last seen more than 4k tokens "
-                "before the write could not be computed for this run, so no framing is chosen "
-                "and the wording is neutral")
+        return (
+            "Framing (PREREG §8.4): the share of needed values last seen more than 4k tokens "
+            "before the write could not be computed for this run, so no framing is chosen "
+            "and the wording is neutral"
+        )
     thr = _num(fr.get("threshold"), sec.DEPENDENCE_SHARE_MIN) * 100
-    rng = (f" [{_num(fr['lo']) * 100:.1f}, {_num(fr['hi']) * 100:.1f}]"
-           if fr.get("lo") is not None and fr.get("hi") is not None else "")
-    head = (f"Framing set by PREREG §8.4: in full-history runs {_num(fr['share']) * 100:.1f}%"
-            f"{rng} of the high-information values the required writes used were last seen "
-            f"more than 4k tokens before the write, ")
+    rng = (
+        f" [{_num(fr['lo']) * 100:.1f}, {_num(fr['hi']) * 100:.1f}]"
+        if fr.get("lo") is not None and fr.get("hi") is not None
+        else ""
+    )
+    head = (
+        f"Framing set by PREREG §8.4: in full-history runs {_num(fr['share']) * 100:.1f}%"
+        f"{rng} of the high-information values the required writes used were last seen "
+        f"more than 4k tokens before the write, "
+    )
     if which == RECOVERY:
-        return head + (f"below the {thr:g}% threshold (the rule reads the point estimate), so "
-                       f"this report presents the study as <b>the {RECOVERY}</b>, not as lost memory")
-    return head + (f"at or above the {thr:g}% threshold (the rule reads the point estimate), so "
-                   f"this report presents the study as one about <b>{MEMORY}</b>")
+        return head + (
+            f"below the {thr:g}% threshold (the rule reads the point estimate), so "
+            f"this report presents the study as <b>the {RECOVERY}</b>, not as lost memory"
+        )
+    return head + (
+        f"at or above the {thr:g}% threshold (the rule reads the point estimate), so "
+        f"this report presents the study as one about <b>{MEMORY}</b>"
+    )
 
 
 def _level(f, key):
@@ -175,21 +235,29 @@ def recovery_findings(f) -> list[str]:
     out = []
     rel, hid = _level(f, "relookups"), _level(f, "relookups_prev_hidden")
     if rel:
-        out.append(f"Recovery cost (descriptive): <b>{rel[1]:.2f} re-lookups per episode</b> "
-                   f"under the four policies vs {rel[0]:.2f} with full history"
-                   + (f"; {hid[1]:.2f} of them re-read a result compaction had hidden"
-                      if hid else ""))
+        out.append(
+            f"Recovery cost (descriptive): <b>{rel[1]:.2f} re-lookups per episode</b> "
+            f"under the four policies vs {rel[0]:.2f} with full history"
+            + (f"; {hid[1]:.2f} of them re-read a result compaction had hidden" if hid else "")
+        )
     calls = _level(f, "calls")
     if calls:
-        out.append(f"Recovery cost (descriptive): <b>{calls[1]:.1f} agent calls per episode</b> "
-                   f"under the four policies vs {calls[0]:.1f} with full history")
+        out.append(
+            f"Recovery cost (descriptive): <b>{calls[1]:.1f} agent calls per episode</b> "
+            f"under the four policies vs {calls[0]:.1f} with full history"
+        )
     tps = f.get("tps") or {}
     pol, l0 = _finite(_num(tps.get(p)) / 1e3 for p in POLICIES), _num(tps.get("L0"))
     if pol and _finite([l0]):
-        span = f"{min(pol):.0f}k" if round(min(pol)) == round(max(pol)) \
+        span = (
+            f"{min(pol):.0f}k"
+            if round(min(pol)) == round(max(pol))
             else f"{min(pol):.0f}k to {max(pol):.0f}k"
-        out.append(f"Recovery cost: tokens per solved task {l0 / 1e3:.0f}k with full history vs "
-                   f"{span} under the four policies" + _tps_clause(f))
+        )
+        out.append(
+            f"Recovery cost: tokens per solved task {l0 / 1e3:.0f}k with full history vs "
+            f"{span} under the four policies" + _tps_clause(f)
+        )
     return out
 
 
@@ -200,12 +268,21 @@ def _tps_clause(f) -> str:
     if not pols or (not cheaper and not dearer and len(_finite(_pts(f["tps_diff"]))) < len(pols)):
         return ""
     if dearer == pols:
-        return (" (exploratory: every policy's 95% range of the difference is above zero, so "
-                "shrinking memory <b>does not save tokens</b>)")
+        return (
+            " (exploratory: every policy's 95% range of the difference is above zero, so "
+            "shrinking memory <b>does not save tokens</b>)"
+        )
     if not cheaper and not dearer:
         return " (exploratory: every 95% range of the difference includes zero)"
-    parts = [f"{side} for {_names(ps)}" for ps, side in
-             ((dearer, "above zero"), (cheaper, "below zero"), (unclear, "includes zero")) if ps]
+    parts = [
+        f"{side} for {_names(ps)}"
+        for ps, side in (
+            (dearer, "above zero"),
+            (cheaper, "below zero"),
+            (unclear, "includes zero"),
+        )
+        if ps
+    ]
     head = parts[0] if len(parts) == 1 else ", ".join(parts[:-1]) + " and " + parts[-1]
     return f" (exploratory: the 95% range of the difference is {head})"
 
@@ -220,12 +297,17 @@ def _h2_why(f, rules=hy.DEFAULT_RULES) -> list[str]:
     why = []
     if arms.get("disconfirm_small_interaction"):
         hi = _num((h2.get("I") or {}).get("hi"))
-        why.append(f"the crossover's 95% range lies below +{rules.h2_disconfirm_ci_hi * 100:g} "
-                   f"points" + (f" (upper bound {hi * 100:+.1f})" if _finite([hi]) else ""))
+        why.append(
+            f"the crossover's 95% range lies below +{rules.h2_disconfirm_ci_hi * 100:g} "
+            f"points" + (f" (upper bound {hi * 100:+.1f})" if _finite([hi]) else "")
+        )
     if arms.get("disconfirm_same_sign"):
         who = pr.h2_worse_on_both(h2.get("e_rec"))
-        whom = (f"{_name(who)} errs more than {_name('L3' if who == 'L2' else 'L2')}" if who
-                else "one policy errs more")
+        whom = (
+            f"{_name(who)} errs more than {_name('L3' if who == 'L2' else 'L2')}"
+            if who
+            else "one policy errs more"
+        )
         why.append(f"{whom} on both kinds of fact (both 95% ranges exclude zero)")
     return why
 
@@ -236,11 +318,12 @@ def _h2_test(f) -> list[str]:
         return []
     word = pr.verdict_word(v, _is_pending(f))
     text = word if v == "inconclusive" else f"<b>{word}</b>"
-    why = _disconfirmed_by(f, "H2") if v == "disconfirmed" else []   # short: the cover is full
+    why = _disconfirmed_by(f, "H2") if v == "disconfirmed" else []  # short: the cover is full
     return [f"{H2_TEST}: {text}" + (f" ({'; '.join(why)})" if why else "")]
 
 
 # --- cover -------------------------------------------------------------------------------------
+
 
 def _loss_finding(f) -> str:
     loss = f["loss"]
@@ -249,8 +332,10 @@ def _loss_finding(f) -> str:
     if clear:
         small, big = round(-max(pts) * 100), round(-min(pts) * 100)
         span = f"{small} points" if small == big else f"{small} to {big} points"
-        return (f"Exploratory: every policy loses <b>{span}</b> of accuracy compared with "
-                f"full history (unadjusted 95% ranges)")
+        return (
+            f"Exploratory: every policy loses <b>{span}</b> of accuracy compared with "
+            f"full history (unadjusted 95% ranges)"
+        )
     return f"Exploratory: change in accuracy vs full history: {_list(loss)}"
 
 
@@ -272,19 +357,25 @@ def _tokens_finding(f) -> list[str]:
     if not pols:
         return []
     if dearer == pols:
-        return [head + "shrinking memory <b>does not save tokens</b> per solved task: every "
-                       "policy costs more than full history"]
+        return [
+            head + "shrinking memory <b>does not save tokens</b> per solved task: every "
+            "policy costs more than full history"
+        ]
     if not cheaper and not dearer:
         if len(_finite(_pts(f["tps_diff"]))) < len(pols):
-            return []                 # tokens per solved task not defined for every policy
-        return [head + "no policy differs clearly from full history in tokens per solved task "
-                       "(every range includes zero)"]
+            return []  # tokens per solved task not defined for every policy
+        return [
+            head + "no policy differs clearly from full history in tokens per solved task "
+            "(every range includes zero)"
+        ]
     parts = []
     for ps, word in ((cheaper, "fewer"), (dearer, "more")):
         if ps:
             verb = "costs" if len(ps) == 1 else "cost"
-            parts.append(f"{_names(ps)} <b>{verb} {word} tokens</b>"
-                         + ("" if parts else " per solved task than full history"))
+            parts.append(
+                f"{_names(ps)} <b>{verb} {word} tokens</b>"
+                + ("" if parts else " per solved task than full history")
+            )
     if unclear:
         parts.append(f"for {_names(unclear)} the range includes zero")
     return [head + "; ".join(parts)]
@@ -294,10 +385,11 @@ def key_findings(f) -> list[str]:
     """Cover bullets. Under the §8.4 recovery framing they lead with what recovery costs
     (re-lookups, agent calls, tokens per solved task with its CI-gated comparison), then accuracy,
     then H2 as the test of lost memory; otherwise accuracy first, as before."""
-    if framing(f) == RECOVERY:   # the tokens comparison rides on the recovery tokens level
+    if framing(f) == RECOVERY:  # the tokens comparison rides on the recovery tokens level
         rec = recovery_findings(f)
-        tokens = [] if any(x.startswith("Recovery cost: tokens") for x in rec) \
-            else _tokens_finding(f)
+        tokens = (
+            [] if any(x.startswith("Recovery cost: tokens") for x in rec) else _tokens_finding(f)
+        )
         out = [*rec, *tokens, _loss_finding(f), *_h2_test(f)]
     else:
         out = [_loss_finding(f), *_tokens_finding(f)]
@@ -327,16 +419,25 @@ def cover(f) -> dict:
         status.append(f"{head} still to come; ranges will narrow once {verb} in")
     if dropped:
         head = f"Seed {dropped[0]}" if len(dropped) == 1 else f"Seeds {pr._join(dropped)}"
-        status.append(f"{head} excluded (incomplete): not every block ran, so no contrast uses "
-                      f"it (amendment A2)")
+        status.append(
+            f"{head} excluded (incomplete): not every block ran, so no contrast uses "
+            f"it (amendment A2)"
+        )
     if not pending:
-        status.append("All planned seeds are analysed" if not dropped
-                      else "Every other planned seed is analysed")
+        status.append(
+            "All planned seeds are analysed"
+            if not dropped
+            else "Every other planned seed is analysed"
+        )
     blocks = f.get("excluded_blocks") or {}
     if blocks:
-        status.append("Excluded (task, seed) blocks, all conditions: " + ", ".join(
-            f"{n} by rule {rule}" + (" (zero-call)" if rule == "A2" else "")
-            for rule, n in sorted(blocks.items())))
+        status.append(
+            "Excluded (task, seed) blocks, all conditions: "
+            + ", ".join(
+                f"{n} by rule {rule}" + (" (zero-call)" if rule == "A2" else "")
+                for rule, n in sorted(blocks.items())
+            )
+        )
     if f.get("a2_kept"):
         status.append(f"{f['a2_kept']} zero-call (A2) blocks kept in this sensitivity analysis")
     if f.get("a2_compare"):
@@ -364,6 +465,7 @@ def cover(f) -> dict:
 
 # --- figure pages ------------------------------------------------------------------------------
 
+
 def _span(values, signed: bool) -> str:
     lo, hi = min(values) * 100, max(values) * 100
     return f"{lo:+.0f} to {hi:+.0f}" if signed else f"{lo:.0f} to {hi:.0f}"
@@ -375,8 +477,10 @@ def _p1(f):
     b = [f"Change vs full history ({f['l0_accuracy'] * 100:.1f}%): {_list(loss)}"]
     if clear == n:
         overlap = max(_lo(loss[p]) for p in loss) <= min(_hi(loss[p]) for p in loss)
-        b.append(f"All {pr._word(n)} losses are clear (95% ranges exclude zero)"
-                 + (f"; the {pr._word(n)} ranges overlap" if overlap else ""))
+        b.append(
+            f"All {pr._word(n)} losses are clear (95% ranges exclude zero)"
+            + (f"; the {pr._word(n)} ranges overlap" if overlap else "")
+        )
     else:
         b.append(f"{clear} of {n} losses are clear (95% range excludes zero)")
     return b
@@ -387,21 +491,27 @@ def _p2(f):
     pol = _finite(_num(tps[p]) / 1e3 for p in POLICIES if p in tps)
     l0 = _num(tps.get("L0"))
     if pol and _finite([l0]):
-        b = [f"Tokens per solved task: full history {l0 / 1e3:.0f}k; the {pr._word(len(pol))} "
-             f"policies {min(pol):.0f}k to {max(pol):.0f}k"]
+        b = [
+            f"Tokens per solved task: full history {l0 / 1e3:.0f}k; the {pr._word(len(pol))} "
+            f"policies {min(pol):.0f}k to {max(pol):.0f}k"
+        ]
     else:
         b = ["Tokens per solved task: not defined for every condition (no solved task)"]
     pols, cheaper, dearer, unclear = _tps_split(diff)
     if pols and dearer == pols:
-        b.append("Every policy uses more tokens per solved task than full history (every 95% "
-                 "range is above zero)")
+        b.append(
+            "Every policy uses more tokens per solved task than full history (every 95% "
+            "range is above zero)"
+        )
     elif cheaper or dearer:
         parts = []
         for ps, word in ((cheaper, "fewer"), (dearer, "more")):
             if ps:
                 verb = "uses" if len(ps) == 1 else "use"
-                parts.append(f"{_names(ps)} {verb} {word}"
-                             + ("" if parts else " tokens per solved task than full history"))
+                parts.append(
+                    f"{_names(ps)} {verb} {word}"
+                    + ("" if parts else " tokens per solved task than full history")
+                )
         if unclear:
             parts.append(f"for {_names(unclear)} the 95% range includes zero")
         b.append(pr._cap("; ".join(parts)))
@@ -413,18 +523,28 @@ def _p2(f):
 def _p3(f):
     lo, hi = pr._pct(min(f["rs"])), pr._pct(max(f["rs"]))
     if f["by_r_narrows"] and f.get("by_r_separates"):
-        b = [f"Every policy does better at {hi} kept than at {lo} (the two 95% ranges do not "
-             f"overlap)"]
-    elif f["by_r_narrows"]:           # points only: say so (fp4-35k.30)
-        b = [f"Point estimates: every policy is closer to full history at {hi} kept than at "
-             f"{lo}, but the 95% ranges overlap"]
+        b = [
+            f"Every policy does better at {hi} kept than at {lo} (the two 95% ranges do not "
+            f"overlap)"
+        ]
+    elif f["by_r_narrows"]:  # points only: say so (fp4-35k.30)
+        b = [
+            f"Point estimates: every policy is closer to full history at {hi} kept than at "
+            f"{lo}, but the 95% ranges overlap"
+        ]
     else:
         b = [f"Not every policy does better at {hi} kept than at {lo}"]
     rows = {f"{_name(r['policy'])} at {pr._pct(r['r'])}": r for r in f["by_r"]}
-    close = [f"{lab} ({_num(rows[lab]['point']) * 100:+.1f} points; range includes zero)"
-             for lab in f["by_r_close"] if lab in rows]
-    b.append("Closest to full history: " + "; ".join(close) if close
-             else "No setting comes close to full history (every range is below zero)")
+    close = [
+        f"{lab} ({_num(rows[lab]['point']) * 100:+.1f} points; range includes zero)"
+        for lab in f["by_r_close"]
+        if lab in rows
+    ]
+    b.append(
+        "Closest to full history: " + "; ".join(close)
+        if close
+        else "No setting comes close to full history (every range is below zero)"
+    )
     return b
 
 
@@ -447,16 +567,20 @@ def _growth(d, label) -> tuple[str, str]:
 
 
 def _p4(f):
-    (mt, mn), (wt, wn) = (_growth(f["missing_diff"], '"Never done"'),
-                          _growth(f["wrong_diff"], '"wrong details"'))
+    (mt, mn), (wt, wn) = (
+        _growth(f["missing_diff"], '"Never done"'),
+        _growth(f["wrong_diff"], '"wrong details"'),
+    )
     mt += " points"
     b = [f"{mt}; {wt} ({wn})" if mn == wn else f"{mt} ({mn}); {wt} ({wn})"]
     correct = {}
     for r in f["mix"]:
         correct.setdefault(r["scope"], {})[r["policy"]] = r["correct"]
-    drops = {d: c["L0"] - sum(c[p] for p in POLICIES if p in c) / len([p for p in POLICIES
-                                                                      if p in c])
-             for d, c in correct.items() if "L0" in c}
+    drops = {
+        d: c["L0"] - sum(c[p] for p in POLICIES if p in c) / len([p for p in POLICIES if p in c])
+        for d, c in correct.items()
+        if "L0" in c
+    }
     if drops:
         dom = max(drops, key=drops.get)
         c = correct[dom]
@@ -466,8 +590,7 @@ def _p4(f):
             text = f"done right falls from {c['L0'] * 100:.0f}% to {rng}"
         else:
             text = f"done right {c['L0'] * 100:.0f}% with full history vs {rng}"
-        b.append(f"{dom.capitalize()} is hit hardest: {text}" if len(drops) > 1
-                 else pr._cap(text))
+        b.append(f"{dom.capitalize()} is hit hardest: {text}" if len(drops) > 1 else pr._cap(text))
     b.append(_weighting_bullet(f))
     return b
 
@@ -475,18 +598,23 @@ def _p4(f):
 def _weighting_bullet(f) -> str:
     """Why P4's bars differ from the headline accuracy (fp4-35k.37, review R4-11)."""
     mw = f.get("multi_write_l0") or {}
-    many = (f"{mw['n']} of {mw['of']} full-history episodes need two or more changes"
-            if mw.get("of") else "episodes with two or more changes count more here")
-    return ("Weighting: these bars pool every required change (write-weighted: an episode counts "
-            "once per change), while accuracy on the other pages is a mean over episodes "
-            f"(episode-weighted); {many}, so \"done right\" is not the headline accuracy. A "
-            "change never done cannot be wrong, so fewer wrong details can just mean more never "
-            "done (table T20 gives wrong details as a share of changes made)")
+    many = (
+        f"{mw['n']} of {mw['of']} full-history episodes need two or more changes"
+        if mw.get("of")
+        else "episodes with two or more changes count more here"
+    )
+    return (
+        "Weighting: these bars pool every required change (write-weighted: an episode counts "
+        "once per change), while accuracy on the other pages is a mean over episodes "
+        f'(episode-weighted); {many}, so "done right" is not the headline accuracy. A '
+        "change never done cannot be wrong, so fewer wrong details can just mean more never "
+        "done (table T20 gives wrong details as a share of changes made)"
+    )
 
 
 def _ci_text(e) -> str:
     lo, hi = _lo(e) * 100, _hi(e) * 100
-    fmt = (lambda x: f"{x:+.1f}" if _finite([x]) else "n/a")
+    fmt = lambda x: f"{x:+.1f}" if _finite([x]) else "n/a"
     return f"[{fmt(lo)}, {fmt(hi)}]"
 
 
@@ -505,15 +633,21 @@ def _h2_found(f) -> str:
     er, ed = h2.get("e_rec"), h2.get("e_dia")
     if not (er and ed):
         a, b = (m[0] - s_[0]) * 100, (m[1] - s_[1]) * 100
-        return (f"Found (point estimates): masking minus summarization error {a:+.1f} points on "
-                f"{DB}, {b:+.1f} on {SAID}")
+        return (
+            f"Found (point estimates): masking minus summarization error {a:+.1f} points on "
+            f"{DB}, {b:+.1f} on {SAID}"
+        )
     # e_rec = masking - summarization on record-only facts; e_dia the reverse on dialogue facts
     a = {"point": _num(er.get("point")), "lo": er.get("lo"), "hi": er.get("hi")}
-    b = {"point": -_num(ed.get("point")),
-         "lo": None if ed.get("hi") is None else -ed["hi"],
-         "hi": None if ed.get("lo") is None else -ed["lo"]}
-    head = (f"Found: masking minus summarization error {a['point'] * 100:+.1f} points "
-            f"{_ci_text(a)} on {DB}, {b['point'] * 100:+.1f} {_ci_text(b)} on {SAID}")
+    b = {
+        "point": -_num(ed.get("point")),
+        "lo": None if ed.get("hi") is None else -ed["hi"],
+        "hi": None if ed.get("lo") is None else -ed["lo"],
+    }
+    head = (
+        f"Found: masking minus summarization error {a['point'] * 100:+.1f} points "
+        f"{_ci_text(a)} on {DB}, {b['point'] * 100:+.1f} {_ci_text(b)} on {SAID}"
+    )
     up = [_lo(a) > 0, _lo(b) > 0]
     down = [_hi(a) < 0, _hi(b) < 0]
     clear = "(both 95% ranges exclude zero)"
@@ -524,8 +658,10 @@ def _h2_found(f) -> str:
     if up[0] and down[1]:
         return f"{head}; the two policies err on different kinds of fact, as predicted {clear}"
     if down[0] and up[1]:
-        return (f"{head}; the two policies err on different kinds of fact, opposite to the "
-                f"prediction {clear}")
+        return (
+            f"{head}; the two policies err on different kinds of fact, opposite to the "
+            f"prediction {clear}"
+        )
     reach = [k for k, u, d in ((DB, up[0], down[0]), (SAID, up[1], down[1])) if not (u or d)]
     if len(reach) == 2:
         return f"{head}; both 95% ranges include zero"
@@ -538,40 +674,59 @@ def _h2_verdict_bullet(f, rules=hy.DEFAULT_RULES) -> str:
     v = f["h2"].get("verdict")
     if v == "disconfirmed":
         why = _h2_why(f, rules)
-        return ("Disconfirmed by the PREREG §7.3 rule: " + " and ".join(why) if why
-                else "Disconfirmed by the PREREG §7.3 rule (a disconfirmation arm held)")
+        return (
+            "Disconfirmed by the PREREG §7.3 rule: " + " and ".join(why)
+            if why
+            else "Disconfirmed by the PREREG §7.3 rule (a disconfirmation arm held)"
+        )
     if v == "supported":
-        return (f"Supported by the PREREG §7.3 rule: both simple effects at least "
-                f"{rules.h2_simple_min * 100:g} points with 95% ranges above zero, and the "
-                f"crossover significantly above zero (Holm-adjusted)")
+        return (
+            f"Supported by the PREREG §7.3 rule: both simple effects at least "
+            f"{rules.h2_simple_min * 100:g} points with 95% ranges above zero, and the "
+            f"crossover significantly above zero (Holm-adjusted)"
+        )
     if v == "partial":
-        return (f"Partly supported by the PREREG §7.3 rule: the crossover at least "
-                f"{rules.h2_partial_min * 100:g} points and significantly above zero "
-                f"(Holm-adjusted), both simple effects positive")
+        return (
+            f"Partly supported by the PREREG §7.3 rule: the crossover at least "
+            f"{rules.h2_partial_min * 100:g} points and significantly above zero "
+            f"(Holm-adjusted), both simple effects positive"
+        )
     pend = _pending(f)
     tail = f"; seed {pr._join(pend)} will narrow it" if pend else " with every planned seed in"
-    return ('"Inconclusive" means the PREREG §7.3 rule (Holm-adjusted p of the crossover, ranges '
-            f'of the two simple effects) decided neither way{tail}')
+    return (
+        '"Inconclusive" means the PREREG §7.3 rule (Holm-adjusted p of the crossover, ranges '
+        f"of the two simple effects) decided neither way{tail}"
+    )
 
 
 def _p6(f, rules=hy.DEFAULT_RULES):
     found = _h2_found(f)
     inter = _num(f["h2"]["I"]["point"])
     need = f"predicted {rules.h2_partial_min * 100:g}+"
-    cross = f"Crossover {inter * 100:+.1f} points ({need})" if _finite([inter]) \
+    cross = (
+        f"Crossover {inter * 100:+.1f} points ({need})"
+        if _finite([inter])
         else f"Crossover: not estimable yet ({need})"
-    return ["Predicted: masking errs on facts only in the database; summarization errs on facts "
-            "the customer said",
-            found, cross, _h2_verdict_bullet(f, rules)]
+    )
+    return [
+        "Predicted: masking errs on facts only in the database; summarization errs on facts "
+        "the customer said",
+        found,
+        cross,
+        _h2_verdict_bullet(f, rules),
+    ]
 
 
-EXPLORATORY_BULLET = ("Exploratory (PREREG §12): vs full history with unadjusted 95% ranges; "
-                      "no verdict rests on it")
+EXPLORATORY_BULLET = (
+    "Exploratory (PREREG §12): vs full history with unadjusted 95% ranges; no verdict rests on it"
+)
 
 
 def page_bullets(f) -> dict:
-    out = {k: [EXPLORATORY_BULLET, *b] for k, b in
-           (("P1", _p1(f)), ("P2", _p2(f)), ("P3", _p3(f)), ("P4", _p4(f)))}
+    out = {
+        k: [EXPLORATORY_BULLET, *b]
+        for k, b in (("P1", _p1(f)), ("P2", _p2(f)), ("P3", _p3(f)), ("P4", _p4(f)))
+    }
     if f.get("h2"):
         out["P6"] = _p6(f)
     return out
@@ -591,46 +746,68 @@ def _ratio_text(r):
 
 def _arm_words(rules=hy.DEFAULT_RULES) -> dict:
     """{hypothesis: {arm: plain words}} for the arms hypotheses.py reports (PREREG §7)."""
-    rivals = {f"vs_{k}_{side}": f"summarization mixes up {word} records than {_name(k)}"
-              for k in rules.h3b_rivals for side, word in (("below", "fewer"), ("above", "more"))}
+    rivals = {
+        f"vs_{k}_{side}": f"summarization mixes up {word} records than {_name(k)}"
+        for k in rules.h3b_rivals
+        for side, word in (("below", "fewer"), ("above", "more"))
+    }
     lo, hi = pr._pct(rules.h1b_r_lo), pr._pct(rules.h1b_r_hi)
     return {
-        "H1a": {"disconfirm": "summarization clearly more accurate than masking",
-                "margin": "the margin arm", "cost": "the cost arm"},
-        "H1b": {"above": f"policies differ more at {lo} kept than at {hi}",
-                "below": f"policies differ less at {lo} kept than at {hi}"},
-        "H2": {"disconfirm_small_interaction":
-               f"crossover range below +{rules.h2_disconfirm_ci_hi * 100:g} points",
-               "disconfirm_same_sign": "one policy errs more on both kinds of fact",
-               "simple_effects_large": "both simple effects large",
-               "interaction_above_0": "crossover above zero", "partial_band": "partial band"},
-        "H3a": {"b1_below": "truncation forgets fewer actions than masking",
-                "b2_below": "summarization forgets fewer actions than masking",
-                "b1_above": "truncation forgets more actions than masking",
-                "b2_above": "summarization forgets more actions than masking"},
+        "H1a": {
+            "disconfirm": "summarization clearly more accurate than masking",
+            "margin": "the margin arm",
+            "cost": "the cost arm",
+        },
+        "H1b": {
+            "above": f"policies differ more at {lo} kept than at {hi}",
+            "below": f"policies differ less at {lo} kept than at {hi}",
+        },
+        "H2": {
+            "disconfirm_small_interaction": f"crossover range below +{rules.h2_disconfirm_ci_hi * 100:g} points",
+            "disconfirm_same_sign": "one policy errs more on both kinds of fact",
+            "simple_effects_large": "both simple effects large",
+            "interaction_above_0": "crossover above zero",
+            "partial_band": "partial band",
+        },
+        "H3a": {
+            "b1_below": "truncation forgets fewer actions than masking",
+            "b2_below": "summarization forgets fewer actions than masking",
+            "b1_above": "truncation forgets more actions than masking",
+            "b2_above": "summarization forgets more actions than masking",
+        },
         "H3b": rivals,
-        "H4": {"disconfirm_accuracy": "hybrid trails the best single policy by more than "
-                                      f"{rules.h4_shortfall_max * 100:g} points",
-               "disconfirm_cost": "hybrid clearly costlier than masking",
-               "margin": "the margin arm", "cost": "the cost arm"},
+        "H4": {
+            "disconfirm_accuracy": "hybrid trails the best single policy by more than "
+            f"{rules.h4_shortfall_max * 100:g} points",
+            "disconfirm_cost": "hybrid clearly costlier than masking",
+            "margin": "the margin arm",
+            "cost": "the cost arm",
+        },
     }
 
 
 def _disconfirm_arms(h, rules=hy.DEFAULT_RULES) -> tuple:
-    return {"H1a": ("disconfirm",), "H1b": ("below",),
-            "H2": ("disconfirm_small_interaction", "disconfirm_same_sign"),
-            "H3a": ("b1_below", "b2_below"),
-            "H3b": tuple(f"vs_{k}_below" for k in rules.h3b_rivals),
-            "H4": ("disconfirm_accuracy", "disconfirm_cost")}.get(h, ())
+    return {
+        "H1a": ("disconfirm",),
+        "H1b": ("below",),
+        "H2": ("disconfirm_small_interaction", "disconfirm_same_sign"),
+        "H3a": ("b1_below", "b2_below"),
+        "H3b": tuple(f"vs_{k}_below" for k in rules.h3b_rivals),
+        "H4": ("disconfirm_accuracy", "disconfirm_cost"),
+    }.get(h, ())
 
 
 def _disconfirmed_by(f, h, rules=hy.DEFAULT_RULES) -> list[str]:
     """Short words for each disconfirmation arm of h that held (hypotheses.json arms)."""
     arms, words = _arms(f, h), _arm_words(rules).get(h, {})
     who = pr.h2_worse_on_both((f.get("h2") or {}).get("e_rec")) if h == "H2" else None
-    return [f"{_name(who)} errs more on both kinds of fact"
-            if k == "disconfirm_same_sign" and who else words.get(k, k)
-            for k in _disconfirm_arms(h, rules) if arms.get(k)]
+    return [
+        f"{_name(who)} errs more on both kinds of fact"
+        if k == "disconfirm_same_sign" and who
+        else words.get(k, k)
+        for k in _disconfirm_arms(h, rules)
+        if arms.get(k)
+    ]
 
 
 def verdict_text(f, h, rules=hy.DEFAULT_RULES) -> str:
@@ -640,8 +817,11 @@ def verdict_text(f, h, rules=hy.DEFAULT_RULES) -> str:
     v = (f.get("verdicts") or {}).get(h)
     if v is None:
         return "Not decided"
-    label = pr._cap(pr.verdict_word(v, _is_pending(f))) if v == "inconclusive" \
+    label = (
+        pr._cap(pr.verdict_word(v, _is_pending(f)))
+        if v == "inconclusive"
         else pr.VERDICT_MARK[v][1]
+    )
     det = (f.get("verdict_detail") or {}).get(h) or {}
     arms, words = det.get("arms") or {}, _arm_words(rules).get(h, {})
     if v == "disconfirmed":
@@ -667,28 +847,53 @@ def hypothesis_table(f, rules=hy.DEFAULT_RULES) -> list[tuple]:
 
     found = {}
     a2 = _pp(c, "A2")
-    found["H1a"] = "not run" if nr("A2") else (
-        f"Summarization {abs(a2):.1f} points {'ahead' if a2 > 0 else 'behind'}"
-        + (f"; masking {_ratio_text(rho)}" if rho is not None else ""))
-    found["H1b"] = "not run" if nr("A7") else \
-        f"Spread at {lo} minus at {hi}: {_pp(c, 'A7'):+.1f} points"
-    found["H2"] = "not run" if nr("A9") else \
-        f"Crossover {_pp(c, 'A9'):+.1f} points (needed {rules.h2_partial_min * 100:g}+)"
-    found["H3a"] = "not run" if nr("B1", "B2") else \
-        f"vs masking: truncation {_pp(c, 'B1'):+.1f}, summarization {_pp(c, 'B2'):+.1f} points"
-    found["H3b"] = "not run" if nr("B3", "B4", "B5") else \
-        (f"Summarization vs truncation {_pp(c, 'B3'):+.1f}, masking {_pp(c, 'B4'):+.1f}, "
-         f"hybrid {_pp(c, 'B5'):+.1f} points")
-    found["H4"] = "not run" if nr("A8") else (
-        f"Hybrid {_pp(c, 'A8'):+.1f} points vs best single policy"
-        + (f"; {_ratio_text(rho4)}" if rho4 is not None else ""))
+    found["H1a"] = (
+        "not run"
+        if nr("A2")
+        else (
+            f"Summarization {abs(a2):.1f} points {'ahead' if a2 > 0 else 'behind'}"
+            + (f"; masking {_ratio_text(rho)}" if rho is not None else "")
+        )
+    )
+    found["H1b"] = (
+        "not run" if nr("A7") else f"Spread at {lo} minus at {hi}: {_pp(c, 'A7'):+.1f} points"
+    )
+    found["H2"] = (
+        "not run"
+        if nr("A9")
+        else f"Crossover {_pp(c, 'A9'):+.1f} points (needed {rules.h2_partial_min * 100:g}+)"
+    )
+    found["H3a"] = (
+        "not run"
+        if nr("B1", "B2")
+        else f"vs masking: truncation {_pp(c, 'B1'):+.1f}, summarization {_pp(c, 'B2'):+.1f} points"
+    )
+    found["H3b"] = (
+        "not run"
+        if nr("B3", "B4", "B5")
+        else (
+            f"Summarization vs truncation {_pp(c, 'B3'):+.1f}, masking {_pp(c, 'B4'):+.1f}, "
+            f"hybrid {_pp(c, 'B5'):+.1f} points"
+        )
+    )
+    found["H4"] = (
+        "not run"
+        if nr("A8")
+        else (
+            f"Hybrid {_pp(c, 'A8'):+.1f} points vs best single policy"
+            + (f"; {_ratio_text(rho4)}" if rho4 is not None else "")
+        )
+    )
     return [(h, PREDICTED[h], found[h], verdict_text(f, h, rules)) for h in HYPOTHESES]
 
 
 def _pages(f, fig_dir=None) -> list[str]:
     """P-keys that get a page: a title in the facts (and, given fig_dir, a PNG there)."""
-    return [k for k in SECTIONS if k in f["titles"]
-            and (fig_dir is None or (Path(fig_dir) / f"{FILES[k]}.png").exists())]
+    return [
+        k
+        for k in SECTIONS
+        if k in f["titles"] and (fig_dir is None or (Path(fig_dir) / f"{FILES[k]}.png").exists())
+    ]
 
 
 def headings(f, fig_dir=None) -> list[str]:
@@ -714,7 +919,7 @@ def secondary_page(f) -> tuple[str, list[str], list[list[str]]] | None:
     sec = f.get("secondary")
     if not sec or not sec.get("rows"):
         return None
-    bullets = list(SECONDARY_BULLETS) + list(sec.get("bullets", []))   # A4 (fp4-35k.8)
+    bullets = list(SECONDARY_BULLETS) + list(sec.get("bullets", []))  # A4 (fp4-35k.8)
     bullets += [f"Not run: {x}" for x in sec.get("skipped", [])]
     return SECONDARY, bullets, [list(map(str, r)) for r in sec["rows"]]
 
@@ -722,8 +927,17 @@ def secondary_page(f) -> tuple[str, list[str], list[list[str]]] | None:
 def all_text(f) -> list[str]:
     """Every string the PDF shows (for the font check)."""
     cv = cover(f)
-    out = [cv["title"], cv["subtitle"], cv["framing"], *cv["setup"], *cv["findings"], *cv["status"],
-           *f["titles"].values(), *headings(f), _footer_text(f)]
+    out = [
+        cv["title"],
+        cv["subtitle"],
+        cv["framing"],
+        *cv["setup"],
+        *cv["findings"],
+        *cv["status"],
+        *f["titles"].values(),
+        *headings(f),
+        _footer_text(f),
+    ]
     for bullets in page_bullets(f).values():
         out += bullets
     if f.get("verdicts"):
@@ -736,16 +950,24 @@ def all_text(f) -> list[str]:
 
 # --- PDF ---------------------------------------------------------------------------------------
 
+
 def _footer_text(f) -> str:
     kind = "interim results" if _pending(f) else "results"
-    return f"Context compaction study - {kind} ({f['seed_note'].rstrip('.')}) - {_model(f)} on " \
-           f"tau2-bench"
+    return (
+        f"Context compaction study - {kind} ({f['seed_note'].rstrip('.')}) - {_model(f)} on "
+        f"tau2-bench"
+    )
 
 
 def _bullets(items):
-    return ListFlowable([ListItem(Paragraph(ascii_safe(t), BUL), leftIndent=14, value="circle")
-                         for t in items], bulletType="bullet", start="•", leftIndent=14,
-                        bulletFontSize=10, spaceBefore=2)
+    return ListFlowable(
+        [ListItem(Paragraph(ascii_safe(t), BUL), leftIndent=14, value="circle") for t in items],
+        bulletType="bullet",
+        start="•",
+        leftIndent=14,
+        bulletFontSize=10,
+        spaceBefore=2,
+    )
 
 
 def _fig(path: Path, max_h):
@@ -762,50 +984,87 @@ def build(pdf_path, fig_dir, facts) -> Path:
     """Write the PDF: cover, one page per P1–P4 figure, the hypothesis scorecard with its table
     (P5) and the H2 detail (P6) when those figures exist."""
     fig_dir, pdf_path = Path(fig_dir), Path(pdf_path)
-    titles = facts["titles"]
     cv = cover(facts)
-    story = [Paragraph(ascii_safe(cv["title"]), H1), Paragraph(ascii_safe(cv["subtitle"]), SUB),
-             Paragraph(ascii_safe(cv["framing"]), FRAMING),
-             Paragraph("Setup", LAB), _bullets(cv["setup"]),
-             Paragraph("Key findings so far" if _pending(facts) else "Key findings", LAB),
-             _bullets(cv["findings"]), Paragraph("Status", LAB), _bullets(cv["status"]),
-             PageBreak()]
+    story = [
+        Paragraph(ascii_safe(cv["title"]), H1),
+        Paragraph(ascii_safe(cv["subtitle"]), SUB),
+        Paragraph(ascii_safe(cv["framing"]), FRAMING),
+        Paragraph("Setup", LAB),
+        _bullets(cv["setup"]),
+        Paragraph("Key findings so far" if _pending(facts) else "Key findings", LAB),
+        _bullets(cv["findings"]),
+        Paragraph("Status", LAB),
+        _bullets(cv["status"]),
+        PageBreak(),
+    ]
     bullets = page_bullets(facts)
     for key, heading in zip(_pages(facts, fig_dir), headings(facts, fig_dir)):
         png = fig_dir / f"{FILES[key]}.png"
         story.append(Paragraph(ascii_safe(heading), H2))
         if key == "P5":
             rows = [["", "We predicted", "We found", "Verdict"], *hypothesis_table(facts)]
-            data = [[Paragraph(ascii_safe(c), CELLB if (i == 0 or j == 0) else CELL)
-                     for j, c in enumerate(r)] for i, r in enumerate(rows)]
+            data = [
+                [
+                    Paragraph(ascii_safe(c), CELLB if (i == 0 or j == 0) else CELL)
+                    for j, c in enumerate(r)
+                ]
+                for i, r in enumerate(rows)
+            ]
             for i in range(1, len(rows)):
                 word, _, why = rows[i][3].partition(": ")
                 color = "#C0392B" if word == "Disconfirmed" else "#555555"
-                data[i][3] = Paragraph(f'<font color="{color}"><b>{ascii_safe(word)}</b>'
-                                       + (f": {ascii_safe(why)}" if why else "") + "</font>", CELL)
+                data[i][3] = Paragraph(
+                    f'<font color="{color}"><b>{ascii_safe(word)}</b>'
+                    + (f": {ascii_safe(why)}" if why else "")
+                    + "</font>",
+                    CELL,
+                )
             t = Table(data, colWidths=[0.55 * inch, 3.4 * inch, 3.25 * inch, 2.5 * inch])
-            t.setStyle(TableStyle([
-                ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#DDDDDD")),
-                ("LINEBELOW", (0, 0), (-1, 0), 0.9, INK), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-                ("TOPPADDING", (0, 0), (-1, -1), 3), ("BOTTOMPADDING", (0, 0), (-1, -1), 3)]))
+            t.setStyle(
+                TableStyle(
+                    [
+                        ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#DDDDDD")),
+                        ("LINEBELOW", (0, 0), (-1, 0), 0.9, INK),
+                        ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                        ("TOPPADDING", (0, 0), (-1, -1), 3),
+                        ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                    ]
+                )
+            )
             story += [_fig(png, 3.55 * inch), Spacer(1, 6), t]
         else:
-            story += [_fig(png, 4.6 * inch if key == "P6" else 5.0 * inch), Spacer(1, 8),
-                      _bullets(bullets[key])]
+            story += [
+                _fig(png, 4.6 * inch if key == "P6" else 5.0 * inch),
+                Spacer(1, 8),
+                _bullets(bullets[key]),
+            ]
         story.append(PageBreak())
     page = secondary_page(facts)
     if page:
         heading, items, rows = page
-        story += [Paragraph(ascii_safe(f"{len(_pages(facts, fig_dir)) + 1}. {heading}"), H2),
-                  _bullets(items), Spacer(1, 8)]
+        story += [
+            Paragraph(ascii_safe(f"{len(_pages(facts, fig_dir)) + 1}. {heading}"), H2),
+            _bullets(items),
+            Spacer(1, 8),
+        ]
         data = [[Paragraph(ascii_safe(c), CELLB) for c in SECONDARY_HEAD]]
         data += [[Paragraph(ascii_safe(c), CELL) for c in r] for r in rows]
-        t = Table(data, colWidths=[2.3 * inch, 3.5 * inch, 1.0 * inch, 1.6 * inch, 0.9 * inch],
-                  repeatRows=1)
-        t.setStyle(TableStyle([
-            ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#DDDDDD")),
-            ("LINEBELOW", (0, 0), (-1, 0), 0.9, INK), ("VALIGN", (0, 0), (-1, -1), "TOP"),
-            ("TOPPADDING", (0, 0), (-1, -1), 2), ("BOTTOMPADDING", (0, 0), (-1, -1), 2)]))
+        t = Table(
+            data,
+            colWidths=[2.3 * inch, 3.5 * inch, 1.0 * inch, 1.6 * inch, 0.9 * inch],
+            repeatRows=1,
+        )
+        t.setStyle(
+            TableStyle(
+                [
+                    ("LINEBELOW", (0, 0), (-1, -1), 0.4, colors.HexColor("#DDDDDD")),
+                    ("LINEBELOW", (0, 0), (-1, 0), 0.9, INK),
+                    ("VALIGN", (0, 0), (-1, -1), "TOP"),
+                    ("TOPPADDING", (0, 0), (-1, -1), 2),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 2),
+                ]
+            )
+        )
         story += [t, PageBreak()]
     if isinstance(story[-1], PageBreak):
         story.pop()
@@ -820,10 +1079,23 @@ def build(pdf_path, fig_dir, facts) -> Path:
         c.restoreState()
 
     pdf_path.parent.mkdir(parents=True, exist_ok=True)
-    doc = BaseDocTemplate(str(pdf_path), pagesize=PAGE, leftMargin=M, rightMargin=M,
-                          topMargin=M, bottomMargin=0.6 * inch, invariant=1,
-                          title=ascii_safe(cv["title"]), author="CS 6983 Group 3")
-    doc.addPageTemplates([PageTemplate(frames=[Frame(M, 0.6 * inch, W, PAGE[1] - M - 0.6 * inch,
-                                                     id="f")], onPage=on_page)])
+    doc = BaseDocTemplate(
+        str(pdf_path),
+        pagesize=PAGE,
+        leftMargin=M,
+        rightMargin=M,
+        topMargin=M,
+        bottomMargin=0.6 * inch,
+        invariant=1,
+        title=ascii_safe(cv["title"]),
+        author="CS 6983 Group 3",
+    )
+    doc.addPageTemplates(
+        [
+            PageTemplate(
+                frames=[Frame(M, 0.6 * inch, W, PAGE[1] - M - 0.6 * inch, id="f")], onPage=on_page
+            )
+        ]
+    )
     doc.build(story)
     return pdf_path

@@ -57,6 +57,7 @@ class Macro(NamedTuple):
 
 # --- names ---------------------------------------------------------------------------------------
 
+
 def macro_name(*parts) -> str:
     """CamelCase LaTeX macro name from parts (see module docstring)."""
     first = str(parts[0]) if parts else ""
@@ -80,6 +81,7 @@ def macro_name(*parts) -> str:
 
 
 # --- formatters ----------------------------------------------------------------------------------
+
 
 def _missing(x) -> bool:
     return x is None or (isinstance(x, float) and math.isnan(x))
@@ -140,10 +142,12 @@ def ci(lo, hi, fmt) -> str:
 def tex_text(s) -> str:
     """Free text (verdict reasons) escaped for LaTeX."""
     from analysis.study.figures import tex_escape
+
     return tex_escape(s)
 
 
 # --- collection ----------------------------------------------------------------------------------
+
 
 def _add(out: dict, name: str, value: str, doc: str, section: str) -> None:
     if not _VALID.match(name):
@@ -174,33 +178,50 @@ def contrast_specs(rules=None) -> list[tuple[str, bool, str]]:
     tested: the key carries a family / margin p (P = Holm-adjusted or margin p, PRaw = unadjusted).
     """
     from analysis.study.hypotheses import DEFAULT_RULES
+
     R = rules or DEFAULT_RULES
     lo, hi = R.h1b_r_lo, R.h1b_r_hi
-    specs = [(f"A{k}", True, f"A{k}: Acc(L3) - Acc(L2) at r = {r}, pp")
-             for k, r in enumerate(R.rs, start=1)]
-    specs += [(f"A{k}", True, f"A{k}: best - worst accuracy over L1-L4 at r = {r}, pp")
-              for k, r in enumerate(R.rs, start=4)]
-    specs += [("A7", True, f"A7: gap G({lo}) - G({hi}), pp"),
-              ("A8", True, "A8: Acc(L4) - Acc(best single), r-pooled, pp"),
-              ("A9", True, "A9: H2 interaction I, leaf error by L0-run stratum, pp"),
-              ("E1", True, f"E1: H1a margin test; point/CI of A{R.rs.index(R.h1a_r) + 1}, "
-                           "P = one-sided margin p (Holm over E1, E2), pp"),
-              ("E2", True, "E2: H4 margin test; point/CI of S, P = one-sided margin p "
-                           "(Holm over E1, E2), pp"),
-              ("B1", True, "B1: share missing L1 - L2, r-pooled, pp"),
-              ("B2", True, "B2: share missing L3 - L2, r-pooled, pp")]
-    specs += [(f"B{3 + i}", True, f"B{3 + i}: confusion rate L3 - {rv}, r-pooled, pp")
-              for i, rv in enumerate(R.h3b_rivals)]
-    specs += [("S", True, "S: shortfall Acc(best single) - Acc(L4) (= -A8), P = A8's, pp"),
-              ("I", True, "I: H2 interaction (= A9), pp"),
-              ("e_rec", False, "e_rec: Err_rec(L2) - Err_rec(L3), r-pooled, pp"),
-              ("e_dia", False, "e_dia: Err_dia(L3) - Err_dia(L2), r-pooled, pp"),
-              ("rho", False, f"rho: TPS(L2) / TPS(L3) at r = {R.h1a_r}, ratio"),
-              ("rho4", False, "rho4: TPS(L4) / TPS(best single), r-pooled, ratio"),
-              ("kappa", False, "kappa: TPS(L4) / TPS(L2), r-pooled, ratio"),
-              ("pi1", False, f"pi1: Acc(L0) - Acc(L1 at r = {R.pi1_r}), pp"),
-              ("pi2", False, "pi2: share of gold-write decisions under pressure, L1-L4, "
-                             "r-pooled, %")]
+    specs = [
+        (f"A{k}", True, f"A{k}: Acc(L3) - Acc(L2) at r = {r}, pp")
+        for k, r in enumerate(R.rs, start=1)
+    ]
+    specs += [
+        (f"A{k}", True, f"A{k}: best - worst accuracy over L1-L4 at r = {r}, pp")
+        for k, r in enumerate(R.rs, start=4)
+    ]
+    specs += [
+        ("A7", True, f"A7: gap G({lo}) - G({hi}), pp"),
+        ("A8", True, "A8: Acc(L4) - Acc(best single), r-pooled, pp"),
+        ("A9", True, "A9: H2 interaction I, leaf error by L0-run stratum, pp"),
+        (
+            "E1",
+            True,
+            f"E1: H1a margin test; point/CI of A{R.rs.index(R.h1a_r) + 1}, "
+            "P = one-sided margin p (Holm over E1, E2), pp",
+        ),
+        (
+            "E2",
+            True,
+            "E2: H4 margin test; point/CI of S, P = one-sided margin p (Holm over E1, E2), pp",
+        ),
+        ("B1", True, "B1: share missing L1 - L2, r-pooled, pp"),
+        ("B2", True, "B2: share missing L3 - L2, r-pooled, pp"),
+    ]
+    specs += [
+        (f"B{3 + i}", True, f"B{3 + i}: confusion rate L3 - {rv}, r-pooled, pp")
+        for i, rv in enumerate(R.h3b_rivals)
+    ]
+    specs += [
+        ("S", True, "S: shortfall Acc(best single) - Acc(L4) (= -A8), P = A8's, pp"),
+        ("I", True, "I: H2 interaction (= A9), pp"),
+        ("e_rec", False, "e_rec: Err_rec(L2) - Err_rec(L3), r-pooled, pp"),
+        ("e_dia", False, "e_dia: Err_dia(L3) - Err_dia(L2), r-pooled, pp"),
+        ("rho", False, f"rho: TPS(L2) / TPS(L3) at r = {R.h1a_r}, ratio"),
+        ("rho4", False, "rho4: TPS(L4) / TPS(best single), r-pooled, ratio"),
+        ("kappa", False, "kappa: TPS(L4) / TPS(L2), r-pooled, ratio"),
+        ("pi1", False, f"pi1: Acc(L0) - Acc(L1 at r = {R.pi1_r}), pp"),
+        ("pi2", False, "pi2: share of gold-write decisions under pressure, L1-L4, r-pooled, %"),
+    ]
     return specs
 
 
@@ -223,36 +244,80 @@ def evaluation_numbers(ev=None, rules=None, boot: tuple[int, int] | None = None)
     _add(out, "BootSeed", plain(seed), "bootstrap seed", sec)
 
     pre = None if ev is None else ev.precondition
-    _add(out, "PreconditionMet", NA if pre is None else ("met" if pre.met else "not met"),
-         "assay-sensitivity precondition (PREREG 6): met / not met", sec)
-    _add(out, "PreconditionReason", NA if pre is None else tex_text(pre.reason),
-         "precondition reason", sec)
+    _add(
+        out,
+        "PreconditionMet",
+        NA if pre is None else ("met" if pre.met else "not met"),
+        "assay-sensitivity precondition (PREREG 6): met / not met",
+        sec,
+    )
+    _add(
+        out,
+        "PreconditionReason",
+        NA if pre is None else tex_text(pre.reason),
+        "precondition reason",
+        sec,
+    )
     for h in HYPOTHESES:
         res = None if ev is None else ev.results.get(h)
-        _add(out, macro_name(h, "Verdict"), NA if res is None else res.verdict.value,
-             f"{h} verdict", sec)
-        _add(out, macro_name(h, "Reason"), NA if res is None else tex_text(res.reason),
-             f"{h} verdict reason", sec)
+        _add(
+            out,
+            macro_name(h, "Verdict"),
+            NA if res is None else res.verdict.value,
+            f"{h} verdict",
+            sec,
+        )
+        _add(
+            out,
+            macro_name(h, "Reason"),
+            NA if res is None else tex_text(res.reason),
+            f"{h} verdict reason",
+            sec,
+        )
 
     for key, tested, doc in specs:
         e = None if ev is None else ev.contrasts.get(key)
         fmt = ratio if key in RATIOS else pct
         _add(out, macro_name(key, "Point"), NA if e is None else fmt(e.point), doc, sec)
-        _add(out, macro_name(key, "CI"), NA if e is None else ci(e.lo, e.hi, fmt),
-             f"{key}: 95% CI [lo, hi]", sec)
+        _add(
+            out,
+            macro_name(key, "CI"),
+            NA if e is None else ci(e.lo, e.hi, fmt),
+            f"{key}: 95% CI [lo, hi]",
+            sec,
+        )
         _add(out, macro_name(key, "Lo"), NA if e is None else fmt(e.lo), f"{key}: CI low", sec)
-        _add(out, macro_name(key, "Hi"), NA if e is None else fmt(e.hi), f"{key}: CI high",
-             sec)
+        _add(out, macro_name(key, "Hi"), NA if e is None else fmt(e.hi), f"{key}: CI high", sec)
         if tested:
-            _add(out, macro_name(key, "P"), NA if e is None else pval(e.p),
-                 f"{key}: adjusted p (Holm in its family; margin p for E1, E2)", sec)
-            _add(out, macro_name(key, "PRaw"), NA if e is None else pval(e.p_raw),
-                 f"{key}: unadjusted p", sec)
+            _add(
+                out,
+                macro_name(key, "P"),
+                NA if e is None else pval(e.p),
+                f"{key}: adjusted p (Holm in its family; margin p for E1, E2)",
+                sec,
+            )
+            _add(
+                out,
+                macro_name(key, "PRaw"),
+                NA if e is None else pval(e.p_raw),
+                f"{key}: unadjusted p",
+                sec,
+            )
         seeds = None if (ev is None or e is None) else ev.seeds.get(key)
-        _add(out, macro_name(key, "Seeds"),
-             NA if not seeds else ", ".join(str(s) for s in seeds), f"{key}: seeds used", sec)
-        _add(out, macro_name(key, "NSeeds"), NA if not seeds else str(len(seeds)),
-             f"{key}: number of seeds used", sec)
+        _add(
+            out,
+            macro_name(key, "Seeds"),
+            NA if not seeds else ", ".join(str(s) for s in seeds),
+            f"{key}: seeds used",
+            sec,
+        )
+        _add(
+            out,
+            macro_name(key, "NSeeds"),
+            NA if not seeds else str(len(seeds)),
+            f"{key}: number of seeds used",
+            sec,
+        )
     return out
 
 
@@ -300,6 +365,7 @@ def design_numbers(root=ROOT, rules=None) -> dict:
     Every model with a budgets file needs its replay and preflight report.
     """
     from analysis.study.hypotheses import DEFAULT_RULES
+
     root = Path(root)
     slugs = sorted(p.stem for p in (root / "budgets").glob("*.json"))
     if not slugs:
@@ -312,23 +378,42 @@ def design_numbers(root=ROOT, rules=None) -> dict:
     counts = _same({s: p["counts"] for s, p in pre.items()}, "preflight task / gold-write counts")
     domains = sorted(counts)
     for dom in domains:
-        _add(out, macro_name("NTasks", dom), str(counts[dom]["tasks"]), f"{dom} study tasks",
-             DESIGN)
-        _add(out, macro_name("NGoldWrites", dom), str(counts[dom]["writes"]),
-             f"{dom} effective gold writes", DESIGN)
-    _add(out, "NTasksTotal", str(sum(c["tasks"] for c in counts.values())), "study tasks",
-         DESIGN)
-    _add(out, "NGoldWritesTotal", str(sum(c["writes"] for c in counts.values())),
-         "effective gold writes", DESIGN)
+        _add(
+            out, macro_name("NTasks", dom), str(counts[dom]["tasks"]), f"{dom} study tasks", DESIGN
+        )
+        _add(
+            out,
+            macro_name("NGoldWrites", dom),
+            str(counts[dom]["writes"]),
+            f"{dom} effective gold writes",
+            DESIGN,
+        )
+    _add(out, "NTasksTotal", str(sum(c["tasks"] for c in counts.values())), "study tasks", DESIGN)
+    _add(
+        out,
+        "NGoldWritesTotal",
+        str(sum(c["writes"] for c in counts.values())),
+        "effective gold writes",
+        DESIGN,
+    )
     window = _same({s: p["overflow"]["window"] for s, p in pre.items()}, "context windows")
-    _add(out, "ContextWindow", count(window), "context window, tokens (vLLM --max-model-len)",
-         DESIGN)
-    _add(out, "BudgetFactor", plain(_same({s: b["header"]["factor"] for s, b in bud.items()},
-                                          "budget factors")),
-         "B = P + factor * D_ref", DESIGN)
-    _add(out, "FiringThreshold",
-         pct(_same({s: r["firing_threshold"] for s, r in rep.items()}, "firing thresholds")),
-         "replay firing-rate gate, %", DESIGN)
+    _add(
+        out, "ContextWindow", count(window), "context window, tokens (vLLM --max-model-len)", DESIGN
+    )
+    _add(
+        out,
+        "BudgetFactor",
+        plain(_same({s: b["header"]["factor"] for s, b in bud.items()}, "budget factors")),
+        "B = P + factor * D_ref",
+        DESIGN,
+    )
+    _add(
+        out,
+        "FiringThreshold",
+        pct(_same({s: r["firing_threshold"] for s, r in rep.items()}, "firing thresholds")),
+        "replay firing-rate gate, %",
+        DESIGN,
+    )
     out = merge(out, _rules_numbers(rules or DEFAULT_RULES))
 
     for s in slugs:
@@ -356,11 +441,16 @@ def _model_numbers(slug: str, bud: dict, rep: dict, pre: dict) -> dict:
     every = []
     for dom in sorted(bud["tasks"]):
         tasks = bud["tasks"][dom].values()
-        for key, field, doc in (("MedianB", "B", "median budget B"),
-                                ("MedianP", "P", "median preload tokens P"),
-                                ("MedianDRef", "D_ref", "median reference dialogue tokens D_ref")):
-            add([key, dom], count(statistics.median(t[field] for t in tasks)),
-                f"{doc}, {dom}, tokens")
+        for key, field, doc in (
+            ("MedianB", "B", "median budget B"),
+            ("MedianP", "P", "median preload tokens P"),
+            ("MedianDRef", "D_ref", "median reference dialogue tokens D_ref"),
+        ):
+            add(
+                [key, dom],
+                count(statistics.median(t[field] for t in tasks)),
+                f"{doc}, {dom}, tokens",
+            )
         every += [t["B"] for t in tasks]
     add(["MedianB", "all"], count(statistics.median(every)), "median budget B, all tasks, tokens")
 
@@ -373,31 +463,47 @@ def _model_numbers(slug: str, bud: dict, rep: dict, pre: dict) -> dict:
             rates.append(row["firing_rate"])
             where = f"{dom}, r = {r}, replay {variant}"
             add(["FiringRate", dom, "r", r], pct(row["firing_rate"]), f"firing rate, {where}, %")
-            add(["RequestAnyBeforeFire", dom, "r", r], pct(row["request_any_before_first_fire"]),
-                f"request stated before first firing, {where}, %")
-            add(["RequestGoldBeforeFire", dom, "r", r],
+            add(
+                ["RequestAnyBeforeFire", dom, "r", r],
+                pct(row["request_any_before_first_fire"]),
+                f"request stated before first firing, {where}, %",
+            )
+            add(
+                ["RequestGoldBeforeFire", dom, "r", r],
                 pct(row["request_gold_before_first_fire"]),
-                f"gold-write request stated before first firing, {where}, %")
+                f"gold-write request stated before first firing, {where}, %",
+            )
     add(["FiringRateMin"], pct(min(rates)), "lowest firing rate over r and domain, %")
 
     for dom in sorted(bud["tasks"]):
         tasks = bud["tasks"][dom].values()
         for r in h["rs"]:
-            add(["SummaryCap", dom, "r", r],
+            add(
+                ["SummaryCap", dom, "r", r],
                 count(statistics.median(summary_cap(t["B"], r) for t in tasks)),
-                f"median L3/L4 summary cap C = min(512, floor(0.25 r B)), {dom}, r = {r}, tokens")
+                f"median L3/L4 summary cap C = min(512, floor(0.25 r B)), {dom}, r = {r}, tokens",
+            )
 
     ov = pre["overflow"]
-    add(["OverflowMaxTotal"], count(ov["max_total"]),
-        "worst case P + pinned prompt + 2 D_ref, tokens")
+    add(
+        ["OverflowMaxTotal"],
+        count(ov["max_total"]),
+        "worst case P + pinned prompt + 2 D_ref, tokens",
+    )
     add(["OverflowHeadroom"], count(ov["headroom"]), "window - worst case, tokens")
     add(["OverflowHeadroomPct"], pct(ov["headroom"] / ov["window"]), "headroom, % of window")
     add(["MaxPreload"], count(ov["max_P"]["P"]), "largest preload P, tokens")
-    add(["MaxPreloadTask"], f"{ov['max_P']['domain']} {ov['max_P']['task_id']}",
-        "task with the largest preload")
+    add(
+        ["MaxPreloadTask"],
+        f"{ov['max_P']['domain']} {ov['max_P']['task_id']}",
+        "task with the largest preload",
+    )
     for dom in sorted(pre["pinned_prompt_tokens"]):
-        add(["PinnedPrompt", dom], count(pre["pinned_prompt_tokens"][dom]),
-            f"pinned system prompt, {dom}, tokens")
+        add(
+            ["PinnedPrompt", dom],
+            count(pre["pinned_prompt_tokens"][dom]),
+            f"pinned system prompt, {dom}, tokens",
+        )
     return out
 
 
@@ -406,8 +512,13 @@ def _model_numbers(slug: str, bud: dict, rep: dict, pre: dict) -> dict:
 RUN_SEC = "Run descriptives the paper quotes (fp4-35k.31; exploratory, no verdicts)"
 RUN_DOMAINS = ("airline", "retail")
 # kept tokens r*B (the budget's per-task target): (lower, upper] bounds, name part
-KEPT_BINS = ((0, 1000, "LeOneK"), (1000, 2000, "OneTwoK"), (2000, 3000, "TwoThreeK"),
-             (3000, 5000, "ThreeFiveK"), (5000, math.inf, "GtFiveK"))
+KEPT_BINS = (
+    (0, 1000, "LeOneK"),
+    (1000, 2000, "OneTwoK"),
+    (2000, 3000, "TwoThreeK"),
+    (3000, 5000, "ThreeFiveK"),
+    (5000, math.inf, "GtFiveK"),
+)
 TERMINATIONS = (("max_steps", "MaxSteps"), ("user_stop", "UserStop"))
 
 
@@ -428,8 +539,11 @@ def _budget_targets(root, model) -> dict | None:
     if not p.exists():
         return None
     tasks = _load(p)["tasks"]
-    return {(d, str(t)): {float(r): v for r, v in row["targets"].items()}
-            for d, by_task in tasks.items() for t, row in by_task.items()}
+    return {
+        (d, str(t)): {float(r): v for r, v in row["targets"].items()}
+        for d, by_task in tasks.items()
+        for t, row in by_task.items()
+    }
 
 
 def run_numbers(df=None, W=None, rules=None, targets: dict | None = None) -> dict:
@@ -448,7 +562,6 @@ def run_numbers(df=None, W=None, rules=None, targets: dict | None = None) -> dic
                               the share that ended by termination T (max_steps, user_stop), %
       SummaryCut<Dom><Lk>R<r> L3/L4 summaries stopped at the cap C, "cut of calls" (T12);
                               SummaryCutShare<Dom><Lk> r-pooled, %
-      AgentCutShare<Lk>       agent replies stopped at the 2,048-token cap, r-pooled, % (T12)
       LossKept<bin>           accuracy loss vs L0 (same task and seed) of L1-L4 episodes whose
                               kept tokens r*B fall in the bin, pp; ...AirlineShare, ...Episodes
       LZeroSeedCorr           Pearson correlation of L0 per-task accuracy between seeds (mean of
@@ -460,6 +573,7 @@ def run_numbers(df=None, W=None, rules=None, targets: dict | None = None) -> dic
     from analysis.study import figures as fg
     from analysis.study import stats
     from analysis.study.hypotheses import DEFAULT_RULES
+
     R = rules or DEFAULT_RULES
     C = stats.Cond
     rs = tuple(R.rs)
@@ -492,17 +606,29 @@ def run_numbers(df=None, W=None, rules=None, targets: dict | None = None) -> dic
         b = boot(lambda: stats.boot_means(d, "accuracy", [C(p, rs) for p in R.single_policies], W))
         if b is not None:
             best = R.single_policies[int(np.argmax([x.point for x in b]))]
-    add("BestSinglePolicy", NA if best is None else best,
-        "most accurate single policy, r-pooled (point; hypotheses.Rules.single_policies)")
+    add(
+        "BestSinglePolicy",
+        NA if best is None else best,
+        "most accurate single policy, r-pooled (point; hypotheses.Rules.single_policies)",
+    )
 
     # Pi2 per policy
     for p in comp:
-        b = boot(lambda: stats.boot_ratio(d, "n_pressure", "n_gold_writes", C(p, rs), W)) \
-            if _has(d, "n_pressure", "n_gold_writes") else None
-        add(macro_name("PiTwo", p, "Point"), NA if b is None else pct(b.point),
-            f"Pi2 under {p}, r-pooled, %")
-        add(macro_name("PiTwo", p, "CI"), NA if b is None else ci(*b.ci(), pct),
-            f"Pi2 under {p}, r-pooled, 95% CI")
+        b = (
+            boot(lambda: stats.boot_ratio(d, "n_pressure", "n_gold_writes", C(p, rs), W))
+            if _has(d, "n_pressure", "n_gold_writes")
+            else None
+        )
+        add(
+            macro_name("PiTwo", p, "Point"),
+            NA if b is None else pct(b.point),
+            f"Pi2 under {p}, r-pooled, %",
+        )
+        add(
+            macro_name("PiTwo", p, "CI"),
+            NA if b is None else ci(*b.ci(), pct),
+            f"Pi2 under {p}, r-pooled, 95% CI",
+        )
 
     # user restatements (n_reasks)
     l0 = comp_b = diff = share = None
@@ -513,16 +639,31 @@ def run_numbers(df=None, W=None, rules=None, targets: dict | None = None) -> dic
         share = boot(lambda: stats.boot_mean(dd, "reasked", C("L0"), W))
         comp_b = boot(lambda: ds.pooled(dd, "n_reasks", None, conds, W))
         diff = None if l0 is None or comp_b is None else comp_b - l0
-    add("RestatementsLZero", NA if l0 is None else dec2(l0.point),
-        "user restatements (n_reasks) per episode, L0")
-    add("RestatementsLZeroShare", NA if share is None else pct(share.point),
-        "L0 episodes with >= 1 user restatement, %")
-    add("RestatementsCompacted", NA if comp_b is None else dec2(comp_b.point),
-        "user restatements per episode over L1-L4 and r")
-    add("RestatementsDiff", NA if diff is None else dec2(diff.point),
-        "user restatements per episode, L1-L4 (r-pooled) minus L0")
-    add("RestatementsDiffCI", NA if diff is None else ci(*diff.ci(), dec2),
-        "user restatements L1-L4 minus L0, paired bootstrap 95% CI")
+    add(
+        "RestatementsLZero",
+        NA if l0 is None else dec2(l0.point),
+        "user restatements (n_reasks) per episode, L0",
+    )
+    add(
+        "RestatementsLZeroShare",
+        NA if share is None else pct(share.point),
+        "L0 episodes with >= 1 user restatement, %",
+    )
+    add(
+        "RestatementsCompacted",
+        NA if comp_b is None else dec2(comp_b.point),
+        "user restatements per episode over L1-L4 and r",
+    )
+    add(
+        "RestatementsDiff",
+        NA if diff is None else dec2(diff.point),
+        "user restatements per episode, L1-L4 (r-pooled) minus L0",
+    )
+    add(
+        "RestatementsDiffCI",
+        NA if diff is None else ci(*diff.ci(), dec2),
+        "user restatements L1-L4 minus L0, paired bootstrap 95% CI",
+    )
 
     # termination of compacted episodes with a missing write
     for dom in RUN_DOMAINS:
@@ -531,10 +672,16 @@ def run_numbers(df=None, W=None, rules=None, targets: dict | None = None) -> dic
             sub = df[(df["domain"] == dom) & df["policy"].isin(comp) & (df["n_missing"] > 0)]
         for term, part in TERMINATIONS:
             v = None if sub is None or sub.empty else float((sub["termination"] == term).mean())
-            add(macro_name("MissingEnd", part, dom), pct(v),
-                f"L1-L4 episodes with a missing write, {dom}: share ending by {term}, %")
-        add(macro_name("MissingEndEpisodes", dom), NA if sub is None else count(len(sub)),
-            f"L1-L4 episodes with a missing write, {dom}")
+            add(
+                macro_name("MissingEnd", part, dom),
+                pct(v),
+                f"L1-L4 episodes with a missing write, {dom}: share ending by {term}, %",
+            )
+        add(
+            macro_name("MissingEndEpisodes", dom),
+            NA if sub is None else count(len(sub)),
+            f"L1-L4 episodes with a missing write, {dom}",
+        )
 
     # T12 length cuts
     t = fg.length_cut_table(df) if _has(df, "agent_length_cuts", "n_model_calls") else None
@@ -546,17 +693,17 @@ def run_numbers(df=None, W=None, rules=None, targets: dict | None = None) -> dic
                 val = NA
                 if row is not None and len(row) == 1 and row["summaries"].iloc[0] > 0:
                     val = f"{int(row['summary_cuts'].iloc[0])} of {int(row['summaries'].iloc[0])}"
-                add(macro_name("SummaryCut", dom, p, "r", r), val,
-                    f"{p} summaries stopped at the cap C, {dom}, r = {r}: cut of calls (T12)")
+                add(
+                    macro_name("SummaryCut", dom, p, "r", r),
+                    val,
+                    f"{p} summaries stopped at the cap C, {dom}, r = {r}: cut of calls (T12)",
+                )
             tot = None if rows is None or rows.empty else rows["summaries"].sum()
-            add(macro_name("SummaryCutShare", dom, p),
+            add(
+                macro_name("SummaryCutShare", dom, p),
                 NA if not tot else pct(rows["summary_cuts"].sum() / tot),
-                f"{p} summaries stopped at the cap C, {dom}, r-pooled, % (T12)")
-    for p in ("L0", *comp):
-        rows = None if t is None else t[t["policy"] == p]
-        tot = None if rows is None or rows.empty else rows["agent_replies"].sum()
-        add(macro_name("AgentCutShare", p), NA if not tot else pct(rows["cut_replies"].sum() / tot),
-            f"agent replies stopped at the 2,048-token cap, {p}, r-pooled, all tasks, % (T12)")
+                f"{p} summaries stopped at the cap C, {dom}, r-pooled, % (T12)",
+            )
 
     # accuracy loss by absolute kept tokens
     paired = None
@@ -565,8 +712,10 @@ def run_numbers(df=None, W=None, rules=None, targets: dict | None = None) -> dic
         base = df[df["policy"] == "L0"].assign(task=lambda x: x["task"].astype(str))
         base = base.set_index(key)["accuracy"]
         c = df[df["policy"].isin(comp)].assign(task=lambda x: x["task"].astype(str))
-        kept = [targets.get((dm, tk), {}).get(float(r)) for dm, tk, r in
-                zip(c["domain"], c["task"], c["r"])]
+        kept = [
+            targets.get((dm, tk), {}).get(float(r))
+            for dm, tk, r in zip(c["domain"], c["task"], c["r"])
+        ]
         l0acc = base.reindex(pd.MultiIndex.from_frame(c[key])).to_numpy()
         paired = c.assign(kept=kept, loss=l0acc - c["accuracy"].to_numpy())
         paired = paired.dropna(subset=["kept", "loss"])
@@ -574,33 +723,53 @@ def run_numbers(df=None, W=None, rules=None, targets: dict | None = None) -> dic
         sub = None if paired is None else paired[(paired["kept"] > lo) & (paired["kept"] <= hi)]
         empty = sub is None or sub.empty
         where = f"r*B in ({lo:g}, {hi:g}] tokens"
-        add(macro_name("LossKept", part), NA if empty else pct(sub["loss"].mean()),
-            f"Acc(L0) - Acc(L1-L4), same task and seed, {where}, pp")
-        add(macro_name("LossKept", part, "AirlineShare"),
+        add(
+            macro_name("LossKept", part),
+            NA if empty else pct(sub["loss"].mean()),
+            f"Acc(L0) - Acc(L1-L4), same task and seed, {where}, pp",
+        )
+        add(
+            macro_name("LossKept", part, "AirlineShare"),
             NA if empty else pct((sub["domain"] == "airline").mean()),
-            f"airline share of the L1-L4 episodes with {where}, %")
-        add(macro_name("LossKept", part, "Episodes"), NA if sub is None else count(len(sub)),
-            f"L1-L4 episodes with {where}")
+            f"airline share of the L1-L4 episodes with {where}, %",
+        )
+        add(
+            macro_name("LossKept", part, "Episodes"),
+            NA if sub is None else count(len(sub)),
+            f"L1-L4 episodes with {where}",
+        )
 
     # seed-to-seed noise
     corr = None
     if _has(df, "accuracy", "domain", "task", "seed", "policy"):
-        piv = df[df["policy"] == "L0"].pivot_table(index=["domain", "task"], columns="seed",
-                                                   values="accuracy").dropna()
+        piv = (
+            df[df["policy"] == "L0"]
+            .pivot_table(index=["domain", "task"], columns="seed", values="accuracy")
+            .dropna()
+        )
         if piv.shape[1] >= 2 and len(piv) > 2:
             cm = piv.corr().to_numpy()
             corr = float(cm[np.triu_indices_from(cm, k=1)].mean())
-    add("LZeroSeedCorr", dec2(corr),
-        "Pearson correlation of L0 per-task accuracy between seeds (mean pairwise)")
+    add(
+        "LZeroSeedCorr",
+        dec2(corr),
+        "Pearson correlation of L0 per-task accuracy between seeds (mean pairwise)",
+    )
     resid = None
     if _has(df, "accuracy", "domain", "task", "seed", "policy", "r") and df["seed"].nunique() > 1:
-        cell = df.assign(rr=df["r"].fillna(-1.0)).groupby(
-            ["domain", "task", "policy", "rr"])["accuracy"].transform("mean")
+        cell = (
+            df.assign(rr=df["r"].fillna(-1.0))
+            .groupby(["domain", "task", "policy", "rr"])["accuracy"]
+            .transform("mean")
+        )
         ss = float(((df["accuracy"] - df["accuracy"].mean()) ** 2).sum())
         resid = float(((df["accuracy"] - cell) ** 2).sum()) / ss if ss > 0 else None
-    add("SeedResidualShare", pct(resid),
+    add(
+        "SeedResidualShare",
+        pct(resid),
         "share of episode-accuracy sum of squares within (domain, task, condition), i.e. "
-        "between seeds, %")
+        "between seeds, %",
+    )
     return out
 
 
@@ -649,11 +818,13 @@ def write(numbers: dict, path) -> Path:
 
 # --- entry points --------------------------------------------------------------------------------
 
+
 def from_table(df, W, rules=None):
     """hypotheses.evaluate(df, W) if df has every hypotheses.Columns column, else None (printed)."""
     import dataclasses
 
     from analysis.study import hypotheses as hy
+
     cols = hy.Columns()
     missing = [c for c in dataclasses.astuple(cols) if c not in df.columns]
     if missing:
@@ -665,34 +836,52 @@ def from_table(df, W, rules=None):
 _UNSET = object()
 
 
-def exclusion_numbers(entries: int, tasks: int, episodes: int, gold_writes: int,
-                      blocks: int = 0, a2_blocks: int = 0, a2_episodes: int = 0,
-                      variant: str = "primary") -> dict:
+def exclusion_numbers(
+    entries: int,
+    tasks: int,
+    episodes: int,
+    gold_writes: int,
+    blocks: int = 0,
+    a2_blocks: int = 0,
+    a2_episodes: int = 0,
+    variant: str = "primary",
+) -> dict:
     """Exclusion macros (PREREG §11, U14/U17, amendment A2): entries applied from
     exclusions.json, whole tasks excluded, (task, seed) blocks excluded, episodes excluded (all
     conditions), gold writes removed from evaluated episodes, the A2 blocks and episodes, and
     which analysis this is (variant: "primary" = A2 applied, or the sensitivity analysis)."""
     sec = "Exclusions (PREREG 11; analysis/study/exclusions.json)"
     out: dict = {}
-    for name, v, doc in [("ExclusionEntries", entries, "entries applied from exclusions.json"),
-                         ("ExcludedTasks", tasks, "tasks excluded from every condition and seed"),
-                         ("ExcludedBlocks", blocks,
-                          "(task, seed) blocks excluded from every condition (U14, A2)"),
-                         ("ExcludedEpisodes", episodes, "episodes excluded, all conditions"),
-                         ("ExcludedGoldWrites", gold_writes,
-                          "gold writes removed from evaluated episodes (U17)"),
-                         ("ExcludedBlocksAtwo", a2_blocks,
-                          "zero-call blocks excluded by rule A2 (0 when A2 blocks are kept)"),
-                         ("ExcludedEpisodesAtwo", a2_episodes,
-                          "episodes in those A2 blocks, all conditions")]:
+    for name, v, doc in [
+        ("ExclusionEntries", entries, "entries applied from exclusions.json"),
+        ("ExcludedTasks", tasks, "tasks excluded from every condition and seed"),
+        ("ExcludedBlocks", blocks, "(task, seed) blocks excluded from every condition (U14, A2)"),
+        ("ExcludedEpisodes", episodes, "episodes excluded, all conditions"),
+        ("ExcludedGoldWrites", gold_writes, "gold writes removed from evaluated episodes (U17)"),
+        (
+            "ExcludedBlocksAtwo",
+            a2_blocks,
+            "zero-call blocks excluded by rule A2 (0 when A2 blocks are kept)",
+        ),
+        ("ExcludedEpisodesAtwo", a2_episodes, "episodes in those A2 blocks, all conditions"),
+    ]:
         _add(out, name, count(v), doc, sec)
     _add(out, "AnalysisVariant", variant, "primary (A2 applied) or sensitivity (A2 kept)", sec)
     return out
 
 
-def write_run_numbers(df, W, path, root=ROOT, ev=_UNSET, exclusions: dict | None = None,
-                      prefix: str = "", extra: dict | None = None,
-                      secondary: dict | None = None, model: str | None = None) -> Path:
+def write_run_numbers(
+    df,
+    W,
+    path,
+    root=ROOT,
+    ev=_UNSET,
+    exclusions: dict | None = None,
+    prefix: str = "",
+    extra: dict | None = None,
+    secondary: dict | None = None,
+    model: str | None = None,
+) -> Path:
     """numbers.tex for a run: design macros + results of hypotheses.evaluate (or \\NA).
     ev: an Evaluation already computed from (df, W), or None (results \\NA).
     exclusions: exclusion_numbers(...) keyword values (macros \\NA if None).
@@ -707,31 +896,48 @@ def write_run_numbers(df, W, path, root=ROOT, ev=_UNSET, exclusions: dict | None
     if prefix and not _VALID.match(prefix):
         raise ValueError(f"invalid macro prefix {prefix!r}")
     ev = from_table(df, W) if ev is _UNSET else ev
-    ex = (exclusion_numbers(**exclusions) if exclusions is not None else
-          {k: Macro(NA, m.doc, m.section) for k, m in exclusion_numbers(0, 0, 0, 0).items()})
+    ex = (
+        exclusion_numbers(**exclusions)
+        if exclusions is not None
+        else {k: Macro(NA, m.doc, m.section) for k, m in exclusion_numbers(0, 0, 0, 0).items()}
+    )
     if secondary is None:
         from analysis.study import secondary as sec
+
         secondary = sec.macros(None)
     if model is None:
         scope = Path(path).parent / "scope.json"
         model = json.loads(scope.read_text()).get("model") if scope.exists() else None
-    out = merge(design_numbers(root), evaluation_numbers(ev, boot=(W.n_boot, W.seed)), ex,
-                run_numbers(df, W, targets=_budget_targets(root, model)), secondary)
+    out = merge(
+        design_numbers(root),
+        evaluation_numbers(ev, boot=(W.n_boot, W.seed)),
+        ex,
+        run_numbers(df, W, targets=_budget_targets(root, model)),
+        secondary,
+    )
     return write(merge({prefix + k: m for k, m in out.items()}, extra or {}), path)
 
 
 def main(argv=None) -> int:
     import argparse
-    ap = argparse.ArgumentParser(prog="python -m analysis.study.numbers",
-                                 description="Write numbers.tex (LaTeX macros for the paper).")
-    ap.add_argument("--design-only", action="store_true",
-                    help="design numbers from the committed artefacts; results as \\NA")
+
+    ap = argparse.ArgumentParser(
+        prog="python -m analysis.study.numbers",
+        description="Write numbers.tex (LaTeX macros for the paper).",
+    )
+    ap.add_argument(
+        "--design-only",
+        action="store_true",
+        help="design numbers from the committed artefacts; results as \\NA",
+    )
     ap.add_argument("--out", type=Path, default=Path("numbers-design.tex"))
     ap.add_argument("--root", type=Path, default=ROOT, help="repo root (budgets/, preflight/, ...)")
     a = ap.parse_args(argv)
     if not a.design_only:
-        ap.error("only --design-only is supported here; "
-                 "python -m analysis.study --run results/<run> writes the full numbers.tex")
+        ap.error(
+            "only --design-only is supported here; "
+            "python -m analysis.study --run results/<run> writes the full numbers.tex"
+        )
     numbers = merge(design_numbers(a.root), evaluation_numbers(None))
     p = write(numbers, a.out)
     print(f"{p}: {len(numbers)} macros")

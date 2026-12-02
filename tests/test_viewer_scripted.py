@@ -3,6 +3,7 @@ run_one with a small B (tests/test_trace_reconstruction.run_scripted), then the 
 the trace with its sim. The page must show every call and round, the right row kinds per
 policy, view totals equal to the logged token counts, and every gold write correct.
 No LLM calls."""
+
 import re
 
 import pytest
@@ -32,7 +33,9 @@ def _render(monkeypatch, tmp_path, policy, B=2000, sim_flag=False):
         monkeypatch.setattr(episode, "build_summarizer", lambda cfg: FakeSummarizer())
     summary, records, _ = run_scripted(monkeypatch, tmp_path, "retail", "64", policy, B)
     sim_path, trace_path = episode_paths(str(tmp_path), summary["episode_id"])
-    argv = [trace_path, "-o", str(tmp_path / "page.html")] + (["--sim", sim_path] if sim_flag else [])
+    argv = [trace_path, "-o", str(tmp_path / "page.html")] + (
+        ["--sim", sim_path] if sim_flag else []
+    )
     out = viewer.main(argv)
     return records, open(out, encoding="utf-8").read()
 
@@ -51,7 +54,8 @@ def test_scripted_episode_page(monkeypatch, tmp_path, policy):
     assert _section(page, "timeline").count('<tr class="call') == end["model_calls"]
     # The viewer shows every compaction record; end["rounds"] counts only compacting ones.
     assert page.count('class="round"') == (
-        end["rounds"] + end.get("noop_rounds", 0) + end.get("cut_rounds", 0))
+        end["rounds"] + end.get("noop_rounds", 0) + end.get("cut_rounds", 0)
+    )
     if policy == "L0":
         assert end["rounds"] == 0 and "No compaction" in _section(page, "compactions")
     else:

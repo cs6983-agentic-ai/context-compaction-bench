@@ -1,4 +1,5 @@
 """python -m harness.budgets writes budgets/<model-slug>.json from a clean tree."""
+
 import json
 
 import pytest
@@ -17,7 +18,7 @@ def _one_task(monkeypatch):
 
 
 def test_cli_writes_the_budgets_file(tmp_path, monkeypatch, capsys):
-    monkeypatch.setattr(budgets, "_git", lambda: ("f" * 40, False))
+    monkeypatch.setattr(budgets.gitstamp, "stamp", lambda: {"sha": "f" * 40, "dirty": False})
     out = tmp_path / "budgets" / "cl100k.json"
     budgets.main(["--tokenizer", "cl100k", "--out", str(out)])
     b = json.loads(out.read_text())
@@ -27,7 +28,7 @@ def test_cli_writes_the_budgets_file(tmp_path, monkeypatch, capsys):
 
 
 def test_cli_refuses_a_dirty_tree(tmp_path, monkeypatch):
-    monkeypatch.setattr(budgets, "_git", lambda: ("f" * 40, True))
+    monkeypatch.setattr(budgets.gitstamp, "stamp", lambda: {"sha": "f" * 40, "dirty": True})
     with pytest.raises(SystemExit, match="dirty"):
         budgets.main(["--tokenizer", "cl100k", "--out", str(tmp_path / "b.json")])
     budgets.main(["--tokenizer", "cl100k", "--out", str(tmp_path / "b.json"), "--allow-dirty"])

@@ -1,6 +1,7 @@
 """scripts/dump_prompts.py (spec §8 "Prompts committed"; blind review M6): <run>/prompts/ is
 rendered from the code the episodes ran, matches the hashes in the run's trace meta, and is
 deterministic. Only trace meta records are read."""
+
 import gzip
 import hashlib
 import importlib.util
@@ -55,12 +56,22 @@ def dumped(small_run):
 
 
 def test_writes_every_prompt_file(dumped):
-    expected = {f"agent_system.{d}.txt" for d in dp.DOMAINS} | {
-        f"agent_tools.{d}.json" for d in dp.DOMAINS} | {
-        f"user_simulator_system.example.{d}_{task_ids(d)[0]}.txt" for d in dp.DOMAINS} | {
-        "greeting.txt", "user_simulator_system.template.txt", "summarize_L3.txt",
-        "summarize_L4.txt", "summarizer_system.L3.txt", "summarizer_system.L4.txt",
-        "summarizer_user.format.txt", "fixed_strings.json", "manifest.json"}
+    expected = (
+        {f"agent_system.{d}.txt" for d in dp.DOMAINS}
+        | {f"agent_tools.{d}.json" for d in dp.DOMAINS}
+        | {f"user_simulator_system.example.{d}_{task_ids(d)[0]}.txt" for d in dp.DOMAINS}
+        | {
+            "greeting.txt",
+            "user_simulator_system.template.txt",
+            "summarize_L3.txt",
+            "summarize_L4.txt",
+            "summarizer_system.L3.txt",
+            "summarizer_system.L4.txt",
+            "summarizer_user.format.txt",
+            "fixed_strings.json",
+            "manifest.json",
+        }
+    )
     assert set(dumped) == expected
 
 
@@ -82,13 +93,17 @@ def test_summarizer_prompts_are_byte_copies_and_hash_like_the_trace(dumped):
 
 def test_simulator_template_and_example(dumped):
     template = dumped["user_simulator_system.template.txt"]
-    assert template.count("{instructions}") == 1 and "<scenario>\n{instructions}\n</scenario>" in template
+    assert (
+        template.count("{instructions}") == 1
+        and "<scenario>\n{instructions}\n</scenario>" in template
+    )
     assert template.startswith("# User Simulation Guidelines")
     for d in dp.DOMAINS:
         tid = task_ids(d)[0]
         task = t.load_task(d, tid)
-        assert (dumped[f"user_simulator_system.example.{d}_{tid}.txt"]
-                == template.replace("{instructions}", str(task.user_scenario)))
+        assert dumped[f"user_simulator_system.example.{d}_{tid}.txt"] == template.replace(
+            "{instructions}", str(task.user_scenario)
+        )
 
 
 def test_greeting_and_fixed_strings(dumped):
@@ -204,8 +219,9 @@ def test_replaces_its_own_folder(dumped, tmp_path):
     assert {p.name for p in out.iterdir()} == set(dumped)
 
 
-@pytest.mark.parametrize("manifest", [None, "{not json", json.dumps({"what": "something else",
-                                                                    "files_sha256": {}})])
+@pytest.mark.parametrize(
+    "manifest", [None, "{not json", json.dumps({"what": "something else", "files_sha256": {}})]
+)
 def test_refuses_to_replace_a_foreign_folder(dumped, tmp_path, manifest):
     out = tmp_path / "prompts"
     out.mkdir()
@@ -215,7 +231,7 @@ def test_refuses_to_replace_a_foreign_folder(dumped, tmp_path, manifest):
     with pytest.raises(dp.OutputError, match="refusing to replace"):
         dp.write(dumped, out)
     assert (out / "notes.txt").read_text() == "keep me"
-    assert not list(tmp_path.glob(".prompts.*"))       # no temp folder left behind
+    assert not list(tmp_path.glob(".prompts.*"))  # no temp folder left behind
 
 
 def test_refuses_to_replace_a_file(dumped, tmp_path):

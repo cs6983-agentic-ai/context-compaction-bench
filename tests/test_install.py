@@ -1,4 +1,5 @@
 """The harness runs against τ² imported from the pinned clone in ./tau2bench."""
+
 import pathlib
 import subprocess
 

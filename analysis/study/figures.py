@@ -37,18 +37,28 @@ import matplotlib
 
 matplotlib.use("Agg")
 
-from matplotlib.figure import Figure  # noqa: E402
-from matplotlib.lines import Line2D  # noqa: E402
 import numpy as np  # noqa: E402
 import pandas as pd  # noqa: E402
+from matplotlib.figure import Figure  # noqa: E402
+from matplotlib.lines import Line2D  # noqa: E402
 
 from analysis.study import stats  # noqa: E402
 
 POLICIES = ("L1", "L2", "L3", "L4")
-NAMES = {"L0": "Full history (L0)", "L1": "Truncation (L1)", "L2": "Masking (L2)",
-         "L3": "Summarization (L3)", "L4": "Hybrid (L4)"}
-SHORT = {"L0": "Full history", "L1": "Truncation", "L2": "Masking", "L3": "Summarization",
-         "L4": "Hybrid"}
+NAMES = {
+    "L0": "Full history (L0)",
+    "L1": "Truncation (L1)",
+    "L2": "Masking (L2)",
+    "L3": "Summarization (L3)",
+    "L4": "Hybrid (L4)",
+}
+SHORT = {
+    "L0": "Full history",
+    "L1": "Truncation",
+    "L2": "Masking",
+    "L3": "Summarization",
+    "L4": "Hybrid",
+}
 # Okabe-Ito colours (CVD-safe; dataviz validator: all checks pass, worst adjacent deutan ΔE 7.6,
 # legal with the secondary encoding below) + one marker per policy, shared by every figure.
 COLORS = {"L0": "#595959", "L1": "#D55E00", "L2": "#0072B2", "L3": "#009E73", "L4": "#CC79A7"}
@@ -59,24 +69,48 @@ L0_COLOR = COLORS["L0"]
 L0_FILL = "#d9d8d4"
 INK, MUTED = "#0b0b0b", "#6b6a66"
 RC = {
-    "font.family": "DejaVu Sans", "font.size": 8, "axes.titlesize": 8.5, "axes.labelsize": 8,
-    "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "legend.fontsize": 7.5,
-    "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
-    "text.color": INK, "axes.spines.top": False, "axes.spines.right": False,
-    "axes.grid": True, "axes.grid.axis": "y", "grid.color": "#e4e3df", "grid.linewidth": 0.6,
-    "lines.linewidth": 1.6, "lines.markersize": 5, "pdf.fonttype": 42, "svg.hashsalt": "fp4",
-    "figure.dpi": 100, "savefig.dpi": 200,
+    "font.family": "DejaVu Sans",
+    "font.size": 8,
+    "axes.titlesize": 8.5,
+    "axes.labelsize": 8,
+    "xtick.labelsize": 7.5,
+    "ytick.labelsize": 7.5,
+    "legend.fontsize": 7.5,
+    "axes.edgecolor": MUTED,
+    "axes.labelcolor": INK,
+    "xtick.color": MUTED,
+    "ytick.color": MUTED,
+    "text.color": INK,
+    "axes.spines.top": False,
+    "axes.spines.right": False,
+    "axes.grid": True,
+    "axes.grid.axis": "y",
+    "grid.color": "#e4e3df",
+    "grid.linewidth": 0.6,
+    "lines.linewidth": 1.6,
+    "lines.markersize": 5,
+    "pdf.fonttype": 42,
+    "svg.hashsalt": "fp4",
+    "figure.dpi": 100,
+    "savefig.dpi": 200,
 }
 
 
 def policy_style(policy: str) -> dict:
     """Matplotlib kwargs for a policy's line: colour, marker, line style and legend label."""
     color, marker, ls = _STYLE[policy]
-    return {"color": color, "marker": marker, "linestyle": ls, "label": NAMES[policy],
-            "markeredgecolor": "white", "markeredgewidth": 0.6}
+    return {
+        "color": color,
+        "marker": marker,
+        "linestyle": ls,
+        "label": NAMES[policy],
+        "markeredgecolor": "white",
+        "markeredgewidth": 0.6,
+    }
 
 
 # --- writing -----------------------------------------------------------------------------------
+
 
 def new_figure(n_panels: int, sharey: bool = True, height: float = 2.6):
     """A Figure (no pyplot state) with n_panels axes side by side."""
@@ -98,12 +132,33 @@ def save_figure(fig: Figure, out_dir, name: str, tight: bool = False) -> list[Pa
     return [png, pdf]
 
 
-_TEX_ESC = {"\\": r"\textbackslash{}", "&": r"\&", "%": r"\%", "$": r"\$", "#": r"\#",
-            "_": r"\_", "{": r"\{", "}": r"\}", "~": r"\textasciitilde{}",
-            "^": r"\textasciicircum{}", "−": "-", "–": "--", "Δ": r"$\Delta$", "ρ": r"$\rho$",
-            "κ": r"$\kappa$", "Π": r"$\Pi$", "≤": r"$\leq$", "≥": r"$\geq$", "×": r"$\times$",
-            "÷": r"$\div$", "±": r"$\pm$", "₄": r"$_4$", "·": r"$\cdot$", "δ": r"$\delta$",
-            "§": r"\S{}"}
+_TEX_ESC = {
+    "\\": r"\textbackslash{}",
+    "&": r"\&",
+    "%": r"\%",
+    "$": r"\$",
+    "#": r"\#",
+    "_": r"\_",
+    "{": r"\{",
+    "}": r"\}",
+    "~": r"\textasciitilde{}",
+    "^": r"\textasciicircum{}",
+    "−": "-",
+    "–": "--",
+    "Δ": r"$\Delta$",
+    "ρ": r"$\rho$",
+    "κ": r"$\kappa$",
+    "Π": r"$\Pi$",
+    "≤": r"$\leq$",
+    "≥": r"$\geq$",
+    "×": r"$\times$",
+    "÷": r"$\div$",
+    "±": r"$\pm$",
+    "₄": r"$_4$",
+    "·": r"$\cdot$",
+    "δ": r"$\delta$",
+    "§": r"\S{}",
+}
 
 
 def tex_escape(s) -> str:
@@ -116,8 +171,9 @@ def _cell(v) -> str:
     return str(v)
 
 
-def write_table(df: pd.DataFrame, out_dir, name: str, caption: str = "",
-                display: pd.DataFrame | None = None) -> list[Path]:
+def write_table(
+    df: pd.DataFrame, out_dir, name: str, caption: str = "", display: pd.DataFrame | None = None
+) -> list[Path]:
     """<name>.csv (raw df) + <name>.tex and <name>.md (display, default df formatted)."""
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
@@ -129,8 +185,13 @@ def write_table(df: pd.DataFrame, out_dir, name: str, caption: str = "",
     lines = [r"\begin{table}[t]", r"\centering", r"\small"]
     if caption:
         lines.append(rf"\caption{{{tex_escape(caption)}}}")
-    lines += [rf"\label{{tab:{name}}}", r"\begin{tabular}{" + "l" * len(cols) + "}", r"\toprule",
-              " & ".join(tex_escape(c) for c in cols) + r" \\", r"\midrule"]
+    lines += [
+        rf"\label{{tab:{name}}}",
+        r"\begin{tabular}{" + "l" * len(cols) + "}",
+        r"\toprule",
+        " & ".join(tex_escape(c) for c in cols) + r" \\",
+        r"\midrule",
+    ]
     lines += [" & ".join(tex_escape(c) for c in r) + r" \\" for r in rows]
     lines += [r"\bottomrule", r"\end{tabular}", r"\end{table}"]
     tex.write_text("\n".join(lines) + "\n")
@@ -145,9 +206,21 @@ def write_table(df: pd.DataFrame, out_dir, name: str, caption: str = "",
 
 # --- inputs ------------------------------------------------------------------------------------
 
-EPISODE_COLUMNS = ("episode_id", "domain", "task", "seed", "policy", "r", "n_gold_writes",
-                   "n_correct", "n_wrong_argument", "n_missing", "success", "agent_tokens",
-                   "confused")
+EPISODE_COLUMNS = (
+    "episode_id",
+    "domain",
+    "task",
+    "seed",
+    "policy",
+    "r",
+    "n_gold_writes",
+    "n_correct",
+    "n_wrong_argument",
+    "n_missing",
+    "success",
+    "agent_tokens",
+    "confused",
+)
 LEAF_COLUMNS = ("episode_id", "right_primary", "low_info", "provenance_l0")
 STRATA = {"rec": "record-only", "dia": "dialogue"}
 _PROVENANCE = {"dialogue", "record-only", "derived"}
@@ -180,8 +253,12 @@ def _require(df: pd.DataFrame, cols, what: str):
 def _as_bool(s: pd.Series) -> pd.Series:
     if s.dtype == bool:
         return s
-    m = s.astype(str).str.strip().str.lower().map({"true": True, "1": True, "1.0": True,
-                                                   "false": False, "0": False, "0.0": False})
+    m = (
+        s.astype(str)
+        .str.strip()
+        .str.lower()
+        .map({"true": True, "1": True, "1.0": True, "false": False, "0": False, "0.0": False})
+    )
     if m.isna().any():
         raise ValueError(f"column {s.name!r} has non-boolean values")
     return m.astype(bool)
@@ -214,8 +291,9 @@ def prepare(episodes: pd.DataFrame, leaves: pd.DataFrame | None = None) -> pd.Da
     for suf, label in STRATA.items():
         part = lv[lv["provenance_l0"] == label].groupby("episode_id")["right_primary"]
         df[f"n_leaves_{suf}"] = df["episode_id"].map(part.size()).fillna(0).astype(int)
-        df[f"n_wrong_{suf}"] = df["episode_id"].map(part.apply(lambda x: int((~x).sum()))) \
-            .fillna(0).astype(int)
+        df[f"n_wrong_{suf}"] = (
+            df["episode_id"].map(part.apply(lambda x: int((~x).sum()))).fillna(0).astype(int)
+        )
     return df
 
 
@@ -227,8 +305,9 @@ def conditions(df: pd.DataFrame) -> list[stats.Cond]:
     """L0 and every (policy, r) present in the data, in plotting order."""
     present = set(zip(df["policy"], df["r"].round(9)))
     out = [stats.Cond("L0")] if (df["policy"] == "L0").any() else []
-    return out + [stats.Cond(p, r) for p in POLICIES for r in r_values(df)
-                  if (p, round(r, 9)) in present]
+    return out + [
+        stats.Cond(p, r) for p in POLICIES for r in r_values(df) if (p, round(r, 9)) in present
+    ]
 
 
 def figure_frame(df: pd.DataFrame, excluded=(), expected=None) -> pd.DataFrame:
@@ -254,8 +333,14 @@ def _boot(df, metric, cond, W) -> stats.Boot:
     return stats.boot_ratio(df, num, den, cond, W)
 
 
-def condition_estimates(df: pd.DataFrame, W: stats.BootWeights, metric: str, conds=None,
-                        scopes=("all", "airline", "retail"), alpha=stats.DEFAULT_ALPHA):
+def condition_estimates(
+    df: pd.DataFrame,
+    W: stats.BootWeights,
+    metric: str,
+    conds=None,
+    scopes=("all", "airline", "retail"),
+    alpha=stats.DEFAULT_ALPHA,
+):
     """One row per (scope, condition): point and percentile CI from stats.py.
 
     Conditions with no episodes in a scope (dropped cells) are skipped.
@@ -270,15 +355,26 @@ def condition_estimates(df: pd.DataFrame, W: stats.BootWeights, metric: str, con
             except stats.PairingError:
                 continue
             lo, hi = b.ci(alpha)
-            r = c.r if isinstance(c.r, float) else np.nan   # NaN for L0 and r-pooled
+            r = c.r if isinstance(c.r, float) else np.nan  # NaN for L0 and r-pooled
             in_r = np.zeros(len(sub), dtype=bool)
             for x in c.rs:
                 in_r |= sub["r"].isna().to_numpy() if x is None else np.isclose(sub["r"], x)
             n = int(((sub["policy"] == c.policy).to_numpy() & in_r).sum())
-            rows.append({"scope": scope, "policy": c.policy, "r": r, "metric": metric,
-                         "point": b.point, "ci_lo": lo, "ci_hi": hi, "n_episodes": n})
-    return pd.DataFrame(rows, columns=["scope", "policy", "r", "metric", "point", "ci_lo",
-                                       "ci_hi", "n_episodes"])
+            rows.append(
+                {
+                    "scope": scope,
+                    "policy": c.policy,
+                    "r": r,
+                    "metric": metric,
+                    "point": b.point,
+                    "ci_lo": lo,
+                    "ci_hi": hi,
+                    "n_episodes": n,
+                }
+            )
+    return pd.DataFrame(
+        rows, columns=["scope", "policy", "r", "metric", "point", "ci_lo", "ci_hi", "n_episodes"]
+    )
 
 
 # --- policy × r panels (F1, F5, F7) ------------------------------------------------------------
@@ -315,22 +411,56 @@ def _policy_r_panel(ax, est: pd.DataFrame, scale: float, ylim=None):
         lo = part["ci_lo"].to_numpy() * scale
         hi = np.minimum(part["ci_hi"].to_numpy() * scale, top)
         st = policy_style(pol)
-        fin = np.isfinite(y)        # inf: no success in the cell (tokens per success, F7)
-        ax.errorbar(x[fin], y[fin], yerr=[y[fin] - lo[fin], hi[fin] - y[fin]], fmt="none",
-                    ecolor=st["color"], elinewidth=1.0, capsize=2, zorder=2)
+        fin = np.isfinite(y)  # inf: no success in the cell (tokens per success, F7)
+        ax.errorbar(
+            x[fin],
+            y[fin],
+            yerr=[y[fin] - lo[fin], hi[fin] - y[fin]],
+            fmt="none",
+            ecolor=st["color"],
+            elinewidth=1.0,
+            capsize=2,
+            zorder=2,
+        )
         ax.plot(x, np.where(fin, y, np.nan), zorder=3, **st)
         clipped = fin & (part["ci_hi"].to_numpy() * scale > top)
         if clipped.any():  # CI runs past the axis (up to +inf with no success): open arrowhead
-            ax.plot(x[clipped], np.full(clipped.sum(), top), marker="^", ls="none",
-                    mfc="white", mec=st["color"], ms=5, zorder=4)
+            ax.plot(
+                x[clipped],
+                np.full(clipped.sum(), top),
+                marker="^",
+                ls="none",
+                mfc="white",
+                mec=st["color"],
+                ms=5,
+                zorder=4,
+            )
         off = np.isinf(y)
-        if off.any():      # off-scale point: the policy's marker, open, at the axis top
-            ax.plot(x[off], np.full(off.sum(), top), marker=st["marker"], ls="none",
-                    mfc="white", mec=st["color"], mew=1.2, ms=6, zorder=4, clip_on=False)
+        if off.any():  # off-scale point: the policy's marker, open, at the axis top
+            ax.plot(
+                x[off],
+                np.full(off.sum(), top),
+                marker=st["marker"],
+                ls="none",
+                mfc="white",
+                mec=st["color"],
+                mew=1.2,
+                ms=6,
+                zorder=4,
+                clip_on=False,
+            )
             off_scale = True
     if off_scale:
-        ax.text(0.02, 0.02, "open marker at top: no success in that cell (= ∞)",
-                transform=ax.transAxes, fontsize=6.5, color=MUTED, ha="left", va="bottom")
+        ax.text(
+            0.02,
+            0.02,
+            "open marker at top: no success in that cell (= ∞)",
+            transform=ax.transAxes,
+            fontsize=6.5,
+            color=MUTED,
+            ha="left",
+            va="bottom",
+        )
     ax.set_xticks(rs, [f"{r:g}" for r in rs])
     if rs:
         ax.set_xlim(min(rs) - 0.06, max(rs) + 0.06)
@@ -349,11 +479,20 @@ def _scope_title(df, scope):
 
 def _legend(fig, ax):
     handles, labels = ax.get_legend_handles_labels()
-    handles = [(h, Line2D([], [], color=L0_COLOR, lw=1.2, ls=(0, (6, 2)))) if lab == L0_LABEL
-               else h for h, lab in zip(handles, labels)]
+    handles = [
+        (h, Line2D([], [], color=L0_COLOR, lw=1.2, ls=(0, (6, 2)))) if lab == L0_LABEL else h
+        for h, lab in zip(handles, labels)
+    ]
     order = sorted(range(len(labels)), key=lambda i: labels[i] != L0_LABEL)
-    fig.legend([handles[i] for i in order], [labels[i] for i in order], loc="outside upper center",
-               ncol=5, frameon=False, handlelength=2.6, columnspacing=1.2)
+    fig.legend(
+        [handles[i] for i in order],
+        [labels[i] for i in order],
+        loc="outside upper center",
+        ncol=5,
+        frameon=False,
+        handlelength=2.6,
+        columnspacing=1.2,
+    )
 
 
 def _by_scope_figure(df, W, out_dir, metric, name, scale, ylabel, sharey):
@@ -363,8 +502,11 @@ def _by_scope_figure(df, W, out_dir, metric, name, scale, ylabel, sharey):
     fig, axes = new_figure(len(scopes), sharey=sharey, height=2.7)
     ylim = None
     if sharey:
-        ylim = (0, min(100.0, _top(pd.concat([est["point"], est["ci_hi"]]) * scale) * 1.08)) \
-            if scale == 100 else None
+        ylim = (
+            (0, min(100.0, _top(pd.concat([est["point"], est["ci_hi"]]) * scale) * 1.08))
+            if scale == 100
+            else None
+        )
     for ax, scope in zip(axes, scopes):
         _policy_r_panel(ax, est[est["scope"] == scope], scale, ylim)
         ax.set_title(_scope_title(df, scope))
@@ -378,27 +520,44 @@ def _by_scope_figure(df, W, out_dir, metric, name, scale, ylabel, sharey):
 
 def fig_accuracy(df, W, out_dir) -> pd.DataFrame:
     """F1: gold-write accuracy vs r per policy, 95% CIs, L0 band; all tasks and per domain."""
-    return _by_scope_figure(df, W, out_dir, "accuracy", "F1_accuracy_vs_r", 100,
-                            f"Gold-write accuracy (%)\nmean over episodes ({EPISODE_W})",
-                            sharey=True)
+    return _by_scope_figure(
+        df,
+        W,
+        out_dir,
+        "accuracy",
+        "F1_accuracy_vs_r",
+        100,
+        f"Gold-write accuracy (%)\nmean over episodes ({EPISODE_W})",
+        sharey=True,
+    )
 
 
 def fig_tokens_per_success(df, W, out_dir) -> pd.DataFrame:
     """F7: agent tokens per successful episode (ratio of sums) vs r per policy, L0 band."""
-    return _by_scope_figure(df, W, out_dir, "tps", "F7_tokens_per_success", 1e-3,
-                            "Agent tokens per success (thousands)\nratio of sums: all "
-                            "tokens ÷ all successes", sharey=False)
+    return _by_scope_figure(
+        df,
+        W,
+        out_dir,
+        "tps",
+        "F7_tokens_per_success",
+        1e-3,
+        "Agent tokens per success (thousands)\nratio of sums: all tokens ÷ all successes",
+        sharey=False,
+    )
 
 
 def fig_failures(df, W, out_dir) -> pd.DataFrame:
     """F5: failure types vs r per policy (all tasks): wrong-argument and missing shares of gold
     writes (ratios of sums) and the same-customer confusion rate (share of episodes)."""
     df = figure_frame(df, W.excluded, W.expected)
-    panels = {"wrong_argument_share": f"Wrong-argument writes\n(% of gold writes, {WRITE_W})",
-              "missing_share": f"Missing writes\n(% of gold writes, {WRITE_W})",
-              "confusion_rate": f"Same-customer confusion\n(% of episodes, {EPISODE_W})"}
-    est = pd.concat([condition_estimates(df, W, m, scopes=("all",)) for m in panels],
-                    ignore_index=True)
+    panels = {
+        "wrong_argument_share": f"Wrong-argument writes\n(% of gold writes, {WRITE_W})",
+        "missing_share": f"Missing writes\n(% of gold writes, {WRITE_W})",
+        "confusion_rate": f"Same-customer confusion\n(% of episodes, {EPISODE_W})",
+    }
+    est = pd.concat(
+        [condition_estimates(df, W, m, scopes=("all",)) for m in panels], ignore_index=True
+    )
     top = min(100.0, _top(pd.concat([est["point"], est["ci_hi"]]) * 100) * 1.08)
     fig, axes = new_figure(len(panels), sharey=True, height=2.8)
     for ax, (m, title) in zip(axes, panels.items()):
@@ -429,33 +588,52 @@ def fig_provenance(df, W, out_dir) -> pd.DataFrame:
         for suf, label, _ in STRATUM_ORDER:
             e = condition_estimates(df, W, f"error_{suf}", conds=conds, scopes=("all",))
             rows.append(e.assign(panel=panel, stratum=label))
-    est = pd.concat(rows, ignore_index=True)[["panel", "policy", "stratum", "metric", "point",
-                                              "ci_lo", "ci_hi", "n_episodes"]]
+    est = pd.concat(rows, ignore_index=True)[
+        ["panel", "policy", "stratum", "metric", "point", "ci_lo", "ci_hi", "n_episodes"]
+    ]
     top = min(100.0, _top(pd.concat([est["point"], est["ci_hi"]]) * 100) * 1.08)
     fig, axes = new_figure(len(panels), sharey=True, height=2.7)
     dodge = {"L0": -0.14, "L2": 0.0, "L3": 0.14}
     for ax, (panel, _) in zip(axes, panels):
         part = est[est["panel"] == panel]
         for pol in _F3_POLICIES:
-            p = part[part["policy"] == pol].set_index("stratum").reindex(
-                [lab for _, lab, _ in STRATUM_ORDER])
+            p = (
+                part[part["policy"] == pol]
+                .set_index("stratum")
+                .reindex([lab for _, lab, _ in STRATUM_ORDER])
+            )
             x = np.arange(len(STRATUM_ORDER)) + dodge[pol]
             y, lo, hi = (p[k].to_numpy() * 100 for k in ("point", "ci_lo", "ci_hi"))
             if pol == "L0":
-                st = {"color": L0_COLOR, "marker": "o", "linestyle": "none", "mfc": "white",
-                      "label": NAMES["L0"]}
+                st = {
+                    "color": L0_COLOR,
+                    "marker": "o",
+                    "linestyle": "none",
+                    "mfc": "white",
+                    "label": NAMES["L0"],
+                }
             else:
                 st = policy_style(pol)
-            ax.errorbar(x, y, yerr=[y - lo, np.minimum(hi, top) - y], fmt="none",
-                        ecolor=st["color"], elinewidth=1.0, capsize=2, zorder=2)
+            ax.errorbar(
+                x,
+                y,
+                yerr=[y - lo, np.minimum(hi, top) - y],
+                fmt="none",
+                ecolor=st["color"],
+                elinewidth=1.0,
+                capsize=2,
+                zorder=2,
+            )
             ax.plot(x, y, zorder=3, **st)
         ax.set_xticks(range(len(STRATUM_ORDER)), [t for *_, t in STRATUM_ORDER])
         ax.set_xlim(-0.5, len(STRATUM_ORDER) - 0.5)
         ax.set_ylim(0, top)
         ax.set_title(panel)
     axes[0].set_ylabel(f"Leaf error rate (%)\nsum over leaves ({LEAF_W})")
-    fig.supxlabel("Where the value was available (label from the L0 run of the same task and seed)",
-                  fontsize=RC["axes.labelsize"])
+    fig.supxlabel(
+        "Where the value was available (label from the L0 run of the same task and seed)",
+        fontsize=RC["axes.labelsize"],
+    )
     _legend(fig, axes[0])
     save_figure(fig, out_dir, "F3_provenance_crossover")
     est.to_csv(Path(out_dir) / "F3_provenance_crossover.csv", index=False)
@@ -464,9 +642,23 @@ def fig_provenance(df, W, out_dir) -> pd.DataFrame:
 
 # --- T1: planned contrasts (PREREG §5) ---------------------------------------------------------
 
-MARGIN = 0.10   # equivalence margin, 10 pp (PREREG §1, §5.2)
-T1_COLUMNS = ["family", "id", "contrast", "metric", "r", "test", "point", "ci_lo", "ci_hi", "p",
-              "p_holm", "p_tost", "seeds", "note"]
+MARGIN = 0.10  # equivalence margin, 10 pp (PREREG §1, §5.2)
+T1_COLUMNS = [
+    "family",
+    "id",
+    "contrast",
+    "metric",
+    "r",
+    "test",
+    "point",
+    "ci_lo",
+    "ci_hi",
+    "p",
+    "p_holm",
+    "p_tost",
+    "seeds",
+    "note",
+]
 
 
 def _two_sided(b):
@@ -489,11 +681,14 @@ def _contrast_specs(rs):
         def f(d, W):
             b = stats.boot_means(d, "accuracy", [P(p, r) for p in POLICIES], W)
             return stats.gap(b), stats.range_test_p(b), np.nan
+
         return f
 
     def a7(d, W):
-        g = [stats.gap(stats.boot_means(d, "accuracy", [P(p, r) for p in POLICIES], W))
-             for r in (rs[0], rs[-1])]
+        g = [
+            stats.gap(stats.boot_means(d, "accuracy", [P(p, r) for p in POLICIES], W))
+            for r in (rs[0], rs[-1])
+        ]
         return _two_sided(g[0] - g[1])
 
     def hybrid_vs_best(d, W):  # A8 = Acc(L4) − Acc(best single), best re-selected per replicate
@@ -509,6 +704,7 @@ def _contrast_specs(rs):
         def f(d, W):
             b = fn(d, W)
             return b, stats.p_margin_upper(b.dist, MARGIN), stats.tost_p(b.dist, MARGIN)
+
         return f
 
     def diff(metric, a, b, den=None):
@@ -519,46 +715,188 @@ def _contrast_specs(rs):
     strata = ("n_wrong_rec", "n_leaves_rec", "n_wrong_dia", "n_leaves_dia")
     m_test = f"one-sided margin, H0: δ ≥ +{MARGIN * 100:g} pp"
     return [
-        ("A", "A1", "L3 - L2", "accuracy", f"{lo:g}", "two-sided", [P("L3", lo), P("L2", lo)], acc,
-         l3_l2(lo)),
-        ("A", "A2", "L3 - L2", "accuracy", f"{mid:g}", "two-sided", [P("L3", mid), P("L2", mid)],
-         acc, l3_l2(mid)),
-        ("A", "A3", "L3 - L2", "accuracy", f"{hi:g}", "two-sided", [P("L3", hi), P("L2", hi)], acc,
-         l3_l2(hi)),
-        ("A", "A4", "gap: max - min of L1-L4", "accuracy", f"{lo:g}", "range test", four(lo), acc,
-         gap_at(lo)),
-        ("A", "A5", "gap: max - min of L1-L4", "accuracy", f"{mid:g}", "range test", four(mid),
-         acc, gap_at(mid)),
-        ("A", "A6", "gap: max - min of L1-L4", "accuracy", f"{hi:g}", "range test", four(hi), acc,
-         gap_at(hi)),
-        ("A", "A7", f"gap({lo:g}) - gap({hi:g})", "accuracy", f"{lo:g} vs {hi:g}", "two-sided",
-         four(lo) + four(hi), acc, a7),
-        ("A", "A8", "L4 - best single of L1-L3", "accuracy", "pooled", "two-sided",
-         list(pooled.values()), acc, lambda d, W: _two_sided(hybrid_vs_best(d, W))),
-        ("A", "A9", "H2 interaction I = (e_rec + e_dia)/2, L2 vs L3", "leaf error rate", "pooled",
-         "two-sided", [pooled["L2"], pooled["L3"]], strata, a9),
-        ("E", "E1", "L3 - L2 (H1a margin)", "accuracy", f"{mid:g}", m_test,
-         [P("L3", mid), P("L2", mid)], acc,
-         margin(lambda d, W: stats.contrast(d, "accuracy", P("L3", mid), P("L2", mid), W))),
-        ("E", "E2", "best single - L4 (H4 shortfall)", "accuracy", "pooled", m_test,
-         list(pooled.values()), acc, margin(lambda d, W: -hybrid_vs_best(d, W))),
-        ("RQ3", "B1", "L1 - L2", "share missing", "pooled", "two-sided",
-         [pooled["L1"], pooled["L2"]], ("n_missing",),
-         diff("n_missing", "L1", "L2", "n_gold_writes")),
-        ("RQ3", "B2", "L3 - L2", "share missing", "pooled", "two-sided",
-         [pooled["L3"], pooled["L2"]], ("n_missing",),
-         diff("n_missing", "L3", "L2", "n_gold_writes")),
-        ("RQ3", "B3", "L3 - L1", "confusion rate", "pooled", "two-sided",
-         [pooled["L3"], pooled["L1"]], ("confused",), diff("confused", "L3", "L1")),
-        ("RQ3", "B4", "L3 - L2", "confusion rate", "pooled", "two-sided",
-         [pooled["L3"], pooled["L2"]], ("confused",), diff("confused", "L3", "L2")),
-        ("RQ3", "B5", "L3 - L4", "confusion rate", "pooled", "two-sided",
-         [pooled["L3"], pooled["L4"]], ("confused",), diff("confused", "L3", "L4")),
+        (
+            "A",
+            "A1",
+            "L3 - L2",
+            "accuracy",
+            f"{lo:g}",
+            "two-sided",
+            [P("L3", lo), P("L2", lo)],
+            acc,
+            l3_l2(lo),
+        ),
+        (
+            "A",
+            "A2",
+            "L3 - L2",
+            "accuracy",
+            f"{mid:g}",
+            "two-sided",
+            [P("L3", mid), P("L2", mid)],
+            acc,
+            l3_l2(mid),
+        ),
+        (
+            "A",
+            "A3",
+            "L3 - L2",
+            "accuracy",
+            f"{hi:g}",
+            "two-sided",
+            [P("L3", hi), P("L2", hi)],
+            acc,
+            l3_l2(hi),
+        ),
+        (
+            "A",
+            "A4",
+            "gap: max - min of L1-L4",
+            "accuracy",
+            f"{lo:g}",
+            "range test",
+            four(lo),
+            acc,
+            gap_at(lo),
+        ),
+        (
+            "A",
+            "A5",
+            "gap: max - min of L1-L4",
+            "accuracy",
+            f"{mid:g}",
+            "range test",
+            four(mid),
+            acc,
+            gap_at(mid),
+        ),
+        (
+            "A",
+            "A6",
+            "gap: max - min of L1-L4",
+            "accuracy",
+            f"{hi:g}",
+            "range test",
+            four(hi),
+            acc,
+            gap_at(hi),
+        ),
+        (
+            "A",
+            "A7",
+            f"gap({lo:g}) - gap({hi:g})",
+            "accuracy",
+            f"{lo:g} vs {hi:g}",
+            "two-sided",
+            four(lo) + four(hi),
+            acc,
+            a7,
+        ),
+        (
+            "A",
+            "A8",
+            "L4 - best single of L1-L3",
+            "accuracy",
+            "pooled",
+            "two-sided",
+            list(pooled.values()),
+            acc,
+            lambda d, W: _two_sided(hybrid_vs_best(d, W)),
+        ),
+        (
+            "A",
+            "A9",
+            "H2 interaction I = (e_rec + e_dia)/2, L2 vs L3",
+            "leaf error rate",
+            "pooled",
+            "two-sided",
+            [pooled["L2"], pooled["L3"]],
+            strata,
+            a9,
+        ),
+        (
+            "E",
+            "E1",
+            "L3 - L2 (H1a margin)",
+            "accuracy",
+            f"{mid:g}",
+            m_test,
+            [P("L3", mid), P("L2", mid)],
+            acc,
+            margin(lambda d, W: stats.contrast(d, "accuracy", P("L3", mid), P("L2", mid), W)),
+        ),
+        (
+            "E",
+            "E2",
+            "best single - L4 (H4 shortfall)",
+            "accuracy",
+            "pooled",
+            m_test,
+            list(pooled.values()),
+            acc,
+            margin(lambda d, W: -hybrid_vs_best(d, W)),
+        ),
+        (
+            "RQ3",
+            "B1",
+            "L1 - L2",
+            "share missing",
+            "pooled",
+            "two-sided",
+            [pooled["L1"], pooled["L2"]],
+            ("n_missing",),
+            diff("n_missing", "L1", "L2", "n_gold_writes"),
+        ),
+        (
+            "RQ3",
+            "B2",
+            "L3 - L2",
+            "share missing",
+            "pooled",
+            "two-sided",
+            [pooled["L3"], pooled["L2"]],
+            ("n_missing",),
+            diff("n_missing", "L3", "L2", "n_gold_writes"),
+        ),
+        (
+            "RQ3",
+            "B3",
+            "L3 - L1",
+            "confusion rate",
+            "pooled",
+            "two-sided",
+            [pooled["L3"], pooled["L1"]],
+            ("confused",),
+            diff("confused", "L3", "L1"),
+        ),
+        (
+            "RQ3",
+            "B4",
+            "L3 - L2",
+            "confusion rate",
+            "pooled",
+            "two-sided",
+            [pooled["L3"], pooled["L2"]],
+            ("confused",),
+            diff("confused", "L3", "L2"),
+        ),
+        (
+            "RQ3",
+            "B5",
+            "L3 - L4",
+            "confusion rate",
+            "pooled",
+            "two-sided",
+            [pooled["L3"], pooled["L4"]],
+            ("confused",),
+            diff("confused", "L3", "L4"),
+        ),
     ]
 
 
-def contrast_table(df: pd.DataFrame, W: stats.BootWeights,
-                   alpha: float = stats.DEFAULT_ALPHA) -> pd.DataFrame:
+def contrast_table(
+    df: pd.DataFrame, W: stats.BootWeights, alpha: float = stats.DEFAULT_ALPHA
+) -> pd.DataFrame:
     """T1 numbers: family A (A1–A9), margin tests (E1, E2), RQ3 (B1–B5); Holm within each family.
 
     Each contrast uses the seeds in which all of its conditions are complete (PREREG U15); one
@@ -578,8 +916,14 @@ def contrast_table(df: pd.DataFrame, W: stats.BootWeights,
             continue
         b, p, p_tost = fn(df[df["seed"].isin(seeds)], W)
         lo, hi = b.ci(alpha)
-        row.update(point=b.point, ci_lo=lo, ci_hi=hi, p=p, p_tost=p_tost,
-                   seeds=",".join(str(s) for s in seeds))
+        row.update(
+            point=b.point,
+            ci_lo=lo,
+            ci_hi=hi,
+            p=p,
+            p_tost=p_tost,
+            seeds=",".join(str(s) for s in seeds),
+        )
         rows.append(row)
     out = pd.DataFrame(rows, columns=T1_COLUMNS)
     for fam in out["family"].unique():
@@ -600,23 +944,37 @@ def _p(x) -> str:
 def table_contrasts(df, W, out_dir) -> pd.DataFrame:
     """T1: write T1_contrasts.{csv,tex,md}; estimates and CIs shown in percentage points."""
     t = contrast_table(df, W)
-    shown = pd.DataFrame({
-        "ID": t["id"], "Contrast": t["contrast"], "Metric": t["metric"], "r": t["r"],
-        "Estimate (pp)": t["point"].map(_pp),
-        "95% CI (pp)": [f"[{_pp(a)}, {_pp(b)}]" if pd.notna(a) else n or ""
-                        for a, b, n in zip(t["ci_lo"], t["ci_hi"], t["note"])],
-        "p": t["p"].map(_p), "Holm p": t["p_holm"].map(_p), "Test": t["test"],
-        "Seeds": t["seeds"]})
-    write_table(t, out_dir, "T1_contrasts", display=shown,
-                caption="Planned contrasts (PREREG §5): family A and RQ3 with Holm within family; "
-                        "margin tests E1-E2 with Holm across both. Paired task-clustered "
-                        "bootstrap, percentile 95% CIs. Accuracy (family A, E) is the mean of "
-                        f"per-episode accuracy ({EPISODE_W}); share missing (B1-B2) is "
-                        f"missing ÷ gold writes summed over episodes ({WRITE_W}); A9's leaf "
-                        f"error rates are summed over leaves ({LEAF_W}); confusion rate "
-                        f"(B3-B5) is a share of episodes ({EPISODE_W}).")
+    shown = pd.DataFrame(
+        {
+            "ID": t["id"],
+            "Contrast": t["contrast"],
+            "Metric": t["metric"],
+            "r": t["r"],
+            "Estimate (pp)": t["point"].map(_pp),
+            "95% CI (pp)": [
+                f"[{_pp(a)}, {_pp(b)}]" if pd.notna(a) else n or ""
+                for a, b, n in zip(t["ci_lo"], t["ci_hi"], t["note"])
+            ],
+            "p": t["p"].map(_p),
+            "Holm p": t["p_holm"].map(_p),
+            "Test": t["test"],
+            "Seeds": t["seeds"],
+        }
+    )
+    write_table(
+        t,
+        out_dir,
+        "T1_contrasts",
+        display=shown,
+        caption="Planned contrasts (PREREG §5): family A and RQ3 with Holm within family; "
+        "margin tests E1-E2 with Holm across both. Paired task-clustered "
+        "bootstrap, percentile 95% CIs. Accuracy (family A, E) is the mean of "
+        f"per-episode accuracy ({EPISODE_W}); share missing (B1-B2) is "
+        f"missing ÷ gold writes summed over episodes ({WRITE_W}); A9's leaf "
+        f"error rates are summed over leaves ({LEAF_W}); confusion rate "
+        f"(B3-B5) is a share of episodes ({EPISODE_W}).",
+    )
     return t
-
 
 
 # --- T12: agent replies cut at the completion cap (D48) ------------------------------------------
@@ -627,15 +985,24 @@ def length_cut_table(df: pd.DataFrame) -> pd.DataFrame | None:
     if "agent_length_cuts" not in df.columns:
         return None
     zero = pd.Series(0, index=df.index)
-    d = df.assign(r=df["r"].where(df["policy"] != "L0"),
-                  cut=df["agent_length_cuts"].fillna(0).astype(int),
-                  calls=df["n_model_calls"].fillna(0).astype(int),
-                  scut=df.get("summary_length_cuts", zero).fillna(0).astype(int),
-                  scalls=df.get("summarizer_calls", zero).fillna(0).astype(int))
+    d = df.assign(
+        r=df["r"].where(df["policy"] != "L0"),
+        cut=df["agent_length_cuts"].fillna(0).astype(int),
+        calls=df["n_model_calls"].fillna(0).astype(int),
+        scut=df.get("summary_length_cuts", zero).fillna(0).astype(int),
+        scalls=df.get("summarizer_calls", zero).fillna(0).astype(int),
+    )
     g = d.groupby(["domain", "policy", "r"], dropna=False, sort=True)
-    t = pd.DataFrame({"episodes": g.size(), "episodes_cut": g["cut"].apply(lambda s: int((s > 0).sum())),
-                      "cut_replies": g["cut"].sum(), "agent_replies": g["calls"].sum(),
-                      "summary_cuts": g["scut"].sum(), "summaries": g["scalls"].sum()}).reset_index()
+    t = pd.DataFrame(
+        {
+            "episodes": g.size(),
+            "episodes_cut": g["cut"].apply(lambda s: int((s > 0).sum())),
+            "cut_replies": g["cut"].sum(),
+            "agent_replies": g["calls"].sum(),
+            "summary_cuts": g["scut"].sum(),
+            "summaries": g["scalls"].sum(),
+        }
+    ).reset_index()
     t["cut_share"] = t["cut_replies"] / t["agent_replies"].where(t["agent_replies"] > 0)
     t["summary_cut_share"] = t["summary_cuts"] / t["summaries"].where(t["summaries"] > 0)
     return t
@@ -646,18 +1013,31 @@ def table_length_cuts(df, out_dir) -> pd.DataFrame | None:
     t = length_cut_table(df)
     if t is None:
         return None
-    shown = pd.DataFrame({
-        "Domain": t["domain"], "Policy": t["policy"],
-        "r": t["r"].map(lambda v: "" if pd.isna(v) else f"{v:g}"),
-        "Episodes": t["episodes"], "Episodes with a cut": t["episodes_cut"],
-        "Cut replies": t["cut_replies"], "Agent replies": t["agent_replies"],
-        "Cut share": t["cut_share"].map(lambda v: "" if pd.isna(v) else f"{100 * v:.1f}%"),
-        "Summaries cut": [f"{c}/{n}" if n else "" for c, n in zip(t["summary_cuts"], t["summaries"])]})
-    write_table(t, out_dir, "T12_length_cuts", display=shown,
-                caption="Agent replies that stopped at the 2,048-token completion cap (D48) "
-                        "and L3/L4 summaries that stopped at the summary cap C (D49), by "
-                        "condition. Diagnostic: an uneven share across policies would "
-                        "confound the policy contrasts.")
+    shown = pd.DataFrame(
+        {
+            "Domain": t["domain"],
+            "Policy": t["policy"],
+            "r": t["r"].map(lambda v: "" if pd.isna(v) else f"{v:g}"),
+            "Episodes": t["episodes"],
+            "Episodes with a cut": t["episodes_cut"],
+            "Cut replies": t["cut_replies"],
+            "Agent replies": t["agent_replies"],
+            "Cut share": t["cut_share"].map(lambda v: "" if pd.isna(v) else f"{100 * v:.1f}%"),
+            "Summaries cut": [
+                f"{c}/{n}" if n else "" for c, n in zip(t["summary_cuts"], t["summaries"])
+            ],
+        }
+    )
+    write_table(
+        t,
+        out_dir,
+        "T12_length_cuts",
+        display=shown,
+        caption="Agent replies that stopped at the 2,048-token completion cap (D48) "
+        "and L3/L4 summaries that stopped at the summary cap C (D49), by "
+        "condition. Diagnostic: an uneven share across policies would "
+        "confound the policy contrasts.",
+    )
     return t
 
 
@@ -685,22 +1065,40 @@ def verdict_rows(verdicts) -> pd.DataFrame:
     rows = []
     for v in verdicts:
         if v.get("verdict") not in VERDICTS:
-            raise ValueError(f"{v.get('hypothesis')}: verdict {v.get('verdict')!r} "
-                             f"not in {VERDICTS}")
+            raise ValueError(
+                f"{v.get('hypothesis')}: verdict {v.get('verdict')!r} not in {VERDICTS}"
+            )
         nums = v.get("numbers") or {}
-        rows.append({"hypothesis": v["hypothesis"], "verdict": v["verdict"],
-                     "reason": v.get("reason") or "",
-                     "key_numbers": "; ".join(f"{k} = {_num(x)}" for k, x in nums.items()),
-                     "numbers_json": json.dumps(nums, ensure_ascii=False)})
-    return pd.DataFrame(rows, columns=["hypothesis", "verdict", "reason", "key_numbers",
-                                       "numbers_json"])
+        rows.append(
+            {
+                "hypothesis": v["hypothesis"],
+                "verdict": v["verdict"],
+                "reason": v.get("reason") or "",
+                "key_numbers": "; ".join(f"{k} = {_num(x)}" for k, x in nums.items()),
+                "numbers_json": json.dumps(nums, ensure_ascii=False),
+            }
+        )
+    return pd.DataFrame(
+        rows, columns=["hypothesis", "verdict", "reason", "key_numbers", "numbers_json"]
+    )
 
 
 def table_verdicts(verdicts, out_dir) -> pd.DataFrame:
     """T9: one row per hypothesis (verdict, key numbers, reason) → T9_verdicts.{csv,tex,md}."""
     t = verdict_rows(verdicts)
-    shown = pd.DataFrame({"Hypothesis": t["hypothesis"], "Verdict": t["verdict"].str.capitalize(),
-                          "Key numbers": t["key_numbers"], "Reason": t["reason"]})
-    write_table(t, out_dir, "T9_verdicts", display=shown,
-                caption="Hypothesis verdicts under the pre-registered decision rules (PREREG §7).")
+    shown = pd.DataFrame(
+        {
+            "Hypothesis": t["hypothesis"],
+            "Verdict": t["verdict"].str.capitalize(),
+            "Key numbers": t["key_numbers"],
+            "Reason": t["reason"],
+        }
+    )
+    write_table(
+        t,
+        out_dir,
+        "T9_verdicts",
+        display=shown,
+        caption="Hypothesis verdicts under the pre-registered decision rules (PREREG §7).",
+    )
     return t

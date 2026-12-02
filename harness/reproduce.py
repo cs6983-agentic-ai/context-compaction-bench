@@ -13,6 +13,7 @@ CLI (driven by `make reproduce`):
   python -m harness.reproduce replay NEW_STEM COMMITTED_STEM
 Exit 0 when everything matches, 1 with the first differences.
 """
+
 import argparse
 import json
 import pathlib
@@ -60,17 +61,23 @@ def main(argv=None) -> int:
     if a.kind == "budgets":
         new = _load(a.new)
         diffs = compare_budgets(new, _load(a.committed))
-        what = (f"budgets: {sum(len(v) for v in new['tasks'].values())} tasks, "
-                f"max_steps {new['header'].get('max_steps')}")
+        what = (
+            f"budgets: {sum(len(v) for v in new['tasks'].values())} tasks, "
+            f"max_steps {new['header'].get('max_steps')}"
+        )
     else:
         new = _load(a.new + ".json")
         diffs = compare_replay(new, _load(a.committed + ".json"))
-        if (pathlib.Path(a.new + ".first_fire.csv").read_text()
-                != pathlib.Path(a.committed + ".first_fire.csv").read_text()):
+        if (
+            pathlib.Path(a.new + ".first_fire.csv").read_text()
+            != pathlib.Path(a.committed + ".first_fire.csv").read_text()
+        ):
             diffs.append("first_fire.csv differs")
         s = new["results"]["no_refetch"]["0.3"]["pooled"]
-        what = (f"replay: firing {s['firing_rate']:.1%}, request before first fire (any) "
-                f"{s['request_any_before_first_fire']:.1%}")
+        what = (
+            f"replay: firing {s['firing_rate']:.1%}, request before first fire (any) "
+            f"{s['request_any_before_first_fire']:.1%}"
+        )
     if diffs:
         print(f"NOT REPRODUCED ({a.kind}): {a.new} vs {a.committed}")
         for d in diffs[:20]:

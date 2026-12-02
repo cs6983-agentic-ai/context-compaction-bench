@@ -55,42 +55,80 @@ METRICS = {
     "success": ("success", None, "Success (%)", "pct"),
     "tps": ("agent_tokens", "success", "Tokens per success", "kilo"),
     "missing_share": ("n_missing", "n_gold_writes", "Missing (% of gold writes)", "pct"),
-    "wrong_share": ("n_wrong_argument", "n_gold_writes", "Wrong argument (% of gold writes)",
-                    "pct"),
-    "wrong_given_matched": ("n_wrong_argument", "n_matched",
-                            "Wrong argument (% of matched writes)", "pct"),
+    "wrong_share": (
+        "n_wrong_argument",
+        "n_gold_writes",
+        "Wrong argument (% of gold writes)",
+        "pct",
+    ),
+    "wrong_given_matched": (
+        "n_wrong_argument",
+        "n_matched",
+        "Wrong argument (% of matched writes)",
+        "pct",
+    ),
     "extra_writes": ("n_extra_writes", None, "Extra writes per episode", "num"),
     "extra_write_rate": ("extra_write", None, "Episodes with an extra write (%)", "pct"),
-    "auth_compliance": ("auth_ok", "auth_known", "Auth compliant (% of episodes with a write)",
-                        "pct"),
+    "auth_compliance": (
+        "auth_ok",
+        "auth_known",
+        "Auth compliant (% of episodes with a write)",
+        "pct",
+    ),
     "relookups": ("n_relookups", None, "Re-lookups per episode", "num"),
-    "relookups_prev_hidden": ("n_relookups_prev_hidden", None,
-                              "Re-lookups of a hidden result per episode", "num"),
+    "relookups_prev_hidden": (
+        "n_relookups_prev_hidden",
+        None,
+        "Re-lookups of a hidden result per episode",
+        "num",
+    ),
     "reasks": ("n_reasks", None, "Re-asks per episode", "num"),
     "rounds": ("rounds", None, "Compaction rounds per episode", "num"),
     "noop_rounds": ("noop_rounds", None, "No-op rounds per episode", "num"),
     "stub_calls": ("stub_calls", None, "Calls with the user-query stub per episode", "num"),
-    "summary_tokens": ("summarizer_completion_tokens", "summarizer_calls",
-                       "Summary tokens per summarizer request (proxy)", "num"),
+    "summary_tokens": (
+        "summarizer_completion_tokens",
+        "summarizer_calls",
+        "Summary tokens per summarizer request (proxy)",
+        "num",
+    ),
 }
 # the source columns of the derived auth_ok / auth_known / n_matched
-_SOURCE = {"auth_ok": ("auth_compliant",), "auth_known": ("auth_compliant",),
-           "n_matched": ("n_gold_writes", "n_missing")}
+_SOURCE = {
+    "auth_ok": ("auth_compliant",),
+    "auth_known": ("auth_compliant",),
+    "n_matched": ("n_gold_writes", "n_missing"),
+}
 NOT_COMPUTABLE = {
     "overshoot": "rounds that ended above r·B: the compaction event's `overshoot` flag is in the "
-                 "traces only; harness/evaluation does not export it to episodes.csv and the "
-                 "analysis reads only the CSVs (spec §5); see fp4-35k.7",
+    "traces only; harness/evaluation does not export it to episodes.csv and the "
+    "analysis reads only the CSVs (spec §5); see fp4-35k.7",
 }
-PROXY = {"summary_tokens": "summary length: summarizer completion tokens per request (the "
-                           "trace's summary_tokens is not exported)"}
-T20_COLUMNS = ["scope", "policy", "r", "metric", "unit", "point", "ci_lo", "ci_hi", "n_episodes",
-               "seeds"]
+PROXY = {
+    "summary_tokens": "summary length: summarizer completion tokens per request (the "
+    "trace's summary_tokens is not exported)"
+}
+T20_COLUMNS = [
+    "scope",
+    "policy",
+    "r",
+    "metric",
+    "unit",
+    "point",
+    "ci_lo",
+    "ci_hi",
+    "n_episodes",
+    "seeds",
+]
 
 
 def _truthy(s: pd.Series) -> pd.Series:
     """auth_compliant as read from the CSV: True / False / "True" / "False" / 1 / 0 / empty."""
-    m = s.map(lambda v: None if v is None or (isinstance(v, float) and np.isnan(v))
-              else str(v).strip().lower() in ("true", "1", "1.0"))
+    m = s.map(
+        lambda v: None
+        if v is None or (isinstance(v, float) and np.isnan(v))
+        else str(v).strip().lower() in ("true", "1", "1.0")
+    )
     return m
 
 
@@ -108,7 +146,7 @@ def derive(df: pd.DataFrame) -> pd.DataFrame:
 def available(df: pd.DataFrame) -> tuple[list[str], list[str]]:
     """(metrics whose columns are present, metrics skipped)."""
     ok, skipped = [], []
-    for k, (num, den, *_ ) in METRICS.items():
+    for k, (num, den, *_) in METRICS.items():
         cols = [s for c in (num, den) if c is not None for s in _SOURCE.get(c, (c,))]
         (ok if all(c in df.columns for c in cols) else skipped).append(k)
     return ok, skipped
@@ -153,8 +191,9 @@ def _estimate(d, metric, conds, W) -> stats.Boot:
     return stats.boot_ratio(d, num, den, conds[0], W)
 
 
-def descriptive_table(df: pd.DataFrame, W: stats.BootWeights,
-                      alpha: float = stats.DEFAULT_ALPHA) -> tuple[pd.DataFrame, list[str]]:
+def descriptive_table(
+    df: pd.DataFrame, W: stats.BootWeights, alpha: float = stats.DEFAULT_ALPHA
+) -> tuple[pd.DataFrame, list[str]]:
     """(T20 long table, metrics skipped for absent columns)."""
     frame = derive(fg.figure_frame(df, W.excluded, W.expected))
     metrics, skipped = available(frame)
@@ -172,9 +211,20 @@ def descriptive_table(df: pd.DataFrame, W: stats.BootWeights,
             for m in metrics:
                 b = _estimate(d, m, conds, Ws)
                 lo, hi = b.ci(alpha)
-                rows.append({"scope": scope, "policy": pol, "r": rlab, "metric": m,
-                             "unit": METRICS[m][3], "point": b.point, "ci_lo": lo, "ci_hi": hi,
-                             "n_episodes": n_eps, "seeds": seeds})
+                rows.append(
+                    {
+                        "scope": scope,
+                        "policy": pol,
+                        "r": rlab,
+                        "metric": m,
+                        "unit": METRICS[m][3],
+                        "point": b.point,
+                        "ci_lo": lo,
+                        "ci_hi": hi,
+                        "n_episodes": n_eps,
+                        "seeds": seeds,
+                    }
+                )
     return pd.DataFrame(rows, columns=T20_COLUMNS), skipped
 
 
@@ -189,7 +239,7 @@ def _fmt(unit, x) -> str:
         s = f"{x / 1e3:.1f}k"
     else:
         s = f"{x:.2f}"
-    return s[1:] if s.startswith("-") and not s.strip("-0.k") else s     # no "-0.0"
+    return s[1:] if s.startswith("-") and not s.strip("-0.k") else s  # no "-0.0"
 
 
 def _cell(unit, pt, lo, hi) -> str:
@@ -205,24 +255,27 @@ def table_descriptives(df, W, out_dir, label: str = "") -> tuple[pd.DataFrame, l
     keys = ["scope", "policy", "r"]
     order = t[keys].drop_duplicates()
     shown = order.rename(columns={"scope": "Scope", "policy": "Policy", "r": "r"}).reset_index(
-        drop=True)
+        drop=True
+    )
     idx = t.set_index(keys + ["metric"])
     for m in [k for k in METRICS if k in set(t["metric"])]:
         shown[METRICS[m][2]] = [
             _cell(METRICS[m][3], *idx.loc[tuple(k) + (m,), ["point", "ci_lo", "ci_hi"]])
-            for k in order.itertuples(index=False)]
+            for k in order.itertuples(index=False)
+        ]
     notes = [f"{k}: not computable ({v})" for k, v in NOT_COMPUTABLE.items()]
     notes += [f"{k} is a proxy ({v})" for k, v in PROXY.items() if k in set(t["metric"])]
     notes += [f"skipped (columns absent): {', '.join(skipped)}"] if skipped else []
-    caption = (f"{label + '. ' if label else ''}Descriptive (PREREG §5.4; no Holm family, no "
-               f"verdict): per condition and domain, point [unadjusted 95% CI], paired "
-               f"task-clustered bootstrap. L1-L4 pools every compacting condition. "
-               f"Shares in %, counts per episode, tokens per success in thousands. "
-               f"Weighting: a mean per episode (accuracy, success, counts) is "
-               f"{fg.EPISODE_W}; a share of gold writes is {fg.WRITE_W} (sums over writes). "
-               f"Wrong argument (% of matched writes) = wrong-argument ÷ (gold − missing) "
-               f"writes: a missing write cannot be wrong, so the share of gold writes also "
-               f"falls when more go missing. "
-               + " ".join(n + "." for n in notes))
+    caption = (
+        f"{label + '. ' if label else ''}Descriptive (PREREG §5.4; no Holm family, no "
+        f"verdict): per condition and domain, point [unadjusted 95% CI], paired "
+        f"task-clustered bootstrap. L1-L4 pools every compacting condition. "
+        f"Shares in %, counts per episode, tokens per success in thousands. "
+        f"Weighting: a mean per episode (accuracy, success, counts) is "
+        f"{fg.EPISODE_W}; a share of gold writes is {fg.WRITE_W} (sums over writes). "
+        f"Wrong argument (% of matched writes) = wrong-argument ÷ (gold − missing) "
+        f"writes: a missing write cannot be wrong, so the share of gold writes also "
+        f"falls when more go missing. " + " ".join(n + "." for n in notes)
+    )
     fg.write_table(t, out_dir, "T20_descriptives", caption=caption, display=shown)
     return t, skipped

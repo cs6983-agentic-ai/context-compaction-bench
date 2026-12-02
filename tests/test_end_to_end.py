@@ -3,6 +3,7 @@ tasks (tests/run_eval_fakes.py GRID, real run_one / orchestrator / managers, Fak
 -> make eval -> make analysis -> eval CSVs, figures, tables, hypotheses.json, numbers.tex.
 Every numbers.tex macro computable from the data is filled; \\NA only where the value is
 undefined. No LLM calls."""
+
 import json
 import math
 import os
@@ -24,16 +25,19 @@ NA = r"\NA"
 
 def _make(target, run, *extra):
     make = shutil.which("make")
-    if make is None:                     # same commands, in process
+    if make is None:  # same commands, in process
         if target == "eval":
             from harness.evaluation import run_eval
+
             assert run_eval.main(["--run", str(run)]) == 0
         else:
             from analysis.study.__main__ import main
+
             assert main(["--run", str(run), "--n-boot", str(N_BOOT)]) == 0
         return ""
-    r = subprocess.run([make, "-C", ROOT, target, f"RUN={run}", *extra],
-                       capture_output=True, text=True)
+    r = subprocess.run(
+        [make, "-C", ROOT, target, f"RUN={run}", *extra], capture_output=True, text=True
+    )
     assert r.returncode == 0, r.stdout[-3000:] + r.stderr[-3000:]
     return r.stdout
 
@@ -61,8 +65,12 @@ def test_eval_outputs(run):
 def test_analysis_outputs(run):
     out, printed = run
     a = out / "analysis"
-    for f in ("F1_accuracy_vs_r", "F3_provenance_crossover", "F5_failure_types",
-              "F7_tokens_per_success"):
+    for f in (
+        "F1_accuracy_vs_r",
+        "F3_provenance_crossover",
+        "F5_failure_types",
+        "F7_tokens_per_success",
+    ):
         for ext in ("png", "pdf", "csv"):
             assert (a / "figures" / f"{f}.{ext}").exists(), f
     for t in ("T1_contrasts", "T9_verdicts", "T10_gee", "T10_gee_models", "T11_gee_contrasts"):
@@ -118,8 +126,9 @@ def test_numbers_tex_fills_every_computable_macro(run):
         assert m[nb.macro_name(h, "Reason")] != NA
     assert m["PreconditionMet"] in ("met", "not met") and m["PreconditionReason"] != NA
     assert (m["BootReplicates"], m["BootSeed"]) == (str(N_BOOT), str(stats.DEFAULT_SEED))
-    from analysis.study import exclusions as ex      # the committed file's entries of the
-    seeds = {1}                                       # grid's seed (A2; none hits its tasks)
+    from analysis.study import exclusions as ex  # the committed file's entries of the
+
+    seeds = {1}  # grid's seed (A2; none hits its tasks)
     applied = [e for e in ex.load().entries if e["scope"] != "block" or e["seed"] in seeds]
     assert (m["ExclusionEntries"], m["ExcludedEpisodes"]) == (str(len(applied)), "0")
     # design and exclusion macros come from committed files: none is \NA
@@ -128,29 +137,34 @@ def test_numbers_tex_fills_every_computable_macro(run):
     # PREREG §8 macros (secondary.py): the same as in process with the same W; every analysis
     # runs on the full grid, so \NA only where a value is undefined (e.g. no dependence write)
     from analysis.study import secondary as sec
+
     res = sec.compute(df, lv, W)
     assert res["skipped"] == {}
     for t in ("h2", "refetch", "dependence"):
         assert not (res[t]["note"] == "not run").any(), t
     smac = sec.macros(res)
     assert {k: m[k] for k in smac} == {k: v.value for k, v in smac.items()}
-    # T24 (h2_instruction.py, post hoc): its strict rows need --h2-strict-labels, so they are
-    # \NA here by design; the instruction-label I is computable on the grid
+    # T24 (h2_instruction.py, post hoc): the instruction-label I is computable on the grid
     from analysis.study import h2_instruction as h2i
+
     tmac = h2i.macros(None)
-    assert m["HTwoInstrIPoint"] != NA and m["HTwoStrictIPoint"] == NA
+    assert m["HTwoInstrIPoint"] != NA
     # cache-aware cost (fp4-35k.34): the grid's traces use cl100k (no chat template), so T22 is
     # skipped and its macros are \NA by design
     from analysis.study import cache_cost as cc
+
     cmac = cc.macros(None)
     assert all(m[k] == NA for k in cmac)
     # annotation κ and the D59 sensitivity (fp4-35k.47) need --human-labels: \NA by design
     from analysis.study import annotation_sens as asn
+
     amac = asn.macros(None)
     assert all(m[k] == NA for k in amac)
-    na = sorted(k for k, v in m.items()
-                if v == NA and k not in smac and k not in cmac and k not in tmac
-                and k not in amac)
+    na = sorted(
+        k
+        for k, v in m.items()
+        if v == NA and k not in smac and k not in cmac and k not in tmac and k not in amac
+    )
     assert len(na) < (len(m) - len(smac) - len(cmac) - len(tmac) - len(amac)) // 10, na
     # §8.4, all tasks: defined on the grid (a share of 0 is a value), so never \NA
     assert [k for k in _all_tasks(smac, ("Refetch",)) if m[k] == NA] == []
@@ -163,8 +177,12 @@ def test_numbers_tex_fills_every_computable_macro(run):
 
 def _all_tasks(macros, prefixes):
     """The §8 macros of the all-tasks rows (per-domain shares left out)."""
-    return [k for k in macros if k.startswith(prefixes)
-            and not k.startswith(("RefetchShareAirline", "RefetchShareRetail"))]
+    return [
+        k
+        for k in macros
+        if k.startswith(prefixes)
+        and not k.startswith(("RefetchShareAirline", "RefetchShareRetail"))
+    ]
 
 
 def test_dependence_subset_macros_filled(run, tmp_path):

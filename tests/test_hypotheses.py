@@ -23,6 +23,7 @@ def E(point, lo, hi, p=None):
 
 # --- Task 1: Rules and common machinery --------------------------------------------------------
 
+
 def test_default_rules_mirror_prereg():
     assert R.alpha == 0.05 and R.ci_alpha == 0.05
     assert R.margin == 0.10 and R.margin_alpha == 0.025 and R.margin_holm is True
@@ -48,15 +49,18 @@ def test_rules_frozen_and_replaceable():
     assert r2.pi2_min == 0.3 and R.pi2_min == 0.25
 
 
-@pytest.mark.parametrize("e, above, below", [
-    (E(0.2, 0.1, 0.3, 0.01), True, False),
-    (E(-0.2, -0.3, -0.1, 0.01), False, True),
-    (E(0.2, 0.1, 0.3, 0.05), False, False),     # p must be strictly < alpha
-    (E(0.2, 0.0, 0.3, 0.01), False, False),     # lo must be strictly > 0
-    (E(-0.2, -0.3, 0.0, 0.01), False, False),
-    (E(0.2, NAN, NAN, 0.01), False, False),
-    (E(0.2, 0.1, 0.3, NAN), False, False),
-])
+@pytest.mark.parametrize(
+    "e, above, below",
+    [
+        (E(0.2, 0.1, 0.3, 0.01), True, False),
+        (E(-0.2, -0.3, -0.1, 0.01), False, True),
+        (E(0.2, 0.1, 0.3, 0.05), False, False),  # p must be strictly < alpha
+        (E(0.2, 0.0, 0.3, 0.01), False, False),  # lo must be strictly > 0
+        (E(-0.2, -0.3, 0.0, 0.01), False, False),
+        (E(0.2, NAN, NAN, 0.01), False, False),
+        (E(0.2, 0.1, 0.3, NAN), False, False),
+    ],
+)
 def test_sig_above_below(e, above, below):
     assert hy.sig_above(e, R) is above
     assert hy.sig_below(e, R) is below
@@ -100,16 +104,22 @@ def test_holm_family_undefined_p_counts_as_one_and_stays_nan():
     assert all(np.isnan(v) for v in hy.holm_family({"a": float("nan")}).values())
 
 
-@pytest.mark.parametrize("kw, want, reason", [
-    (dict(untestable=True, pre_met=False, missing=["x"], dis=True, sup=True, par=True),
-     I, "untestable"),
-    (dict(pre_met=False, missing=["x"], dis=True, sup=True), I, "assay sensitivity not shown"),
-    (dict(missing=["x"], dis=True, sup=True), I, "not run"),
-    (dict(dis=True, sup=True, par=True), D, ""),
-    (dict(sup=True, par=True), S, ""),
-    (dict(par=True), P, ""),
-    (dict(), I, ""),
-])
+@pytest.mark.parametrize(
+    "kw, want, reason",
+    [
+        (
+            dict(untestable=True, pre_met=False, missing=["x"], dis=True, sup=True, par=True),
+            I,
+            "untestable",
+        ),
+        (dict(pre_met=False, missing=["x"], dis=True, sup=True), I, "assay sensitivity not shown"),
+        (dict(missing=["x"], dis=True, sup=True), I, "not run"),
+        (dict(dis=True, sup=True, par=True), D, ""),
+        (dict(sup=True, par=True), S, ""),
+        (dict(par=True), P, ""),
+        (dict(), I, ""),
+    ],
+)
 def test_decide_precedence(kw, want, reason):
     args = dict(untestable=False, pre_met=True, missing=[], dis=False, sup=False, par=False)
     args.update(kw)
@@ -128,19 +138,22 @@ def test_decide_supported_wins_when_u1_flipped():
 PI1_OK, PI2_OK = E(0.15, 0.05, 0.25), E(0.40, 0.35, 0.45)
 
 
-@pytest.mark.parametrize("pi1, pi2, met, reason", [
-    (PI1_OK, PI2_OK, True, "met"),
-    (E(0.10, 0.01, 0.2), E(0.25, 0.2, 0.3), True, "met"),     # both thresholds are ≥
-    (E(0.09, 0.01, 0.2), PI2_OK, False, "pi1"),                # Π1 point below 10 pp
-    (E(0.15, 0.0, 0.3), PI2_OK, False, "pi1"),                 # Π1 lower bound must be > 0
-    (E(0.15, NAN, NAN), PI2_OK, False, "pi1"),
-    (PI1_OK, E(0.24, 0.2, 0.3), False, "pi2"),                 # Π2 point below 25%
-    (PI1_OK, E(0.30, 0.1, 0.5), True, "met"),                  # Π2 is a point criterion
-    (PI1_OK, E(NAN, NAN, NAN), False, "pi2"),
-    (E(0.0, -0.1, 0.1), E(0.1, 0.0, 0.2), False, "pi1, pi2"),
-    (None, PI2_OK, False, "not run: pi1"),
-    (PI1_OK, None, False, "not run: pi2"),
-])
+@pytest.mark.parametrize(
+    "pi1, pi2, met, reason",
+    [
+        (PI1_OK, PI2_OK, True, "met"),
+        (E(0.10, 0.01, 0.2), E(0.25, 0.2, 0.3), True, "met"),  # both thresholds are ≥
+        (E(0.09, 0.01, 0.2), PI2_OK, False, "pi1"),  # Π1 point below 10 pp
+        (E(0.15, 0.0, 0.3), PI2_OK, False, "pi1"),  # Π1 lower bound must be > 0
+        (E(0.15, NAN, NAN), PI2_OK, False, "pi1"),
+        (PI1_OK, E(0.24, 0.2, 0.3), False, "pi2"),  # Π2 point below 25%
+        (PI1_OK, E(0.30, 0.1, 0.5), True, "met"),  # Π2 is a point criterion
+        (PI1_OK, E(NAN, NAN, NAN), False, "pi2"),
+        (E(0.0, -0.1, 0.1), E(0.1, 0.0, 0.2), False, "pi1, pi2"),
+        (None, PI2_OK, False, "not run: pi1"),
+        (PI1_OK, None, False, "not run: pi2"),
+    ],
+)
 def test_precondition(pi1, pi2, met, reason):
     pre = hy.precondition(pi1, pi2)
     assert pre.met is met
@@ -157,9 +170,9 @@ def test_precondition_uses_rules():
 MET = hy.Precondition(True, "met")
 UNMET = hy.Precondition(False, "failed: pi2")
 
-DELTA0 = E(0.0, -0.04, 0.05, 0.6)        # Acc(L3) − Acc(L2) at 0.5, Holm p(A2)
-DELTA_UP = E(0.05, 0.01, 0.09, 0.01)     # significantly above 0, yet CI hi < 10 pp
-RHO_OK = E(0.60, 0.50, 0.70)             # TPS(L2) / TPS(L3)
+DELTA0 = E(0.0, -0.04, 0.05, 0.6)  # Acc(L3) − Acc(L2) at 0.5, Holm p(A2)
+DELTA_UP = E(0.05, 0.01, 0.09, 0.01)  # significantly above 0, yet CI hi < 10 pp
+RHO_OK = E(0.60, 0.50, 0.70)  # TPS(L2) / TPS(L3)
 
 H1A_ROWS = [
     # name, kwargs, verdict, reason fragment
@@ -176,8 +189,12 @@ H1A_ROWS = [
     ("cost point 0.76 fails", dict(rho=E(0.76, 0.6, 0.9)), I, ""),
     ("cost CI hi 1.00 fails", dict(rho=E(0.6, 0.4, 1.0)), I, ""),
     ("cost NaN CI fails", dict(rho=E(0.6, NAN, NAN)), I, ""),
-    ("precondition failed beats disconfirmed", dict(delta=E(0.2, 0.1, 0.3, 0.001), pre=UNMET),
-     I, "assay sensitivity not shown"),
+    (
+        "precondition failed beats disconfirmed",
+        dict(delta=E(0.2, 0.1, 0.3, 0.001), pre=UNMET),
+        I,
+        "assay sensitivity not shown",
+    ),
     ("untestable", dict(untestable=True), I, "untestable"),
     ("not run", dict(rho=None), I, "not run: rho"),
     ("not run margin", dict(margin_p=None), I, "not run: margin_p"),
@@ -202,9 +219,9 @@ def test_h1a_arms_reported():
     assert res.arms == {"disconfirm": False, "margin": True, "cost": False}
 
 
-SHORT0 = E(0.0, -0.05, 0.05, 1.0)        # S = Acc(best) − Acc(L4), Holm p(A8)
-RHO4_OK = E(0.80, 0.70, 0.90)            # TPS(L4) / TPS(best)
-KAPPA_OK = E(0.90, 0.80, 1.00)           # TPS(L4) / TPS(L2)
+SHORT0 = E(0.0, -0.05, 0.05, 1.0)  # S = Acc(best) − Acc(L4), Holm p(A8)
+RHO4_OK = E(0.80, 0.70, 0.90)  # TPS(L4) / TPS(best)
+KAPPA_OK = E(0.90, 0.80, 1.00)  # TPS(L4) / TPS(L2)
 
 H4_ROWS = [
     ("supported", {}, S, ""),
@@ -251,14 +268,22 @@ def test_h4_supported_wins_when_u1_flipped():
 # --- Task 4: H1b, H3a, H3b (PREREG §7.2, §7.4, §7.5) ---------------------------------------------
 
 UP, DOWN, FLAT = E(0.1, 0.05, 0.15, 0.01), E(-0.1, -0.15, -0.05, 0.01), E(0.0, -0.05, 0.05, 0.9)
-UP_NS = E(0.1, 0.05, 0.15, 0.06)          # CI above 0 but Holm p not < α
+UP_NS = E(0.1, 0.05, 0.15, 0.06)  # CI above 0 but Holm p not < α
 DOWN_NS = E(-0.1, -0.15, -0.05, 0.05)
 
 
-@pytest.mark.parametrize("d, want", [
-    (UP, S), (DOWN, D), (FLAT, I), (UP_NS, I), (DOWN_NS, I),
-    (E(0.1, 0.0, 0.2, 0.01), I), (E(0.1, NAN, NAN, 0.01), I),
-])
+@pytest.mark.parametrize(
+    "d, want",
+    [
+        (UP, S),
+        (DOWN, D),
+        (FLAT, I),
+        (UP_NS, I),
+        (DOWN_NS, I),
+        (E(0.1, 0.0, 0.2, 0.01), I),
+        (E(0.1, NAN, NAN, 0.01), I),
+    ],
+)
 def test_h1b(d, want):
     res = hy.h1b(d)
     assert res.name == "H1b" and res.verdict is want
@@ -268,15 +293,21 @@ def test_h1b_not_run():
     assert "not run" in hy.h1b(None).reason
 
 
-@pytest.mark.parametrize("b1, b2, want", [
-    (UP, UP, S),
-    (UP, FLAT, P), (FLAT, UP, P),
-    (UP, UP_NS, P),
-    (DOWN, FLAT, D), (FLAT, DOWN, D),
-    (UP, DOWN, D),               # partial and disconfirmed both hold → disconfirmed
-    (DOWN, DOWN, D),
-    (FLAT, FLAT, I), (UP_NS, DOWN_NS, I),
-])
+@pytest.mark.parametrize(
+    "b1, b2, want",
+    [
+        (UP, UP, S),
+        (UP, FLAT, P),
+        (FLAT, UP, P),
+        (UP, UP_NS, P),
+        (DOWN, FLAT, D),
+        (FLAT, DOWN, D),
+        (UP, DOWN, D),  # partial and disconfirmed both hold → disconfirmed
+        (DOWN, DOWN, D),
+        (FLAT, FLAT, I),
+        (UP_NS, DOWN_NS, I),
+    ],
+)
 def test_h3a(b1, b2, want):
     res = hy.h3a(b1, b2)
     assert res.name == "H3a" and res.verdict is want
@@ -286,12 +317,17 @@ def test_h3a_not_run():
     assert hy.h3a(UP, None).reason == "not run: b2"
 
 
-@pytest.mark.parametrize("vals, want", [
-    ((UP, UP, UP), S),
-    ((UP, UP, FLAT), I), ((UP, UP_NS, UP), I),
-    ((UP, UP, DOWN), D), ((DOWN, FLAT, FLAT), D),
-    ((FLAT, FLAT, FLAT), I),
-])
+@pytest.mark.parametrize(
+    "vals, want",
+    [
+        ((UP, UP, UP), S),
+        ((UP, UP, FLAT), I),
+        ((UP, UP_NS, UP), I),
+        ((UP, UP, DOWN), D),
+        ((DOWN, FLAT, FLAT), D),
+        ((FLAT, FLAT, FLAT), I),
+    ],
+)
 def test_h3b(vals, want):
     res = hy.h3b(dict(zip(("L1", "L2", "L4"), vals)))
     assert res.name == "H3b" and res.verdict is want
@@ -312,33 +348,104 @@ def test_h3b_rival_set_must_match_rules():
 H2_ROWS = [
     # name, e_rec, e_dia, I (p = Holm p(A9)), verdict
     ("supported", E(0.15, 0.05, 0.25), E(0.12, 0.02, 0.22), E(0.135, 0.06, 0.21, 0.01), S),
-    ("supported at exactly 10 pp", E(0.10, 0.05, 0.15), E(0.10, 0.02, 0.18),
-     E(0.10, 0.05, 0.15, 0.01), S),
-    ("partial: 5-10 pp band", E(0.07, 0.01, 0.13), E(0.06, 0.0, 0.12), E(0.065, 0.02, 0.11, 0.01), P),
-    ("partial: I >= 10 pp but a simple effect < 10 pp", E(0.20, 0.1, 0.3), E(0.08, 0.02, 0.14),
-     E(0.14, 0.08, 0.20, 0.01), P),
-    ("partial: simple-effect CI touches 0", E(0.15, 0.05, 0.25), E(0.12, 0.0, 0.24),
-     E(0.135, 0.06, 0.21, 0.01), P),
-    ("partial needs Holm-significant I", E(0.07, 0.01, 0.13), E(0.06, 0.0, 0.12),
-     E(0.065, 0.02, 0.11, 0.06), I),
-    ("supported needs Holm-significant I", E(0.15, 0.05, 0.25), E(0.12, 0.02, 0.22),
-     E(0.135, 0.06, 0.21, 0.06), I),
-    ("partial needs both points > 0", E(0.15, 0.05, 0.25), E(-0.01, -0.1, 0.08),
-     E(0.07, 0.01, 0.13, 0.01), I),
-    ("partial needs I point >= 5 pp", E(0.06, 0.01, 0.11), E(0.038, 0.0, 0.08),
-     E(0.049, 0.01, 0.09, 0.01), I),
-    ("disconfirmed (a): I CI hi < 5 pp", E(0.02, -0.02, 0.06), E(0.0, -0.04, 0.04),
-     E(0.01, -0.02, 0.04, 0.5), D),
-    ("(a) boundary: I CI hi == 5 pp", E(0.02, -0.02, 0.06), E(0.0, -0.04, 0.04),
-     E(0.01, -0.02, 0.05, 0.5), I),
-    ("disconfirmed (b): L2 − L3 significantly same sign (rec up)", E(0.2, 0.1, 0.3),
-     E(-0.15, -0.25, -0.05), E(0.025, -0.05, 0.10, 0.5), D),
-    ("disconfirmed (b): (rec down)", E(-0.2, -0.3, -0.1), E(0.15, 0.05, 0.25),
-     E(-0.025, -0.1, 0.05, 0.5), D),
-    ("(b) needs both CIs to exclude 0", E(0.2, 0.1, 0.3), E(-0.15, -0.25, 0.0),
-     E(0.025, -0.05, 0.10, 0.5), I),
-    ("inconclusive: I CI spans 0 and 5 pp", E(0.06, -0.02, 0.14), E(0.06, -0.02, 0.14),
-     E(0.06, -0.01, 0.13, 0.2), I),
+    (
+        "supported at exactly 10 pp",
+        E(0.10, 0.05, 0.15),
+        E(0.10, 0.02, 0.18),
+        E(0.10, 0.05, 0.15, 0.01),
+        S,
+    ),
+    (
+        "partial: 5-10 pp band",
+        E(0.07, 0.01, 0.13),
+        E(0.06, 0.0, 0.12),
+        E(0.065, 0.02, 0.11, 0.01),
+        P,
+    ),
+    (
+        "partial: I >= 10 pp but a simple effect < 10 pp",
+        E(0.20, 0.1, 0.3),
+        E(0.08, 0.02, 0.14),
+        E(0.14, 0.08, 0.20, 0.01),
+        P,
+    ),
+    (
+        "partial: simple-effect CI touches 0",
+        E(0.15, 0.05, 0.25),
+        E(0.12, 0.0, 0.24),
+        E(0.135, 0.06, 0.21, 0.01),
+        P,
+    ),
+    (
+        "partial needs Holm-significant I",
+        E(0.07, 0.01, 0.13),
+        E(0.06, 0.0, 0.12),
+        E(0.065, 0.02, 0.11, 0.06),
+        I,
+    ),
+    (
+        "supported needs Holm-significant I",
+        E(0.15, 0.05, 0.25),
+        E(0.12, 0.02, 0.22),
+        E(0.135, 0.06, 0.21, 0.06),
+        I,
+    ),
+    (
+        "partial needs both points > 0",
+        E(0.15, 0.05, 0.25),
+        E(-0.01, -0.1, 0.08),
+        E(0.07, 0.01, 0.13, 0.01),
+        I,
+    ),
+    (
+        "partial needs I point >= 5 pp",
+        E(0.06, 0.01, 0.11),
+        E(0.038, 0.0, 0.08),
+        E(0.049, 0.01, 0.09, 0.01),
+        I,
+    ),
+    (
+        "disconfirmed (a): I CI hi < 5 pp",
+        E(0.02, -0.02, 0.06),
+        E(0.0, -0.04, 0.04),
+        E(0.01, -0.02, 0.04, 0.5),
+        D,
+    ),
+    (
+        "(a) boundary: I CI hi == 5 pp",
+        E(0.02, -0.02, 0.06),
+        E(0.0, -0.04, 0.04),
+        E(0.01, -0.02, 0.05, 0.5),
+        I,
+    ),
+    (
+        "disconfirmed (b): L2 − L3 significantly same sign (rec up)",
+        E(0.2, 0.1, 0.3),
+        E(-0.15, -0.25, -0.05),
+        E(0.025, -0.05, 0.10, 0.5),
+        D,
+    ),
+    (
+        "disconfirmed (b): (rec down)",
+        E(-0.2, -0.3, -0.1),
+        E(0.15, 0.05, 0.25),
+        E(-0.025, -0.1, 0.05, 0.5),
+        D,
+    ),
+    (
+        "(b) needs both CIs to exclude 0",
+        E(0.2, 0.1, 0.3),
+        E(-0.15, -0.25, 0.0),
+        E(0.025, -0.05, 0.10, 0.5),
+        I,
+    ),
+    (
+        "inconclusive: I CI spans 0 and 5 pp",
+        E(0.06, -0.02, 0.14),
+        E(0.06, -0.02, 0.14),
+        E(0.06, -0.01, 0.13, 0.2),
+        I,
+    ),
     ("NaN simple effects", E(0.15, NAN, NAN), E(0.12, NAN, NAN), E(0.135, 0.06, 0.21, 0.01), P),
 ]
 
@@ -352,7 +459,9 @@ def test_h2(name, e_rec, e_dia, inter, want):
 def test_h2_not_run_and_thresholds_from_rules():
     assert hy.h2(None, UP, UP).reason == "not run: e_rec"
     r = dataclasses.replace(R, h2_simple_min=0.20)
-    assert hy.h2(E(0.15, 0.05, 0.25), E(0.12, 0.02, 0.22), E(0.135, 0.06, 0.21, 0.01), r).verdict is P
+    assert (
+        hy.h2(E(0.15, 0.05, 0.25), E(0.12, 0.02, 0.22), E(0.135, 0.06, 0.21, 0.01), r).verdict is P
+    )
 
 
 # --- Task 6: evaluate() on synthetic data with planted effects ------------------------------------
@@ -368,15 +477,19 @@ FOR = dict(  # every hypothesis planted in its predicted direction, precondition
     tok={"L0": 1.0, "L1": 0.8, "L2": 0.6, "L3": 1.0, "L4": 0.45},
     miss={"L1": 0.4, "L2": 0.1, "L3": 0.4, "L4": 0.2},
     conf={"L1": 0.1, "L2": 0.1, "L3": 0.5, "L4": 0.1},
-    err_rec={"L2": 0.4, "L3": 0.1}, err_dia={"L2": 0.1, "L3": 0.4},
-    press=0.5)
+    err_rec={"L2": 0.4, "L3": 0.1},
+    err_dia={"L2": 0.1, "L3": 0.4},
+    press=0.5,
+)
 AGAINST = dict(  # precondition fails (Π1); H1b, H2, H3a, H3b planted against
     acc={("L1", 0.7): -0.30},
     tok={"L0": 1.0, "L1": 1.0, "L2": 1.0, "L3": 1.0, "L4": 1.0},
     miss={"L1": 0.1, "L2": 0.4, "L3": 0.1, "L4": 0.2},
     conf={"L1": 0.3, "L2": 0.3, "L3": 0.0, "L4": 0.3},
-    err_rec={}, err_dia={},
-    press=0.5)
+    err_rec={},
+    err_dia={},
+    press=0.5,
+)
 
 
 def make_df(sc, seeds=(1, 2), rng_seed=0):
@@ -389,17 +502,26 @@ def make_df(sc, seeds=(1, 2), rng_seed=0):
             for seed in seeds:
                 for pol, r in conds:
                     comp = pol != "L0"
-                    rows.append(dict(
-                        domain=dom, task=task, seed=seed, policy=pol, r=r,
-                        accuracy=base + sc["acc"].get((pol, r), 0.0) + rng.normal(0, 0.03),
-                        success=int(rng.uniform() < 0.9),
-                        agent_tokens=sc["tok"][pol] * rng.uniform(3000, 5000),
-                        n_gold_writes=2,
-                        n_missing=rng.binomial(2, sc["miss"].get(pol, 0.1)),
-                        confused=int(rng.uniform() < sc["conf"].get(pol, 0.1)),
-                        n_rec=8, wrong_rec=rng.binomial(8, sc["err_rec"].get(pol, 0.2)),
-                        n_dia=8, wrong_dia=rng.binomial(8, sc["err_dia"].get(pol, 0.2)),
-                        n_pressure=rng.binomial(2, sc["press"]) if comp else 0))
+                    rows.append(
+                        dict(
+                            domain=dom,
+                            task=task,
+                            seed=seed,
+                            policy=pol,
+                            r=r,
+                            accuracy=base + sc["acc"].get((pol, r), 0.0) + rng.normal(0, 0.03),
+                            success=int(rng.uniform() < 0.9),
+                            agent_tokens=sc["tok"][pol] * rng.uniform(3000, 5000),
+                            n_gold_writes=2,
+                            n_missing=rng.binomial(2, sc["miss"].get(pol, 0.1)),
+                            confused=int(rng.uniform() < sc["conf"].get(pol, 0.1)),
+                            n_rec=8,
+                            wrong_rec=rng.binomial(8, sc["err_rec"].get(pol, 0.2)),
+                            n_dia=8,
+                            wrong_dia=rng.binomial(8, sc["err_dia"].get(pol, 0.2)),
+                            n_pressure=rng.binomial(2, sc["press"]) if comp else 0,
+                        )
+                    )
     return pd.DataFrame(rows)
 
 
@@ -513,14 +635,16 @@ def test_evaluate_guards(W):
 
 # --- hypotheses.json (T9's input) ----------------------------------------------------------------
 
+
 def test_to_json_is_strict_json_and_feeds_t9(tmp_path):
     import json
 
     from analysis.study import figures as fg
+
     W = stats.weights(TBD, n_boot=400, seed=11)
     ev = hy.evaluate(make_df(FOR), W)
     doc = hy.to_json(ev, boot=(W.n_boot, W.seed))
-    text = json.dumps(doc, allow_nan=False)            # no NaN / Infinity tokens
+    text = json.dumps(doc, allow_nan=False)  # no NaN / Infinity tokens
     back = json.loads(text)
     assert back["bootstrap"] == {"n_boot": 400, "seed": 11}
     assert back["precondition"]["met"] is ev.precondition.met
@@ -542,6 +666,7 @@ def test_to_json_not_run_and_infinite_values():
     df = make_df(FOR)
     df = df[~((df["policy"] == "L4") & np.isclose(df["r"], 0.7))]
     import warnings
+
     with warnings.catch_warnings():
         warnings.simplefilter("ignore")
         ev = hy.evaluate(df, W)

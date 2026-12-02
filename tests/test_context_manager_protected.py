@@ -31,20 +31,25 @@ Scenario A (protected > B; B = 1000, r = 0.5, target 500):
   10   tool result C                       100   }
   -- call at len 11 --
 """
+
 import pytest
 
 from harness import context_manager as cm
 from harness import summarizer as sm
 from harness.context_manager import (
-    STUB_USER_TEXT, SUMMARY_FOOTER, SUMMARY_HEADER, SUMMARY_SEP, make_manager,
+    STUB_USER_TEXT,
+    SUMMARY_FOOTER,
+    SUMMARY_HEADER,
+    SUMMARY_SEP,
+    make_manager,
 )
 from harness.summarizer import FakeSummarizer
 from tests.test_context_manager_state import char_count, pairing_ok, say, user
 
 B, R = 1000, 0.5
 TARGET = 500
-STUB = 4 + len(STUB_USER_TEXT)                                       # 58
-BLOCK = len(SUMMARY_SEP + SUMMARY_HEADER + "\n" + "S1" + "\n" + SUMMARY_FOOTER)   # 80
+STUB = 4 + len(STUB_USER_TEXT)  # 58
+BLOCK = len(SUMMARY_SEP + SUMMARY_HEADER + "\n" + "S1" + "\n" + SUMMARY_FOOTER)  # 80
 POLICIES = ["L1", "L2", "L3", "L4"]
 
 
@@ -56,9 +61,17 @@ def char_tokens(monkeypatch):
 
 
 def call(cid):
-    return {"role": "assistant", "content": None, "tool_calls": [
-        {"id": cid, "type": "function",
-         "function": {"name": "lookup", "arguments": f'{{"id":"{cid}"}}'}}]}
+    return {
+        "role": "assistant",
+        "content": None,
+        "tool_calls": [
+            {
+                "id": cid,
+                "type": "function",
+                "function": {"name": "lookup", "arguments": f'{{"id":"{cid}"}}'},
+            }
+        ],
+    }
 
 
 def result(cid, tokens):
@@ -72,10 +85,19 @@ def hidden(cid):
 
 def scenario(big=1490, c_result=100):
     """Scenario A from the module docstring; `big` is result B's token count."""
-    return [user("u" * 46), call("A"), result("A", 100), say("a" * 46), user("u" * 46),
-            call("B"), result("B", big),
-            say("a" * 46), user("u" * 46),
-            call("C"), result("C", c_result)]
+    return [
+        user("u" * 46),
+        call("A"),
+        result("A", 100),
+        say("a" * 46),
+        user("u" * 46),
+        call("B"),
+        result("B", big),
+        say("a" * 46),
+        user("u" * 46),
+        call("C"),
+        result("C", c_result),
+    ]
 
 
 def manager(policy):
@@ -93,8 +115,8 @@ def check_round(mgr, history, view, event):
     """Invariants of every round, whatever the policy."""
     keep = cm.protected(history, cm.units(history))
     vis = mgr.visible_indices(history)
-    assert keep <= set(vis)                                  # protected units survive
-    for i in keep:                                           # ... verbatim, never masked
+    assert keep <= set(vis)  # protected units survive
+    for i in keep:  # ... verbatim, never masked
         assert i not in mgr.masked
     assert pairing_ok([m for m in view if not m.get("_stub")])
     assert event["tokens_after"] == budget(mgr, view)
@@ -129,7 +151,11 @@ def test_round_one_compacts_everything_unprotected_and_overshoots(policy):
     rule, dropped, masked, summarized = FIRST[policy]
     assert ev["tokens_before"] == 1768 > B
     assert (ev["rule"], ev["dropped"], ev["masked"], ev["summarized"]) == (
-        rule, dropped, masked, summarized)
+        rule,
+        dropped,
+        masked,
+        summarized,
+    )
     assert ev["compacted"] is True and ev["overshoot"] is True
     # The view is the stub plus the protected tool unit, above B even after the round.
     assert mgr.visible_indices(h) == [5, 6] and ev["stub"] is True
@@ -137,7 +163,7 @@ def test_round_one_compacts_everything_unprotected_and_overshoots(policy):
     summary = BLOCK if policy in ("L3", "L4") else 0
     assert ev["tokens_after"] == STUB + 1504 + summary > B
     assert (mgr.rounds, mgr.noop_rounds, mgr.stub_inserts) == (1, 0, 1)
-    assert len(fake.calls) == (1 if summary else 0)          # one summarizer call per round
+    assert len(fake.calls) == (1 if summary else 0)  # one summarizer call per round
     check_round(mgr, h, view, ev)
 
 
@@ -157,9 +183,9 @@ def test_l2_reports_a_mask_whose_unit_the_same_round_drops():
 # --------------------------------------------------------------------------- #
 SECOND = {  # policy: (rule, dropped, summarized, summary text, summarizer calls so far)
     "L1": ("truncate", [7], [], None, 0),
-    "L2": ("truncate", [7], [], None, 0),        # nothing left to mask: 6 is protected
-    "L3": ("summarize", [], [7], "S2", 2),       # folds the agent text with the old summary
-    "L4": ("truncate", [7], [], "S1", 1),        # agent text is not eligible: no call
+    "L2": ("truncate", [7], [], None, 0),  # nothing left to mask: 6 is protected
+    "L3": ("summarize", [], [7], "S2", 2),  # folds the agent text with the old summary
+    "L4": ("truncate", [7], [], "S1", 1),  # agent text is not eligible: no call
 }
 
 
@@ -172,14 +198,18 @@ def test_next_call_refires_while_protected_exceeds_B(policy):
     rule, dropped, summarized, text, n_calls = SECOND[policy]
     summary = BLOCK if text else 0
     assert ev is not None and ev["round"] == 2
-    assert ev["tokens_before"] == 1604 + summary > B             # view [5, 6, 7, 8]
+    assert ev["tokens_before"] == 1604 + summary > B  # view [5, 6, 7, 8]
     assert (ev["rule"], ev["dropped"], ev["masked"], ev["summarized"]) == (
-        rule, dropped, [], summarized)
+        rule,
+        dropped,
+        [],
+        summarized,
+    )
     assert mgr.visible_indices(h[:9]) == [5, 6, 8] and ev["stub"] is False
     assert ev["tokens_after"] == 1554 + summary > B and ev["overshoot"] is True
     assert (mgr.rounds, mgr.noop_rounds, len(fake.calls)) == (2, 0, n_calls)
     assert getattr(mgr, "summary", None) == text
-    if policy == "L3":                                           # prior summary is sent
+    if policy == "L3":  # prior summary is sent
         assert "S1" in fake.calls[1]["user"]
     check_round(mgr, h[:9], view, ev)
 
@@ -208,7 +238,11 @@ def test_protection_lapses_when_a_newer_tool_unit_arrives(policy):
     rule, dropped, masked, summarized, vis, after = THIRD[policy]
     assert ev["round"] == 3 and ev["tokens_before"] > B
     assert (ev["rule"], ev["dropped"], ev["masked"], ev["summarized"]) == (
-        rule, dropped, masked, summarized)
+        rule,
+        dropped,
+        masked,
+        summarized,
+    )
     assert mgr.visible_indices(h) == vis
     assert ev["tokens_after"] == after <= TARGET and ev["overshoot"] is False
     if policy == "L2":
@@ -236,7 +270,11 @@ def test_the_latest_customer_turn_is_not_protected(policy):
     view, ev = mgr.compact(h)
     rule, dropped, masked, summarized = LAST_USER[policy]
     assert (ev["rule"], ev["dropped"], ev["masked"], ev["summarized"]) == (
-        rule, dropped, masked, summarized)
+        rule,
+        dropped,
+        masked,
+        summarized,
+    )
     assert mgr.visible_indices(h) == [9, 10] and ev["stub"] is True
     assert not any(m["role"] == "user" and not m.get("_stub") for m in view)
     assert ev["overshoot"] is True and ev["tokens_after"] > B
@@ -248,9 +286,9 @@ def test_the_latest_customer_turn_is_not_protected(policy):
 # --------------------------------------------------------------------------- #
 @pytest.mark.parametrize("policy", POLICIES)
 def test_all_protected_view_above_B_is_a_noop_round_each_call(policy):
-    h = [call("B"), result("B", 1490)]           # one tool unit: newest unit, all protected
+    h = [call("B"), result("B", 1490)]  # one tool unit: newest unit, all protected
     mgr, fake = manager(policy)
-    for k in (1, 2, 3):                          # same history again: fires again
+    for k in (1, 2, 3):  # same history again: fires again
         view, ev = mgr.compact(h)
         assert ev["round"] == k and ev["rule"] == "none" and ev["compacted"] is False
         assert (ev["dropped"], ev["masked"], ev["summarized"]) == ([], [], [])
@@ -277,9 +315,13 @@ def test_protected_between_target_and_B_overshoots_without_refiring(policy):
 
     view, ev = mgr.compact(h[:7])
     assert ev["tokens_before"] == 1224 > B
-    rule, dropped, masked, summarized = FIRST[policy]        # same choices as scenario A
+    rule, dropped, masked, summarized = FIRST[policy]  # same choices as scenario A
     assert (ev["rule"], ev["dropped"], ev["masked"], ev["summarized"]) == (
-        rule, dropped, masked, summarized)
+        rule,
+        dropped,
+        masked,
+        summarized,
+    )
     assert ev["tokens_after"] == STUB + 710 + summary
     assert TARGET < ev["tokens_after"] <= B and ev["overshoot"] is True
     check_round(mgr, h[:7], view, ev)
@@ -294,7 +336,7 @@ def test_protected_between_target_and_B_overshoots_without_refiring(policy):
     view, ev = mgr.compact(h)
     if summary:
         assert ev is not None and ev["tokens_before"] == 924 + summary > B
-        assert ev["summarized"] == [5, 6] and ev["overshoot"] is False   # B now foldable
+        assert ev["summarized"] == [5, 6] and ev["overshoot"] is False  # B now foldable
         check_round(mgr, h, view, ev)
     else:
         assert ev is None and budget(mgr, view) == 924 <= B and mgr.fired == 1

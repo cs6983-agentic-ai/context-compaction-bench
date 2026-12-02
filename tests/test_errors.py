@@ -1,41 +1,65 @@
 """LiteLLM error -> episode ending (spec §6.6; defect 8). No network."""
-import json
 
+import json
+import socket
+import threading
+from http.server import BaseHTTPRequestHandler, HTTPServer
+
+import litellm
 import pytest
 from litellm import exceptions as llm_exc
 
 from harness.errors import (
-    AgentTermination, ContextOverflow, EmptyAgentResponse, InfraError, ModelError,
+    AgentTermination,
+    ContextOverflow,
+    EmptyAgentResponse,
+    InfraError,
+    ModelError,
     classify_llm_error,
 )
 
 KW = {"model": "m", "llm_provider": "hosted_vllm"}
 
 
-@pytest.mark.parametrize("exc", [
-    llm_exc.ContextWindowExceededError(message="too long", **KW),
-    llm_exc.BadRequestError(message="This model's maximum context length is 40960 tokens.", **KW),
-    llm_exc.BadRequestError(
-        message="The decoder prompt (length 41000) is longer than the maximum model length of 40960.",
-        **KW),
-])
+@pytest.mark.parametrize(
+    "exc",
+    [
+        llm_exc.ContextWindowExceededError(message="too long", **KW),
+        llm_exc.BadRequestError(
+            message="This model's maximum context length is 40960 tokens.", **KW
+        ),
+        llm_exc.BadRequestError(
+            message="The decoder prompt (length 41000) is longer than the maximum model length of 40960.",
+            **KW,
+        ),
+    ],
+)
 def test_context_overflow(exc):
     out = classify_llm_error(exc)
     assert isinstance(out, ContextOverflow)
     assert (out.label, out.reason, out.retryable) == (
-        "context_window_exceeded", "CONTEXT_WINDOW_EXCEEDED", False)
+        "context_window_exceeded",
+        "CONTEXT_WINDOW_EXCEEDED",
+        False,
+    )
 
 
-@pytest.mark.parametrize("exc", [
-    llm_exc.Timeout(message="timed out after 300 s", **KW),
-    ConnectionResetError("reset by peer"),
-    TimeoutError("timed out"),
-])
+@pytest.mark.parametrize(
+    "exc",
+    [
+        llm_exc.Timeout(message="timed out after 300 s", **KW),
+        ConnectionResetError("reset by peer"),
+        TimeoutError("timed out"),
+    ],
+)
 def test_infrastructure_errors_are_retryable(exc):
     out = classify_llm_error(exc)
     assert isinstance(out, InfraError)
     assert (out.label, out.reason, out.retryable) == (
-        "infrastructure_error", "INFRASTRUCTURE_ERROR", True)
+        "infrastructure_error",
+        "INFRASTRUCTURE_ERROR",
+        True,
+    )
 
 
 def test_malformed_tool_arguments_are_a_final_model_error():
@@ -47,24 +71,30 @@ def test_malformed_tool_arguments_are_a_final_model_error():
     assert (out.label, out.reason, out.retryable) == ("agent_error", "AGENT_ERROR", False)
 
 
-@pytest.mark.parametrize("exc", [
-    llm_exc.AuthenticationError(message="bad key", **KW),
-    llm_exc.NotFoundError(message="no such model", **KW),
-    KeyError("harness bug"),
-])
+@pytest.mark.parametrize(
+    "exc",
+    [
+        llm_exc.AuthenticationError(message="bad key", **KW),
+        llm_exc.NotFoundError(message="no such model", **KW),
+        KeyError("harness bug"),
+    ],
+)
 def test_unrecognized_errors_are_not_swallowed(exc):
     assert classify_llm_error(exc) is None
 
 
-@pytest.mark.parametrize("exc", [
-    # Wrapper classes with no underlying network cause: LiteLLM's label alone is not
-    # evidence of an infrastructure failure.
-    llm_exc.APIConnectionError(message="connection refused", **KW),
-    llm_exc.InternalServerError(message="500", **KW),
-    llm_exc.ServiceUnavailableError(message="503", **KW),
-    llm_exc.BadGatewayError(message="502", **KW),
-    llm_exc.BadRequestError(message="Invalid tool schema", **KW),
-])
+@pytest.mark.parametrize(
+    "exc",
+    [
+        # Wrapper classes with no underlying network cause: LiteLLM's label alone is not
+        # evidence of an infrastructure failure.
+        llm_exc.APIConnectionError(message="connection refused", **KW),
+        llm_exc.InternalServerError(message="500", **KW),
+        llm_exc.ServiceUnavailableError(message="503", **KW),
+        llm_exc.BadGatewayError(message="502", **KW),
+        llm_exc.BadRequestError(message="Invalid tool schema", **KW),
+    ],
+)
 def test_wrapper_class_without_cause_is_a_final_agent_error(exc):
     out = classify_llm_error(exc)
     assert isinstance(out, AgentTermination)
@@ -82,11 +112,6 @@ def test_empty_reply_label():
 # LiteLLM wraps an exception it does not recognise as InternalServerError(500), and wraps
 # "connection refused" the same way, so only the cause chain tells them apart.
 # --------------------------------------------------------------------------- #
-import socket
-import threading
-from http.server import BaseHTTPRequestHandler, HTTPServer
-
-import litellm
 
 MSG = [{"role": "user", "content": "hi"}]
 
@@ -99,8 +124,10 @@ def _raised(**kw):
     raise AssertionError("litellm.completion did not raise")
 
 
-@pytest.mark.parametrize("inner", [Exception("boom"), ValueError("bad"), KeyError("k"),
-                                   RuntimeError("Connection refused")])
+@pytest.mark.parametrize(
+    "inner",
+    [Exception("boom"), ValueError("bad"), KeyError("k"), RuntimeError("Connection refused")],
+)
 def test_unknown_exception_wrapped_as_500_is_a_final_agent_error(inner):
     exc = _raised(model="hosted_vllm/m", mock_response=inner)
     assert isinstance(exc, llm_exc.InternalServerError) and exc.status_code == 500
@@ -118,9 +145,8 @@ def _free_port() -> int:
 
 
 def test_connection_refused_is_retryable_although_litellm_calls_it_500():
-    exc = _raised(model="hosted_vllm/m", api_base=f"http://127.0.0.1:{_free_port()}/v1",
-                  timeout=5)
-    assert isinstance(exc, llm_exc.InternalServerError)      # LiteLLM's label
+    exc = _raised(model="hosted_vllm/m", api_base=f"http://127.0.0.1:{_free_port()}/v1", timeout=5)
+    assert isinstance(exc, llm_exc.InternalServerError)  # LiteLLM's label
     assert isinstance(classify_llm_error(exc), InfraError)
 
 

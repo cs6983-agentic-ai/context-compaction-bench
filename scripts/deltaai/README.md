@@ -12,7 +12,7 @@ the folder paths are variables:
 - `SEED3_DIR`: the folder that holds the scripts and the loop state. Default: the scripts' own
   folder. Run the loop from a copy outside the repo, never from `scripts/deltaai/` itself.
 - `CCB_FP4_WORKTREE`: your local checkout of branch `fp4`. `sync.sh` commits the results there
-  and pushes `origin fp4`. Required.
+  and pushes `origin fp4` (since merged into `main`, PR #17). Required.
 - Results on DeltaAI: `~/ccb-results/sweep/core-qwen3.5-9b-seed3-dtai`. The live copy spells out
   the absolute home path.
 
@@ -26,17 +26,11 @@ the folder paths are variables:
 | `sync.sh` | rsyncs `deltaai:ccb-results/sweep/core-qwen3.5-9b-seed3-dtai/` and the job's `.out` file into `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/` in `$CCB_FP4_WORKTREE`, commits only that folder and pushes `fp4`. |
 | `state.gh` (not committed) | One line, `JOB NJOBS FAILS STALL PREV`. `JOB` is the job being watched; `-` means no job yet. |
 | `loop.log` (not committed) | The loop's log. |
-| `*.snapshot-2026-11-27` | `loop.log` and `state.gh` as of 2026-11-27, for the record: job 3684152, PENDING since 2026-11-26 17:34 CST. |
 
-## Rules while seed 3 runs
+## Rules for running the loop
 
-- **No `git pull` or `git checkout` in DeltaAI `~/ccb` until seed 3 ends.** `~/ccb` must stay at
-  `7a71618` (branch `sweep-seed3`). A pending job reads the code when it starts. If HEAD has
-  moved, the `EXPECT_SHA` guard in `slurm/sweep.sbatch` refuses to start, and the loop stops
-  with "pre-start checks failed".
-- **A4 stop: 2026-12-01 12:00 CST.** The final analysis runs then, or as soon as seed 3 is
-  complete, whichever comes first. Seed 3 counts only if it is complete at that moment
-  (PREREG A4, D58). Do not submit seed-3 jobs after the stop.
+Seed 3 is done (2026-11-28, job 3684152, 1,677 of 1,677 episodes).
+
 - The loop needs an open SSH ControlMaster for host `deltaai`. You open it with an interactive
   `ssh deltaai` (Duo). The loop uses `BatchMode=yes`, so it cannot log in by itself. If the
   master drops, the loop retries for 10 min, then exits 30.
@@ -51,7 +45,7 @@ the folder paths are variables:
 A durable copy is kept outside `/tmp` at `~/ccb-seed3-driver-backup/`. Its top level holds these
 committed scripts plus `state.gh` and `loop.log`, and `original-sweep4/` holds a verbatim copy of
 the live folder. If you rebuild that copy from the repo, copy `scripts/deltaai/*.sh` into a new
-folder and add `state.gh`. You can take `state.gh` from the snapshot, then update it as in step 3.
+folder and add `state.gh`. Then fill it in as in step 3.
 
 1. Make sure no loop is running: `pgrep -fl 'drive.sh|cycle.sh'` prints nothing.
 2. Open the ControlMaster: `ssh deltaai true` (Duo).

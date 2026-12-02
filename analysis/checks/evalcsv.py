@@ -20,10 +20,16 @@ from analysis.study import exclusions as ex
 def add_args(ap: argparse.ArgumentParser) -> None:
     """--run (repeatable), --exclusions and --keep-a2, as every check takes them."""
     ap.add_argument("--run", action="append", required=True, help="results/<run> folder")
-    ap.add_argument("--exclusions", default=None,
-                    help="exclusions file (default analysis/study/exclusions.json)")
-    ap.add_argument("--keep-a2", action="store_true",
-                    help="keep the rule-A2 blocks (the A2 sensitivity) instead of dropping them")
+    ap.add_argument(
+        "--exclusions",
+        default=None,
+        help="exclusions file (default analysis/study/exclusions.json)",
+    )
+    ap.add_argument(
+        "--keep-a2",
+        action="store_true",
+        help="keep the rule-A2 blocks (the A2 sensitivity) instead of dropping them",
+    )
 
 
 def exclusions(path=None, keep_a2: bool = False) -> ex.Exclusions:

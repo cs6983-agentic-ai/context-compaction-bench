@@ -107,6 +107,7 @@ agent_writes.csv (one row per agent write call)
 
 Also in docs/evaluation-csv.md.
 """
+
 import argparse
 import csv
 import glob
@@ -118,36 +119,104 @@ from dataclasses import dataclass
 from analysis.study import exclusions as excl_mod
 from harness import gitstamp, tokens
 from harness.evaluation import matching, provenance
-from harness.evaluation.measures import (EpisodeMeasures, auth_compliant, reasks, relookups,
-                                        task_success)
+from harness.evaluation.measures import (
+    EpisodeMeasures,
+    auth_compliant,
+    reasks,
+    relookups,
+    task_success,
+)
 from harness.trace import is_complete, read_trace
 
 DEPENDENCE_TOKENS = 4000
 IDENTITY = ["episode_id", "domain", "task", "seed", "policy", "r"]
 EPISODE_COLUMNS = IDENTITY + [
-    "termination", "has_l0", "db_reward", "communicate_reward", "success",
-    "n_model_calls", "rounds", "noop_rounds", "cut_rounds", "first_round_call", "stub_calls",
-    "agent_length_cuts", "summary_length_cuts",
-    "agent_prompt_tokens", "agent_completion_tokens", "summarizer_calls",
-    "summarizer_failures", "summarizer_infra_failures", "summarizer_prompt_tokens",
-    "summarizer_completion_tokens", "agent_tokens", *matching.SUMMARY_COLUMNS, "accuracy", "n_pressure", "n_in_context",
-    "n_leaf_confusions", "n_record_confusions", "confused",
-    "n_rec", "wrong_rec", "n_dia", "wrong_dia",
-    "n_rec_own", "wrong_rec_own", "n_dia_own", "wrong_dia_own",
-    "n_dependence", "wrong_dependence",
-    "n_relookups", "n_relookups_after_write", "n_relookups_prev_hidden", "n_reasks",
-    "auth_compliant", "extra_write"]
-GOLD_COLUMNS = IDENTITY + matching.GOLD_WRITE_COLUMNS[1:] + [
-    "noop_gold", "decision_call", "n_high_info_leaves", "n_in_context", "value_in_context",
-    "under_pressure", "record_confusion", "record_confusion_call_index", "dependence_l0"]
-LEAF_COLUMNS = IDENTITY + matching.LEAF_COLUMNS[1:] + [
-    "low_info", "instruction_label", "instruction_user_fuzzy", "tool_source",
-    "provenance", "provenance_user_fuzzy", "provenance_l0", "value_in_context",
-    "lost_before_decision", "tokens_since_visible_l0", "dependence_l0",
-    "leaf_confusion", "confusion_records"]
+    "termination",
+    "has_l0",
+    "db_reward",
+    "communicate_reward",
+    "success",
+    "n_model_calls",
+    "rounds",
+    "noop_rounds",
+    "cut_rounds",
+    "first_round_call",
+    "stub_calls",
+    "agent_length_cuts",
+    "summary_length_cuts",
+    "agent_prompt_tokens",
+    "agent_completion_tokens",
+    "summarizer_calls",
+    "summarizer_failures",
+    "summarizer_infra_failures",
+    "summarizer_prompt_tokens",
+    "summarizer_completion_tokens",
+    "agent_tokens",
+    *matching.SUMMARY_COLUMNS,
+    "accuracy",
+    "n_pressure",
+    "n_in_context",
+    "n_leaf_confusions",
+    "n_record_confusions",
+    "confused",
+    "n_rec",
+    "wrong_rec",
+    "n_dia",
+    "wrong_dia",
+    "n_rec_own",
+    "wrong_rec_own",
+    "n_dia_own",
+    "wrong_dia_own",
+    "n_dependence",
+    "wrong_dependence",
+    "n_relookups",
+    "n_relookups_after_write",
+    "n_relookups_prev_hidden",
+    "n_reasks",
+    "auth_compliant",
+    "extra_write",
+]
+GOLD_COLUMNS = (
+    IDENTITY
+    + matching.GOLD_WRITE_COLUMNS[1:]
+    + [
+        "noop_gold",
+        "decision_call",
+        "n_high_info_leaves",
+        "n_in_context",
+        "value_in_context",
+        "under_pressure",
+        "record_confusion",
+        "record_confusion_call_index",
+        "dependence_l0",
+    ]
+)
+LEAF_COLUMNS = (
+    IDENTITY
+    + matching.LEAF_COLUMNS[1:]
+    + [
+        "low_info",
+        "instruction_label",
+        "instruction_user_fuzzy",
+        "tool_source",
+        "provenance",
+        "provenance_user_fuzzy",
+        "provenance_l0",
+        "value_in_context",
+        "lost_before_decision",
+        "tokens_since_visible_l0",
+        "dependence_l0",
+        "leaf_confusion",
+        "confusion_records",
+    ]
+)
 AGENT_WRITE_COLUMNS = IDENTITY + matching.AGENT_WRITE_COLUMNS[1:]
-FILES = {"episodes": EPISODE_COLUMNS, "gold_writes": GOLD_COLUMNS, "leaves": LEAF_COLUMNS,
-         "agent_writes": AGENT_WRITE_COLUMNS}
+FILES = {
+    "episodes": EPISODE_COLUMNS,
+    "gold_writes": GOLD_COLUMNS,
+    "leaves": LEAF_COLUMNS,
+    "agent_writes": AGENT_WRITE_COLUMNS,
+}
 
 
 # --------------------------------------------------------------------------- #
@@ -159,9 +228,9 @@ class TaskContext:
     gold: list
     write_tools: set
     noop: set
-    instruction: dict       # (gold_index, leaf_index) -> instruction_labels row
+    instruction: dict  # (gold_index, leaf_index) -> instruction_labels row
     index: provenance.CustomerIndex
-    n_excluded: int = 0     # gold writes removed by gold_write exclusions
+    n_excluded: int = 0  # gold writes removed by gold_write exclusions
 
 
 _TASKS: dict = {}
@@ -178,12 +247,19 @@ def task_context(domain: str, task_id: str, drops: frozenset = frozenset()) -> T
         task = t.load_task(domain, task_id)
         effective = effective_gold_writes(domain, task)
         gold = excl_mod.apply_gold_drops(effective, drops, f"{domain} task {task_id}")
-        instr = {(r["gold_index"], r["leaf_index"]): r
-                 for r in provenance.instruction_labels(domain, task, gold)}
-        _TASKS[key] = TaskContext(task, gold, t.WRITE_TOOLS[domain],
-                                  noop_tools(domain, task.id), instr,
-                                  provenance.customer_index(domain, task),
-                                  len(effective) - len(gold))
+        instr = {
+            (r["gold_index"], r["leaf_index"]): r
+            for r in provenance.instruction_labels(domain, task, gold)
+        }
+        _TASKS[key] = TaskContext(
+            task,
+            gold,
+            t.WRITE_TOOLS[domain],
+            noop_tools(domain, task.id),
+            instr,
+            provenance.customer_index(domain, task),
+            len(effective) - len(gold),
+        )
     return _TASKS[key]
 
 
@@ -192,9 +268,14 @@ def task_context(domain: str, task_id: str, drops: frozenset = frozenset()) -> T
 # --------------------------------------------------------------------------- #
 def _identity(meta: dict) -> dict:
     cfg = meta["config"]
-    return {"episode_id": meta["episode_id"], "domain": cfg["domain"],
-            "task": str(cfg["task_id"]), "seed": int(cfg["seed"]), "policy": cfg["policy"],
-            "r": None if cfg["policy"] == "L0" else float(cfg["r"])}
+    return {
+        "episode_id": meta["episode_id"],
+        "domain": cfg["domain"],
+        "task": str(cfg["task_id"]),
+        "seed": int(cfg["seed"]),
+        "policy": cfg["policy"],
+        "r": None if cfg["policy"] == "L0" else float(cfg["r"]),
+    }
 
 
 def _loads(cell):
@@ -211,8 +292,10 @@ def evaluate_episode(records: list, sim, drops: frozenset = frozenset()) -> dict
     m = matching.episode_rows(ident["episode_id"], ctx.gold, sim.messages, ctx.write_tools)
     em = EpisodeMeasures(records, sim)
     calls = {c["call_index"]: c for c in m["agent_writes"]}
-    cutoffs = [None if g["label"] == "missing" else calls[g["agent_call_index"]]["message_index"]
-               for g in m["gold_writes"]]
+    cutoffs = [
+        None if g["label"] == "missing" else calls[g["agent_call_index"]]["message_index"]
+        for g in m["gold_writes"]
+    ]
     own = provenance.episode_labels(em.history, ctx.gold, cutoffs, write_tools=ctx.write_tools)
     rec_conf = provenance.record_confusions(ctx.index, m["gold_writes"], m["agent_writes"])
     is_l0 = ident["policy"] == "L0"
@@ -220,8 +303,11 @@ def evaluate_episode(records: list, sim, drops: frozenset = frozenset()) -> dict
     leaves, golds = [], []
     by_gold: dict = {}
     for row, lab in zip(m["leaves"], own):
-        assert (row["gold_index"], row["leaf_index"], row["leaf"]) == \
-            (lab["gold_index"], lab["leaf_index"], lab["leaf"])
+        assert (row["gold_index"], row["leaf_index"], row["leaf"]) == (
+            lab["gold_index"],
+            lab["leaf_index"],
+            lab["leaf"],
+        )
         by_gold.setdefault(row["gold_index"], []).append((row, lab))
     for g, cut in zip(m["gold_writes"], cutoffs):
         pairs = by_gold.get(g["gold_index"], [])
@@ -234,51 +320,81 @@ def evaluate_episode(records: list, sim, drops: frozenset = frozenset()) -> dict
         for (row, lab), c, lo, ts in zip(pairs, in_ctx, lost, tsv):
             instr = ctx.instruction[(row["gold_index"], row["leaf_index"])]
             low = provenance.is_low_info(row["arg"], lab["value"])
-            conf = provenance.leaf_confusion(ctx.index, row["arg"], lab["value"],
-                                             _loads(row["agent_value"])) if row["matched"] else []
-            leaf = {**ident, **{k: row[k] for k in matching.LEAF_COLUMNS[1:]},
-                    "low_info": low, "instruction_label": instr["label"],
-                    "instruction_user_fuzzy": instr["user_fuzzy"],
-                    "tool_source": instr["tool_source"],
-                    "provenance": lab["episode_label"],
-                    "provenance_user_fuzzy": lab["user_fuzzy"],
-                    "value_in_context": c, "lost_before_decision": lo,
-                    "provenance_l0": lab["episode_label"] if is_l0 else None,
-                    "tokens_since_visible_l0": ts,
-                    "dependence_l0": (ts is not None and ts > DEPENDENCE_TOKENS) if is_l0
-                    else None,
-                    "leaf_confusion": bool(conf), "confusion_records": json.dumps(conf)}
+            conf = (
+                provenance.leaf_confusion(
+                    ctx.index, row["arg"], lab["value"], _loads(row["agent_value"])
+                )
+                if row["matched"]
+                else []
+            )
+            leaf = {
+                **ident,
+                **{k: row[k] for k in matching.LEAF_COLUMNS[1:]},
+                "low_info": low,
+                "instruction_label": instr["label"],
+                "instruction_user_fuzzy": instr["user_fuzzy"],
+                "tool_source": instr["tool_source"],
+                "provenance": lab["episode_label"],
+                "provenance_user_fuzzy": lab["user_fuzzy"],
+                "value_in_context": c,
+                "lost_before_decision": lo,
+                "provenance_l0": lab["episode_label"] if is_l0 else None,
+                "tokens_since_visible_l0": ts,
+                "dependence_l0": (ts is not None and ts > DEPENDENCE_TOKENS) if is_l0 else None,
+                "leaf_confusion": bool(conf),
+                "confusion_records": json.dumps(conf),
+            }
             leaves.append(leaf)
             if not low:
                 high.append(leaf)
         n_ctx = sum(bool(x["value_in_context"]) for x in high)
-        golds.append({**ident, **{k: g[k] for k in matching.GOLD_WRITE_COLUMNS[1:]},
-                      "noop_gold": g["tool"] in ctx.noop, "decision_call": dc,
-                      "n_high_info_leaves": len(high), "n_in_context": n_ctx,
-                      "value_in_context": (n_ctx == len(high)) if high and dc else None,
-                      "under_pressure": any(bool(x["lost_before_decision"]) for x in high),
-                      "record_confusion": g["gold_index"] in rec_conf,
-                      "record_confusion_call_index": rec_conf.get(g["gold_index"])})
-    agent_writes = [{**ident, **{k: c[k] for k in matching.AGENT_WRITE_COLUMNS[1:]}}
-                    for c in m["agent_writes"]]
+        golds.append(
+            {
+                **ident,
+                **{k: g[k] for k in matching.GOLD_WRITE_COLUMNS[1:]},
+                "noop_gold": g["tool"] in ctx.noop,
+                "decision_call": dc,
+                "n_high_info_leaves": len(high),
+                "n_in_context": n_ctx,
+                "value_in_context": (n_ctx == len(high)) if high and dc else None,
+                "under_pressure": any(bool(x["lost_before_decision"]) for x in high),
+                "record_confusion": g["gold_index"] in rec_conf,
+                "record_confusion_call_index": rec_conf.get(g["gold_index"]),
+            }
+        )
+    agent_writes = [
+        {**ident, **{k: c[k] for k in matching.AGENT_WRITE_COLUMNS[1:]}} for c in m["agent_writes"]
+    ]
     s = m["summary"]
-    episode = {**ident, "termination": end.get("termination"),
-               **task_success(ident["domain"], ctx.task, sim), **em.usage(), **s,
-               "accuracy": s["n_correct"] / s["n_gold_writes"] if s["n_gold_writes"] else None,
-               "n_pressure": sum(x["under_pressure"] for x in golds),
-               "n_in_context": sum(bool(x["value_in_context"]) for x in golds),
-               "n_leaf_confusions": sum(x["leaf_confusion"] for x in leaves),
-               "n_record_confusions": len(rec_conf)}
+    episode = {
+        **ident,
+        "termination": end.get("termination"),
+        **task_success(ident["domain"], ctx.task, sim),
+        **em.usage(),
+        **s,
+        "accuracy": s["n_correct"] / s["n_gold_writes"] if s["n_gold_writes"] else None,
+        "n_pressure": sum(x["under_pressure"] for x in golds),
+        "n_in_context": sum(bool(x["value_in_context"]) for x in golds),
+        "n_leaf_confusions": sum(x["leaf_confusion"] for x in leaves),
+        "n_record_confusions": len(rec_conf),
+    }
     episode["confused"] = int(episode["n_leaf_confusions"] + len(rec_conf) > 0)
     episode.update(relookups(em, ctx.write_tools))
-    episode["n_reasks"] = reasks(em.history, [lab["value"] for lab in own
-                                              if not provenance.is_low_info(lab["arg"],
-                                                                            lab["value"])])
-    episode["auth_compliant"] = auth_compliant(ident["domain"], em.history, ctx.index.user_id,
-                                               ctx.write_tools)
+    episode["n_reasks"] = reasks(
+        em.history,
+        [lab["value"] for lab in own if not provenance.is_low_info(lab["arg"], lab["value"])],
+    )
+    episode["auth_compliant"] = auth_compliant(
+        ident["domain"], em.history, ctx.index.user_id, ctx.write_tools
+    )
     episode["extra_write"] = int(s["n_extra_writes"] > 0)
-    return {"episode": episode, "gold_writes": golds, "leaves": leaves,
-            "agent_writes": agent_writes, "n_excluded_gold": ctx.n_excluded}
+    return {
+        "episode": episode,
+        "gold_writes": golds,
+        "leaves": leaves,
+        "agent_writes": agent_writes,
+        "n_excluded_gold": ctx.n_excluded,
+    }
 
 
 # --------------------------------------------------------------------------- #
@@ -295,7 +411,8 @@ def join_l0(results: list) -> None:
         e = res["episode"]
         if e["policy"] == "L0":
             l0[(e["domain"], e["task"], e["seed"])] = {
-                (x["gold_index"], x["leaf_index"]): x for x in res["leaves"]}
+                (x["gold_index"], x["leaf_index"]): x for x in res["leaves"]
+            }
     for res in results:
         e = res["episode"]
         ref = l0.get((e["domain"], e["task"], e["seed"]))
@@ -305,9 +422,15 @@ def join_l0(results: list) -> None:
             for f in L0_LEAF_FIELDS:
                 x[f] = src[f] if src else None
         for g in res["gold_writes"]:
-            g["dependence_l0"] = (None if ref is None else any(
-                bool(x["dependence_l0"]) for x in res["leaves"]
-                if x["gold_index"] == g["gold_index"] and not x["low_info"]))
+            g["dependence_l0"] = (
+                None
+                if ref is None
+                else any(
+                    bool(x["dependence_l0"])
+                    for x in res["leaves"]
+                    if x["gold_index"] == g["gold_index"] and not x["low_info"]
+                )
+            )
         high = [x for x in res["leaves"] if not x["low_info"]]
         wrong = lambda x: not x["right_primary"]  # noqa: E731
         for suf, label in (("rec", "record-only"), ("dia", "dialogue")):
@@ -325,7 +448,7 @@ def complete_episodes(run: str) -> list:
     """(sim_path, trace_path) of every complete episode under <run>/episodes/, sorted."""
     out = []
     for trace_path in sorted(glob.glob(os.path.join(run, "episodes", "*.trace.jsonl.gz"))):
-        sim_path = trace_path[:-len(".trace.jsonl.gz")] + ".sim.json.gz"
+        sim_path = trace_path[: -len(".trace.jsonl.gz")] + ".sim.json.gz"
         if is_complete(trace_path) and os.path.exists(sim_path):
             out.append((sim_path, trace_path))
     return out
@@ -336,8 +459,10 @@ def _configure_tokenizer(meta: dict, override) -> None:
     tokens.configure(spec)
     logged = meta.get("tokenizer_sha256")
     if not override and logged and tokens.tokenizer_sha256() != logged:
-        print(f"warning: {meta['episode_id']}: tokenizer sha differs from the trace's",
-              file=sys.stderr)
+        print(
+            f"warning: {meta['episode_id']}: tokenizer sha differs from the trace's",
+            file=sys.stderr,
+        )
 
 
 def evaluate_run(run: str, tokenizer: str = None, exclusions=None) -> dict:
@@ -363,17 +488,27 @@ def evaluate_run(run: str, tokenizer: str = None, exclusions=None) -> dict:
         if records[0]["config"]["policy"] == "L0":
             _configure_tokenizer(records[0], tokenizer)
         ident = _identity(records[0])
-        results.append(evaluate_episode(records, load_simulation(sim_path),
-                                        ex.gold_drops(ident["domain"], ident["task"])))
+        results.append(
+            evaluate_episode(
+                records, load_simulation(sim_path), ex.gold_drops(ident["domain"], ident["task"])
+            )
+        )
     join_l0(results)
     results.sort(key=lambda res: res["episode"]["episode_id"])
-    record = {**ex.record(), "n_excluded_episodes": len(dropped),
-              "excluded_episodes": sorted(dropped),
-              "n_excluded_gold_writes": sum(res["n_excluded_gold"] for res in results)}
-    return {"episodes": [res["episode"] for res in results],
-            **{name: [row for res in results for row in res[name]]
-               for name in ("gold_writes", "leaves", "agent_writes")},
-            "exclusions": record}
+    record = {
+        **ex.record(),
+        "n_excluded_episodes": len(dropped),
+        "excluded_episodes": sorted(dropped),
+        "n_excluded_gold_writes": sum(res["n_excluded_gold"] for res in results),
+    }
+    return {
+        "episodes": [res["episode"] for res in results],
+        **{
+            name: [row for res in results for row in res[name]]
+            for name in ("gold_writes", "leaves", "agent_writes")
+        },
+        "exclusions": record,
+    }
 
 
 def _cell(v):
@@ -401,17 +536,21 @@ def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--run", required=True, help="results/<run> (holds episodes/)")
     ap.add_argument("--out", help="output directory (default <run>/eval)")
-    ap.add_argument("--tokenizer", help="tokenizer spec for tokens-since-visible "
-                                        "(default: the L0 trace's meta)")
-    ap.add_argument("--exclusions", help="exclusions file (default "
-                                         "analysis/study/exclusions.json; PREREG §11)")
+    ap.add_argument(
+        "--tokenizer", help="tokenizer spec for tokens-since-visible (default: the L0 trace's meta)"
+    )
+    ap.add_argument(
+        "--exclusions", help="exclusions file (default analysis/study/exclusions.json; PREREG §11)"
+    )
     a = ap.parse_args(argv)
     ex = excl_mod.load(a.exclusions)
     tables = evaluate_run(a.run, a.tokenizer, ex)
-    rec = {**tables["exclusions"], "git": gitstamp.stamp()}     # fp4-35k.4
-    print(f"exclusions ({len(ex.entries)} entries in {ex.path}): "
-          f"{rec['n_excluded_episodes']} episodes excluded, "
-          f"{rec['n_excluded_gold_writes']} gold writes removed from evaluated episodes")
+    rec = {**tables["exclusions"], "git": gitstamp.stamp()}  # fp4-35k.4
+    print(
+        f"exclusions ({len(ex.entries)} entries in {ex.path}): "
+        f"{rec['n_excluded_episodes']} episodes excluded, "
+        f"{rec['n_excluded_gold_writes']} gold writes removed from evaluated episodes"
+    )
     if not tables["episodes"]:
         print(f"no complete episodes under {a.run}/episodes", file=sys.stderr)
         return 1

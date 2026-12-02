@@ -4,6 +4,7 @@ The template raises on a system message that is not first and on a message list 
 user query. The pinned prompt is the only system message the agent sends, so a view must
 hold none; and a view with no user turn gets one neutral stub user message.
 """
+
 import pytest
 
 from harness import context_manager as cm
@@ -35,7 +36,7 @@ def test_system_message_is_not_a_unit():
 
 
 def test_stub_inserted_first_when_no_user_turn_survives():
-    msgs = conversation(3) + call_unit("new", size=600)   # newest unit alone > r·B
+    msgs = conversation(3) + call_unit("new", size=600)  # newest unit alone > r·B
     mgr = make_manager("L1", trigger_budget_B=char_count(msgs) - 1, r=0.5)
     view, event = mgr.compact(msgs)
     users = [m for m in view if m["role"] == "user"]
@@ -43,14 +44,14 @@ def test_stub_inserted_first_when_no_user_turn_survives():
     assert view[0] == {"role": "user", "content": STUB_USER_TEXT, "_stub": True}
     assert event["stub"] is True
     assert mgr.stub_inserts == 1
-    assert event["tokens_after"] == char_count(view)     # the stub counts toward the view
+    assert event["tokens_after"] == char_count(view)  # the stub counts toward the view
 
 
 def test_stub_counted_per_call_and_absent_when_a_user_turn_is_visible():
     msgs = conversation(3) + call_unit("new", size=600)
     mgr = make_manager("L1", trigger_budget_B=char_count(msgs) - 1, r=0.5)
     mgr.compact(msgs)
-    view, event = mgr.compact(msgs + [say("done")])       # still no user turn: stub again
+    view, event = mgr.compact(msgs + [say("done")])  # still no user turn: stub again
     assert event is None and view[0].get("_stub") and mgr.stub_inserts == 2
     view, _ = mgr.compact(msgs + [say("done"), user("thanks")])
     assert not any(m.get("_stub") for m in view) and mgr.stub_inserts == 2
@@ -64,6 +65,8 @@ def test_l0_never_needs_the_stub_on_a_real_dialogue():
 
 def test_stub_is_identical_under_every_policy():
     msgs = [say("a" * 300)] + call_unit("c0", size=300) + call_unit("c1", size=300)
-    views = [make_manager(p, trigger_budget_B=char_count(msgs) - 1, r=0.3).compact(msgs)[0]
-             for p in ("L1", "L2")]
+    views = [
+        make_manager(p, trigger_budget_B=char_count(msgs) - 1, r=0.3).compact(msgs)[0]
+        for p in ("L1", "L2")
+    ]
     assert views[0][0] == views[1][0] == {"role": "user", "content": STUB_USER_TEXT, "_stub": True}

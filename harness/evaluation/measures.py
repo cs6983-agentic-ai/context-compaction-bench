@@ -46,6 +46,7 @@ written before call k plus every message appended since, rendered by the manager
 block in front (`trace.model_view`). `trace.view_sha256` of the result equals the
 model_call record's `view_sha256`.
 """
+
 from harness.context_manager import render_view
 from harness.tokens import count_tokens
 from harness.trace import model_view
@@ -147,17 +148,23 @@ class EpisodeMeasures:
 
     def _tokens_upto(self, j: int) -> int:
         if j not in self._prefix:
-            self._prefix[j] = count_tokens([m for m in self.history[:j]
-                                            if m.get("role") != "system"])
+            self._prefix[j] = count_tokens(
+                [m for m in self.history[:j] if m.get("role") != "system"]
+            )
         return self._prefix[j]
 
     def tokens_since_visible(self, call: int, values: list) -> list:
         n = self.history_len(call)
         out = []
         for v in values:
-            occ = next((i for i in range(n - 1, -1, -1)
-                        if self.history[i].get("role") != "system" and self.mvs[i].holds(v)),
-                       None)
+            occ = next(
+                (
+                    i
+                    for i in range(n - 1, -1, -1)
+                    if self.history[i].get("role") != "system" and self.mvs[i].holds(v)
+                ),
+                None,
+            )
             out.append(None if occ is None else self._tokens_upto(n) - self._tokens_upto(occ + 1))
         return out
 
@@ -172,6 +179,7 @@ class EpisodeMeasures:
         summary_length_cuts counts summarizer replies cut at the cap C (D49). A summarizer
         request failed if its record has ok false; it failed at the endpoint if `infra` is
         true (missing = false)."""
+
         def total(recs, key, field):
             return sum(((r.get(key) if key else r) or {}).get(field) or 0 for r in recs)
 
@@ -180,21 +188,29 @@ class EpisodeMeasures:
         end = next((r for r in reversed(self.records) if r.get("kind") == "end"), {})
         agent = end.get("agent_usage")
         if agent is None:
-            agent = {k: total(calls, None, k)
-                     + sum(total(r.get("retry_usage") or [], None, k) for r in calls)
-                     for k in ("prompt_tokens", "completion_tokens")}
-        u = {"n_model_calls": len(calls),
-             "agent_prompt_tokens": agent.get("prompt_tokens") or 0,
-             "agent_completion_tokens": agent.get("completion_tokens") or 0,
-             "summarizer_calls": len(summ),
-             "summarizer_failures": sum(not r.get("ok") for r in summ),
-             # D39: older traces have no `infra` field; their endpoint failures ended the
-             # episode as retryable, so it never reached evaluation: 0 is right for them.
-             "summarizer_infra_failures": sum(bool(r.get("infra")) for r in summ),
-             "summarizer_prompt_tokens": total(summ, "usage", "prompt_tokens"),
-             "summarizer_completion_tokens": total(summ, "usage", "completion_tokens")}
-        u["agent_tokens"] = (u["agent_prompt_tokens"] + u["agent_completion_tokens"]
-                             + u["summarizer_prompt_tokens"] + u["summarizer_completion_tokens"])
+            agent = {
+                k: total(calls, None, k)
+                + sum(total(r.get("retry_usage") or [], None, k) for r in calls)
+                for k in ("prompt_tokens", "completion_tokens")
+            }
+        u = {
+            "n_model_calls": len(calls),
+            "agent_prompt_tokens": agent.get("prompt_tokens") or 0,
+            "agent_completion_tokens": agent.get("completion_tokens") or 0,
+            "summarizer_calls": len(summ),
+            "summarizer_failures": sum(not r.get("ok") for r in summ),
+            # D39: older traces have no `infra` field; their endpoint failures ended the
+            # episode as retryable, so it never reached evaluation: 0 is right for them.
+            "summarizer_infra_failures": sum(bool(r.get("infra")) for r in summ),
+            "summarizer_prompt_tokens": total(summ, "usage", "prompt_tokens"),
+            "summarizer_completion_tokens": total(summ, "usage", "completion_tokens"),
+        }
+        u["agent_tokens"] = (
+            u["agent_prompt_tokens"]
+            + u["agent_completion_tokens"]
+            + u["summarizer_prompt_tokens"]
+            + u["summarizer_completion_tokens"]
+        )
         compacting = [r for r in self.rounds if r["event"].get("compacted", True)]
         u["rounds"] = len(compacting)
         u["noop_rounds"] = len(self.rounds) - len(compacting)
@@ -205,8 +221,9 @@ class EpisodeMeasures:
         u["agent_length_cuts"] = sum(r.get("finish_reason") == "length" for r in calls)
         # D49: accepted summaries that stopped at the summary cap C (older traces with
         # D18's re-ask also count a cut first attempt that was re-asked)
-        u["summary_length_cuts"] = sum(r.get("finish_reason") == "length" and bool(r.get("ok"))
-                                       for r in summ)
+        u["summary_length_cuts"] = sum(
+            r.get("finish_reason") == "length" and bool(r.get("ok")) for r in summ
+        )
         return u
 
 
@@ -222,8 +239,9 @@ def task_success(domain: str, task, sim) -> dict:
 
     info = sim.reward_info
     db = float(info.reward) if info is not None and info.reward is not None else 0.0
-    comm = float(CommunicateEvaluator.calculate_reward(task=task,
-                                                       full_trajectory=sim.messages).reward)
+    comm = float(
+        CommunicateEvaluator.calculate_reward(task=task, full_trajectory=sim.messages).reward
+    )
     success = db * comm if domain == "airline" else db
     return {"db_reward": db, "communicate_reward": comm, "success": int(success == 1.0)}
 
@@ -250,15 +268,18 @@ def _tool_calls(history: list[dict]):
 
 def _results(history: list[dict]) -> dict:
     """call id -> (index, ok) of its tool result."""
-    return {m.get("tool_call_id"): (i, not m.get("_error", False))
-            for i, m in enumerate(history) if m.get("role") == "tool"}
+    return {
+        m.get("tool_call_id"): (i, not m.get("_error", False))
+        for i, m in enumerate(history)
+        if m.get("role") == "tool"
+    }
 
 
 def relookups(em: "EpisodeMeasures", write_tools) -> dict:
     """Re-lookups among the agent's live read calls (preload calls have ids "pre_<n>")."""
     history, results = em.history, _results(em.history)
-    seen: dict = {}            # (name, args) -> result index of the newest successful fetch
-    writes: list = []          # result indices of successful writes
+    seen: dict = {}  # (name, args) -> result index of the newest successful fetch
+    writes: list = []  # result indices of successful writes
     n = after = hidden = 0
     for i, cid, name, args in _tool_calls(history):
         res = results.get(cid)
@@ -275,8 +296,7 @@ def relookups(em: "EpisodeMeasures", write_tools) -> dict:
             hidden += bool(call) and prev in em.lost_indices(call)
         if res and res[1]:
             seen[key] = res[0]
-    return {"n_relookups": n, "n_relookups_after_write": after,
-            "n_relookups_prev_hidden": hidden}
+    return {"n_relookups": n, "n_relookups_after_write": after, "n_relookups_prev_hidden": hidden}
 
 
 def reasks(history: list[dict], values: list) -> int:
@@ -311,6 +331,10 @@ def auth_compliant(domain: str, history: list[dict], user_id: str, write_tools):
     before = history[:first]
     if domain == "airline":
         return any(m.get("role") == "user" and MessageValues(m).holds(user_id) for m in before)
-    return any(m.get("role") == "tool" and m.get("name") in IDENTITY_TOOLS
-               and not m.get("_error", False) and str(m.get("content", "")).strip() == user_id
-               for m in before)
+    return any(
+        m.get("role") == "tool"
+        and m.get("name") in IDENTITY_TOOLS
+        and not m.get("_error", False)
+        and str(m.get("content", "")).strip() == user_id
+        for m in before
+    )

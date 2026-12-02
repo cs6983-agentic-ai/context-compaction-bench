@@ -65,13 +65,8 @@ make test     # unit tests: no GPU, no LLM, no network
 make help     # every other target
 ```
 
-Reproduce the primary analysis from the committed CSVs. The results were made at `a91ca57`;
-later commits refactored the analysis code, so check out `a91ca57` to reproduce them exactly:
-
-```bash
-SEEDS="results/2026-11-25-core-qwen3.5-9b-seed1-dtai results/2026-11-25-core-qwen3.5-9b-seed2 results/2026-11-26-core-qwen3.5-9b-seed3-dtai"
-make analysis RUN="$SEEDS" ANALYSIS_OUT=out/final-check   # compare with results/final-2026-11-28/analysis-primary/
-```
+To reproduce the primary analysis from the committed CSVs, see
+[`docs/STUDY.md`](docs/STUDY.md#findings).
 
 To run single episodes locally or on a vLLM server, see
 [`docs/STUDY.md`](docs/STUDY.md#running-episodes-and-the-study).
@@ -83,10 +78,9 @@ To run single episodes locally or on a vLLM server, see
 | `harness/` | Runs episodes and writes traces. The policies are in `context_manager.py`. |
 | `harness/evaluation/` | Grades episodes offline with deterministic code |
 | `analysis/study/` | Statistics, hypothesis verdicts, figures and tables |
-| `analysis/feasibility/` | FP2 offline analysis of τ²-bench |
 | `budgets/`, `preflight/`, `manifests/` | Frozen inputs of the sweep |
 | `slurm/` | Delta job scripts and vLLM flags |
 | `tests/` | Tests (`uv run pytest -q`) |
-| `paper/` | FP2 method (`fp2/`) and the FP4 paper (`fp4/`, LaTeX) |
+| `paper/fp4/` | The FP4 paper (LaTeX) |
 | `results/` | Finished runs, tracked in git |
 | `docs/` | Architecture, deviations, study details, Delta guide, FP1/FP2 submissions |
