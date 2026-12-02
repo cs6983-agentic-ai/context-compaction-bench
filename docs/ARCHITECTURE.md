@@ -2,21 +2,21 @@
 
 This is the map for the FP7 live code walkthrough. It says what each file does, how the files
 hand data to each other, and how one episode moves through the code from a manifest row to a
-row in a CSV. Every function and file named here exists in the repo at the time of writing
-(branch `fp4`, after commit `6879b64`). Parts that are planned but not built yet are marked
-**not built** or **in progress**.
+row in a CSV. Every file named here exists after the 2026-12-01 cleanup. Line counts in the
+headings are from commit `6879b64`; most files have grown since (`wc -l` gives today's).
 
-The design behind it is `docs/superpowers/specs/2026-11-19-fp4-design.md` (cited "spec §n").
-The method it implements is `paper/fp2/method.md` (cited "FP2 §n"). Every place where the code
-departs from either one is listed in `docs/DEVIATIONS.md` (cited "D1"–"D67").
+The design behind it is the spec (cited "spec §n"); the method is FP2 (cited "FP2 §n"). Every
+place where the code departs from either one is listed in `docs/DEVIATIONS.md` (cited
+"D1"–"D68"). The final analysis is `results/final-2026-11-28/` (seeds 1-3).
 
-*Update 2026-11-28:* the state table in §2 and the run and seed lines below are current as of
-the final analysis (seeds 1-3, `results/final-2026-11-28/`). Other sections still describe the code at `6879b64`.
+Spec §n = `docs/superpowers/specs/2026-11-19-fp4-design.md` and FP2 §n = `paper/fp2` (`method.md`);
+both removed in the 2026-12-01 cleanup — read them with `git show b3243116:<path>`; FP2 is also
+`docs/submissions/FP2_Group3_Related_Work_Method.pdf`. The same applies to
+`results/2026-11-22-serve-check`, `-11-23-smoke`, `-11-24-pilot` and `analysis/feasibility`.
 
 Contents
 
 1. [The big picture: three layers and their files](#1-the-big-picture-three-layers-and-their-files)
-2. [What is built and what is not](#2-what-is-built-and-what-is-not)
 3. [Layer 1: the harness (`harness/`)](#3-layer-1-the-harness-harness)
 4. [Layer 2: the evaluator (`harness/evaluation/`)](#4-layer-2-the-evaluator-harnessevaluation)
 5. [Layer 3: the analysis (`analysis/study/`)](#5-layer-3-the-analysis-analysisstudy)
@@ -25,8 +25,6 @@ Contents
 8. [The trace format](#8-the-trace-format)
 9. [How to verify the claims: which test proves what](#9-how-to-verify-the-claims-which-test-proves-what)
 10. [Frozen artefacts and where they live](#10-frozen-artefacts-and-where-they-live)
-11. [Module sizes](#11-module-sizes)
-12. [Known gaps between the spec and the code](#12-known-gaps-between-the-spec-and-the-code)
 
 ---
 
@@ -59,8 +57,8 @@ and the analysis can be built, fixed and re-run on a laptop from committed trace
                                            ─────────────────────────────────────────────
                                            matching.py   gold write <-> agent call, labels
                                            provenance.py where each gold value came from
-                                           measures.py   view reconstruction (+ more, planned)
-                                           run_eval.py   CLI (in progress)
+                                           measures.py   view reconstruction and per-episode measures
+                                           run_eval.py   CLI
                                                        │
                                                        │  results/<run>/eval/
                                                        │    episodes.csv  gold_writes.csv
@@ -85,37 +83,10 @@ The file contracts between the layers:
 | `<id>.sim.json.gz`: τ²'s `SimulationRun` (every message, tool errors, usage, termination) | `episode.run_one` | `measures.reconstruct_view`, `tau2_adapter.load_simulation`, the evaluator | τ²'s data model; spec §6.7 |
 | `<id>.trace.jsonl.gz`: our records (`meta`, `compaction`, `summarizer_call`, `model_call`, `early_end`, `end`) | `trace.TraceWriter` | `measures.reconstruct_view`, `viewer.py`, `sweep.py` (resume) | `harness/trace.py` docstring, schema version 1 (frozen) |
 | `run.json`, `attempts.csv` | `runlog.RunRecord`, `runlog.AttemptLog`, merged by `runlog.collect` | the user (provenance, SU) | `harness/runlog.py` docstring |
-| `eval/*.csv` | `run_eval.py` (in progress) using `matching.episode_rows` | `analysis/study/__main__.py` | column lists in the `matching.py` docstring and the `figures.py` docstring |
+| `eval/*.csv` | `run_eval.py` using `matching.episode_rows` | `analysis/study/__main__.py` | column lists in the `matching.py` docstring and the `figures.py` docstring |
 
 Layers 2 and 3 still need the τ² clone, because the evaluator reads the initial databases and
 the gold writes from it (spec §7).
-
----
-
-## 2. What is built and what is not
-
-| Part | Spec tier | State |
-|---|---|---|
-| Defects 1–9 fixed, each behind a test | MUST | built (see §9) |
-| Tokenizer in the model's chat format, frozen budgets, step cap | MUST | built; `budgets/` committed |
-| Airline + per-order retail preload, preflight over 129 tasks | MUST | built; `preflight/` committed |
-| L0–L4 policies, L3/L4 summarizer with the system-block summary | MUST | built |
-| Agent robustness (empty reply, overflow, infra errors) | MUST | built |
-| Trace format v1 + exact view reconstruction | MUST | built |
-| Resumable sweep, `run.json`, `attempts.csv`, SLURM scripts | MUST | built |
-| Offline firing replay + `make reproduce` for budgets and replay | MUST | built; `results/replay/` committed |
-| Smoke test runner (`harness/smoke.py`, `slurm/smoke.sbatch`) | MUST | built; run in `results/2026-11-23-smoke-qwen3.5-9b/` (gate G1) |
-| Pilot and sweep runs | MUST | pilot + canary in `results/2026-11-24-pilot-qwen3.5-9b/` (gate G2); sweep seeds 1–3 done (`results/2026-11-25-core-qwen3.5-9b-seed1-dtai/`, `-seed2/`, `results/2026-11-26-core-qwen3.5-9b-seed3-dtai/`; D53, D54, D56); final analysis in `results/final-2026-11-28/` (PREREG A4) |
-| Evaluator: matching, labels, leaf scoring | MUST | built (`matching.py`) |
-| Evaluator: instruction-level provenance, `CustomerIndex` | MUST | built (`provenance.py`) |
-| Evaluator: per-episode provenance label (H2's primary stratifier) | MUST | built (`provenance.episode_labels`) |
-| Evaluator: value-in-context, under-pressure, tokens-since-visible, confusion rates, success, tokens | MUST | built (`measures.py`, `run_eval.py`) |
-| `run_eval.py` CLI writing `eval/*.csv` | MUST | built (`make eval`) |
-| Statistics core, hypothesis verdicts, F1/F3/F5/F7/T1/T9 | MUST | built; verdict thresholds follow the approved `PREREG.md` |
-| `analysis/study/PREREG.md` (approved, frozen) | MUST | done: approved 2026-11-20, frozen before the pilot (commit `ee1160d`) |
-| Viewer showing the context before/after each compaction | SHOULD | minimal FP3 table viewer; the full viewer is in progress |
-| Annotation tooling (`analysis/annotate/`) | SHOULD | built; labelling not done yet (needs teammates) |
-| `numbers.tex`, remaining figures, GEE | SHOULD | built (`numbers.py`, `present.py`, `gee.py`) |
 
 ---
 
@@ -182,7 +153,7 @@ context_manager → summarizer → agent → errors → trace → sweep. The res
   (new gate, D8).
 - **Key functions:** `replay_trial`, `replay_all`, `request_match` with `REQUEST_TERMS`.
 - **Output:** `results/replay/<model>.json` and `<model>.first_fire.csv` (committed).
-- **Spec:** §6.2, §11 gate G2.
+- **Spec:** §6.2.
 
 ### `preflight.py` — checks over all 129 tasks before any GPU run (200 lines)
 - **Purpose:** prove the inputs are sound before spending SU. Per task (`check_task`): every
@@ -249,8 +220,7 @@ The heart of the study. One **stateful** manager per episode.
   hard-cut to the cap C with our tokenizer (`cut_to`); empty reply or exception, infrastructure errors included → return `text=None` (`infra`
   set for an endpoint failure), so the manager keeps the old summary and drops the units it
   would have folded; the episode goes on and is not re-run (D39, which replaces D19).
-- **Implementations:** `Summarizer` is a protocol. `FakeSummarizer` is scripted (tests).
-  `LiteLLMSummarizer` calls the agent's own model at T = 0 with the episode seed.
+- **Implementations:** `FakeSummarizer` is scripted (tests). `LiteLLMSummarizer` calls the agent's own model at T = 0 with the episode seed.
 - **Cap:** `summary_cap(B, r)` = min(512, ⌊0.25·r·B⌋).
 - **Prompts:** `harness/prompts/summarize_L3.txt`, `summarize_L4.txt`; hashed by
   `prompt_sha256` into the trace meta.
@@ -311,10 +281,9 @@ The heart of the study. One **stateful** manager per episode.
 ### Smaller files
 | File | Lines | What it does |
 |---|---|---|
-| `run.py` | 127 | `python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1` runs one episode (`--study`: the core manifest's tokenizer, budgets and step cap; thinking off for Ollama models); `python -m harness.run sweep|preflight|budgets|replay ...` forwards to those modules. |
-| `smoke.py` | 234 | the Nov 21 smoke test (spec §10): n retail tasks × {L0, L2} at seed 0, vLLM metrics before/after, projected sweep cost (`summarize`, `metric_deltas`). |
+| `run.py` | 127 | `python -m harness.run --task 0 --policy L2 --r 0.5 --seed 1` runs one episode (`--study`: the core manifest's tokenizer, budgets and step cap; thinking off for Ollama models). |
 | `reproduce.py` | 84 | `compare_budgets`, `compare_replay`: rebuilt files must equal the committed ones (`make reproduce`, spec §8, D26). |
-| `viewer.py` | 38 | trace → one HTML table, one row per record (FP3 viewer; the before/after viewer is in progress). |
+| `viewer.py` | 479 | trace → one HTML page per episode: the sawtooth, one row per call, the context before and after each compaction. |
 
 ---
 
@@ -338,18 +307,18 @@ The heart of the study. One **stateful** manager per episode.
 ### `provenance.py` — where did each gold value come from? (419 lines, over the 300 target)
 - **Purpose:** label each gold argument value (leaf) by where it appears: in the customer's
   instructions (`user`), in a read-tool output (`tool`), both, or neither (`derived`).
-  Ported from `analysis/feasibility/scripts/provenance.py`.
+  Ported from the FP2 feasibility script (`analysis/feasibility`, removed; see the header).
 - **Key functions:** `in_text`, `leaf_values`, `label_leaf`, `instruction_labels`,
   `domain_report`; `CustomerIndex.build` / `customer_index` (all of the customer's records on
   the initial DB, for same-customer confusion).
-- **Not built:** `episode_labels` (the per-episode label H2 uses) raises `NotImplementedError`.
+- **`episode_labels`:** the per-episode label H2 uses as its stratifier.
 - **Spec:** §6.10 Provenance, Same-customer confusion; §14 regression test.
 
 ### `measures.py` — per-episode measures (51 lines)
-- **Built:** `reconstruct_view(trace_records, sim, call)` rebuilds exactly what the agent saw at
+- `reconstruct_view(trace_records, sim, call)` rebuilds exactly what the agent saw at
   any model call: the last compaction snapshot before the call plus every message appended
   since, rendered by the manager's own `render_view` (D14).
-- **Not built:** value-in-context, under-pressure, tokens-since-visible, re-lookups, success
+- It also computes value-in-context, under-pressure, tokens-since-visible, re-lookups, success
   and token columns (spec §6.10).
 
 ### `run_eval.py` — the evaluator CLI
@@ -414,29 +383,13 @@ any change is a dated amendment appended in its §14 (spec §9).
 | `slurm/common.sh` | shared paths and environment for every job |
 | `slurm/serve_vllm.sh` | `start_vllm`, `wait_vllm`, `stop_vllm`, `model_revision`, `server_info`: every vLLM flag lives here (spec §6.9) |
 | `slurm/models/qwen3-8b.env`, `qwen3.5-9b.env` | per-model repo, served name, tool parser, extra flags |
-| `slurm/serve_check.sbatch` | one short job: start the server, answer `/v1/models` |
-| `slurm/smoke.sbatch` | the smoke test job (`harness.smoke`) |
 | `slurm/sweep.sbatch` | 10-task array; each task serves the model on 1 GPU and runs one shard |
 | `slurm/fp4jobs.sh` | login-node helper: `status`, `watch`, `submit`, `out`, `info`, `history`, `cancel` |
 
 The harness runs **inside the same SLURM job** as vLLM and talks to it on `127.0.0.1:8000`.
 The step-by-step guide is `docs/setup/delta.md`; job handling is `docs/setup/delta-jobs.md`.
 
-Makefile targets (`make help` lists them):
-
-| Target | Where | What |
-|---|---|---|
-| `setup` | laptop | pinned τ² clone, `uv sync`, pinned tokenizers |
-| `test` / `test-integration` | laptop | unit tests / tokenizer calibration and all-129-task checks |
-| `preflight MODEL=...` | laptop | writes `preflight/<model>.json` |
-| `budgets`, `replay` | laptop | rebuild into `out/reproduce/` and compare with the frozen files |
-| `reproduce [RUN=...]` | laptop | `replay` for both models (budgets → firing replay); with `RUN=`, also `eval` and `analysis` of that run |
-| `sweep-local` | laptop + server | first `LIMIT` episodes against `API_BASE` |
-| `smoke`, `sweep SEEDS=1` | Delta login node | `sbatch` the smoke job / the sweep array |
-| `collect RUN=...` | anywhere | merge a sweep's per-invocation logs |
-| `eval RUN=...` | laptop | `run_eval` → `<run>/eval/*.csv` + `eval/exclusions.json` (`TOKENIZER=`, `EXCLUSIONS=`) |
-| `a2 RUN=...` | laptop | `analysis.study.first_turn --write` → rule A2 entries and the scanned seeds (`a2_scanned_seeds`) in `analysis/study/exclusions.json`; `analysis` refuses a seed not scanned |
-| `analysis RUN=...` | laptop | `analysis.study` → `<run>/analysis/` figures, tables, `hypotheses.json`, `numbers.tex` (`N_BOOT=`) |
+Makefile targets: `make help` lists them; `docs/STUDY.md` shows the order to run them in.
 
 ---
 
@@ -495,7 +448,7 @@ Step by step, with file:line at commit `6879b64`:
    writes the `end` record and renames the trace. Only now is the episode "done".
 9. **Evaluation (layer 2, offline).** `matching.evaluate_task_episode` labels the gold writes
    from the sim's messages; `measures.reconstruct_view` can rebuild the view at any call from
-   the trace + sim; `run_eval.py` (in progress) writes the CSV rows.
+   the trace + sim; `run_eval.py` writes the CSV rows.
 10. **Analysis (layer 3, offline).** `python -m analysis.study --run results/<run>` turns
     `eval/episodes.csv` into F1/F3/F5/F7, T1 and T9.
 
@@ -548,9 +501,7 @@ The trace stores message indices, never message text; the text is in `<id>.sim.j
 
 ## 9. How to verify the claims: which test proves what
 
-`uv run pytest -q` runs the unit tests (no GPU, no LLM, no network; 1,186 passed on
-2026-11-27). `uv run pytest -q -m
-integration` adds the tokenizer calibration and the all-129-task checks.
+`uv run pytest -q` runs the unit tests (no GPU, no LLM, no network). `uv run pytest -q -m integration` adds the tokenizer calibration and the all-129-task checks.
 
 | Claim | Test |
 |---|---|
@@ -564,11 +515,11 @@ integration` adds the tokenizer calibration and the all-129-task checks.
 | Defect 8: empty replies and errors end episodes cleanly | `tests/test_agent_robustness.py`, `tests/test_errors.py`, `tests/test_agent_termination.py` |
 | Defect 9: one install path, τ² from the pinned clone | `tests/test_install.py::test_tau2_imported_from_pinned_clone` |
 | Token counts match the real chat templates | `tests/test_tokens_calibration.py` (integration) |
-| A gold replay scores 1.0 with every write correct | `tests/test_scripted_gold_episode.py` |
+| A gold replay scores 1.0 with every write correct | `tests/test_matching_tau2.py::test_gold_replay_is_all_correct` |
 | View reconstruction equals the logged hash at every call | `tests/test_trace_reconstruction.py::test_reconstructed_view_hash_equals_logged_hash_at_every_call` |
 | L3/L4 summaries: cap, length cuts (no re-ask, D49), failure rules | `tests/test_summarizer.py`, `test_summarizer_rounds.py`, `test_context_manager_summary.py`, `test_scripted_summary_episode.py` |
-| Matching labels mutated replays correctly | `tests/test_matching_tau2.py` (dropped write, swapped payment, wrong order) |
-| Provenance labeler reproduces the FP2 analysis | `tests/test_provenance_tau2.py::test_rows_reproduce_provenance_json` |
+| Matching labels missing, wrong-argument and extra writes correctly | `tests/test_matching.py::test_missing_write_leaves_are_all_wrong`, `test_wrong_leaf_on_the_same_record_is_wrong_argument`, `test_another_record_is_missing_plus_extra` |
+| Provenance labeler reproduces the FP2 analysis | `tests/test_provenance_tau2.py::test_report_reproduces_provenance_json` |
 | Bootstrap recovers a planted 15-pp effect; Holm matches statsmodels | `tests/test_stats.py::test_bootstrap_recovers_planted_15pp_effect`, `test_holm_matches_statsmodels` |
 | Every hypothesis branch | `tests/test_hypotheses.py` |
 | Sweep refuses to start without its inputs; resumes | `tests/test_sweep_guards.py`, `tests/test_sweep_execution.py` |
@@ -588,48 +539,5 @@ integration` adds the tokenizer calibration and the all-129-task checks.
 | Summarizer prompts | `harness/prompts/summarize_L3.txt`, `summarize_L4.txt` | hash in every trace's meta |
 | vLLM flags | `slurm/serve_vllm.sh`, `slurm/models/*.env` | recorded per job in `logs/.../server.json` |
 | Pre-registration | `analysis/study/PREREG.md` (approved 2026-11-20, frozen) | spec §9 |
-| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D67 |
+| Deviations | `docs/DEVIATIONS.md` | dated entries D1–D68 |
 | Runs | `results/<run>/` (see `results/README.md`) | immutable once committed |
-
----
-
-## 11. Module sizes
-
-Line counts (`wc -l`). The spec aims for about 300 lines per module; the ones over are flagged.
-
-| Module | Lines | | Module | Lines | |
-|---|---:|---|---|---:|---|
-| `harness/agent.py` | 121 | | `harness/smoke.py` | 234 | |
-| `harness/budgets.py` | 275 | | `harness/summarizer.py` | 284 | |
-| `harness/config.py` | 54 | | `harness/sweep.py` | 484 | **> 300** |
-| `harness/context_manager.py` | 405 | **> 300** | `harness/tau2_adapter.py` | 425 | **> 300** |
-| `harness/episode.py` | 319 | **> 300** | `harness/tokens.py` | 229 | |
-| `harness/errors.py` | 85 | | `harness/trace.py` | 153 | |
-| | | | `harness/viewer.py` | 38 | |
-| `harness/preflight.py` | 200 | | `harness/evaluation/matching.py` | 491 | **> 300** |
-| `harness/replay.py` | 164 | | `harness/evaluation/provenance.py` | 419 | **> 300** |
-| `harness/reproduce.py` | 84 | | `harness/evaluation/measures.py` | 51 | |
-| `harness/run.py` | 63 | | `analysis/study/stats.py` | 481 | **> 300** |
-| `harness/runlog.py` | 224 | | `analysis/study/hypotheses.py` | 540 | **> 300** |
-| `analysis/study/__main__.py` | 73 | | `analysis/study/figures.py` | 628 | **> 300** |
-
-The large ones are long mostly because their docstrings define the contracts (columns, rules,
-record fields) in place. If time allows, `figures.py` and `sweep.py` (CLI vs runner) are the
-easiest to split.
-
----
-
-## 12. Known gaps between the spec and the code
-
-Things a reviewer may ask about at the walkthrough. None of them changes a committed number.
-
-- **Evaluator and analysis choices** (exact DP matching, extra items, unanswered calls,
-  provenance port, under pressure, re-asks, re-lookups, GEE) are DEVIATIONS D27–D34.
-- **Summarizer prompt provenance.** Spec §6.4 says the prompt is the OpenHands condenser prompt,
-  committed verbatim with its URL, commit and licence. The prompt files say the wording is
-  ours, and those fields are still `TODO(user)`.
-- **Rendered prompts per run.** Spec §8 wants the rendered agent and simulator prompts saved
-  under `results/<run>/prompts/`; today only their hashes are in each trace's `meta`.
-- **vLLM environment freeze.** Spec §6.9 names `env/delta-vllm.txt`; the Delta guide writes it
-  to `~/ccb-results/env/` on Delta, and it is not committed in the repo yet.
-- **Module sizes.** Nine modules are over the ~300-line target (§11).

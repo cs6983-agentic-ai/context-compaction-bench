@@ -2,6 +2,7 @@
 message content is '' (the simulator's first turn crashed τ², L3/L4 summaries came back empty).
 `harness.run` turns thinking off for Ollama only. These tests read the request bodies LiteLLM
 actually sends, to a local stand-in server, with and without the switch."""
+
 import json
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -12,13 +13,24 @@ from litellm.llms.ollama.chat.transformation import OllamaChatConfig
 
 from harness import run as run_cli
 
-OLLAMA_REPLY = {"model": "m", "created_at": "2026-11-27T00:00:00Z", "done": True,
-                "message": {"role": "assistant", "content": "hi"},
-                "prompt_eval_count": 1, "eval_count": 1}
-OPENAI_REPLY = {"id": "x", "object": "chat.completion", "created": 0, "model": "m",
-                "choices": [{"index": 0, "finish_reason": "stop",
-                             "message": {"role": "assistant", "content": "hi"}}],
-                "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2}}
+OLLAMA_REPLY = {
+    "model": "m",
+    "created_at": "2026-11-27T00:00:00Z",
+    "done": True,
+    "message": {"role": "assistant", "content": "hi"},
+    "prompt_eval_count": 1,
+    "eval_count": 1,
+}
+OPENAI_REPLY = {
+    "id": "x",
+    "object": "chat.completion",
+    "created": 0,
+    "model": "m",
+    "choices": [
+        {"index": 0, "finish_reason": "stop", "message": {"role": "assistant", "content": "hi"}}
+    ],
+    "usage": {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+}
 
 
 @pytest.fixture
@@ -30,8 +42,9 @@ def server():
     class Handler(BaseHTTPRequestHandler):
         def do_POST(self):
             bodies.append(json.loads(self.rfile.read(int(self.headers["Content-Length"]))))
-            out = json.dumps(OLLAMA_REPLY if self.path.endswith("/api/chat")
-                             else OPENAI_REPLY).encode()
+            out = json.dumps(
+                OLLAMA_REPLY if self.path.endswith("/api/chat") else OPENAI_REPLY
+            ).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(out)))
@@ -55,14 +68,21 @@ def switch(monkeypatch):
 
 
 def send(model, api_base, **kw):
-    litellm.completion(model=model, api_base=api_base, num_retries=0, timeout=10,
-                       messages=[{"role": "user", "content": "hello"}], temperature=0.0, **kw)
+    litellm.completion(
+        model=model,
+        api_base=api_base,
+        num_retries=0,
+        timeout=10,
+        messages=[{"role": "user", "content": "hello"}],
+        temperature=0.0,
+        **kw,
+    )
 
 
 def test_ollama_requests_ask_for_no_thinking(server, switch):
     base, bodies = server
     send("ollama_chat/qwen3.5:9b", base)
-    assert "think" not in bodies[-1]          # LiteLLM alone: Ollama's default (think on)
+    assert "think" not in bodies[-1]  # LiteLLM alone: Ollama's default (think on)
     switch()
     send("ollama_chat/qwen3.5:9b", base)
     assert bodies[-1]["think"] is False
@@ -106,6 +126,14 @@ def test_vllm_only_run_skips_the_ollama_patch(monkeypatch):
     monkeypatch.setattr(run_cli, "quiet_logs", lambda: None)
     monkeypatch.setattr(run_cli, "ollama_think_off", lambda: calls.append("think_off"))
     monkeypatch.setattr(run_cli, "run_one", lambda cfg: {})
-    run_cli.main(["--task", "0", "--model", "hosted_vllm/qwen3.5-9b",
-                  "--user-model", "hosted_vllm/qwen3.5-9b"])
+    run_cli.main(
+        [
+            "--task",
+            "0",
+            "--model",
+            "hosted_vllm/qwen3.5-9b",
+            "--user-model",
+            "hosted_vllm/qwen3.5-9b",
+        ]
+    )
     assert calls == []

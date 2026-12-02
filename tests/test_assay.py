@@ -7,13 +7,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from analysis.study import assay
+from analysis.study import assay, stats
 from analysis.study import figures as fg
 from analysis.study import hypotheses as hy
 from analysis.study import numbers as nb
 from analysis.study import report as rp
 from analysis.study import secondary as sec
-from analysis.study import stats
 from tests.test_numbers import NA, parse
 from tests.test_secondary import _cli, make_sec_run
 
@@ -33,10 +32,11 @@ def make_assay_run(seed: int = 0):
     eps, lv = make_sec_run(seed)
     meta = eps.set_index("episode_id")[["domain", "task", "seed", "policy", "r"]]
     j = lv.join(meta, on="episode_id")
-    out = (((j["leaf_index"] == 0) & ((j["task"].astype(int) + j["seed"] + j["gold_index"]) % 3
-                                      == 0))
-           | ((j["leaf_index"] == 1) & (j["policy"] == "L1") & np.isclose(j["r"], 0.3))
-           | (j["leaf_index"] == 3))
+    out = (
+        ((j["leaf_index"] == 0) & ((j["task"].astype(int) + j["seed"] + j["gold_index"]) % 3 == 0))
+        | ((j["leaf_index"] == 1) & (j["policy"] == "L1") & np.isclose(j["r"], 0.3))
+        | (j["leaf_index"] == 3)
+    )
     out &= j["policy"] != "L0"
     vic = (~out).astype(object)
     vic[(j["leaf_index"] == 2) & (j["domain"] == "airline") & (j["policy"] == "L4")] = None
@@ -44,8 +44,9 @@ def make_assay_run(seed: int = 0):
     lv["value_in_context"] = vic.to_numpy()
     eps = eps.copy()
     n = eps["n_gold_writes"]
-    eps["n_pressure"] = np.select([eps["policy"].isin(["L1", "L3"]),
-                                   eps["policy"].isin(["L2", "L4"])], [n, n - 1], 0)
+    eps["n_pressure"] = np.select(
+        [eps["policy"].isin(["L1", "L3"]), eps["policy"].isin(["L2", "L4"])], [n, n - 1], 0
+    )
     return eps, lv
 
 
@@ -55,11 +56,15 @@ def _by_hand(eps, lv):
     off = hi[hi["value_in_context"].map(lambda v: v is False or str(v) == "False")]
     w = off[["episode_id", "gold_index", "write_label"]].drop_duplicates()
     n = w.groupby("episode_id").size()
-    lab = {k: w[w["write_label"] == k].groupby("episode_id").size()
-           for k in ("missing", "wrong-argument", "correct")}
+    lab = {
+        k: w[w["write_label"] == k].groupby("episode_id").size()
+        for k in ("missing", "wrong-argument", "correct")
+    }
     ids = eps["episode_id"]
-    return (ids.map(n).fillna(0).to_numpy(),
-            {k: ids.map(v).fillna(0).to_numpy() for k, v in lab.items()})
+    return (
+        ids.map(n).fillna(0).to_numpy(),
+        {k: ids.map(v).fillna(0).to_numpy() for k, v in lab.items()},
+    )
 
 
 @pytest.fixture(scope="module")
@@ -91,6 +96,7 @@ def _compacting(d, policies=COMPACTING, r=None):
 
 # --- per-episode columns -------------------------------------------------------------------------
 
+
 def test_prepare_counts_each_write_with_a_high_info_value_out_of_view_once(data):
     df, lv, _ = data
     d, skipped = assay.prepare(df, lv)
@@ -100,8 +106,7 @@ def test_prepare_counts_each_write_with_a_high_info_value_out_of_view_once(data)
     assert (d["n_niv_missing"].to_numpy() == lab["missing"]).all()
     assert (d["n_niv_wrong"].to_numpy() == lab["wrong-argument"]).all()
     assert (d["n_niv_correct"].to_numpy() == lab["correct"]).all()
-    assert (d["n_niv_missing"] + d["n_niv_wrong"] + d["n_niv_correct"]
-            == d["n_not_in_view"]).all()
+    assert (d["n_niv_missing"] + d["n_niv_wrong"] + d["n_niv_correct"] == d["n_not_in_view"]).all()
     # L0 never; the low-information leaf 3 alone never; at most one per write
     assert (d.loc[d["policy"] == "L0", "n_not_in_view"] == 0).all()
     assert (d["n_not_in_view"] <= d["n_gold_writes"]).all()
@@ -134,6 +139,7 @@ def test_prepare_skips_without_its_columns(data):
 
 # --- the table -----------------------------------------------------------------------------------
 
+
 def test_table_layout(data, result):
     df, _, _ = data
     t = result["table"]
@@ -164,7 +170,7 @@ def test_pooled_row_is_a_ratio_of_sums_over_l1_l4(data, result):
     assert row["missing_point"] + row["wrong_point"] + row["correct_point"] == pytest.approx(1)
     for k in ("pressure", "niv", "missing", "wrong", "correct"):
         assert row[f"{k}_lo"] <= row[f"{k}_point"] <= row[f"{k}_hi"]
-    assert row["niv_point"] < row["pressure_point"]      # the two readings of "pressure" differ
+    assert row["niv_point"] < row["pressure_point"]  # the two readings of "pressure" differ
 
 
 def test_pressure_column_equals_hypotheses_pi2(data, result):
@@ -204,8 +210,9 @@ def test_per_r_and_per_policy_rows(data, result):
         n, _ = _by_hand(d, lv)
         row = _row(t, policies=p)
         assert row["niv_point"] == pytest.approx(n.sum() / d["n_gold_writes"].sum())
-        assert row["pressure_point"] == pytest.approx(d["n_pressure"].sum()
-                                                      / d["n_gold_writes"].sum())
+        assert row["pressure_point"] == pytest.approx(
+            d["n_pressure"].sum() / d["n_gold_writes"].sum()
+        )
     # L1 at r = 0.3 has every write out of view
     l1 = _compacting(df, policies=("L1",))
     assert _row(t, policies="L1")["niv_point"] > _row(t, policies="L2")["niv_point"]
@@ -236,11 +243,12 @@ def test_an_incomplete_seed_is_left_out(data):
 
 # --- macros and report ---------------------------------------------------------------------------
 
+
 def test_macros(result):
     full, empty = assay.macros(result), assay.macros(None)
     assert list(full) == list(empty)
     assert all(m.value == NA for m in empty.values())
-    nb.merge(nb.evaluation_numbers(None), sec.macros(None), full)      # no clash
+    nb.merge(nb.evaluation_numbers(None), sec.macros(None), full)  # no clash
     m = parse(nb.render(full))
     t = result["table"]
     row = _row(t)
@@ -254,8 +262,9 @@ def test_macros(result):
     assert m["NotInViewWrites"] == nb.count(row["n_not_in_view"])
     assert m["NotInViewDecisions"] == nb.count(row["n_gold_writes"])
     assert m["NotInViewShareAirline"] == nb.pct(_row(t, scope="airline")["niv_point"])
-    assert m["NotInViewShareRetailCI"] == nb.ci(_row(t, scope="retail")["niv_lo"],
-                                                _row(t, scope="retail")["niv_hi"], nb.pct)
+    assert m["NotInViewShareRetailCI"] == nb.ci(
+        _row(t, scope="retail")["niv_lo"], _row(t, scope="retail")["niv_hi"], nb.pct
+    )
     assert m["NotInViewShareRZeroPointThree"] == nb.pct(_row(t, r="0.3")["niv_point"])
     assert m["NotInViewShareLOne"] == nb.pct(_row(t, policies="L1")["niv_point"])
     assert m["NotInViewSeeds"] == "1, 2"
@@ -285,11 +294,14 @@ def test_report_facts_add_rows_and_the_d31_sentence(result):
 
 # --- CLI -----------------------------------------------------------------------------------------
 
+
 def test_cli_writes_t18_in_both_variants(tmp_path, capsys):
     eps, lv = make_assay_run()
     assert _cli(tmp_path, eps, lv) == 0
-    assert _cli(tmp_path, eps, lv, "--keep-a2", "--compare-with",
-                str(tmp_path / "run" / "analysis")) == 0
+    assert (
+        _cli(tmp_path, eps, lv, "--keep-a2", "--compare-with", str(tmp_path / "run" / "analysis"))
+        == 0
+    )
     capsys.readouterr()
     prim, sens = tmp_path / "run" / "analysis", tmp_path / "run" / "analysis-keepA2"
     tp, ts = (pd.read_csv(o / "tables" / f"{assay.TABLE}.csv") for o in (prim, sens))
@@ -310,8 +322,7 @@ def test_cli_writes_t18_in_both_variants(tmp_path, capsys):
 def test_cli_without_value_in_context_skips_and_leaves_macros_na(tmp_path, capsys):
     eps, lv = make_assay_run()
     assert _cli(tmp_path, eps, lv.drop(columns=["value_in_context"])) == 0
-    assert "skip A4 value not in view: leaves.csv lacks value_in_context" in \
-        capsys.readouterr().out
+    assert "skip A4 value not in view: leaves.csv lacks value_in_context" in capsys.readouterr().out
     out = tmp_path / "run" / "analysis"
     assert not (out / "tables" / f"{assay.TABLE}.csv").exists()
     assert parse((out / "numbers.tex").read_text())["NotInViewShare"] == NA

@@ -30,14 +30,26 @@ import re
 import statistics
 import sys
 
-COUNTS = ("episodes", "calls", "text", "folded", "dropped_text", "fired", "compacted",
-          "rounds_fold_text", "folded_digit")
+COUNTS = (
+    "episodes",
+    "calls",
+    "text",
+    "folded",
+    "dropped_text",
+    "fired",
+    "compacted",
+    "rounds_fold_text",
+    "folded_digit",
+)
 
 
 def is_live_call(m: dict) -> bool:
     tcs = m.get("tool_calls") or []
-    return bool(m.get("role") == "assistant" and tcs
-                and not all(str(tc.get("id", "")).startswith("pre_") for tc in tcs))
+    return bool(
+        m.get("role") == "assistant"
+        and tcs
+        and not all(str(tc.get("id", "")).startswith("pre_") for tc in tcs)
+    )
 
 
 def has_text(m: dict) -> bool:
@@ -49,8 +61,9 @@ def empty() -> dict:
     return {**{k: 0 for k in COUNTS}, "folded_tokens": [], "examples": []}
 
 
-def scan_episode(history: list[dict], records: list[dict], count, eid: str = "",
-                 into: dict | None = None) -> dict:
+def scan_episode(
+    history: list[dict], records: list[dict], count, eid: str = "", into: dict | None = None
+) -> dict:
     """Add one L4 episode's counts to `into` (a new `empty()` if None) and return it.
     `history` are bridge dicts, `records` the trace records, `count(str) -> int` tokens."""
     s = empty() if into is None else into
@@ -86,9 +99,9 @@ def scan_episode(history: list[dict], records: list[dict], count, eid: str = "",
 
 def scan_run(run: str, into: dict | None = None) -> dict:
     """Counts over every L4 trace in `run`/episodes (needs τ² and the pinned tokenizer)."""
+    from harness import tokens
     from harness.evaluation.measures import history_dicts
     from harness.tau2_adapter import load_simulation
-    from harness import tokens
     from harness.trace import read_trace
 
     s = empty() if into is None else into
@@ -112,10 +125,13 @@ def scan_run(run: str, into: dict | None = None) -> dict:
 def summarize(s: dict) -> dict:
     t = s["folded_tokens"]
     out = {k: s[k] for k in COUNTS}
-    out.update(text_share=round(s["text"] / s["calls"], 4) if s["calls"] else None,
-               folded_share_of_text=round(s["folded"] / s["text"], 4) if s["text"] else None,
-               tok_median=statistics.median(t) if t else None, tok_max=max(t) if t else None,
-               tok_sum=sum(t))
+    out.update(
+        text_share=round(s["text"] / s["calls"], 4) if s["calls"] else None,
+        folded_share_of_text=round(s["folded"] / s["text"], 4) if s["text"] else None,
+        tok_median=statistics.median(t) if t else None,
+        tok_max=max(t) if t else None,
+        tok_sum=sum(t),
+    )
     return out
 
 

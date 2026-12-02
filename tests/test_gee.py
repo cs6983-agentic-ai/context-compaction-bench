@@ -12,7 +12,7 @@ RS = (0.3, 0.5, 0.7)
 # Planted conditional log-odds vs L0 (accuracy); higher r keeps more history, so it helps.
 BASE = {"L1": -1.2, "L2": -0.6, "L3": -0.2, "L4": -0.4}
 R_SLOPE = 1.0
-DOMAIN = -0.5   # retail vs airline
+DOMAIN = -0.5  # retail vs airline
 
 
 def _effect(policy, r):
@@ -40,22 +40,31 @@ def synthetic(n_air=12, n_ret=36, sigma=0.5, seed=0, intercept=1.0, base=None):
                     pr = 1 / (1 + np.exp(-eta))
                     k = int(rng.binomial(n_gold, pr))
                     miss = int(rng.binomial(n_gold - k, 0.5))
-                    rows.append({
-                        "episode_id": f"{dom}-{t}-{s}-{p}-{r}", "domain": dom, "task": str(t),
-                        "seed": s, "policy": p, "r": r, C.n_gold: n_gold,
-                        C.accuracy: k / n_gold, C.n_missing: miss,
-                        C.success: int(rng.random() < pr),
-                        C.confused: int(rng.random() < 1 / (1 + np.exp(-(-1.0 - eff + u)))),
-                    })
+                    rows.append(
+                        {
+                            "episode_id": f"{dom}-{t}-{s}-{p}-{r}",
+                            "domain": dom,
+                            "task": str(t),
+                            "seed": s,
+                            "policy": p,
+                            "r": r,
+                            C.n_gold: n_gold,
+                            C.accuracy: k / n_gold,
+                            C.n_missing: miss,
+                            C.success: int(rng.random() < pr),
+                            C.confused: int(rng.random() < 1 / (1 + np.exp(-(-1.0 - eff + u)))),
+                        }
+                    )
     return pd.DataFrame(rows)
 
 
 def _marginal(beta, sigma):
     """Population-averaged log-odds a GEE estimates from a conditional (random-intercept) one."""
-    return beta / np.sqrt(1 + 0.346 * sigma ** 2)
+    return beta / np.sqrt(1 + 0.346 * sigma**2)
 
 
 # --- Task 2: fit_gee ---------------------------------------------------------------------------
+
 
 @pytest.fixture(scope="module")
 def df():
@@ -93,7 +102,7 @@ def test_table_shape_and_info(fit_acc, df):
     assert list(t.columns) == gee.TABLE_COLUMNS
     conds = t[t["kind"] == "condition"]
     assert len(conds) == 12 and set(conds["policy"]) == set(BASE)
-    assert "L0" not in set(conds["policy"])          # reference level
+    assert "L0" not in set(conds["policy"])  # reference level
     assert t["outcome"].eq("accuracy").all()
     info = fit_acc.info
     assert info["family"] == "binomial" and info["link"] == "logit"
@@ -101,7 +110,7 @@ def test_table_shape_and_info(fit_acc, df):
     assert info["reference"] == "L0" and info["domain_reference"] == "airline"
     assert info["n_clusters"] == 48
     assert info["n_episodes"] == len(df)
-    assert info["n_obs"] == int(df[C.n_gold].sum())     # one Bernoulli row per gold write
+    assert info["n_obs"] == int(df[C.n_gold].sum())  # one Bernoulli row per gold write
     assert info["converged"] is True
     assert -1 < info["dep_param"] < 1
 
@@ -134,6 +143,7 @@ def test_independence_working_correlation_matches_glm_point_estimates(df):
     f = gee.fit_gee(df, "accuracy", cov_struct="independence")
     assert f.info["cov_struct"] == "independence"
     import statsmodels.api as sm
+
     d = gee.design(df, gee.outcome_spec("accuracy"))
     glm = sm.GLM(d.y, d.X, family=sm.families.Binomial()).fit()
     # same estimating equations as the GLM; only the SEs differ
@@ -173,7 +183,7 @@ def test_input_errors(df):
     with pytest.raises(KeyError, match=C.n_missing):
         gee.fit_gee(df.drop(columns=[C.n_missing]), "missing")
     bad = df.copy()
-    bad[C.accuracy] = 0.3333                      # not k / n_gold
+    bad[C.accuracy] = 0.3333  # not k / n_gold
     with pytest.raises(ValueError, match="whole number"):
         gee.fit_gee(bad, "accuracy")
     with pytest.raises(ValueError, match="reference"):
@@ -196,6 +206,7 @@ def test_extra_covariate(df):
 
 # --- Task 3: contrasts -------------------------------------------------------------------------
 
+
 def _term(p, r):
     return f"condition[{gee.cond_label(p, r)}]"
 
@@ -210,8 +221,9 @@ def test_accuracy_contrasts_ids_and_values(fit_acc):
         row = c.loc[cid]
         assert row["contrast"] == "L3 vs L2" and row["r"] == f"{r:g}"
         assert row["log_or"] == pytest.approx(b[a3] - b[a2])
-        assert row["se"] == pytest.approx(np.sqrt(V.loc[a3, a3] + V.loc[a2, a2]
-                                                  - 2 * V.loc[a3, a2]))
+        assert row["se"] == pytest.approx(
+            np.sqrt(V.loc[a3, a3] + V.loc[a2, a2] - 2 * V.loc[a3, a2])
+        )
         assert row["odds_ratio"] == pytest.approx(np.exp(row["log_or"]))
         assert row["ci_lo"] < row["odds_ratio"] < row["ci_hi"]
     # planted L3 − L2 = +0.4 on the conditional scale at every r
@@ -262,18 +274,22 @@ def test_contrast_with_absent_cell_is_not_run(df):
     c = gee.gee_contrasts(gee.fit_gee(sub, "accuracy")).set_index("id")
     assert c.loc["A2", "note"] == "not run" and np.isnan(c.loc["A2", "p"])
     assert c.loc["A5", "note"] == "not run"
-    assert c.loc["A8", "note"] == "not run"      # pooled needs every r of each policy
+    assert c.loc["A8", "note"] == "not run"  # pooled needs every r of each policy
     assert c.loc["A1", "note"] == "" and np.isfinite(c.loc["A1", "p"])
 
 
 # --- Task 4: tables, run, CLI ------------------------------------------------------------------
 
+
 def test_gee_tables_write_expected_files(df, fit_acc, tmp_path):
     fits = {"accuracy": fit_acc, "confused": gee.fit_gee(df, "confused")}
     gee.gee_tables(fits, tmp_path)
     names = {p.name for p in tmp_path.iterdir()}
-    assert names == {f"{t}.{e}" for t in ("T10_gee", "T10_gee_models", "T11_gee_contrasts")
-                     for e in ("csv", "tex", "md")}
+    assert names == {
+        f"{t}.{e}"
+        for t in ("T10_gee", "T10_gee_models", "T11_gee_contrasts")
+        for e in ("csv", "tex", "md")
+    }
     t10 = pd.read_csv(tmp_path / "T10_gee.csv")
     assert list(t10.columns) == gee.TABLE_COLUMNS
     assert set(t10["outcome"]) == {"accuracy", "confused"}
@@ -304,7 +320,8 @@ def test_run_skips_degenerate_and_missing_outcomes(df, tmp_path, capsys):
     msg = capsys.readouterr().out
     assert "skip GEE missing" in msg and "skip GEE success" in msg
     models = pd.read_csv(tmp_path / "T10_gee_models.csv", keep_default_na=False).set_index(
-        "outcome")
+        "outcome"
+    )
     assert models.loc["success", "note"].startswith("not fitted")
     assert models.loc["missing", "note"].startswith("not fitted")
 
@@ -312,21 +329,36 @@ def test_run_skips_degenerate_and_missing_outcomes(df, tmp_path, capsys):
 def test_cli_writes_gee_tables(df, tmp_path, capsys):
     from analysis.study import figures as fg
     from analysis.study.__main__ import main
+
     k = np.round(df[C.accuracy] * df[C.n_gold]).astype(int)
-    ep = pd.DataFrame({
-        "episode_id": df["episode_id"], "domain": df["domain"], "task": df["task"],
-        "seed": df["seed"], "policy": df["policy"], "r": df["r"],
-        "n_gold_writes": df[C.n_gold], "n_correct": k, "n_missing": 0,
-        "n_wrong_argument": df[C.n_gold] - k, "success": df[C.success],
-        "agent_tokens": 1000, "confused": df[C.confused]})
+    ep = pd.DataFrame(
+        {
+            "episode_id": df["episode_id"],
+            "domain": df["domain"],
+            "task": df["task"],
+            "seed": df["seed"],
+            "policy": df["policy"],
+            "r": df["r"],
+            "n_gold_writes": df[C.n_gold],
+            "n_correct": k,
+            "n_missing": 0,
+            "n_wrong_argument": df[C.n_gold] - k,
+            "success": df[C.success],
+            "agent_tokens": 1000,
+            "confused": df[C.confused],
+        }
+    )
     (tmp_path / "run" / "eval").mkdir(parents=True)
     ep.to_csv(tmp_path / "run" / "eval" / "episodes.csv", index=False)
     assert main(["--run", str(tmp_path / "run"), "--n-boot", "50"]) == 0
     tabs = tmp_path / "run" / "analysis" / "tables"
     t10 = pd.read_csv(tabs / "T10_gee.csv")
     prepared = fg.prepare(ep)
-    expect = {o for o in gee.OUTCOME_NAMES
-              if o != "missing" and all(c in prepared for c in gee.outcome_columns(o))}
+    expect = {
+        o
+        for o in gee.OUTCOME_NAMES
+        if o != "missing" and all(c in prepared for c in gee.outcome_columns(o))
+    }
     assert {"success", "confused"} <= expect
     assert set(t10["outcome"]) == expect
     assert (tabs / "T11_gee_contrasts.md").exists()
@@ -345,7 +377,7 @@ TOOL_EFF = {"book": -1.0, "cancel": 0.5, "exchange": 0.0, "modify": -0.5, "retur
 # planted leaf-error log-odds vs L0 per policy (record-only stratum) and the dialogue shift
 LEAF_BASE = {"L1": 1.0, "L2": 1.0, "L3": 0.4, "L4": 0.7}
 LEAF_DIA = {"L0": -0.3, "L1": -0.3, "L2": -1.1, "L3": 0.5, "L4": -0.3}
-TOK_SLOPE = 0.2   # per 1k tokens since visible
+TOK_SLOPE = 0.2  # per 1k tokens since visible
 
 
 def synthetic_leaves(n_air=12, n_ret=36, sigma=0.4, seed=0):
@@ -364,10 +396,16 @@ def synthetic_leaves(n_air=12, n_ret=36, sigma=0.4, seed=0):
         for t in range(n_t):
             u = rng.normal(0, sigma)
             writes = []
-            for g in range(int(rng.integers(1, 4))):
+            for _ in range(int(rng.integers(1, 4))):
                 tool = TOOLS[dom][int(rng.integers(len(TOOLS[dom])))]
-                leaves = [("dialogue" if rng.random() < 0.5 else "record-only",
-                           float(rng.exponential(1500)), False) for _ in range(rng.integers(2, 5))]
+                leaves = [
+                    (
+                        "dialogue" if rng.random() < 0.5 else "record-only",
+                        float(rng.exponential(1500)),
+                        False,
+                    )
+                    for _ in range(rng.integers(2, 5))
+                ]
                 leaves += [("dialogue", 10.0, True), ("derived", np.nan, False)]
                 writes.append((tool, leaves))
             for s in (1, 2):
@@ -382,21 +420,47 @@ def synthetic_leaves(n_air=12, n_ret=36, sigma=0.4, seed=0):
                             tk = 0.0 if np.isnan(tok) else tok / 1000
                             eta = -1.0 + eff + dia + TOOL_EFF[tool] + TOK_SLOPE * tk + u
                             wrong = rng.random() < 1 / (1 + np.exp(-eta))
-                            rows.append({"episode_id": eid, "domain": dom, "task": str(t),
-                                         "seed": s, "policy": p, "r": r, "gold_index": g,
-                                         "tool": tool, "leaf_index": j,
-                                         "right_primary": not wrong, "low_info": low,
-                                         "provenance_l0": prov, "tokens_since_visible_l0": tok})
-                        ok = all(x["right_primary"] for x in rows
-                                 if not x["low_info"] and x["provenance_l0"] != "derived")
+                            rows.append(
+                                {
+                                    "episode_id": eid,
+                                    "domain": dom,
+                                    "task": str(t),
+                                    "seed": s,
+                                    "policy": p,
+                                    "r": r,
+                                    "gold_index": g,
+                                    "tool": tool,
+                                    "leaf_index": j,
+                                    "right_primary": not wrong,
+                                    "low_info": low,
+                                    "provenance_l0": prov,
+                                    "tokens_since_visible_l0": tok,
+                                }
+                            )
+                        ok = all(
+                            x["right_primary"]
+                            for x in rows
+                            if not x["low_info"] and x["provenance_l0"] != "derived"
+                        )
                         n_correct += ok
                         for x in rows:
                             x["write_label"] = "correct" if ok else "wrong-argument"
                         lvs += rows
-                    eps.append({"episode_id": eid, "domain": dom, "task": str(t), "seed": s,
-                                "policy": p, "r": r, C.n_gold: len(writes),
-                                C.accuracy: n_correct / len(writes), C.n_missing: 0,
-                                C.success: int(n_correct == len(writes)), C.confused: 0})
+                    eps.append(
+                        {
+                            "episode_id": eid,
+                            "domain": dom,
+                            "task": str(t),
+                            "seed": s,
+                            "policy": p,
+                            "r": r,
+                            C.n_gold: len(writes),
+                            C.accuracy: n_correct / len(writes),
+                            C.n_missing: 0,
+                            C.success: int(n_correct == len(writes)),
+                            C.confused: 0,
+                        }
+                    )
     return pd.DataFrame(eps), pd.DataFrame(lvs)
 
 
@@ -419,8 +483,9 @@ def test_write_rows_one_per_gold_write_and_checked_against_episodes(sl):
     df, lv = sl
     w = gee.write_rows(df, lv)
     assert len(w) == int(df[C.n_gold].sum())
-    assert w.groupby("episode_id")["correct"].sum().reindex(df["episode_id"]).to_numpy() == \
-        pytest.approx(df[C.accuracy] * df[C.n_gold])
+    assert w.groupby("episode_id")["correct"].sum().reindex(
+        df["episode_id"]
+    ).to_numpy() == pytest.approx(df[C.accuracy] * df[C.n_gold])
     bad = lv.copy()
     first = bad["episode_id"].iloc[0]
     bad.loc[bad["episode_id"] == first, "write_label"] = "correct"
@@ -489,14 +554,16 @@ def test_provenance_model_terms_and_interaction_recovered(fit_prov):
 def test_provenance_contrasts_a9_analogue(fit_prov):
     c = gee.gee_contrasts(fit_prov).set_index("id")
     assert list(c.index) == ["e_rec", "e_dia", "A9"]
-    b, V = fit_prov.params, fit_prov.cov
+    b, _V = fit_prov.params, fit_prov.cov
 
     def inter(p, r):
         return f"condition[{gee.cond_label(p, r)}]:provenance[dialogue]"
+
     want_i = -0.5 * np.mean([b[inter("L2", r)] - b[inter("L3", r)] for r in RS])
     assert c.loc["A9", "log_or"] == pytest.approx(want_i)
     assert c.loc["A9", "log_or"] == pytest.approx(
-        (c.loc["e_rec", "log_or"] + c.loc["e_dia", "log_or"]) / 2)
+        (c.loc["e_rec", "log_or"] + c.loc["e_dia", "log_or"]) / 2
+    )
     # planted: e_rec = 1.0 − 0.4 = +0.6, e_dia = (0.4 + 0.5) − (1.0 − 1.1) = +1.0, so I > 0
     assert c.loc["e_rec", "log_or"] > 0 and c.loc["e_dia", "log_or"] > 0
     assert c.loc["A9", "p"] < 0.05 and c.loc["A9", "r"] == "pooled"
@@ -523,8 +590,9 @@ def test_section86_tables_and_run_keep_existing_tables(sl, tmp_path):
     assert {"accuracy_tool", "leaf_error"} <= set(fits)
     for name in ("T10_gee", "T10_gee_models", "T11_gee_contrasts"):
         for e in ("csv", "tex", "md"):
-            assert (tmp_path / "a" / f"{name}.{e}").read_bytes() == \
-                (tmp_path / "b" / f"{name}.{e}").read_bytes(), name
+            assert (tmp_path / "a" / f"{name}.{e}").read_bytes() == (
+                tmp_path / "b" / f"{name}.{e}"
+            ).read_bytes(), name
     t = pd.read_csv(tmp_path / "b" / "T10c_gee.csv")
     assert set(t["outcome"]) == {"accuracy_tool", "leaf_error"}
     m = pd.read_csv(tmp_path / "b" / "T10c_gee_models.csv", keep_default_na=False)
@@ -546,13 +614,13 @@ def test_run_without_leaves_records_why_section86_models_are_not_fitted(df, tmp_
 def test_section86_deterministic_and_row_order_free(sl):
     df, lv = sl
     a = gee.fit_provenance(df, lv).table
-    b = gee.fit_provenance(df.sample(frac=1, random_state=3), lv.sample(frac=1, random_state=4)
-                           ).table
+    b = gee.fit_provenance(
+        df.sample(frac=1, random_state=3), lv.sample(frac=1, random_state=4)
+    ).table
     pd.testing.assert_frame_equal(a, b)
 
 
-def test_section86_falls_back_to_independence_when_exchangeable_diverges(sl, monkeypatch,
-                                                                        tmp_path):
+def test_section86_falls_back_to_independence_when_exchangeable_diverges(sl, monkeypatch, tmp_path):
     """On the real leaves, statsmodels' exchangeable GEE diverges (D64); the fit then uses the
     independence working correlation and says so, rather than reporting NaN estimates."""
     real = gee._estimate

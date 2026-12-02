@@ -1,6 +1,7 @@
 """Pilot manifests (spec §10, §13; PREREG §9.1): L0 only, pilot seed 0, 10 airline +
 10 retail tasks chosen by select_tasks(domain, 10, distinct_users=True), and the same
 model, budgets and preflight pins as the model's core manifest."""
+
 import json
 import pathlib
 
@@ -13,8 +14,16 @@ from harness.episode import select_tasks  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 PILOT = sorted((ROOT / "manifests").glob("pilot-*.json"))
-PINS = ("profile", "agent", "user", "tokenizer", "budgets", "budgets_sha256", "preflight",
-        "max_steps")
+PINS = (
+    "profile",
+    "agent",
+    "user",
+    "tokenizer",
+    "budgets",
+    "budgets_sha256",
+    "preflight",
+    "max_steps",
+)
 
 
 def test_one_pilot_manifest_per_candidate_model():
@@ -41,7 +50,7 @@ def test_pilot_pins_equal_the_core_manifest(path):
     pilot = json.loads(path.read_text())
     core = json.loads((ROOT / "manifests" / path.name.replace("pilot-", "core-")).read_text())
     assert {k: pilot[k] for k in PINS} == {k: core[k] for k in PINS}
-    assert 0 not in core["seeds"]                     # pilot seed never reused in the sweep
+    assert 0 not in core["seeds"]  # pilot seed never reused in the sweep
 
 
 @pytest.mark.parametrize("path", PILOT, ids=lambda p: p.stem)

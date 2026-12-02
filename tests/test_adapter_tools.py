@@ -1,4 +1,5 @@
 """tau2_adapter knows both domains' WRITE tools, and reads that fail raise."""
+
 import pytest
 
 pytest.importorskip("tau2")

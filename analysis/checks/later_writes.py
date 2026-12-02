@@ -32,8 +32,10 @@ def later_writes(gold, agent) -> dict:
     n, eps = 0, set()
     for eid, calls in extra.groupby("episode_id"):
         for _, gw in correct[correct["episode_id"] == eid].iterrows():
-            later = calls[(calls["call_index"] > gw["agent_call_index"])
-                          & (calls["primary_value"] == gw["primary_value"])]
+            later = calls[
+                (calls["call_index"] > gw["agent_call_index"])
+                & (calls["primary_value"] == gw["primary_value"])
+            ]
             if len(later):
                 n += 1
                 eps.add(eid)

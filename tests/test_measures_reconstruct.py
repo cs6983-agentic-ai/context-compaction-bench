@@ -1,6 +1,7 @@
 """measures.reconstruct_view rebuilds the view at any model call from the trace and the
 full history: the last compaction snapshot plus the messages appended since (spec §6.7).
 Pure: the history is bridge dicts and the manager is driven directly, as the agent does."""
+
 import pytest
 
 from harness import context_manager as cm
@@ -41,13 +42,17 @@ def drive(mgr, msgs, path):
     return sent
 
 
-@pytest.mark.parametrize("make", [
-    lambda: make_manager("L0", 900, 0.5),
-    lambda: make_manager("L1", 900, 0.5),
-    lambda: make_manager("L2", 900, 0.5),
-    lambda: make_manager("L2", 900, 0.2),
-    lambda: Summarizing(900, 0.5),
-], ids=["L0", "L1", "L2", "L2-r0.2", "summary"])
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda: make_manager("L0", 900, 0.5),
+        lambda: make_manager("L1", 900, 0.5),
+        lambda: make_manager("L2", 900, 0.5),
+        lambda: make_manager("L2", 900, 0.2),
+        lambda: Summarizing(900, 0.5),
+    ],
+    ids=["L0", "L1", "L2", "L2-r0.2", "summary"],
+)
 def test_reconstruction_equals_the_view_sent_at_every_call(make, tmp_path):
     msgs = conversation(12)
     mgr = make()
@@ -60,7 +65,7 @@ def test_reconstruction_equals_the_view_sent_at_every_call(make, tmp_path):
         assert rebuilt == view
         assert view_sha256(rebuilt) == rec["view_sha256"]
     if mgr.compacts:
-        assert mgr.rounds >= 2                          # the sawtooth fired more than once
+        assert mgr.rounds >= 2  # the sawtooth fired more than once
 
 
 def test_unknown_call_is_an_error(tmp_path):
@@ -76,4 +81,4 @@ def test_history_shorter_than_the_logged_call_is_an_error(tmp_path):
     drive(make_manager("L0", 900, 0.5), msgs, tmp_path / "ep.trace.jsonl.gz")
     records = read_trace(str(tmp_path / "ep.trace.jsonl.gz"))
     with pytest.raises(ValueError, match="history"):
-        reconstruct_view(records, msgs[:3], 4)            # call 4 saw 7 messages
+        reconstruct_view(records, msgs[:3], 4)  # call 4 saw 7 messages

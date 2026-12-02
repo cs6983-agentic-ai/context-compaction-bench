@@ -5,6 +5,7 @@ CompactingAgent and TraceWriter with a fake `generate`) stand in for the pilot. 
 reads each L0 trace (meta B, preload size, model-call history lengths) and its sim dump,
 and sends the history at every model call through the same L1 manager and request
 lexicon as the reference replay."""
+
 import csv
 import gzip
 import json
@@ -21,11 +22,11 @@ REQUEST = "I want to change the items in my order, please."
 HELLO = "Hi, I need help."
 # (domain, task, policy, r, B in the trace meta, user's first turn)
 FAKE = [
-    ("retail", "20", "L0", 1.0, 1000, REQUEST),      # fires at call 1, request stated
-    ("retail", "88", "L0", 1.0, 1000, HELLO),        # fires at call 1, no request yet
-    ("airline", "19", "L0", 1.0, 10**9, HELLO),      # never fires
-    ("airline", "7", "L0", 1.0, 2500, HELLO),        # fires later in the episode
-    ("retail", "20", "L1", 0.5, 1000, REQUEST),      # not L0: ignored
+    ("retail", "20", "L0", 1.0, 1000, REQUEST),  # fires at call 1, request stated
+    ("retail", "88", "L0", 1.0, 1000, HELLO),  # fires at call 1, no request yet
+    ("airline", "19", "L0", 1.0, 10**9, HELLO),  # never fires
+    ("airline", "7", "L0", 1.0, 2500, HELLO),  # fires later in the episode
+    ("retail", "20", "L1", 0.5, 1000, REQUEST),  # not L0: ignored
 ]
 
 
@@ -64,8 +65,11 @@ def test_report_counts_l0_episodes_only(run):
 def test_first_fire_rows(run):
     _report, rows = replay.replay_traces(run)
     by_id = {row["episode_id"]: row for row in rows}
-    assert set(by_id) == {eid("retail", "20", "L0", 1.0), eid("retail", "88", "L0", 1.0),
-                          eid("airline", "7", "L0", 1.0)}
+    assert set(by_id) == {
+        eid("retail", "20", "L0", 1.0),
+        eid("retail", "88", "L0", 1.0),
+        eid("airline", "7", "L0", 1.0),
+    }
     req = by_id[eid("retail", "20", "L0", 1.0)]
     assert (req["call"], req["user_turns"], req["live_msgs"]) == (1, 1, 1)
     assert req["request_any"] == "chang" and req["user_text"] == REQUEST
@@ -77,8 +81,10 @@ def test_first_fire_rows(run):
 def test_replay_fires_where_the_live_l1_agent_fired(tmp_path):
     """The replayed first firing is the call at which a real L1 run of the same scripted
     episode, with the same B, wrote its first compaction record."""
-    _run(tmp_path, [("airline", "7", "L0", 1.0, 2500, HELLO),
-                    ("airline", "7", "L1", 0.5, 2500, HELLO)])
+    _run(
+        tmp_path,
+        [("airline", "7", "L0", 1.0, 2500, HELLO), ("airline", "7", "L1", 0.5, 2500, HELLO)],
+    )
     _report, rows = replay.replay_traces(tmp_path)
     l1 = trace.read_trace(trace.episode_paths(str(tmp_path), eid("airline", "7", "L1", 0.5))[1])
     first_compaction = next(r["call"] for r in l1 if r["kind"] == "compaction")

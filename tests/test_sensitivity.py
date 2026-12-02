@@ -9,7 +9,6 @@ import pytest
 
 from analysis.study import figures as fg
 from analysis.study import hypotheses as hy
-from analysis.study import numbers as nb
 from analysis.study import sensitivity as sens
 from analysis.study import stats
 from tests.test_exclusions import SCANNED
@@ -26,8 +25,9 @@ def _rename(eps, lv):
     retail = eps["domain"] == "retail"
     eps.loc[retail, "task"] = eps.loc[retail, "task"].astype(str).replace(RENAME)
     for a, b in RENAME.items():
-        eps["episode_id"] = eps["episode_id"].str.replace(f"retail_{a}_", f"retail_{b}_",
-                                                          regex=False)
+        eps["episode_id"] = eps["episode_id"].str.replace(
+            f"retail_{a}_", f"retail_{b}_", regex=False
+        )
     ids = dict(zip(old, eps["episode_id"]))
     lv["episode_id"] = lv["episode_id"].map(ids)
     return eps, lv
@@ -40,7 +40,7 @@ def make_bug_run(seed: int = 0):
     eps, lv = _rename(*make_sec_run(seed))
     eps["termination"] = "user_stop"
     eps["n_extra_writes"] = 0
-    eps["success"] = (eps["n_correct"] == eps["n_gold_writes"]).astype(int)   # no stray fails
+    eps["success"] = (eps["n_correct"] == eps["n_gold_writes"]).astype(int)  # no stray fails
 
     def at(task, pol, r, s):
         m = (eps.domain == "retail") & (eps.task == task) & (eps.policy == pol) & (eps.seed == s)
@@ -52,17 +52,17 @@ def make_bug_run(seed: int = 0):
         eps.loc[m, "n_correct"] = eps.loc[m, "n_gold_writes"]
         eps.loc[m, ["n_wrong_argument", "n_missing"]] = 0
 
-    for task, pol, r, s in [("21", "L0", None, 1), ("100", "L2", 0.5, 2)]:     # bug episodes
+    for task, pol, r, s in [("21", "L0", None, 1), ("100", "L2", 0.5, 2)]:  # bug episodes
         m = at(task, pol, r, s)
         all_correct(m)
         eps.loc[m, "success"] = 0
-    m = at("21", "L1", 0.3, 1)                       # ended at the step cap: τ² gives 0 anyway
+    m = at("21", "L1", 0.3, 1)  # ended at the step cap: τ² gives 0 anyway
     all_correct(m)
     eps.loc[m, ["success", "termination"]] = [0, "max_steps"]
-    m = at("100", "L3", 0.7, 1)                      # an extra write
+    m = at("100", "L3", 0.7, 1)  # an extra write
     all_correct(m)
     eps.loc[m, ["success", "n_extra_writes"]] = [0, 1]
-    m = at("40", "L0", None, 2)                      # not a bug task
+    m = at("40", "L0", None, 2)  # not a bug task
     all_correct(m)
     eps.loc[m, "success"] = 0
     return eps, lv
@@ -86,6 +86,7 @@ def result(data):
 
 
 # --- bug episodes --------------------------------------------------------------------------------
+
 
 def test_bug_episodes_are_all_correct_no_extra_write_normal_end_and_failed(data):
     df, _ = data
@@ -113,12 +114,13 @@ def test_default_tasks_are_the_five_multi_item_modify_tasks():
 
 # --- the reduced table and weights ---------------------------------------------------------------
 
+
 def test_without_tasks_keeps_w_paired_and_both_seeds_complete(data):
     df, W = data
     d2, W2 = sens.without_tasks(df, W)
     assert not ((d2.domain == "retail") & d2.task.isin(sens.TASKS)).any()
     assert len(d2) == len(df) - 2 * 2 * 13
-    assert W2.key == W.key and W2.matrix is W.matrix          # same replicates: paired
+    assert W2.key == W.key and W2.matrix is W.matrix  # same replicates: paired
     assert W2.expected is None and W.expected is None
     conds = fg.conditions(d2)
     assert stats.complete_seeds(d2, conds, W2.excluded, W2.expected) == [1, 2]
@@ -126,8 +128,9 @@ def test_without_tasks_keeps_w_paired_and_both_seeds_complete(data):
 
 def test_without_tasks_shrinks_the_expected_task_set(data):
     df, W = data
-    We = stats.BootWeights(W.matrix, W.tasks, W.seed, W.n_boot, W.excluded,
-                           frozenset((d, str(t)) for d, t in W.tasks))
+    We = stats.BootWeights(
+        W.matrix, W.tasks, W.seed, W.n_boot, W.excluded, frozenset((d, str(t)) for d, t in W.tasks)
+    )
     _, W2 = sens.without_tasks(df, We)
     assert W2.expected == We.expected - {("retail", "21"), ("retail", "100")}
 
@@ -148,6 +151,7 @@ def test_success_without_tasks_is_the_same_w_on_the_other_clusters(data):
 
 
 # --- success by condition ------------------------------------------------------------------------
+
 
 def test_success_rows_put_primary_and_sensitivity_side_by_side(data, result):
     df, W = data
@@ -171,6 +175,7 @@ def test_success_rows_put_primary_and_sensitivity_side_by_side(data, result):
 
 
 # --- success-based statistics the verdicts read --------------------------------------------------
+
 
 def test_ratio_rows_are_the_cost_ratios_and_their_rule_arms(data, result):
     df, W = data
@@ -208,20 +213,32 @@ def test_compute_without_hypothesis_columns_skips_the_ratios(data):
 
 # --- the descriptive statement -------------------------------------------------------------------
 
+
 def _ratios(crosses=()):
     rows = []
-    for key, h, arm, p, s in [("rho", "H1a", "cost", 1.04, 1.05),
-                              ("rho4", "H4", "cost", 0.93, 0.89),
-                              ("kappa", "H4", "disconfirm_cost", 0.98, 0.97)]:
+    for key, h, arm, p, s in [
+        ("rho", "H1a", "cost", 1.04, 1.05),
+        ("rho4", "H4", "cost", 0.93, 0.89),
+        ("kappa", "H4", "disconfirm_cost", 0.98, 0.97),
+    ]:
         x = key in crosses
-        rows.append({"key": key, "hypothesis": h, "arm": arm, "primary": p, "sens": s,
-                     "arm_primary": False, "arm_sens": x, "crosses": x})
+        rows.append(
+            {
+                "key": key,
+                "hypothesis": h,
+                "arm": arm,
+                "primary": p,
+                "sens": s,
+                "arm_primary": False,
+                "arm_sens": x,
+                "crosses": x,
+            }
+        )
     return pd.DataFrame(rows)
 
 
 def _success(change=0.013):
-    return pd.DataFrame({"policy": ["L0", "L2"], "r": [np.nan, 0.5],
-                         "change": [change, -0.004]})
+    return pd.DataFrame({"policy": ["L0", "L2"], "r": [np.nan, 0.5], "change": [change, -0.004]})
 
 
 def test_verdict_text_without_a_crossing():
@@ -250,6 +267,7 @@ def test_verdict_text_without_ratios_reports_success_only():
 
 # --- outputs -------------------------------------------------------------------------------------
 
+
 def test_write_table_writes_three_formats(result, tmp_path):
     sens.write_table(result, tmp_path, label="Primary (A2 applied).")
     for ext in ("csv", "tex", "md"):
@@ -265,10 +283,15 @@ def test_macros_names_and_values(result):
     assert m["TauBugEpisodes"].value == "2"
     assert m["TauBugEpisodesSeedOne"].value == "1" and m["TauBugEpisodesSeedTwo"].value == "1"
     assert m["SuccessSensitivityVerdict"].value == sens.verdict_text(
-        result["ratios"], result["success"], tex=True)
+        result["ratios"], result["success"], tex=True
+    )
     assert m["SuccessSensTasks"].value == "20, 21, 36, 37 and 100"
-    for k in ("SuccessSensRhoPoint", "SuccessSensRhoFourPoint", "SuccessSensKappaPoint",
-              "SuccessSensMaxChange"):
+    for k in (
+        "SuccessSensRhoPoint",
+        "SuccessSensRhoFourPoint",
+        "SuccessSensKappaPoint",
+        "SuccessSensMaxChange",
+    ):
         assert m[k].value != NA
     assert set(sens.macros(result, prefix="KeepAtwo")) == {"KeepAtwo" + k for k in m}
 
@@ -281,8 +304,13 @@ def test_macros_without_a_result_are_na():
 
 def test_status_for_scope_json(result):
     st = sens.status(result)
-    assert st["tasks_excluded"] == ["retail 20", "retail 21", "retail 36", "retail 37",
-                                    "retail 100"]
+    assert st["tasks_excluded"] == [
+        "retail 20",
+        "retail 21",
+        "retail 36",
+        "retail 37",
+        "retail 100",
+    ]
     assert st["bug_episodes"] == {"1": 1, "2": 1, "total": 2}
     assert sorted(st["bug_episode_ids"]) == sorted(PLANTED)
     assert st["crossings"] == [] or all(isinstance(x, str) for x in st["crossings"])
@@ -291,16 +319,25 @@ def test_status_for_scope_json(result):
 
 # --- CLI -----------------------------------------------------------------------------------------
 
+
 def _cli(tmp_path, eps, lv, *extra):
     from analysis.study.__main__ import main
+
     run = tmp_path / "run"
     if not run.exists():
         (run / "eval").mkdir(parents=True)
         eps.to_csv(run / "eval" / "episodes.csv", index=False)
         lv.to_csv(run / "eval" / "leaves.csv", index=False)
     x = tmp_path / "exclusions.json"
-    block = {"domain": "retail", "task": "21", "seed": 2, "scope": "block", "rule": "A2",
-             "reason": "test", "date": "2026-11-27"}
+    block = {
+        "domain": "retail",
+        "task": "21",
+        "seed": 2,
+        "scope": "block",
+        "rule": "A2",
+        "reason": "test",
+        "date": "2026-11-27",
+    }
     x.write_text(json.dumps({"a2_scanned_seeds": SCANNED, "exclusions": [block]}))
     return main(["--run", str(run), "--n-boot", "60", "--exclusions", str(x), *extra])
 

@@ -17,15 +17,23 @@ import pandas as pd
 from analysis.study import figures as fg
 from analysis.study import numbers as nb
 
-COLUMNS = ["hypothesis", "verdict_primary", "verdict_a2_kept", "differs", "reason_primary",
-           "reason_a2_kept"]
+COLUMNS = [
+    "hypothesis",
+    "verdict_primary",
+    "verdict_a2_kept",
+    "differs",
+    "reason_primary",
+    "reason_a2_kept",
+]
 
 
 def side(variant: str, verdicts) -> dict:
     """{hypothesis: (verdict, reason)} of one variant's verdict document."""
     t = fg.verdict_rows(verdicts)
-    return {"variant": variant,
-            "verdicts": {h: (v, r) for h, v, r in zip(t["hypothesis"], t["verdict"], t["reason"])}}
+    return {
+        "variant": variant,
+        "verdicts": {h: (v, r) for h, v, r in zip(t["hypothesis"], t["verdict"], t["reason"])},
+    }
 
 
 def compare(primary: dict, sensitivity: dict) -> pd.DataFrame:
@@ -35,8 +43,16 @@ def compare(primary: dict, sensitivity: dict) -> pd.DataFrame:
     for h in list(p) + [h for h in s if h not in p]:
         vp, rp_ = p.get(h, ("not run", ""))
         vs, rs = s.get(h, ("not run", ""))
-        rows.append({"hypothesis": h, "verdict_primary": vp, "verdict_a2_kept": vs,
-                     "differs": int(vp != vs), "reason_primary": rp_, "reason_a2_kept": rs})
+        rows.append(
+            {
+                "hypothesis": h,
+                "verdict_primary": vp,
+                "verdict_a2_kept": vs,
+                "differs": int(vp != vs),
+                "reason_primary": rp_,
+                "reason_a2_kept": rs,
+            }
+        )
     return pd.DataFrame(rows, columns=COLUMNS)
 
 
@@ -45,8 +61,11 @@ def n_differ(t: pd.DataFrame) -> int:
 
 
 def changes(t: pd.DataFrame) -> list[str]:
-    return [f"{r.hypothesis}: {r.verdict_primary} (A2 applied) vs {r.verdict_a2_kept} "
-            f"(A2 blocks kept)" for r in t.itertuples() if r.differs]
+    return [
+        f"{r.hypothesis}: {r.verdict_primary} (A2 applied) vs {r.verdict_a2_kept} (A2 blocks kept)"
+        for r in t.itertuples()
+        if r.differs
+    ]
 
 
 def report_line(t: pd.DataFrame) -> str:
@@ -59,21 +78,39 @@ def report_line(t: pd.DataFrame) -> str:
 def macros(t: pd.DataFrame) -> dict:
     sec = "A2 sensitivity (PREREG 8 item 8)"
     out: dict = {}
-    nb._add(out, "CompareAtwoVerdictsDiffer", nb.count(n_differ(t)),
-            "verdicts that differ between A2 applied and A2 blocks kept", sec)
+    nb._add(
+        out,
+        "CompareAtwoVerdictsDiffer",
+        nb.count(n_differ(t)),
+        "verdicts that differ between A2 applied and A2 blocks kept",
+        sec,
+    )
     text = "; ".join(changes(t)) or "none"
-    nb._add(out, "CompareAtwoVerdictChanges", text.replace("_", r"\_"),
-            "each verdict that differs (A2 applied vs kept)", sec)
+    nb._add(
+        out,
+        "CompareAtwoVerdictChanges",
+        text.replace("_", r"\_"),
+        "each verdict that differs (A2 applied vs kept)",
+        sec,
+    )
     return out
 
 
 def write_table(t: pd.DataFrame, out_dir) -> pd.DataFrame:
-    shown = pd.DataFrame({"Hypothesis": t["hypothesis"],
-                          "A2 applied (primary)": t["verdict_primary"].str.capitalize(),
-                          "A2 blocks kept": t["verdict_a2_kept"].str.capitalize(),
-                          "Differs": t["differs"].map({0: "", 1: "yes"})})
-    fg.write_table(t, out_dir, "T13_a2_sensitivity", display=shown,
-                   caption="Verdicts with the zero-call (A2) blocks excluded (primary) and kept "
-                           "(sensitivity, PREREG §8 item 8).")
+    shown = pd.DataFrame(
+        {
+            "Hypothesis": t["hypothesis"],
+            "A2 applied (primary)": t["verdict_primary"].str.capitalize(),
+            "A2 blocks kept": t["verdict_a2_kept"].str.capitalize(),
+            "Differs": t["differs"].map({0: "", 1: "yes"}),
+        }
+    )
+    fg.write_table(
+        t,
+        out_dir,
+        "T13_a2_sensitivity",
+        display=shown,
+        caption="Verdicts with the zero-call (A2) blocks excluded (primary) and kept "
+        "(sensitivity, PREREG §8 item 8).",
+    )
     return t
-

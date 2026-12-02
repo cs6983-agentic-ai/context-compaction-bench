@@ -48,6 +48,7 @@ class PairingError(ValueError):
 
 # --- weights -----------------------------------------------------------------------------------
 
+
 @dataclass(frozen=True, eq=False)
 class BootWeights:
     """Shared bootstrap weights: matrix[b, j] = times cluster tasks[j] is drawn in replicate b."""
@@ -73,7 +74,7 @@ class BootWeights:
         """Identity of the weights (same key ⇒ same matrix); Boots from different keys never mix."""
         return (self.seed, self.n_boot, self.tasks)
 
-    def subset(self, domains) -> "BootWeights":
+    def subset(self, domains) -> BootWeights:
         """The columns of some domains only (per-domain reporting, PREREG §4.5).
 
         Because W is stratified, these columns are exactly that domain's own bootstrap.
@@ -82,10 +83,16 @@ class BootWeights:
         cols = [j for j, (d, _) in enumerate(self.tasks) if d in domains]
         if not cols or domains - {d for d, _ in self.tasks}:
             raise ValueError(f"unknown domain(s) in {sorted(domains)}")
-        return BootWeights(self.matrix[:, cols].copy(), tuple(self.tasks[j] for j in cols),
-                           self.seed, self.n_boot, self.excluded,
-                           None if self.expected is None else
-                           frozenset(t for t in self.expected if t[0] in domains))
+        return BootWeights(
+            self.matrix[:, cols].copy(),
+            tuple(self.tasks[j] for j in cols),
+            self.seed,
+            self.n_boot,
+            self.excluded,
+            None
+            if self.expected is None
+            else frozenset(t for t in self.expected if t[0] in domains),
+        )
 
 
 def tasks_by_domain(df) -> dict[str, list]:
@@ -93,8 +100,13 @@ def tasks_by_domain(df) -> dict[str, list]:
     return {d: sorted(g["task"].unique()) for d, g in df.groupby("domain", sort=True)}
 
 
-def weights(tasks_by_domain: Mapping[str, Sequence], n_boot: int = DEFAULT_N_BOOT,
-            seed: int = DEFAULT_SEED, excluded=(), expected=None) -> BootWeights:
+def weights(
+    tasks_by_domain: Mapping[str, Sequence],
+    n_boot: int = DEFAULT_N_BOOT,
+    seed: int = DEFAULT_SEED,
+    excluded=(),
+    expected=None,
+) -> BootWeights:
     """Domain-stratified multinomial cluster weights, shape [n_boot, n_tasks].
 
     Domains are taken in sorted order and tasks in sorted order within each; one
@@ -118,8 +130,9 @@ def weights(tasks_by_domain: Mapping[str, Sequence], n_boot: int = DEFAULT_N_BOO
         np.add.at(counts, (np.arange(n_boot)[:, None], draws), 1)
         blocks.append(counts)
         keys.extend((dom, t) for t in tasks)
-    return BootWeights(np.hstack(blocks), tuple(keys), seed, n_boot, as_blocks(excluded),
-                       as_tasks(expected))
+    return BootWeights(
+        np.hstack(blocks), tuple(keys), seed, n_boot, as_blocks(excluded), as_tasks(expected)
+    )
 
 
 def as_blocks(blocks) -> frozenset:
@@ -226,9 +239,12 @@ def _task_sums(rows: pd.DataFrame, num: str, den: str | None, W: BootWeights):
         # excluded (U14, A2), e.g. a task excluded in every seed while W keeps the manifest's
         # fixed task set (PREREG §4.1): it contributes 0 to the sums.
         seeds = {int(s) for s in rows["seed"].unique()}
-        gone = [W.tasks[j] for j in np.flatnonzero(~present)
-                if not seeds or not all((W.tasks[j][0], str(W.tasks[j][1]), s) in W.excluded
-                                        for s in seeds)]
+        gone = [
+            W.tasks[j]
+            for j in np.flatnonzero(~present)
+            if not seeds
+            or not all((W.tasks[j][0], str(W.tasks[j][1]), s) in W.excluded for s in seeds)
+        ]
         if gone:
             raise PairingError(f"condition misses {len(gone)} task(s), e.g. {gone[:5]}")
     num_t = np.bincount(idx, weights=rows[num].to_numpy(dtype=float), minlength=n)
@@ -237,7 +253,7 @@ def _task_sums(rows: pd.DataFrame, num: str, den: str | None, W: BootWeights):
     return num_t, den_t
 
 
-def _estimate(df, num, den, cond, W, got=None) -> tuple["Boot", frozenset]:
+def _estimate(df, num, den, cond, W, got=None) -> tuple[Boot, frozenset]:
     cols = (num,) if den is None else (num, den)
     rows, units = _cond_rows(df, cond, cols, got)
     num_t, den_t = _task_sums(rows, num, den, W)
@@ -257,8 +273,10 @@ def _check_units(conds, got) -> frozenset:
     sets = [u for _, u in got]
     for c, u in zip(conds[1:], sets[1:]):
         if u != sets[0]:
-            raise PairingError(f"{as_cond(c)} and {as_cond(conds[0])} are not paired "
-                               f"({len(u ^ sets[0])} unmatched (domain, task, seed))")
+            raise PairingError(
+                f"{as_cond(c)} and {as_cond(conds[0])} are not paired "
+                f"({len(u ^ sets[0])} unmatched (domain, task, seed))"
+            )
     return sets[0]
 
 
@@ -287,7 +305,7 @@ def _seed_gaps(df, conds, excluded=(), expected=None) -> dict:
         gaps = 0
         for c in conds:
             got = _seed_units(df, seed, c)
-            if got is None:               # no episodes, duplicates, unpaired r-components
+            if got is None:  # no episodes, duplicates, unpaired r-components
                 gaps += max(1, len(ref))
                 continue
             gaps += len(got ^ ref)
@@ -330,23 +348,24 @@ def whole_seeds(df, conds, excluded=(), expected=None) -> tuple[list, dict]:
     return [s for s, g in gaps.items() if not g], {s: g for s, g in gaps.items() if g}
 
 
-def boot_ratio(df, num: str, den: str, cond, W: BootWeights) -> "Boot":
+def boot_ratio(df, num: str, den: str, cond, W: BootWeights) -> Boot:
     """Ratio of sums Σnum/Σden over the condition's episodes (e.g. tokens per success)."""
     return _estimate(df, num, den, cond, W)[0]
 
 
-def boot_mean(df, outcome: str, cond, W: BootWeights) -> "Boot":
+def boot_mean(df, outcome: str, cond, W: BootWeights) -> Boot:
     """Mean of a per-episode outcome over the condition's episodes (task-weighted per replicate)."""
     return _estimate(df, outcome, None, cond, W)[0]
 
 
-def contrast(df, outcome: str, a, b, W: BootWeights, den: str | None = None) -> "Boot":
+def contrast(df, outcome: str, a, b, W: BootWeights, den: str | None = None) -> Boot:
     """Paired contrast A − B of a mean (den=None) or a ratio of sums (den=column)."""
     check_paired(df, [a, b])
     return _estimate(df, outcome, den, a, W)[0] - _estimate(df, outcome, den, b, W)[0]
 
 
 # --- bootstrap results --------------------------------------------------------------------------
+
 
 @dataclass(frozen=True, eq=False)
 class Boot:
@@ -368,10 +387,17 @@ class Boot:
         with np.errstate(divide="ignore", invalid="ignore"):
             return Boot(float(f(np.float64(self.point), p)), f(self.dist, d), self.wkey)
 
-    def __sub__(self, o): return self._op(o, np.subtract)
-    def __add__(self, o): return self._op(o, np.add)
-    def __truediv__(self, o): return self._op(o, np.true_divide)
-    def __neg__(self): return Boot(-self.point, -self.dist, self.wkey)
+    def __sub__(self, o):
+        return self._op(o, np.subtract)
+
+    def __add__(self, o):
+        return self._op(o, np.add)
+
+    def __truediv__(self, o):
+        return self._op(o, np.true_divide)
+
+    def __neg__(self):
+        return Boot(-self.point, -self.dist, self.wkey)
 
     def __mul__(self, k):
         if isinstance(k, Boot):
@@ -388,11 +414,17 @@ class Boot:
 
     def summary(self, alpha: float = DEFAULT_ALPHA, null: float = 0.0) -> dict:
         lo, hi = self.ci(alpha)
-        return {"point": self.point, "ci_lo": lo, "ci_hi": hi,
-                "p": self.p_two_sided(null), "n_boot": int(self.dist.size)}
+        return {
+            "point": self.point,
+            "ci_lo": lo,
+            "ci_hi": hi,
+            "p": self.p_two_sided(null),
+            "n_boot": int(self.dist.size),
+        }
 
 
 # --- intervals and p-values ---------------------------------------------------------------------
+
 
 def percentile_ci(dist, alpha: float = DEFAULT_ALPHA) -> tuple[float, float]:
     """Percentile CI (alpha/2, 1 − alpha/2), numpy "linear" quantiles, safe for ±inf.
@@ -450,10 +482,11 @@ def tost_p(dist, margin: float) -> float:
 
 # --- selection inside replicates ----------------------------------------------------------------
 
+
 def boot_means(df, outcome: str, conds, W: BootWeights, den: str | None = None) -> list[Boot]:
     """One Boot per condition (mean, or ratio of sums with den), after checking they are paired."""
     conds = list(conds)
-    got = [_cond_rows(df, c) for c in conds]    # selected once: pairing check and estimates
+    got = [_cond_rows(df, c) for c in conds]  # selected once: pairing check and estimates
     _check_units(conds, got)
     return [_estimate(df, outcome, den, c, W, g)[0] for c, g in zip(conds, got)]
 
@@ -520,6 +553,7 @@ def range_test_p(boots: Sequence[Boot]) -> float:
 
 # --- multiplicity -------------------------------------------------------------------------------
 
+
 def holm(pvals) -> np.ndarray:
     """Holm step-down adjusted p-values, in input order (as statsmodels multipletests "holm").
 
@@ -537,12 +571,8 @@ def holm(pvals) -> np.ndarray:
     return adj
 
 
-def holm_reject(pvals, alpha: float = DEFAULT_ALPHA) -> np.ndarray:
-    """Holm rejections at family-wise level alpha (adjusted p ≤ alpha, as statsmodels)."""
-    return holm(pvals) <= alpha
-
-
 # --- agreement ----------------------------------------------------------------------------------
+
 
 def cohen_kappa(matrix) -> float:
     """Cohen's κ from a K×K contingency matrix (rows: rater 1, columns: rater 2, cells: counts).

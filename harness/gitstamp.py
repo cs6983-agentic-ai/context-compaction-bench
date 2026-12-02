@@ -6,6 +6,7 @@ count, as in run.json's git record (harness/runlog.py). Outside a git checkout, 
 git, every field is None. Written into run_eval's eval/exclusions.json and the analysis
 scope.json under "git".
 """
+
 import pathlib
 import subprocess
 
@@ -14,8 +15,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 def stamp(root=ROOT, run=subprocess.run, max_files: int = 20) -> dict:
     def git(*args) -> str:
-        return run(["git", *args], cwd=root, capture_output=True, text=True,
-                   check=True).stdout
+        return run(["git", *args], cwd=root, capture_output=True, text=True, check=True).stdout
+
     try:
         sha = git("rev-parse", "HEAD").strip()
         status = git("status", "--porcelain", "--untracked-files=no")
@@ -23,5 +24,8 @@ def stamp(root=ROOT, run=subprocess.run, max_files: int = 20) -> dict:
         return {"sha": None, "dirty": None, "dirty_files": None}
     files = [ln[3:].split(" -> ")[-1] for ln in status.splitlines() if ln.strip()]
     more = len(files) - max_files
-    return {"sha": sha, "dirty": bool(files),
-            "dirty_files": files[:max_files] + ([f"... +{more} more"] if more > 0 else [])}
+    return {
+        "sha": sha,
+        "dirty": bool(files),
+        "dirty_files": files[:max_files] + ([f"... +{more} more"] if more > 0 else []),
+    }

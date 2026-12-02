@@ -33,6 +33,7 @@ with "_" are bookkeeping (_idx, _stub, _summary) and are dropped (`canonical_vie
 rest is serialized with sorted keys, compact separators and UTF-8 (`canonical_json`).
 The agent and measures.reconstruct_view hash with these same functions.
 """
+
 import gzip
 import hashlib
 import json
@@ -72,8 +73,10 @@ def view_sha256(view: list[dict]) -> str:
 def episode_paths(out_dir: str, episode_id: str) -> tuple[str, str]:
     """(sim_path, trace_path) of one episode under <out_dir>/episodes/."""
     d = os.path.join(out_dir, "episodes")
-    return (os.path.join(d, episode_id + ".sim.json.gz"),
-            os.path.join(d, episode_id + ".trace.jsonl.gz"))
+    return (
+        os.path.join(d, episode_id + ".sim.json.gz"),
+        os.path.join(d, episode_id + ".trace.jsonl.gz"),
+    )
 
 
 def _open_text(path: str):
@@ -119,8 +122,7 @@ def is_complete(trace_path: str) -> bool:
         records = read_trace(trace_path)
     except (OSError, EOFError, ValueError, zlib.error):
         return False
-    return (bool(records) and records[-1].get("kind") == "end"
-            and not records[-1].get("retryable"))
+    return bool(records) and records[-1].get("kind") == "end" and not records[-1].get("retryable")
 
 
 def write_gz_atomic(path: str, text: str) -> None:
@@ -147,8 +149,15 @@ class TraceWriter:
         self._started = False
         self._ended = False
         self._end_fields: list = []
-        self._usage = dict.fromkeys(("prompt_tokens", "completion_tokens",
-                                     "retry_prompt_tokens", "retry_completion_tokens"), 0)
+        self._usage = dict.fromkeys(
+            (
+                "prompt_tokens",
+                "completion_tokens",
+                "retry_prompt_tokens",
+                "retry_completion_tokens",
+            ),
+            0,
+        )
 
     def _write(self, kind: str, fields: dict) -> None:
         if self._f is None or self._ended:
@@ -190,8 +199,9 @@ class TraceWriter:
         extra: dict = {}
         for provider in self._end_fields:
             extra.update(provider())
-        self._write("end", {"model_calls": self._calls, "agent_usage": dict(self._usage),
-                            **extra, **fields})
+        self._write(
+            "end", {"model_calls": self._calls, "agent_usage": dict(self._usage), **extra, **fields}
+        )
         self._ended = True
 
     def close(self) -> None:

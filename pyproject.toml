@@ -15,7 +15,11 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.0", "jinja2>=3.1"]
+dev = [
+    "pytest>=8.0",
+    "jinja2>=3.1",
+    "ruff==0.14.7",
+]
 
 [tool.uv.sources]
 tau2 = { path = "tau2bench", editable = true }
@@ -33,3 +37,20 @@ addopts = "-m 'not integration'"
 markers = [
     "integration: needs cached HF tokenizers or runs over all 129 tasks; no GPU or LLM (uv run pytest -m integration)",
 ]
+
+[tool.ruff]
+line-length = 100
+force-exclude = true
+# The six prompt sources stay byte-identical to the runs' commits: scripts/dump_prompts.py
+# refuses to dump a run's prompts when any of them differs (HARNESS_SOURCES there).
+extend-exclude = [
+    "tau2bench",
+    "harness/agent.py", "harness/config.py", "harness/context_manager.py",
+    "harness/episode.py", "harness/summarizer.py", "harness/tau2_adapter.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+# E501: the formatter owns line length; E741/E731/B008: house style; B905: adding strict=
+# changes behaviour; B023: every hit is a closure called inside its own loop iteration.
+ignore = ["E501", "E741", "E731", "B008", "B905", "B023"]

@@ -1,6 +1,7 @@
 """`collect` integrity check (D52, blind review m8): every trace has exactly one `meta`
 record (first) and one `end` record (last), and attempts.csv has at most one `done` row per
 episode; a violation fails `collect` loudly and writes nothing. Synthetic traces only."""
+
 import gzip
 import json
 import pathlib
@@ -50,17 +51,20 @@ def collect(out, capsys):
 # --------------------------------------------------------------------------- #
 # The record-sequence rule
 # --------------------------------------------------------------------------- #
-@pytest.mark.parametrize("kinds, expected", [
-    (["meta", "end"], []),
-    (["meta", "compaction", "summarizer_call", "model_call", "early_end", "end"], []),
-    (["model_call", "end"], ["0 meta records (expected 1)"]),
-    (["meta", "meta", "end"], ["2 meta records (expected 1)"]),
-    (["model_call", "meta", "end"], ["meta is not the first record"]),
-    (["meta", "model_call"], ["0 end records (expected 1)"]),
-    (["meta", "end", "model_call", "end"], ["2 end records (expected 1)"]),
-    (["meta", "end", "model_call"], ["end is not the last record"]),
-    ([], ["0 meta records (expected 1)", "0 end records (expected 1)"]),
-])
+@pytest.mark.parametrize(
+    "kinds, expected",
+    [
+        (["meta", "end"], []),
+        (["meta", "compaction", "summarizer_call", "model_call", "early_end", "end"], []),
+        (["model_call", "end"], ["0 meta records (expected 1)"]),
+        (["meta", "meta", "end"], ["2 meta records (expected 1)"]),
+        (["model_call", "meta", "end"], ["meta is not the first record"]),
+        (["meta", "model_call"], ["0 end records (expected 1)"]),
+        (["meta", "end", "model_call", "end"], ["2 end records (expected 1)"]),
+        (["meta", "end", "model_call"], ["end is not the last record"]),
+        ([], ["0 meta records (expected 1)", "0 end records (expected 1)"]),
+    ],
+)
 def test_structure_problems(kinds, expected):
     assert trace.structure_problems(kinds) == expected
 
@@ -76,7 +80,7 @@ def test_record_kinds_reads_a_written_trace(tmp_path):
 def test_clean_run_passes_and_is_collected(tmp_path, capsys):
     good_trace(tmp_path, eid("5"))
     good_trace(tmp_path, eid("6"))
-    good_trace(tmp_path, eid("7") + ".a1", sub="infra")          # set-aside attempt
+    good_trace(tmp_path, eid("7") + ".a1", sub="infra")  # set-aside attempt
     attempts(tmp_path, "k1", [(eid("7"), "retryable"), (eid("5"), "done")])
     attempts(tmp_path, "k2", [(eid("7"), "done"), (eid("6"), "done"), (eid("6"), "exception")])
     code, out, err = collect(tmp_path, capsys)
@@ -91,12 +95,15 @@ def test_empty_run_passes(tmp_path, capsys):
     assert code == 0 and "integrity OK: 0 traces" in out
 
 
-@pytest.mark.parametrize("kinds, message", [
-    (["meta", "model_call", "end", "model_call", "end"], "2 end records (expected 1)"),
-    (["meta", "meta", "model_call", "end"], "2 meta records (expected 1)"),
-    (["model_call", "end"], "0 meta records (expected 1)"),
-    (["meta", "end", "model_call"], "end is not the last record"),
-])
+@pytest.mark.parametrize(
+    "kinds, message",
+    [
+        (["meta", "model_call", "end", "model_call", "end"], "2 end records (expected 1)"),
+        (["meta", "meta", "model_call", "end"], "2 meta records (expected 1)"),
+        (["model_call", "end"], "0 meta records (expected 1)"),
+        (["meta", "end", "model_call"], "end is not the last record"),
+    ],
+)
 def test_bad_trace_fails_loudly_and_writes_nothing(tmp_path, capsys, kinds, message):
     good_trace(tmp_path, eid("5"))
     raw_trace(tmp_path, eid("6"), kinds)
@@ -111,7 +118,7 @@ def test_bad_trace_fails_loudly_and_writes_nothing(tmp_path, capsys, kinds, mess
 def test_unreadable_trace_fails(tmp_path, capsys):
     p = pathlib.Path(tmp_path) / "episodes" / f"{eid()}.trace.jsonl.gz"
     p.parent.mkdir(parents=True)
-    p.write_bytes(gzip.compress(b'{"kind": "meta"}\n')[:-12])     # truncated gzip
+    p.write_bytes(gzip.compress(b'{"kind": "meta"}\n')[:-12])  # truncated gzip
     code, _, err = collect(tmp_path, capsys)
     assert code == 1 and f"{eid()}.trace.jsonl.gz: unreadable" in err
 
@@ -131,9 +138,11 @@ def test_two_terminal_rows_fail_loudly(tmp_path, capsys, first, second):
     attempts(tmp_path, "k2", [(eid("5"), second), (eid("6"), "retryable"), (eid("6"), "done")])
     code, _, err = collect(tmp_path, capsys)
     assert code == 1
-    assert (f"integrity: attempts.csv: {eid('5')} has 2 terminal (`done`/`timeout`) rows "
-            "(expected at most 1)") in err
-    assert eid("6") not in err        # retryable rows and one terminal row are fine
+    assert (
+        f"integrity: attempts.csv: {eid('5')} has 2 terminal (`done`/`timeout`) rows "
+        "(expected at most 1)"
+    ) in err
+    assert eid("6") not in err  # retryable rows and one terminal row are fine
     assert not (tmp_path / "run.json").exists()
 
 

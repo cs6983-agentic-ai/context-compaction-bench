@@ -1,5 +1,6 @@
 """Summarizer building blocks: cap, prompts, role-typed escaped input, hard cut, fake
 (spec §6.4; FP2 §2.3). No LLM, no τ²."""
+
 import re
 
 import pytest
@@ -14,13 +15,16 @@ def char_text(monkeypatch):
     monkeypatch.setattr(sm, "count_text", lambda s: len(s or ""))
 
 
-@pytest.mark.parametrize("B, r, cap", [
-    (12_523, 0.5, 512),    # median retail: the 512 ceiling binds
-    (4_096, 0.5, 512),     # exactly 512
-    (2_566, 0.5, 320),     # median airline
-    (2_000, 0.3, 150),     # 0.25·0.3·2000 = 150 despite float error
-    (1_433, 0.3, 107),     # smallest airline B: floor(107.475)
-])
+@pytest.mark.parametrize(
+    "B, r, cap",
+    [
+        (12_523, 0.5, 512),  # median retail: the 512 ceiling binds
+        (4_096, 0.5, 512),  # exactly 512
+        (2_566, 0.5, 320),  # median airline
+        (2_000, 0.3, 150),  # 0.25·0.3·2000 = 150 despite float error
+        (1_433, 0.3, 107),  # smallest airline B: floor(107.475)
+    ],
+)
 def test_cap_is_min_512_and_a_quarter_of_r_B(B, r, cap):
     assert sm.summary_cap(B, r) == cap
 
@@ -28,7 +32,7 @@ def test_cap_is_min_512_and_a_quarter_of_r_B(B, r, cap):
 @pytest.mark.parametrize("policy", ["L3", "L4"])
 def test_prompt_header_is_never_sent(policy):
     header, body = sm.load_prompt(policy)
-    for field in ("OpenHands", "URL:", "Commit:", "Licence:", "Edits:"):   # provenance (spec §6.4)
+    for field in ("OpenHands", "URL:", "Commit:", "Licence:", "Edits:"):  # provenance (spec §6.4)
         assert field in header
     assert sm.PROMPT_MARK not in body and "TODO" not in body and "OpenHands" not in body
     assert "{limit}" in body
@@ -48,9 +52,17 @@ def test_l3_and_l4_prompts_differ_and_name_every_event_role_they_get():
 
 
 def _call(cid, args='{"order_id": "#W1"}', content=None):
-    return {"role": "assistant", "content": content, "tool_calls": [
-        {"id": cid, "type": "function",
-         "function": {"name": "get_order_details", "arguments": args}}]}
+    return {
+        "role": "assistant",
+        "content": content,
+        "tool_calls": [
+            {
+                "id": cid,
+                "type": "function",
+                "function": {"name": "get_order_details", "arguments": args},
+            }
+        ],
+    }
 
 
 def _result(cid, text):
@@ -76,8 +88,9 @@ def test_events_are_role_typed():
 
 
 def test_input_order_prior_then_fold_then_read_only_context():
-    text = sm.build_input("old & short", [{"role": "user", "content": "a"}],
-                          [{"role": "assistant", "content": "b"}])
+    text = sm.build_input(
+        "old & short", [{"role": "user", "content": "a"}], [{"role": "assistant", "content": "b"}]
+    )
     assert text.splitlines() == [
         "<EVENT role=PRIOR_SUMMARY>old &amp; short</EVENT>",
         "<EVENT role=CUSTOMER>a</EVENT>",

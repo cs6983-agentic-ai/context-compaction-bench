@@ -24,8 +24,9 @@ units matched inside the write by the same solver: scalar lists are one-leaf uni
 multiset comparison), item_ids/new_item_ids are positional two-leaf pairs, lists of dicts are
 one unit per dict. A non-scalar inside a unit compares as one leaf (none occur in τ²).
 
-Leaves. One per gold scalar, in the order and count of analysis/feasibility/scripts/
-provenance.py::flatten_args (1,173 over all gold writes), each with a positional path
+Leaves. One per gold scalar, in the order and count of the FP2 feasibility
+labeler's flatten_args (1,173 over all gold writes; the FP2 feasibility reference,
+tests/fixtures/provenance_fp2.json), each with a positional path
 ("flights[1].date") and the provenance join key ("flights[].date"). Agent leaves with no gold
 counterpart (extra list units or keys) make a write wrong-argument but are not leaves.
 Primary scoring counts every leaf of a missing write as wrong; matched-only scoring drops
@@ -53,13 +54,14 @@ CSV columns (values JSON-encoded where marked; "" = agent passed nothing):
                    n_error_writes, n_leaves, n_wrong_leaves_primary, n_matched_leaves,
                    n_wrong_leaves_matched
 """
+
 import json
 import re
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import cache
 from itertools import zip_longest
 
-MAX_GOLD = 16   # the DP is exponential in the gold side; the study needs ≤ 5
+MAX_GOLD = 16  # the DP is exponential in the gold side; the study needs ≤ 5
 
 
 # --------------------------------------------------------------------------- #
@@ -79,7 +81,7 @@ def assign(n_gold: int, n_agent: int, cost) -> list:
     costs = [[cost(i, j) for j in range(n_agent)] for i in range(n_gold)]
     full = (1 << n_gold) - 1
 
-    @lru_cache(maxsize=None)
+    @cache
     def best(j: int, mask: int):
         # Best completion using agent items j.. for gold items not in mask:
         # (n unmatched, cost, assignment tuple with -1 at positions in mask).
@@ -87,14 +89,14 @@ def assign(n_gold: int, n_agent: int, cost) -> list:
             free = [i for i in range(n_gold) if not mask >> i & 1]
             tup = tuple(n_agent if not mask >> i & 1 else -1 for i in range(n_gold))
             return len(free), 0, tup
-        options = [best(j + 1, mask)]                       # agent j stays unmatched
+        options = [best(j + 1, mask)]  # agent j stays unmatched
         if mask != full:
             for i in range(n_gold):
                 c = costs[i][j]
                 if mask >> i & 1 or c is None:
                     continue
                 un, tot, tup = best(j + 1, mask | 1 << i)
-                options.append((un, tot + c, tup[:i] + (j,) + tup[i + 1:]))
+                options.append((un, tot + c, tup[:i] + (j,) + tup[i + 1 :]))
         return min(options)
 
     _, _, tup = best(0, 0)
@@ -153,6 +155,7 @@ class Leaf:
     arg:   provenance join key (provenance.py's flatten_args), e.g. "flights[].date"
     gold:  the gold value; agent: the agent's value at the matched position, or MISSING
     """
+
     path: str
     arg: str
     gold: object
@@ -189,8 +192,10 @@ def _pair_units(args: dict, key: str, partner: str) -> list:
     left, right = args.get(key), args.get(partner)
     left = left if isinstance(left, list) else []
     right = right if isinstance(right, list) else []
-    return [{k: v for k, v in ((key, x), (partner, y)) if v is not MISSING}
-            for x, y in zip_longest(left, right, fillvalue=MISSING)]
+    return [
+        {k: v for k, v in ((key, x), (partner, y)) if v is not MISSING}
+        for x, y in zip_longest(left, right, fillvalue=MISSING)
+    ]
 
 
 def _compare(gold: dict, agent, prefix: str, leaves: list) -> int:
@@ -200,7 +205,7 @@ def _compare(gold: dict, agent, prefix: str, leaves: list) -> int:
     extra, pending = 0, {}
     for key, gv in gold.items():
         av, path = agent.get(key, MISSING), prefix + key
-        if key in pending:                                  # second half of a pair
+        if key in pending:  # second half of a pair
             leaves.extend(pending.pop(key))
         elif key in PAIRED and PAIRED[key] in gold and isinstance(gv, list):
             partner = PAIRED[key]
@@ -208,8 +213,10 @@ def _compare(gold: dict, agent, prefix: str, leaves: list) -> int:
             a_units, n = _match_units(g_units, _pair_units(agent, key, partner))
             extra += n
             for field, out in ((key, leaves), (partner, pending.setdefault(partner, []))):
-                out.extend(_leaf(f"{prefix}{field}[{k}]", g[field], a.get(field, MISSING))
-                           for k, (g, a) in enumerate(zip(g_units, a_units)))
+                out.extend(
+                    _leaf(f"{prefix}{field}[{k}]", g[field], a.get(field, MISSING))
+                    for k, (g, a) in enumerate(zip(g_units, a_units))
+                )
         elif isinstance(gv, list):
             dicts = any(isinstance(x, dict) for x in gv)
             wrap = (lambda x: x if isinstance(x, dict) else {}) if dicts else (lambda x: {"": x})
@@ -286,13 +293,14 @@ def _substitute(v, ids: dict):
 @dataclass
 class GoldResult:
     """One gold write's outcome. call_index indexes the `calls` given to match_writes."""
+
     gold_index: int
     tool: str
     primary_key: object
     primary_value: object
-    label: str                  # correct | wrong-argument | missing
-    call_index: object          # int or None
-    cost: object                # disagreeing leaves + extra agent leaves; None if missing
+    label: str  # correct | wrong-argument | missing
+    call_index: object  # int or None
+    cost: object  # disagreeing leaves + extra agent leaves; None if missing
     leaves: list
     n_extra_leaves: int
 
@@ -300,12 +308,13 @@ class GoldResult:
 @dataclass
 class CallResult:
     """One agent write call's outcome (`calls` order)."""
+
     call_index: int
     tool: str
     primary_key: object
     primary_value: object
-    label: str                  # matched | extra | error | unanswered
-    gold_index: object          # int or None
+    label: str  # matched | extra | error | unanswered
+    gold_index: object  # int or None
     canonical_arguments: dict
 
 
@@ -325,10 +334,13 @@ def match_writes(gold: list, calls: list) -> tuple:
         if c.get("error") is not False:
             label = "error" if c.get("error") else "unanswered"
             key = primary_key(c["name"], c["arguments"])
-            c_out[j] = CallResult(j, c["name"], key, c["arguments"].get(key) if key else None,
-                                  label, None, c_args[j])
-    tools = sorted({w["name"] for w in gold} | {c["name"] for c in calls},
-                   key=lambda n: (CREATORS.index(n) if n in CREATORS else len(CREATORS), n))
+            c_out[j] = CallResult(
+                j, c["name"], key, c["arguments"].get(key) if key else None, label, None, c_args[j]
+            )
+    tools = sorted(
+        {w["name"] for w in gold} | {c["name"] for c in calls},
+        key=lambda n: (CREATORS.index(n) if n in CREATORS else len(CREATORS), n),
+    )
     for tool in tools:
         gi = [i for i, w in enumerate(gold) if w["name"] == tool]
         cj = [j for j, c in enumerate(calls) if c["name"] == tool and c_out[j] is None]
@@ -343,8 +355,7 @@ def match_writes(gold: list, calls: list) -> tuple:
             return leaves, extra, sum(not l.right for l in leaves) + extra
 
         pairs = {(a, b): pair(i, j) for a, i in enumerate(gi) for b, j in enumerate(cj)}
-        m = assign(len(gi), len(cj),
-                   lambda a, b: None if pairs[a, b] is None else pairs[a, b][2])
+        m = assign(len(gi), len(cj), lambda a, b: None if pairs[a, b] is None else pairs[a, b][2])
         matched = {}
         for a, b in enumerate(m):
             i = gi[a]
@@ -357,18 +368,34 @@ def match_writes(gold: list, calls: list) -> tuple:
             j = cj[b]
             leaves, extra, cost = pairs[a, b]
             matched[j] = i
-            g_out[i] = GoldResult(i, tool, key, pv, "correct" if cost == 0 else "wrong-argument",
-                                  j, cost, leaves, extra)
+            g_out[i] = GoldResult(
+                i,
+                tool,
+                key,
+                pv,
+                "correct" if cost == 0 else "wrong-argument",
+                j,
+                cost,
+                leaves,
+                extra,
+            )
         for j in cj:
             key = primary_key(tool, c_args[j])
-            c_out[j] = CallResult(j, tool, key, c_args[j].get(key) if key else None,
-                                  "matched" if j in matched else "extra", matched.get(j),
-                                  c_args[j])
+            c_out[j] = CallResult(
+                j,
+                tool,
+                key,
+                c_args[j].get(key) if key else None,
+                "matched" if j in matched else "extra",
+                matched.get(j),
+                c_args[j],
+            )
             created = calls[j].get("created_id")
             if created:
-                agent_ids[created] = (f"new:{tool}:{matched[j]}" if j in matched
-                                      else f"new:{tool}:agent{j}")
-    for r in c_out:                     # error calls: canonical form for the log only
+                agent_ids[created] = (
+                    f"new:{tool}:{matched[j]}" if j in matched else f"new:{tool}:agent{j}"
+                )
+    for r in c_out:  # error calls: canonical form for the log only
         if r.label in ("error", "unanswered"):
             r.canonical_arguments = _substitute(calls[r.call_index]["arguments"], agent_ids)
     return g_out, c_out
@@ -377,17 +404,60 @@ def match_writes(gold: list, calls: list) -> tuple:
 # --------------------------------------------------------------------------- #
 # From a SimulationRun's messages to CSV rows
 # --------------------------------------------------------------------------- #
-GOLD_WRITE_COLUMNS = ["episode_id", "gold_index", "tool", "primary_key", "primary_value",
-                      "label", "agent_call_index", "cost", "n_leaves", "n_wrong_leaves",
-                      "n_extra_leaves"]
-LEAF_COLUMNS = ["episode_id", "gold_index", "tool", "write_label", "leaf_index", "leaf", "arg",
-                "gold_value", "agent_value", "matched", "right_primary", "right_matched"]
-AGENT_WRITE_COLUMNS = ["episode_id", "call_index", "message_index", "tool_call_id", "tool",
-                       "primary_key", "primary_value", "arguments", "canonical_arguments",
-                       "created_id", "error", "label", "gold_index"]
-SUMMARY_COLUMNS = ["n_gold_writes", "n_correct", "n_wrong_argument", "n_missing",
-                   "n_extra_writes", "n_error_writes", "n_leaves", "n_wrong_leaves_primary",
-                   "n_matched_leaves", "n_wrong_leaves_matched"]
+GOLD_WRITE_COLUMNS = [
+    "episode_id",
+    "gold_index",
+    "tool",
+    "primary_key",
+    "primary_value",
+    "label",
+    "agent_call_index",
+    "cost",
+    "n_leaves",
+    "n_wrong_leaves",
+    "n_extra_leaves",
+]
+LEAF_COLUMNS = [
+    "episode_id",
+    "gold_index",
+    "tool",
+    "write_label",
+    "leaf_index",
+    "leaf",
+    "arg",
+    "gold_value",
+    "agent_value",
+    "matched",
+    "right_primary",
+    "right_matched",
+]
+AGENT_WRITE_COLUMNS = [
+    "episode_id",
+    "call_index",
+    "message_index",
+    "tool_call_id",
+    "tool",
+    "primary_key",
+    "primary_value",
+    "arguments",
+    "canonical_arguments",
+    "created_id",
+    "error",
+    "label",
+    "gold_index",
+]
+SUMMARY_COLUMNS = [
+    "n_gold_writes",
+    "n_correct",
+    "n_wrong_argument",
+    "n_missing",
+    "n_extra_writes",
+    "n_error_writes",
+    "n_leaves",
+    "n_wrong_leaves_primary",
+    "n_matched_leaves",
+    "n_wrong_leaves_matched",
+]
 
 _CERTIFICATE = re.compile(r"\b(certificate_\d+) added\b")
 
@@ -438,10 +508,17 @@ def agent_write_calls(messages, write_tools) -> list:
                     used.add(ri)
                     error, content = bool(_get(r, "error", False)), _get(r, "content")
                     break
-            calls.append({"call_index": len(calls), "message_index": mi, "tool_call_id": tid,
-                          "name": name, "arguments": dict(_get(tc, "arguments") or {}),
-                          "error": error,
-                          "created_id": created_id(name, content) if error is False else None})
+            calls.append(
+                {
+                    "call_index": len(calls),
+                    "message_index": mi,
+                    "tool_call_id": tid,
+                    "name": name,
+                    "arguments": dict(_get(tc, "arguments") or {}),
+                    "error": error,
+                    "created_id": created_id(name, content) if error is False else None,
+                }
+            )
     return calls
 
 
@@ -457,29 +534,98 @@ def episode_rows(episode_id: str, gold: list, messages, write_tools) -> dict:
     gold_rows, leaf_rows = [], []
     for g in g_res:
         n_wrong = sum(not l.right for l in g.leaves) if g.label != "missing" else len(g.leaves)
-        gold_rows.append(dict(zip(GOLD_WRITE_COLUMNS, [
-            episode_id, g.gold_index, g.tool, g.primary_key, g.primary_value, g.label,
-            g.call_index, g.cost, len(g.leaves), n_wrong, g.n_extra_leaves])))
+        gold_rows.append(
+            dict(
+                zip(
+                    GOLD_WRITE_COLUMNS,
+                    [
+                        episode_id,
+                        g.gold_index,
+                        g.tool,
+                        g.primary_key,
+                        g.primary_value,
+                        g.label,
+                        g.call_index,
+                        g.cost,
+                        len(g.leaves),
+                        n_wrong,
+                        g.n_extra_leaves,
+                    ],
+                )
+            )
+        )
         matched = g.label != "missing"
         for k, l in enumerate(g.leaves):
             right = matched and l.right
-            leaf_rows.append(dict(zip(LEAF_COLUMNS, [
-                episode_id, g.gold_index, g.tool, g.label, k, l.path, l.arg, _json(l.gold),
-                _json(l.agent), matched, right, right if matched else None])))
-    agent_rows = [dict(zip(AGENT_WRITE_COLUMNS, [
-        episode_id, c["call_index"], c["message_index"], c["tool_call_id"], c["name"],
-        r.primary_key, r.primary_value, _json(c["arguments"]), _json(r.canonical_arguments),
-        c["created_id"], c["error"], r.label, r.gold_index])) for c, r in zip(calls, c_res)]
+            leaf_rows.append(
+                dict(
+                    zip(
+                        LEAF_COLUMNS,
+                        [
+                            episode_id,
+                            g.gold_index,
+                            g.tool,
+                            g.label,
+                            k,
+                            l.path,
+                            l.arg,
+                            _json(l.gold),
+                            _json(l.agent),
+                            matched,
+                            right,
+                            right if matched else None,
+                        ],
+                    )
+                )
+            )
+    agent_rows = [
+        dict(
+            zip(
+                AGENT_WRITE_COLUMNS,
+                [
+                    episode_id,
+                    c["call_index"],
+                    c["message_index"],
+                    c["tool_call_id"],
+                    c["name"],
+                    r.primary_key,
+                    r.primary_value,
+                    _json(c["arguments"]),
+                    _json(r.canonical_arguments),
+                    c["created_id"],
+                    c["error"],
+                    r.label,
+                    r.gold_index,
+                ],
+            )
+        )
+        for c, r in zip(calls, c_res)
+    ]
     labels = [g.label for g in g_res]
     m_leaves = [l for l in leaf_rows if l["matched"]]
-    summary = dict(zip(SUMMARY_COLUMNS, [
-        len(g_res), labels.count("correct"), labels.count("wrong-argument"),
-        labels.count("missing"), sum(r.label == "extra" for r in c_res),
-        sum(r.label in ("error", "unanswered") for r in c_res), len(leaf_rows),
-        sum(not l["right_primary"] for l in leaf_rows), len(m_leaves),
-        sum(not l["right_matched"] for l in m_leaves)]))
-    return {"gold_writes": gold_rows, "leaves": leaf_rows, "agent_writes": agent_rows,
-            "summary": summary}
+    summary = dict(
+        zip(
+            SUMMARY_COLUMNS,
+            [
+                len(g_res),
+                labels.count("correct"),
+                labels.count("wrong-argument"),
+                labels.count("missing"),
+                sum(r.label == "extra" for r in c_res),
+                sum(r.label in ("error", "unanswered") for r in c_res),
+                len(leaf_rows),
+                sum(not l["right_primary"] for l in leaf_rows),
+                len(m_leaves),
+                sum(not l["right_matched"] for l in m_leaves),
+            ],
+        )
+    )
+    return {
+        "gold_writes": gold_rows,
+        "leaves": leaf_rows,
+        "agent_writes": agent_rows,
+        "summary": summary,
+    }
 
 
 def evaluate_task_episode(episode_id: str, domain: str, task, messages) -> dict:
@@ -487,5 +633,6 @@ def evaluate_task_episode(episode_id: str, domain: str, task, messages) -> dict:
     from harness.episode import effective_gold_writes
     from harness.tau2_adapter import WRITE_TOOLS
 
-    return episode_rows(episode_id, effective_gold_writes(domain, task), messages,
-                        WRITE_TOOLS[domain])
+    return episode_rows(
+        episode_id, effective_gold_writes(domain, task), messages, WRITE_TOOLS[domain]
+    )

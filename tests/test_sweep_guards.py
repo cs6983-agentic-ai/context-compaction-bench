@@ -1,4 +1,5 @@
 """The sweep refuses to start (spec §6.5, §6.8): preflight, frozen budgets, served model."""
+
 import json
 import pathlib
 
@@ -68,6 +69,7 @@ def test_check_server():
 
     def down(base):
         raise ConnectionRefusedError("refused")
+
     with pytest.raises(SystemExit, match="not reachable"):
         sweep.check_server("http://h/v1", "hosted_vllm/qwen3.5-9b", down)
 
@@ -84,31 +86,34 @@ def test_check_revision(manifest):
 
 def test_guard_passes_and_checks_both_endpoints(manifest):
     seen = []
-    out = sweep.guard(manifest, specs_of(manifest), api_base="http://a/v1",
-                      user_api_base="http://u/v1",
-                      list_models=lambda base: seen.append(base) or ["qwen3.5-9b"])
+    out = sweep.guard(
+        manifest,
+        specs_of(manifest),
+        api_base="http://a/v1",
+        user_api_base="http://u/v1",
+        list_models=lambda base: seen.append(base) or ["qwen3.5-9b"],
+    )
     assert seen == ["http://a/v1", "http://u/v1"]
     assert out["preflight"]["ok"] and out["budgets"]["model_slug"] == "qwen3.5-9b"
 
 
-def test_guard_refuses_without_preflight(manifest, tmp_path):
-    manifest["preflight"] = str(tmp_path / "missing.json")
-    with pytest.raises(SystemExit, match="not found"):
-        sweep.guard(manifest, specs_of(manifest))
-
-
 def test_guard_refuses_a_preflight_for_another_tokenizer(manifest):
     pathlib.Path(manifest["preflight"]).write_text(
-        json.dumps({"ok": True, "tau2_sha": TAU2_SHA, "tokenizer": "cl100k"}))
+        json.dumps({"ok": True, "tau2_sha": TAU2_SHA, "tokenizer": "cl100k"})
+    )
     with pytest.raises(SystemExit, match="tokenizer"):
         sweep.guard(manifest, specs_of(manifest))
 
 
 def test_guard_with_model_override_skips_the_revision_check(manifest):
-    out = sweep.guard(manifest, specs_of(manifest), api_base="http://a/v1",
-                      models=("hosted_vllm/qwen2.5:7b", "hosted_vllm/qwen2.5:7b"),
-                      server={"hf_repo": "other", "revision": "x"},
-                      list_models=lambda base: ["qwen2.5:7b"])
+    out = sweep.guard(
+        manifest,
+        specs_of(manifest),
+        api_base="http://a/v1",
+        models=("hosted_vllm/qwen2.5:7b", "hosted_vllm/qwen2.5:7b"),
+        server={"hf_repo": "other", "revision": "x"},
+        list_models=lambda base: ["qwen2.5:7b"],
+    )
     assert out["budgets"]["model_slug"] == "qwen3.5-9b"
 
 

@@ -1,9 +1,9 @@
-# One command per step (spec §8). Laptop targets need no GPU and no LLM; `sweep` and `smoke`
-# run on a Delta login node. MODEL picks budgets/, preflight/ and manifests/core-<MODEL>.json;
+# One command per step (spec §8). Laptop targets need no GPU and no LLM; `sweep` runs
+# on a Delta login node. MODEL picks budgets/, preflight/ and manifests/core-<MODEL>.json;
 # only qwen3.5-9b has manifests (qwen3-8b keeps budgets/preflight/replay for `make reproduce`).
 #   make test | make reproduce | make preflight MODEL=qwen3.5-9b | make pilot MODEL=qwen3.5-9b
 #   make sweep SEEDS=1 N_SHARDS=<from the pilot's throughput, docs/setup/delta.md>
-#   make eval RUN=results/sweep/<name> | make analysis RUN=results/sweep/<name>
+#   make eval RUN=results/<run> | make analysis RUN=results/<run>
 MODEL ?= qwen3.5-9b
 MANIFEST ?= manifests/core-$(MODEL).json
 SEEDS ?= 1
@@ -26,8 +26,8 @@ PILOT_CMD = sbatch --array=0 --time=$(PILOT_TIME) --job-name=fp4-pilot --export=
 PY := uv run python
 R := $(OUT)/reproduce
 
-.PHONY: help setup test test-integration preflight budgets replay reproduce sweep-local \
-        pilot sweep smoke collect prompts eval analysis a2
+.PHONY: help setup test test-integration lint preflight budgets replay reproduce sweep-local \
+        pilot sweep collect prompts eval analysis a2
 
 help: ## list the targets
 	@awk -F ':.*## ' '/^[a-z-]+:.*## /{printf "%-17s %s\n", $$1, $$2}' Makefile
@@ -42,6 +42,10 @@ test: ## unit tests: no GPU, no LLM, no network
 
 test-integration: ## tokenizer calibration and all-129-task checks (cached HF tokenizers)
 	uv run pytest -q -m integration
+
+lint: ## ruff lint + format check (config in pyproject.toml)
+	uv run ruff check .
+	uv run ruff format --check .
 
 preflight: ## all-129-task preflight -> preflight/$(MODEL).json (commit it: the sweep needs it)
 	@mkdir -p preflight
@@ -68,7 +72,7 @@ else
 	@echo "reproduce: add RUN=results/<run> to rebuild its eval CSVs and analysis too."
 endif
 
-sweep-local: ## first $(LIMIT) episodes against $(API_BASE); LOCAL_MODEL=hosted_vllm/<name> to override
+sweep-local: ## first $(LIMIT) episodes against a vLLM server at $(API_BASE) (not Ollama: use harness.run); LOCAL_MODEL=hosted_vllm/<name> to override
 	$(PY) -m harness.sweep run --manifest $(MANIFEST) --out $(OUT)/sweep-local --api-base $(API_BASE) --seeds $(SEEDS) --limit $(LIMIT) --workers 1 --retries 0 $(if $(LOCAL_MODEL),--model $(LOCAL_MODEL))
 
 pilot: ## print the pilot + canary sbatch command for MODEL (SUBMIT=1 on a Delta login node submits it)
@@ -82,12 +86,8 @@ sweep: ## Delta login node: submit N_SHARDS shards of one seed (SEEDS=1, 2 or 3;
 	@command -v sbatch >/dev/null || { echo "make sweep runs on a Delta login node (no sbatch here)" >&2; exit 1; }
 	sbatch --array=0-$(LAST_SHARD) --time=$(SWEEP_TIME) --export=ALL,EXPECT_SHA=$(SHA),MANIFEST=$(MANIFEST),SEEDS=$(SEEDS),N_SHARDS=$(N_SHARDS),N_WORKERS=$(N_WORKERS) slurm/sweep.sbatch
 
-smoke: ## Delta login node: the spec §10 smoke job
-	@command -v sbatch >/dev/null || { echo "make smoke runs on a Delta login node (no sbatch here)" >&2; exit 1; }
-	sbatch --export=ALL,EXPECT_SHA=$(SHA) slurm/smoke.sbatch
-
-collect: ## merge a sweep run (RUN=results/sweep/<name>) into run.json + attempts.csv; progress, SU; fails on a trace without exactly one meta/end or two done/timeout rows for an episode (D52)
-	@test -n "$(RUN)" || { echo "usage: make collect RUN=results/sweep/<name> [MODEL=...]" >&2; exit 2; }
+collect: ## merge a sweep run (RUN=results/<run>) into run.json + attempts.csv; progress, SU; fails on a trace without exactly one meta/end or two done/timeout rows for an episode (D52)
+	@test -n "$(RUN)" || { echo "usage: make collect RUN=results/<run> [MODEL=...]" >&2; exit 2; }
 	$(PY) -m harness.sweep collect --out $(RUN) --manifest $(MANIFEST)
 
 prompts: ## render the run's prompts -> <run>/prompts/ (spec §8), checked against its trace meta [COMMIT= if no traces yet]

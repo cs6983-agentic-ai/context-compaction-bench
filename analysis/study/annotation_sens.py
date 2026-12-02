@@ -60,22 +60,57 @@ SECTION = "Annotation agreement and sensitivity (DEVIATIONS D59; no verdict)"
 LABELS = ("user", "tool", "both", "derived")
 CATEGORIES = LABELS + ("paraphrase",)
 KEY = ["domain", "task", "gold_index", "leaf_index"]
-HUMAN_COLUMNS = KEY + ["item_id", "labeler_label", "labeler_paraphrase", "human_label",
-                       "human_paraphrase"]
+HUMAN_COLUMNS = KEY + [
+    "item_id",
+    "labeler_label",
+    "labeler_paraphrase",
+    "human_label",
+    "human_paraphrase",
+]
 # episode columns recounted from leaves.csv (run_eval.py), and fg.prepare's F3 columns
 STRATA = {"rec": "record-only", "dia": "dialogue"}
-RECOUNT = ("n_rec", "wrong_rec", "n_dia", "wrong_dia", "n_rec_own", "wrong_rec_own", "n_dia_own",
-           "wrong_dia_own", "n_dependence", "wrong_dependence", "n_leaves_rec", "n_wrong_rec",
-           "n_leaves_dia", "n_wrong_dia")
+RECOUNT = (
+    "n_rec",
+    "wrong_rec",
+    "n_dia",
+    "wrong_dia",
+    "n_rec_own",
+    "wrong_rec_own",
+    "n_dia_own",
+    "wrong_dia_own",
+    "n_dependence",
+    "wrong_dependence",
+    "n_leaves_rec",
+    "n_wrong_rec",
+    "n_leaves_dia",
+    "n_wrong_dia",
+)
 F3_POLICIES = ("L0", "L2", "L3")
 NO_VERDICT = "no verdict (DEVIATIONS D59)"
 GEE_NOTE = "gee.py has no provenance term (PREREG 8 item 6): nothing to recompute"
-COLUMNS = ["variant", "categories", "n_items_dropped", "n_leaf_rows_dropped", "item",
-           "statistic", "point", "ci_lo", "ci_hi", "p", "primary", "primary_lo", "primary_hi",
-           "primary_p", "change", "seeds", "note"]
+COLUMNS = [
+    "variant",
+    "categories",
+    "n_items_dropped",
+    "n_leaf_rows_dropped",
+    "item",
+    "statistic",
+    "point",
+    "ci_lo",
+    "ci_hi",
+    "p",
+    "primary",
+    "primary_lo",
+    "primary_hi",
+    "primary_p",
+    "change",
+    "seeds",
+    "note",
+]
 
 
 # --- inputs --------------------------------------------------------------------------------------
+
 
 def _yes(v) -> bool:
     return str(v).strip().lower() in ("yes", "true", "1", "1.0")
@@ -89,9 +124,20 @@ def read_human_labels(path) -> pd.DataFrame:
 
 def read_human_labels_frame(h: pd.DataFrame, path="human labels") -> pd.DataFrame:
     """read_human_labels on a frame already read (every column as text or typed)."""
-    h = h.reset_index(drop=True).astype({c: str for c in ("domain", "task", "human_label",
-                                                         "labeler_label", "human_paraphrase",
-                                                         "labeler_paraphrase") if c in h})
+    h = h.reset_index(drop=True).astype(
+        {
+            c: str
+            for c in (
+                "domain",
+                "task",
+                "human_label",
+                "labeler_label",
+                "human_paraphrase",
+                "labeler_paraphrase",
+            )
+            if c in h
+        }
+    )
     absent = [c for c in HUMAN_COLUMNS if c not in h.columns]
     if absent:
         raise ValueError(f"{path}: not a human_labels.csv (lacks {', '.join(absent)})")
@@ -149,6 +195,7 @@ def variants(flags: list[str]) -> list[tuple[str, tuple]]:
 
 # --- recount -------------------------------------------------------------------------------------
 
+
 def _flag(s: pd.Series) -> pd.Series:
     if s.dtype == bool:
         return s
@@ -191,8 +238,10 @@ def check_reproduces(df: pd.DataFrame, leaves: pd.DataFrame) -> None:
             b = new[c].reindex(mine.index).to_numpy(dtype=float)
             bad = ~np.isclose(a, b, equal_nan=True)
             if bad.any():
-                raise ValueError(f"{c} recounted from leaves.csv differs from the episode table "
-                                 f"for {int(bad.sum())} episodes (e.g. {mine.index[bad][0]})")
+                raise ValueError(
+                    f"{c} recounted from leaves.csv differs from the episode table "
+                    f"for {int(bad.sum())} episodes (e.g. {mine.index[bad][0]})"
+                )
 
 
 def join(leaves: pd.DataFrame, h: pd.DataFrame) -> pd.Series:
@@ -206,16 +255,18 @@ def join(leaves: pd.DataFrame, h: pd.DataFrame) -> pd.Series:
     if "instruction_label" in leaves:
         lab = h["labeler_label"].to_numpy()[m[hit]]
         para = h["labeler_paraphrase"].to_numpy()[m[hit]]
-        bad = (leaves.loc[hit, "instruction_label"].to_numpy() != lab)
+        bad = leaves.loc[hit, "instruction_label"].to_numpy() != lab
         if "instruction_user_fuzzy" in leaves:
             bad |= _flag(leaves.loc[hit, "instruction_user_fuzzy"]).to_numpy() != para
         if bad.any():
             i = leaves.index[hit][bad][0]
-            raise ValueError(f"the labels file's labeler label differs from leaves.csv "
-                             f"instruction_label on {int(bad.sum())} rows (e.g. "
-                             f"{leaves.loc[i, 'episode_id']} gold "
-                             f"{leaves.loc[i, 'gold_index']} leaf "
-                             f"{leaves.loc[i, 'leaf_index']})")
+            raise ValueError(
+                f"the labels file's labeler label differs from leaves.csv "
+                f"instruction_label on {int(bad.sum())} rows (e.g. "
+                f"{leaves.loc[i, 'episode_id']} gold "
+                f"{leaves.loc[i, 'gold_index']} leaf "
+                f"{leaves.loc[i, 'leaf_index']})"
+            )
     return m
 
 
@@ -229,61 +280,124 @@ def apply(df: pd.DataFrame, new: pd.DataFrame) -> pd.DataFrame:
 
 # --- statistics ----------------------------------------------------------------------------------
 
+
 def _row(item, statistic, point, lo, hi, p=np.nan, seeds="", note=NO_VERDICT) -> dict:
-    return {"item": item, "statistic": statistic, "point": point, "ci_lo": lo, "ci_hi": hi,
-            "p": np.nan if p is None else p, "seeds": seeds, "note": note}
+    return {
+        "item": item,
+        "statistic": statistic,
+        "point": point,
+        "ci_lo": lo,
+        "ci_hi": hi,
+        "p": np.nan if p is None else p,
+        "seeds": seeds,
+        "note": note,
+    }
 
 
-def statistics(df: pd.DataFrame, leaves: pd.DataFrame, W: stats.BootWeights,
-               rules: hy.Rules = hy.DEFAULT_RULES) -> list[dict]:
+def statistics(
+    df: pd.DataFrame, leaves: pd.DataFrame, W: stats.BootWeights, rules: hy.Rules = hy.DEFAULT_RULES
+) -> list[dict]:
     """Every label-dependent statistic of D59 on (df, leaves): see the module docstring."""
     rows = []
     ev = hy.evaluate(df, W, rules)
     for key, name in (("e_rec", "H2 e_rec"), ("e_dia", "H2 e_dia"), ("A9", "H2 I (A9)")):
         e = ev.contrasts.get(key)
         seeds = ",".join(str(s) for s in ev.seeds.get(key, ()))
-        rows.append(_row("7.3", name, *((np.nan,) * 3 if e is None else (e.point, e.lo, e.hi)),
-                         p=None if e is None else e.p, seeds=seeds,
-                         note=NO_VERDICT + ("; p Holm-adjusted (family A)" if key == "A9"
-                                            else "")))
+        rows.append(
+            _row(
+                "7.3",
+                name,
+                *((np.nan,) * 3 if e is None else (e.point, e.lo, e.hi)),
+                p=None if e is None else e.p,
+                seeds=seeds,
+                note=NO_VERDICT + ("; p Holm-adjusted (family A)" if key == "A9" else ""),
+            )
+        )
     d, skipped = sec.prepare(df, leaves)
     want = [k for k in ("matched_only", "own_trace") if k not in skipped]
     t = sec.h2_table(d, W, want) if want else pd.DataFrame(columns=sec.H2_COLUMNS)
     t = t[(t["scope"] == "all") & (t["r"] == "pooled")]
-    for key, item, label, *_ in sec.H2_VARIANTS[1:]:
+    for key, item, *_ in sec.H2_VARIANTS[1:]:
         for s in sec.H2_STATS:
             r = t[(t["item"] == item) & (t["statistic"] == s)]
             if r.empty:
-                rows.append(_row(item, f"{key} {s}", np.nan, np.nan, np.nan,
-                                 note=f"not run ({skipped.get(key, 'no rows')})"))
+                rows.append(
+                    _row(
+                        item,
+                        f"{key} {s}",
+                        np.nan,
+                        np.nan,
+                        np.nan,
+                        note=f"not run ({skipped.get(key, 'no rows')})",
+                    )
+                )
             else:
                 r = r.iloc[0]
-                rows.append(_row(item, f"{key} {s}", r["point"], r["ci_lo"], r["ci_hi"],
-                                 r["p"], r["seeds"], NO_VERDICT + "; unadjusted p"))
+                rows.append(
+                    _row(
+                        item,
+                        f"{key} {s}",
+                        r["point"],
+                        r["ci_lo"],
+                        r["ci_hi"],
+                        r["p"],
+                        r["seeds"],
+                        NO_VERDICT + "; unadjusted p",
+                    )
+                )
     if "refetch" in skipped:
-        rows.append(_row("8.4", "dependence share, L0", np.nan, np.nan, np.nan,
-                         note=f"not run ({skipped['refetch']})"))
+        rows.append(
+            _row(
+                "8.4",
+                "dependence share, L0",
+                np.nan,
+                np.nan,
+                np.nan,
+                note=f"not run ({skipped['refetch']})",
+            )
+        )
     else:
         r = sec.refetch_table(d, W)
         r = r[r["scope"] == "all"].iloc[0]
-        rows.append(_row("8.4", "dependence share, L0", r["point"], r["ci_lo"], r["ci_hi"],
-                         seeds=r["seeds"], note=f"{NO_VERDICT}; the share's framing would read "
-                                                f"'{r['framing']}'"))
-    if all(c in df.columns for c in ("n_leaves_rec", "n_wrong_rec", "n_leaves_dia",
-                                     "n_wrong_dia")):
+        rows.append(
+            _row(
+                "8.4",
+                "dependence share, L0",
+                r["point"],
+                r["ci_lo"],
+                r["ci_hi"],
+                seeds=r["seeds"],
+                note=f"{NO_VERDICT}; the share's framing would read '{r['framing']}'",
+            )
+        )
+    if all(c in df.columns for c in ("n_leaves_rec", "n_wrong_rec", "n_leaves_dia", "n_wrong_dia")):
         frame = fg.figure_frame(df, W.excluded, W.expected)
         rs = fg.r_values(frame)
         conds = [stats.Cond("L0")] + [stats.Cond(p, rs) for p in F3_POLICIES[1:]]
         for suf, label, _ in fg.STRATUM_ORDER:
             e = fg.condition_estimates(frame, W, f"error_{suf}", conds=conds, scopes=("all",))
             for r in e.itertuples():
-                rows.append(_row("F3", f"error {label}, {r.policy}", r.point, r.ci_lo, r.ci_hi,
-                                 note="descriptive, r-pooled (F3)"))
+                rows.append(
+                    _row(
+                        "F3",
+                        f"error {label}, {r.policy}",
+                        r.point,
+                        r.ci_lo,
+                        r.ci_hi,
+                        note="descriptive, r-pooled (F3)",
+                    )
+                )
     return rows
 
 
-def compute(df: pd.DataFrame, leaves: pd.DataFrame, W: stats.BootWeights, h: pd.DataFrame,
-            flags: list[str], rules: hy.Rules = hy.DEFAULT_RULES) -> dict:
+def compute(
+    df: pd.DataFrame,
+    leaves: pd.DataFrame,
+    W: stats.BootWeights,
+    h: pd.DataFrame,
+    flags: list[str],
+    rules: hy.Rules = hy.DEFAULT_RULES,
+) -> dict:
     """{"table": T28 rows (COLUMNS), "variants": {name: {...counts}}, "flags", "n_items",
     "n_items_joined"}. Raises ValueError when the join or the recount check fails."""
     check_reproduces(df, leaves)
@@ -296,20 +410,38 @@ def compute(df: pd.DataFrame, leaves: pd.DataFrame, W: stats.BootWeights, h: pd.
         df2 = df if not gone.any() else apply(df, recount(df, lv2))
         st = statistics(df2, lv2, W, rules)
         base = st if name == "primary" else base
-        info[name] = {"categories": list(cats), "n_items_dropped": int(drop.sum()),
-                      "n_leaf_rows_dropped": int(gone.sum()),
-                      "items_dropped": sorted(h.loc[drop, "item_id"])}
+        info[name] = {
+            "categories": list(cats),
+            "n_items_dropped": int(drop.sum()),
+            "n_leaf_rows_dropped": int(gone.sum()),
+            "items_dropped": sorted(h.loc[drop, "item_id"]),
+        }
         for r, b in zip(st, base):
-            rows.append({"variant": name, "categories": ",".join(cats) or "(none)",
-                         "n_items_dropped": int(drop.sum()), "n_leaf_rows_dropped":
-                         int(gone.sum()), **r, "primary": b["point"], "primary_lo": b["ci_lo"],
-                         "primary_hi": b["ci_hi"], "primary_p": b["p"],
-                         "change": r["point"] - b["point"]})
-    return {"table": pd.DataFrame(rows, columns=COLUMNS), "variants": info, "flags": flags,
-            "n_items": len(h), "n_items_joined": int(len(set(m[m >= 0])))}
+            rows.append(
+                {
+                    "variant": name,
+                    "categories": ",".join(cats) or "(none)",
+                    "n_items_dropped": int(drop.sum()),
+                    "n_leaf_rows_dropped": int(gone.sum()),
+                    **r,
+                    "primary": b["point"],
+                    "primary_lo": b["ci_lo"],
+                    "primary_hi": b["ci_hi"],
+                    "primary_p": b["p"],
+                    "change": r["point"] - b["point"],
+                }
+            )
+    return {
+        "table": pd.DataFrame(rows, columns=COLUMNS),
+        "variants": info,
+        "flags": flags,
+        "n_items": len(h),
+        "n_items_joined": int(len(set(m[m >= 0]))),
+    }
 
 
 # --- outputs -------------------------------------------------------------------------------------
+
 
 def write_table(res: dict, out_dir, label: str = "") -> None:
     t = res["table"]
@@ -320,26 +452,46 @@ def write_table(res: dict, out_dir, label: str = "") -> None:
     shown = []
     for r in t[t["variant"] != "primary"].itertuples():
         p = "" if pd.isna(r.p) else f" p={r.p:.3f}"
-        shown.append([r.variant, r.categories, f"{r.n_items_dropped} / {r.n_leaf_rows_dropped}",
-                      f"{r.item} {r.statistic}",
-                      f"{pct(r.primary)} [{pct(r.primary_lo)}, {pct(r.primary_hi)}]",
-                      f"{pct(r.point)} [{pct(r.ci_lo)}, {pct(r.ci_hi)}]{p}",
-                      "" if pd.isna(r.change) else f"{r.change * 100:+.1f}"])
-    display = pd.DataFrame(shown, columns=["Variant", "Categories", "Items / leaf rows dropped",
-                                           "Statistic", "Primary [95% CI]",
-                                           "Human labels [95% CI]", "Change (pp)"])
+        shown.append(
+            [
+                r.variant,
+                r.categories,
+                f"{r.n_items_dropped} / {r.n_leaf_rows_dropped}",
+                f"{r.item} {r.statistic}",
+                f"{pct(r.primary)} [{pct(r.primary_lo)}, {pct(r.primary_hi)}]",
+                f"{pct(r.point)} [{pct(r.ci_lo)}, {pct(r.ci_hi)}]{p}",
+                "" if pd.isna(r.change) else f"{r.change * 100:+.1f}",
+            ]
+        )
+    display = pd.DataFrame(
+        shown,
+        columns=[
+            "Variant",
+            "Categories",
+            "Items / leaf rows dropped",
+            "Statistic",
+            "Primary [95% CI]",
+            "Human labels [95% CI]",
+            "Change (pp)",
+        ],
+    )
     flags = ", ".join(res["flags"]) or "none"
     tail = f" {label.rstrip('.')}." if label else ""
-    fg.write_table(t, out_dir, TABLE, display=display,
-                   caption="Annotation sensitivity (DEVIATIONS D59; descriptive, no verdict): "
-                           "sampled leaves whose adjudicated human label disagrees with the "
-                           "labeler's on the categories shown (or that the humans call derived "
-                           "and the labeler does not) "
-                           "are dropped in every episode, condition and seed, and the "
-                           "label-dependent statistics are recomputed (all tasks, r-pooled; "
-                           "percentages, pp for differences). Same bootstrap W and percentile 95% "
-                           f"CIs as the primary analysis. Flagged categories (kappa < 0.8 with the "
-                           f"labeler): {flags}. {GEE_NOTE}." + tail)
+    fg.write_table(
+        t,
+        out_dir,
+        TABLE,
+        display=display,
+        caption="Annotation sensitivity (DEVIATIONS D59; descriptive, no verdict): "
+        "sampled leaves whose adjudicated human label disagrees with the "
+        "labeler's on the categories shown (or that the humans call derived "
+        "and the labeler does not) "
+        "are dropped in every episode, condition and seed, and the "
+        "label-dependent statistics are recomputed (all tasks, r-pooled; "
+        "percentages, pp for differences). Same bootstrap W and percentile 95% "
+        f"CIs as the primary analysis. Flagged categories (kappa < 0.8 with the "
+        f"labeler): {flags}. {GEE_NOTE}." + tail,
+    )
 
 
 def run(df, leaves, W, ev, out_dir, path, label: str = "") -> dict | None:
@@ -355,11 +507,13 @@ def run(df, leaves, W, ev, out_dir, path, label: str = "") -> dict | None:
         h = read_human_labels(path)
         flags = read_flags(path)
         if flags is None:
-            print(f"annotation sensitivity: no summary.json beside {path}; every category "
-                  f"counts as flagged")
+            print(
+                f"annotation sensitivity: no summary.json beside {path}; every category "
+                f"counts as flagged"
+            )
             flags = list(CATEGORIES)
         res = compute(df, leaves, W, h, flags)
-    except (ValueError, KeyError) as e:   # never stop the primary analysis
+    except (ValueError, KeyError) as e:  # never stop the primary analysis
         print(f"skip annotation sensitivity (T28): {e}")
         return {"skipped": str(e), "path": str(path)}
     res["path"] = str(path)
@@ -370,9 +524,11 @@ def run(df, leaves, W, ev, out_dir, path, label: str = "") -> dict | None:
             continue
         r = t.loc[(v, "H2 I (A9)")]
         info = res["variants"][v]
-        print(f"annotation sensitivity (D59, no verdict) {v}: {info['n_items_dropped']} sampled "
-              f"leaves dropped ({info['n_leaf_rows_dropped']} leaf rows); "
-              f"I = {r['point'] * 100:+.1f} pp (primary {r['primary'] * 100:+.1f} pp)")
+        print(
+            f"annotation sensitivity (D59, no verdict) {v}: {info['n_items_dropped']} sampled "
+            f"leaves dropped ({info['n_leaf_rows_dropped']} leaf rows); "
+            f"I = {r['point'] * 100:+.1f} pp (primary {r['primary'] * 100:+.1f} pp)"
+        )
     print(f"tables/{TABLE}")
     return res
 
@@ -382,20 +538,35 @@ def status(res: dict | None) -> dict:
         return {"skipped": "no --human-labels"}
     if "skipped" in res:
         return {"skipped": res["skipped"], "path": res["path"]}
-    return {"path": res["path"], "flags": res["flags"], "n_items": res["n_items"],
-            "n_items_joined": res["n_items_joined"], "variants": res["variants"],
-            "gee": GEE_NOTE}
+    return {
+        "path": res["path"],
+        "flags": res["flags"],
+        "n_items": res["n_items"],
+        "n_items_joined": res["n_items_joined"],
+        "variants": res["variants"],
+        "gee": GEE_NOTE,
+    }
 
 
 # --- numbers.tex ---------------------------------------------------------------------------------
 
 PAIRS = (("Annotators", 0), ("LabelerA", 1), ("LabelerB", 2))
-MACRO_CATS = (("All", "label", "(all)"), ("User", "label", "user"), ("Tool", "label", "tool"),
-              ("Both", "label", "both"), ("Derived", "label", "derived"),
-              ("Paraphrase", "paraphrase", "(all)"))
-SENS_STATS = (("ERec", "H2 e_rec"), ("EDia", "H2 e_dia"), ("I", "H2 I (A9)"),
-              ("HTwoMatchedI", "matched_only I"), ("HTwoOwnI", "own_trace I"),
-              ("DepShare", "dependence share, L0"))
+MACRO_CATS = (
+    ("All", "label", "(all)"),
+    ("User", "label", "user"),
+    ("Tool", "label", "tool"),
+    ("Both", "label", "both"),
+    ("Derived", "label", "derived"),
+    ("Paraphrase", "paraphrase", "(all)"),
+)
+SENS_STATS = (
+    ("ERec", "H2 e_rec"),
+    ("EDia", "H2 e_dia"),
+    ("I", "H2 I (A9)"),
+    ("HTwoMatchedI", "matched_only I"),
+    ("HTwoOwnI", "own_trace I"),
+    ("DepShare", "dependence share, L0"),
+)
 
 
 def _agreement(res: dict | None):
@@ -413,6 +584,7 @@ def _agreement(res: dict | None):
 def macros(res: dict | None, prefix: str = "") -> dict:
     """numbers.tex macros; the same names whatever the data hold, \\NA where not available."""
     from analysis.study import numbers as nb
+
     out: dict = {}
 
     def add(name, value, doc):
@@ -420,64 +592,106 @@ def macros(res: dict | None, prefix: str = "") -> dict:
 
     kappa, err, raters = _agreement(res)
     ann = [r for r in (raters or []) if r != "labeler"]
-    pair_names = None if len(ann) < 2 else (f"{ann[0]}-{ann[1]}", f"{ann[0]}-labeler",
-                                            f"{ann[1]}-labeler")
+    pair_names = (
+        None if len(ann) < 2 else (f"{ann[0]}-{ann[1]}", f"{ann[0]}-labeler", f"{ann[1]}-labeler")
+    )
 
     def krow(column, cat, i):
         if kappa is None or pair_names is None:
             return None
-        r = kappa[(kappa["pair"] == pair_names[i]) & (kappa["column"] == column)
-                  & (kappa["category"] == cat)]
+        r = kappa[
+            (kappa["pair"] == pair_names[i])
+            & (kappa["column"] == column)
+            & (kappa["category"] == cat)
+        ]
         return None if r.empty else r.iloc[0]
 
     top = krow("label", "(all)", 0)
-    add("AnnotationKappa", nb.NA if top is None else nb.ratio(top["kappa"]),
-        "Cohen's kappa, provenance label (4 categories), annotator vs annotator")
-    add("AnnotationKappaCI", nb.NA if top is None else nb.ci(top["ci_lo"], top["ci_hi"],
-                                                           nb.ratio),
-        "its 95% percentile bootstrap CI (2,000 replicates of the 150 items)")
+    add(
+        "AnnotationKappa",
+        nb.NA if top is None else nb.ratio(top["kappa"]),
+        "Cohen's kappa, provenance label (4 categories), annotator vs annotator",
+    )
+    add(
+        "AnnotationKappaCI",
+        nb.NA if top is None else nb.ci(top["ci_lo"], top["ci_hi"], nb.ratio),
+        "its 95% percentile bootstrap CI (2,000 replicates of the 150 items)",
+    )
     for cname, column, cat in MACRO_CATS:
         for pname, i in PAIRS:
             r = krow(column, cat, i)
-            who = {"Annotators": "annotator A vs annotator B", "LabelerA": "annotator A vs "
-                   "the labeler", "LabelerB": "annotator B vs the labeler"}[pname]
+            who = {
+                "Annotators": "annotator A vs annotator B",
+                "LabelerA": "annotator A vs the labeler",
+                "LabelerB": "annotator B vs the labeler",
+            }[pname]
             base = f"AnnotationKappa{cname}{pname}"
-            add(base, nb.NA if r is None else nb.ratio(r["kappa"]),
-                f"kappa, {column} = {cat}, {who} (A, B: summary.json raters order)")
-            add(base + "CI", nb.NA if r is None else nb.ci(r["ci_lo"], r["ci_hi"], nb.ratio),
-                f"{base}: 95% percentile bootstrap CI")
+            add(
+                base,
+                nb.NA if r is None else nb.ratio(r["kappa"]),
+                f"kappa, {column} = {cat}, {who} (A, B: summary.json raters order)",
+            )
+            add(
+                base + "CI",
+                nb.NA if r is None else nb.ci(r["ci_lo"], r["ci_hi"], nb.ratio),
+                f"{base}: 95% percentile bootstrap CI",
+            )
     flags = None if not res or "flags" not in res else res["flags"]
-    add("AnnotationKappaFlags", nb.NA if flags is None else nb.tex_text(", ".join(flags) or
-                                                                       "none"),
-        "categories with kappa < 0.8 (or undefined) against the labeler (D59 caveat)")
-    add("AnnotationNItems", nb.NA if not res or "n_items" not in res else nb.count(res["n_items"]),
-        "adjudicated leaves in the human labels file")
+    add(
+        "AnnotationKappaFlags",
+        nb.NA if flags is None else nb.tex_text(", ".join(flags) or "none"),
+        "categories with kappa < 0.8 (or undefined) against the labeler (D59 caveat)",
+    )
+    add(
+        "AnnotationNItems",
+        nb.NA if not res or "n_items" not in res else nb.count(res["n_items"]),
+        "adjudicated leaves in the human labels file",
+    )
     for cname, column, cat in MACRO_CATS:
         key = "paraphrase" if column == "paraphrase" else cat
         r = None if err is None else err[err["category"] == key]
         r = None if r is None or r.empty else r.iloc[0]
-        add(f"AnnotationErrorRate{cname}", nb.NA if r is None else nb.pct(r["error_rate"]),
+        add(
+            f"AnnotationErrorRate{cname}",
+            nb.NA if r is None else nb.pct(r["error_rate"]),
             f"labeler error rate, {key}: share of the high-information leaves whose membership "
-            f"it gets wrong, re-weighted by the sampling fractions, %")
+            f"it gets wrong, re-weighted by the sampling fractions, %",
+        )
         if cname != "All":
-            add(f"AnnotationFalseRate{cname}", nb.NA if r is None else nb.pct(r["false_rate"]),
-                f"of the leaves the labeler labels {key}, the re-weighted share humans do not, %")
-    t = None if not res or "table" not in res else res["table"].set_index(["variant",
-                                                                            "statistic"])
+            add(
+                f"AnnotationFalseRate{cname}",
+                nb.NA if r is None else nb.pct(r["false_rate"]),
+                f"of the leaves the labeler labels {key}, the re-weighted share humans do not, %",
+            )
+    t = None if not res or "table" not in res else res["table"].set_index(["variant", "statistic"])
     for tag, v in (("Flagged", "flagged"), ("Any", "any")):
         info = None if not res or "variants" not in res else res["variants"].get(v)
-        add(f"AnnotationSens{tag}NItems", nb.NA if info is None else
-            nb.count(info["n_items_dropped"]), f"sampled leaves dropped ({v} variant)")
-        add(f"AnnotationSens{tag}NLeafRows", nb.NA if info is None else
-            nb.count(info["n_leaf_rows_dropped"]),
-            f"leaf rows dropped over episodes, conditions and seeds ({v} variant)")
+        add(
+            f"AnnotationSens{tag}NItems",
+            nb.NA if info is None else nb.count(info["n_items_dropped"]),
+            f"sampled leaves dropped ({v} variant)",
+        )
+        add(
+            f"AnnotationSens{tag}NLeafRows",
+            nb.NA if info is None else nb.count(info["n_leaf_rows_dropped"]),
+            f"leaf rows dropped over episodes, conditions and seeds ({v} variant)",
+        )
         for mname, stat in SENS_STATS:
             r = None if t is None or (v, stat) not in t.index else t.loc[(v, stat)]
-            add(f"AnnotationSens{tag}{mname}Point", nb.NA if r is None else nb.pct(r["point"]),
-                f"{stat} with the human labels ({v} variant), pp / %")
-            add(f"AnnotationSens{tag}{mname}CI", nb.NA if r is None else
-                nb.ci(r["ci_lo"], r["ci_hi"], nb.pct), f"{stat} ({v} variant): 95% CI")
+            add(
+                f"AnnotationSens{tag}{mname}Point",
+                nb.NA if r is None else nb.pct(r["point"]),
+                f"{stat} with the human labels ({v} variant), pp / %",
+            )
+            add(
+                f"AnnotationSens{tag}{mname}CI",
+                nb.NA if r is None else nb.ci(r["ci_lo"], r["ci_hi"], nb.pct),
+                f"{stat} ({v} variant): 95% CI",
+            )
             if mname == "I":
-                add(f"AnnotationSens{tag}IP", nb.NA if r is None else nb.pval(r["p"]),
-                    "its Holm-adjusted p (family A), descriptive")
+                add(
+                    f"AnnotationSens{tag}IP",
+                    nb.NA if r is None else nb.pval(r["p"]),
+                    "its Holm-adjusted p (family A), descriptive",
+                )
     return out

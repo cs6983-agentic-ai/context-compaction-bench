@@ -1,4 +1,5 @@
 """analysis/study/exclusions.py: the pre-registered exclusions file (PREREG §11, U14, U17)."""
+
 import json
 
 import pandas as pd
@@ -6,24 +7,47 @@ import pytest
 
 from analysis.study import exclusions as ex
 
-TASK = {"domain": "retail", "task": "88", "rule": "preflight", "scope": "task",
-        "reason": "preflight: gold write errors", "date": "2026-11-20"}
-GOLD = {"domain": "airline", "task": "7", "rule": "U17", "scope": "gold_write",
-        "tool": "cancel_reservation", "reason": "two reviewers", "date": "2026-11-20"}
-BLOCK = {"domain": "retail", "task": "20", "rule": "U14", "scope": "block", "seed": 1,
-         "reason": "3 infra failures", "date": "2026-11-20"}
+TASK = {
+    "domain": "retail",
+    "task": "88",
+    "rule": "preflight",
+    "scope": "task",
+    "reason": "preflight: gold write errors",
+    "date": "2026-11-20",
+}
+GOLD = {
+    "domain": "airline",
+    "task": "7",
+    "rule": "U17",
+    "scope": "gold_write",
+    "tool": "cancel_reservation",
+    "reason": "two reviewers",
+    "date": "2026-11-20",
+}
+BLOCK = {
+    "domain": "retail",
+    "task": "20",
+    "rule": "U14",
+    "scope": "block",
+    "seed": 1,
+    "reason": "3 infra failures",
+    "date": "2026-11-20",
+}
 
 
 # rule A2 scanned seeds 1-3 (first_turn --write records this; the analysis refuses a seed
 # that is missing from it)
-SCANNED = {str(s): {"runs": [f"results/seed{s}"], "complete_episodes": 10 ** 6} for s in (1, 2, 3)}
+SCANNED = {str(s): {"runs": [f"results/seed{s}"], "complete_episodes": 10**6} for s in (1, 2, 3)}
 
 
 def write(tmp_path, entries, scanned=SCANNED):
     """An exclusions file; scanned=None writes one without the A2 scan record (old format)."""
     p = tmp_path / "exclusions.json"
-    doc = {"exclusions": entries} if scanned is None else \
-        {"a2_scanned_seeds": scanned, "exclusions": entries}
+    doc = (
+        {"exclusions": entries}
+        if scanned is None
+        else {"a2_scanned_seeds": scanned, "exclusions": entries}
+    )
     p.write_text(json.dumps(doc))
     return p
 
@@ -37,12 +61,18 @@ def test_committed_file_is_valid():
     assert len(e.blocks()) == len(e.entries)
     # rule A2 scanned the seed-1 (DeltaAI), seed-2 and seed-3 runs, every complete episode
     assert sorted(e.a2_scanned) == [1, 2, 3]
-    assert e.a2_scanned[3] == {"runs": ["results/2026-11-26-core-qwen3.5-9b-seed3-dtai"],
-                               "complete_episodes": 1677}
-    assert e.a2_scanned[1] == {"runs": ["results/2026-11-25-core-qwen3.5-9b-seed1-dtai"],
-                               "complete_episodes": 1677}
-    assert e.a2_scanned[2] == {"runs": ["results/2026-11-25-core-qwen3.5-9b-seed2"],
-                               "complete_episodes": 1677}
+    assert e.a2_scanned[3] == {
+        "runs": ["results/2026-11-26-core-qwen3.5-9b-seed3-dtai"],
+        "complete_episodes": 1677,
+    }
+    assert e.a2_scanned[1] == {
+        "runs": ["results/2026-11-25-core-qwen3.5-9b-seed1-dtai"],
+        "complete_episodes": 1677,
+    }
+    assert e.a2_scanned[2] == {
+        "runs": ["results/2026-11-25-core-qwen3.5-9b-seed2"],
+        "complete_episodes": 1677,
+    }
 
 
 def test_committed_a2_blocks():
@@ -50,7 +80,8 @@ def test_committed_a2_blocks():
     got = {(x["domain"], x["task"], x["seed"]) for x in ex.load().entries if x["rule"] == "A2"}
     assert {(d, t, s) for d, t, s in got if s in (1, 2)} == (
         {("retail", t, 2) for t in ("5", "18", "21", "22", "53", "55", "63", "111")}
-        | {("retail", t, 1) for t in ("5", "47", "91", "102")})
+        | {("retail", t, 1) for t in ("5", "47", "91", "102")}
+    )
 
 
 def test_a2_is_a_block_rule_applied_by_the_analysis_only(tmp_path):
@@ -67,19 +98,21 @@ def test_a2_is_a_block_rule_applied_by_the_analysis_only(tmp_path):
 
 def test_episode_and_gold_write_scopes(tmp_path):
     e = ex.load(write(tmp_path, [TASK, GOLD, BLOCK]))
-    assert e.drops_episode("retail", "88", 2)["rule"] == "preflight"      # every seed
+    assert e.drops_episode("retail", "88", 2)["rule"] == "preflight"  # every seed
     assert e.drops_episode("retail", 20, 1)["rule"] == "U14"
-    assert e.drops_episode("retail", "20", 2) is None                     # other seed kept
-    assert e.drops_episode("airline", "7", 1) is None                     # only a gold write
+    assert e.drops_episode("retail", "20", 2) is None  # other seed kept
+    assert e.drops_episode("airline", "7", 1) is None  # only a gold write
     assert e.gold_drops("airline", "7") == {("cancel_reservation", None)}
     assert e.gold_drops("retail", "88") == frozenset()
     assert e.gold_write_entries == [GOLD]
 
 
 # airline 7's effective gold: update_reservation_flights, then two cancel_reservation writes
-GOLD7 = [{"name": "update_reservation_flights", "arguments": {}},
-         {"name": "cancel_reservation", "arguments": {"reservation_id": "A"}},
-         {"name": "cancel_reservation", "arguments": {"reservation_id": "B"}}]
+GOLD7 = [
+    {"name": "update_reservation_flights", "arguments": {}},
+    {"name": "cancel_reservation", "arguments": {"reservation_id": "A"}},
+    {"name": "cancel_reservation", "arguments": {"reservation_id": "B"}},
+]
 
 
 def test_gold_index_excludes_one_write_of_a_tool(tmp_path):
@@ -90,38 +123,46 @@ def test_gold_index_excludes_one_write_of_a_tool(tmp_path):
     assert e.gold_drops("airline", "7") == {("cancel_reservation", 2)}
     assert e.gold_write_entries == [one]
     assert ex.apply_gold_drops(GOLD7, e.gold_drops("airline", "7")) == GOLD7[:2]
-    assert ex.apply_gold_drops(GOLD7, ex.load(write(tmp_path, [GOLD])).gold_drops(
-        "airline", "7")) == GOLD7[:1]
+    assert (
+        ex.apply_gold_drops(GOLD7, ex.load(write(tmp_path, [GOLD])).gold_drops("airline", "7"))
+        == GOLD7[:1]
+    )
     assert ex.apply_gold_drops(GOLD7, frozenset()) == GOLD7
     # both forms together: the whole-tool entry wins
     both = ex.load(write(tmp_path, [one, GOLD])).gold_drops("airline", "7")
     assert ex.apply_gold_drops(GOLD7, both) == GOLD7[:1]
 
 
-@pytest.mark.parametrize("index, msg", [
-    (0, "gold write 0 of airline task 7 is update_reservation_flights, not cancel_reservation"),
-    (3, "airline task 7 has 3 effective gold writes"),
-])
+@pytest.mark.parametrize(
+    "index, msg",
+    [
+        (0, "gold write 0 of airline task 7 is update_reservation_flights, not cancel_reservation"),
+        (3, "airline task 7 has 3 effective gold writes"),
+    ],
+)
 def test_gold_index_must_name_a_write_of_the_tool(tmp_path, index, msg):
     e = ex.load(write(tmp_path, [{**GOLD, "gold_index": index}]))
     with pytest.raises(ValueError, match=msg):
         ex.apply_gold_drops(GOLD7, e.gold_drops("airline", "7"), where="airline task 7")
 
 
-@pytest.mark.parametrize("bad, msg", [
-    ({**TASK, "rule": "outcome"}, "unknown rule"),
-    ({**TASK, "scope": "gold_write"}, "allows scope"),
-    ({**GOLD, "tool": None}, "'tool' is required"),
-    ({**GOLD, "gold_index": -1}, "'gold_index' must be an int >= 0"),
-    ({**GOLD, "gold_index": "1"}, "'gold_index' must be an int >= 0"),
-    ({**GOLD, "gold_index": True}, "'gold_index' must be an int >= 0"),
-    ({**TASK, "gold_index": 0}, "'gold_index' is allowed for scope gold_write only"),
-    ({**BLOCK, "seed": None}, "'seed' is required"),
-    ({**TASK, "reason": ""}, "missing 'reason'"),
-    ({**TASK, "date": "Nov 20"}, "YYYY-MM-DD"),
-    ({**TASK, "policy": "L3"}, "every condition"),
-    ({**TASK, "domain": "telecom"}, "unknown domain"),
-])
+@pytest.mark.parametrize(
+    "bad, msg",
+    [
+        ({**TASK, "rule": "outcome"}, "unknown rule"),
+        ({**TASK, "scope": "gold_write"}, "allows scope"),
+        ({**GOLD, "tool": None}, "'tool' is required"),
+        ({**GOLD, "gold_index": -1}, "'gold_index' must be an int >= 0"),
+        ({**GOLD, "gold_index": "1"}, "'gold_index' must be an int >= 0"),
+        ({**GOLD, "gold_index": True}, "'gold_index' must be an int >= 0"),
+        ({**TASK, "gold_index": 0}, "'gold_index' is allowed for scope gold_write only"),
+        ({**BLOCK, "seed": None}, "'seed' is required"),
+        ({**TASK, "reason": ""}, "missing 'reason'"),
+        ({**TASK, "date": "Nov 20"}, "YYYY-MM-DD"),
+        ({**TASK, "policy": "L3"}, "every condition"),
+        ({**TASK, "domain": "telecom"}, "unknown domain"),
+    ],
+)
 def test_validation(tmp_path, bad, msg):
     with pytest.raises(ValueError, match=msg):
         ex.load(write(tmp_path, [bad]))
@@ -129,10 +170,14 @@ def test_validation(tmp_path, bad, msg):
 
 def test_filter_episodes_applies_to_every_condition(tmp_path):
     e = ex.load(write(tmp_path, [TASK, BLOCK]))
-    df = pd.DataFrame([{"episode_id": f"{d}_{t}_{p}_s{s}", "domain": d, "task": t, "seed": s,
-                        "policy": p} for d, t in (("retail", "88"), ("retail", "20"),
-                                                  ("airline", "7"))
-                       for p in ("L0", "L2", "L3") for s in (1, 2)])
+    df = pd.DataFrame(
+        [
+            {"episode_id": f"{d}_{t}_{p}_s{s}", "domain": d, "task": t, "seed": s, "policy": p}
+            for d, t in (("retail", "88"), ("retail", "20"), ("airline", "7"))
+            for p in ("L0", "L2", "L3")
+            for s in (1, 2)
+        ]
+    )
     kept, dropped = ex.filter_episodes(df, e)
     assert len(dropped) == 6 + 3 and len(kept) == 18 - 9
     assert not ((kept["task"] == "88").any())
@@ -141,7 +186,7 @@ def test_filter_episodes_applies_to_every_condition(tmp_path):
 
 def test_check_gold_writes(tmp_path):
     e = ex.load(write(tmp_path, [TASK, GOLD]))
-    ex.check_gold_writes(e, {"exclusions": [GOLD, BLOCK]})       # episode-level may differ
+    ex.check_gold_writes(e, {"exclusions": [GOLD, BLOCK]})  # episode-level may differ
     with pytest.raises(ValueError, match="make eval"):
         ex.check_gold_writes(e, None)
     with pytest.raises(ValueError, match="make eval"):
@@ -155,22 +200,41 @@ def test_study_cli_applies_and_reports_exclusions(tmp_path, capsys):
     from analysis.study.__main__ import main
     from tests.test_figures import _write_run
     from tests.test_numbers import parse
+
     run_dir = _write_run(tmp_path)
     episodes = pd.read_csv(run_dir / "eval" / "episodes.csv", dtype={"task": str})
     n88 = int((episodes["task"] == "88").sum())
     xfile = write(tmp_path, [TASK])
     out = tmp_path / "out"
-    assert main(["--run", str(run_dir), "--out", str(out), "--n-boot", "50",
-                 "--exclusions", str(xfile)]) == 0
+    assert (
+        main(
+            ["--run", str(run_dir), "--out", str(out), "--n-boot", "50", "--exclusions", str(xfile)]
+        )
+        == 0
+    )
     printed = capsys.readouterr().out
     assert f"{n88} episodes excluded" in printed
     assert f"{len(episodes) - n88} episodes" in printed
     m = parse((out / "numbers.tex").read_text())
-    assert (m["ExclusionEntries"], m["ExcludedTasks"], m["ExcludedEpisodes"],
-            m["ExcludedGoldWrites"]) == ("1", "1", str(n88), "0")
+    assert (
+        m["ExclusionEntries"],
+        m["ExcludedTasks"],
+        m["ExcludedEpisodes"],
+        m["ExcludedGoldWrites"],
+    ) == ("1", "1", str(n88), "0")
     with pytest.raises(SystemExit, match="make eval"):
-        main(["--run", str(run_dir), "--out", str(out), "--n-boot", "50",
-              "--exclusions", str(write(tmp_path, [GOLD]))])
+        main(
+            [
+                "--run",
+                str(run_dir),
+                "--out",
+                str(out),
+                "--n-boot",
+                "50",
+                "--exclusions",
+                str(write(tmp_path, [GOLD])),
+            ]
+        )
 
 
 def test_blocks_lists_block_scope_entries(tmp_path):
@@ -184,11 +248,25 @@ def test_study_cli_block_exclusion_keeps_the_seed_complete(tmp_path, capsys):
     incomplete, so T1, hypotheses.json and the figures still use both seeds."""
     from analysis.study.__main__ import main
     from tests.test_figures import _write_run
+
     run_dir = _write_run(tmp_path)
     block = {**BLOCK, "task": "40", "seed": 1}
     out = tmp_path / "out"
-    assert main(["--run", str(run_dir), "--out", str(out), "--n-boot", "50",
-                 "--exclusions", str(write(tmp_path, [block]))]) == 0
+    assert (
+        main(
+            [
+                "--run",
+                str(run_dir),
+                "--out",
+                str(out),
+                "--n-boot",
+                "50",
+                "--exclusions",
+                str(write(tmp_path, [block])),
+            ]
+        )
+        == 0
+    )
     t1 = pd.read_csv(out / "tables" / "T1_contrasts.csv", dtype={"seeds": str}).set_index("id")
     assert t1.loc["A2", "seeds"] == "1,2"
     f1 = pd.read_csv(out / "figures" / "F1_accuracy_vs_r.csv")
@@ -201,8 +279,13 @@ def test_a2_scan_record_is_read_and_validated(tmp_path):
     assert sorted(e.a2_scanned) == [1, 2, 3]
     assert e.without({"A2"}).a2_scanned == e.a2_scanned
     assert ex.load(write(tmp_path, [BLOCK], scanned=None)).a2_scanned is None
-    for bad in ({"x": SCANNED["1"]}, {"1": {"runs": []}}, {"1": {"runs": ["r"]}},
-                {"1": {"runs": ["r"], "complete_episodes": -1}}, ["1"]):
+    for bad in (
+        {"x": SCANNED["1"]},
+        {"1": {"runs": []}},
+        {"1": {"runs": ["r"]}},
+        {"1": {"runs": ["r"], "complete_episodes": -1}},
+        ["1"],
+    ):
         with pytest.raises(ValueError, match="a2_scanned_seeds"):
             ex.load(write(tmp_path, [BLOCK], scanned=bad))
 

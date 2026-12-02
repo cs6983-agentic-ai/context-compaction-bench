@@ -26,8 +26,15 @@ import sys
 
 from analysis.checks import evalcsv
 
-SHOW_GOLD = ["gold_index", "tool", "label", "agent_call_index", "decision_call",
-             "under_pressure", "value_in_context"]
+SHOW_GOLD = [
+    "gold_index",
+    "tool",
+    "label",
+    "agent_call_index",
+    "decision_call",
+    "under_pressure",
+    "value_in_context",
+]
 SHOW_EPISODE = ["first_round_call", "n_model_calls", "termination", "accuracy"]
 
 
@@ -45,9 +52,14 @@ def by_label(gold) -> dict:
         vc = vc[vc.astype(str) != ""]
         n_view, in_view = len(vc), int(_true(vc).sum())
         pct = round(100 * in_view / n_view, 2) if n_view else None
-        out[label] = {"n": len(g), "in_view": in_view, "n_view": n_view, "in_view_pct": pct,
-                      "not_in_view_pct": None if pct is None else round(100 - pct, 2),
-                      "pressure_pct": round(100 * _true(g["under_pressure"]).mean(), 2)}
+        out[label] = {
+            "n": len(g),
+            "in_view": in_view,
+            "n_view": n_view,
+            "in_view_pct": pct,
+            "not_in_view_pct": None if pct is None else round(100 - pct, 2),
+            "pressure_pct": round(100 * _true(g["under_pressure"]).mean(), 2),
+        }
     return out
 
 
@@ -64,15 +76,22 @@ def show(gold, episodes, eid: str) -> dict:
     if not len(e):
         raise SystemExit(f"error: episode {eid} not in the analysed episodes")
     row = e.iloc[0]
-    return {"episode": {k: _clean(row[k]) for k in SHOW_EPISODE},
-            "gold_writes": [{k: _clean(r[k]) for k in SHOW_GOLD} for _, r in g.iterrows()]}
+    return {
+        "episode": {k: _clean(row[k]) for k in SHOW_EPISODE},
+        "gold_writes": [{k: _clean(r[k]) for k in SHOW_GOLD} for _, r in g.iterrows()],
+    }
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     evalcsv.add_args(ap)
-    ap.add_argument("--show", action="append", default=[], metavar="EPISODE_ID",
-                    help="print this episode's gold writes and first compaction round")
+    ap.add_argument(
+        "--show",
+        action="append",
+        default=[],
+        metavar="EPISODE_ID",
+        help="print this episode's gold writes and first compaction round",
+    )
     ap.add_argument("--json", help="write the result here as well")
     a = ap.parse_args(argv)
     excl = evalcsv.exclusions(a.exclusions, a.keep_a2)

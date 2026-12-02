@@ -17,6 +17,7 @@ HTML context packets and agreement (spec §6.12; analysis/annotate/annotate.py, 
   mechanism kappa  --labels A.csv B.csv --key key.csv --out DIR [--adjudicated adj.csv]
                                              κ on the primary code, adjudication sheet, shares
 """
+
 import argparse
 import sys
 
@@ -26,7 +27,8 @@ from analysis.annotate import mechanism as mech
 
 def _quiet():
     try:
-        from loguru import logger     # τ² logs every tool call at DEBUG
+        from loguru import logger  # τ² logs every tool call at DEBUG
+
         logger.remove()
     except ImportError:
         pass
@@ -43,14 +45,17 @@ def _kappas(flag: dict) -> str:
         lo, hi = flag.get("ci", {}).get(pair, (None, None))
         und = flag.get("n_boot_undefined", {}).get(pair)
         ci = "" if lo is None else f" [{lo:.2f}, {hi:.2f}]"
-        out.append(f"{pair} {'undefined' if k is None else f'{k:.2f}'}{ci}"
-                   + (f" ({und} undefined replicates)" if und else ""))
+        out.append(
+            f"{pair} {'undefined' if k is None else f'{k:.2f}'}{ci}"
+            + (f" ({und} undefined replicates)" if und else "")
+        )
     return "; ".join(out)
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m analysis.annotate",
-                                 description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(
+        prog="python -m analysis.annotate", description=__doc__.split("\n")[0]
+    )
     sub = ap.add_subparsers(dest="cmd", required=True)
     lv = sub.add_parser("leaves", help="stratified blind leaf sample + packets")
     lv.add_argument("--out", required=True, help="output directory")
@@ -66,10 +71,16 @@ def main(argv=None) -> int:
     kp.add_argument("--key", help="leaves only: the sample's key.csv (adds the labeler)")
     kp.add_argument("--names", nargs="+", help="rater names (default: file stems)")
     kp.add_argument("--out", required=True, help="output directory")
-    kp.add_argument("--adjudicated", help="leaves: the filled adjudication.csv (kept as is); "
-                    "writes human_labels.csv and error_rates.csv")
-    kp.add_argument("--manifest", help="leaves: the sample's manifest.json (sampling fractions; "
-                    f"default {an.MANIFEST.relative_to(an.MANIFEST.parents[3])})")
+    kp.add_argument(
+        "--adjudicated",
+        help="leaves: the filled adjudication.csv (kept as is); "
+        "writes human_labels.csv and error_rates.csv",
+    )
+    kp.add_argument(
+        "--manifest",
+        help="leaves: the sample's manifest.json (sampling fractions; "
+        f"default {an.MANIFEST.relative_to(an.MANIFEST.parents[3])})",
+    )
     mc = sub.add_parser("mechanism", help="missing-write mechanism sample and agreement")
     msub = mc.add_subparsers(dest="mcmd", required=True)
     ms = msub.add_parser("sample", help="seeded sample, blind packets, sheet, key")
@@ -87,50 +98,75 @@ def main(argv=None) -> int:
     _quiet()
     if a.cmd == "leaves":
         m = an.build_leaf_sample(a.out, seed=a.seed)
-        print(f"{m['n_items']} leaves from {m['n_high_info']} high-information leaves of "
-              f"{m['n_tasks']} tasks; drawn {m['drawn']}")
+        print(
+            f"{m['n_items']} leaves from {m['n_high_info']} high-information leaves of "
+            f"{m['n_tasks']} tasks; drawn {m['drawn']}"
+        )
         print(f"send {a.out}/annotators/; keep {a.out}/key.csv")
     elif a.cmd == "failures":
         m = an.build_failure_sample(a.run, a.out, n=a.n, seed=a.seed, viewer=not a.no_viewer)
-        print(f"{m['n_items']} {a.cmd} items by {m['stratified_by']}: drawn {m['drawn']} "
-              f"of {m['available']}")
+        print(
+            f"{m['n_items']} {a.cmd} items by {m['stratified_by']}: drawn {m['drawn']} "
+            f"of {m['available']}"
+        )
         print(f"send {a.out}/annotators/")
     elif a.cmd == "kappa":
-        s = an.run_agreement(a.labels, a.out, key=a.key, names=a.names,
-                             adjudicated=a.adjudicated, manifest=a.manifest)
-        print(f"{s['kind']}: {s['n_items']} items, raters {', '.join(s['raters'])}; "
-              f"{s['n_adjudication']} items to adjudicate"
-              + ("" if a.adjudicated else f" ({a.out}/adjudication.csv)"))
-        print(f"κ with 95% percentile bootstrap CIs ({s['ci']['n_boot']} replicates, seed "
-              f"{s['ci']['seed']})")
+        s = an.run_agreement(
+            a.labels,
+            a.out,
+            key=a.key,
+            names=a.names,
+            adjudicated=a.adjudicated,
+            manifest=a.manifest,
+        )
+        print(
+            f"{s['kind']}: {s['n_items']} items, raters {', '.join(s['raters'])}; "
+            f"{s['n_adjudication']} items to adjudicate"
+            + ("" if a.adjudicated else f" ({a.out}/adjudication.csv)")
+        )
+        print(
+            f"κ with 95% percentile bootstrap CIs ({s['ci']['n_boot']} replicates, seed "
+            f"{s['ci']['seed']})"
+        )
         if s["flags"]:
             print(f"κ < {an.TARGET_KAPPA} or undefined against the labeler -> {an.D59_ACTION}:")
         for f in s["flags"]:
             print(f"  {f['column']} = {f['category']}  {_kappas(f)}")
         for f in s["low_agreement_between_annotators"]:
-            print(f"  annotators below κ {an.TARGET_KAPPA}: {f['column']} = {f['category']}  "
-                  f"{_kappas(f)}")
+            print(
+                f"  annotators below κ {an.TARGET_KAPPA}: {f['column']} = {f['category']}  "
+                f"{_kappas(f)}"
+            )
         for c, r in (s.get("error_rates") or {}).items():
             of = "" if c == an.ALL else f"; of the labeler's {c}: {_pct(r['false_rate'])} not {c}"
-            print(f"  labeler error rate {c}: {_pct(r['error_rate'])} of {r['population']:g} "
-                  f"leaves (re-weighted){of}; {r['n_disagree_sample']} sampled disagreements")
-        print(f"{a.out}/kappa.csv" + (f", {a.out}/human_labels.csv, {a.out}/error_rates.csv"
-                                      if a.adjudicated else ""))
+            print(
+                f"  labeler error rate {c}: {_pct(r['error_rate'])} of {r['population']:g} "
+                f"leaves (re-weighted){of}; {r['n_disagree_sample']} sampled disagreements"
+            )
+        print(
+            f"{a.out}/kappa.csv"
+            + (f", {a.out}/human_labels.csv, {a.out}/error_rates.csv" if a.adjudicated else "")
+        )
     elif a.cmd == "mechanism" and a.mcmd == "sample":
         m = mech.build(a.out, runs=a.runs, seed=a.seed)
-        print(f"{m['n_episodes']} episodes ({m['n_episodes_by_stratum']}), {m['n_items']} "
-              f"missing writes to code, from {m['n_population']} eligible episodes")
+        print(
+            f"{m['n_episodes']} episodes ({m['n_episodes_by_stratum']}), {m['n_items']} "
+            f"missing writes to code, from {m['n_population']} eligible episodes"
+        )
         for cell, v in m["cells"].items():
             print(f"  {cell}: drawn {v['drawn']} of {v['available']} (quota {v['quota']})")
         if a.key_dir:
-            print(f"key.csv sha256 {mech.write_key_dir(f'{a.out}/key.csv', a.key_dir)} "
-                  f"-> {a.key_dir}")
+            print(
+                f"key.csv sha256 {mech.write_key_dir(f'{a.out}/key.csv', a.key_dir)} -> {a.key_dir}"
+            )
         print(f"send {a.out}/annotators/; keep {a.out}/key.csv out of the repo")
     elif a.cmd == "mechanism":
         s = mech.run(a.labels, a.key, a.out, names=a.names, adjudicated=a.adjudicated)
-        print(f"EXPLORATORY. {s['n_items']} missing writes, raters {', '.join(s['raters'])}: "
-              f"κ(primary) = {s['kappa_primary']}, agreement {s['agree_primary']}; "
-              f"{s['n_disagreements']} to adjudicate ({a.out}/adjudication.csv)")
+        print(
+            f"EXPLORATORY. {s['n_items']} missing writes, raters {', '.join(s['raters'])}: "
+            f"κ(primary) = {s['kappa_primary']}, agreement {s['agree_primary']}; "
+            f"{s['n_disagreements']} to adjudicate ({a.out}/adjudication.csv)"
+        )
         if s["final"]:
             print(mech.shares_table(s["share_rows"]))
         print(f"{a.out}/kappa.csv, {a.out}/shares.csv")

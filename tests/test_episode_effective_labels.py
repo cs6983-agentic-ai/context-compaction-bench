@@ -1,4 +1,5 @@
 """run_one labels only the effective gold writes (spec §6.5: EXCLUDED_GOLD)."""
+
 import pytest
 
 pytest.importorskip("tau2")
@@ -10,8 +11,13 @@ from harness.config import RunConfig  # noqa: E402
 
 def test_excluded_gold_write_is_not_labelled(monkeypatch, tmp_path):
     def fake_run_episode(*args, **kwargs):
-        return {"messages": [], "agent_writes": [], "reward": 0.0,
-                "termination": "user_stop", "retryable": False}
+        return {
+            "messages": [],
+            "agent_writes": [],
+            "reward": 0.0,
+            "termination": "user_stop",
+            "retryable": False,
+        }
 
     monkeypatch.setattr(episode.t, "run_episode", fake_run_episode)
     task = t.load_task("retail", "64")
@@ -30,15 +36,36 @@ def test_labels_come_from_the_study_matcher(monkeypatch, tmp_path):
     call = {"order_id": "#W8835847", "reason": "  ordered by mistake "}
 
     def msg(i, error=False):
-        return [{"role": "assistant", "content": None, "tool_calls": [
-                    {"id": f"c{i}", "name": "cancel_pending_order", "arguments": call,
-                     "requestor": "assistant"}]},
-                {"role": "tool", "id": f"c{i}", "content": "ok", "error": error,
-                 "requestor": "assistant"}]
+        return [
+            {
+                "role": "assistant",
+                "content": None,
+                "tool_calls": [
+                    {
+                        "id": f"c{i}",
+                        "name": "cancel_pending_order",
+                        "arguments": call,
+                        "requestor": "assistant",
+                    }
+                ],
+            },
+            {
+                "role": "tool",
+                "id": f"c{i}",
+                "content": "ok",
+                "error": error,
+                "requestor": "assistant",
+            },
+        ]
 
     def fake_run_episode(*args, **kwargs):
-        return {"messages": msg(0) + msg(1) + msg(2, error=True), "agent_writes": [],
-                "reward": 0.0, "termination": "user_stop", "retryable": False}
+        return {
+            "messages": msg(0) + msg(1) + msg(2, error=True),
+            "agent_writes": [],
+            "reward": 0.0,
+            "termination": "user_stop",
+            "retryable": False,
+        }
 
     monkeypatch.setattr(episode.t, "run_episode", fake_run_episode)
     summary = episode.run_one(RunConfig(domain="retail", task_id="88", out_dir=str(tmp_path)))

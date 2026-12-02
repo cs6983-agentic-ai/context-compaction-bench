@@ -61,6 +61,7 @@ import pandas as pd
 from analysis.study import numbers as nb
 from analysis.study import stats
 from analysis.study.simulator_noise import SEED_NAMES
+from harness.runlog import sha256_file
 
 TABLE = "T26_compaction_regime"
 JSON = "regime.json"
@@ -70,8 +71,16 @@ SECTION = "Compaction regime (fp4-35k.7; PREREG 5.4 overshoot counts, descriptiv
 POLICIES = ("L1", "L2", "L3", "L4")
 POOLED = "L1-L4"
 ALL_R = "all"
-RULES = ("mask", "mask+truncate", "truncate", "summarize", "summarize+truncate",
-         "summarize_failed", "summarize_failed+truncate", "none")
+RULES = (
+    "mask",
+    "mask+truncate",
+    "truncate",
+    "summarize",
+    "summarize+truncate",
+    "summarize_failed",
+    "summarize_failed+truncate",
+    "none",
+)
 DOMAINS = ("airline", "retail")
 
 
@@ -79,15 +88,26 @@ def rule_column(rule: str) -> str:
     return "n_rule_" + rule.replace("+", "_")
 
 
-FLAGS = {          # per-episode count column: the round flag it sums
-    "n_overshoot": "overshoot", "n_above_b": "above_b", "n_refire": "refire",
-    "n_truncating": "truncating", "n_pure_mask": "pure_mask", "n_stub": "stub",
-    "n_protected_over": "protected_over", "n_floor_over": "floor_over",
+FLAGS = {  # per-episode count column: the round flag it sums
+    "n_overshoot": "overshoot",
+    "n_above_b": "above_b",
+    "n_refire": "refire",
+    "n_truncating": "truncating",
+    "n_pure_mask": "pure_mask",
+    "n_stub": "stub",
+    "n_protected_over": "protected_over",
+    "n_floor_over": "floor_over",
     "n_view_floor": "view_floor",
 }
 OVERSHOOT_ONLY = ("n_protected_over", "n_floor_over", "n_view_floor")
-COUNT_COLUMNS = ("n_rounds", "n_noop", *FLAGS, "n_overshoot_refired", "n_above_b_next",
-                 *(rule_column(r) for r in RULES))
+COUNT_COLUMNS = (
+    "n_rounds",
+    "n_noop",
+    *FLAGS,
+    "n_overshoot_refired",
+    "n_above_b_next",
+    *(rule_column(r) for r in RULES),
+)
 # T26 shares: name -> (numerator, denominator, label)
 SHARES = {
     "overshoot": ("n_overshoot", "n_rounds", "Over r*B"),
@@ -103,8 +123,12 @@ SHARES = {
 
 # --- rounds of one episode -----------------------------------------------------------------------
 
-def round_rows(records: list[dict], protected: Callable[[int], tuple[int, list]] | None,
-               summary_tokens: Callable[[str], int] | None = None) -> list[dict]:
+
+def round_rows(
+    records: list[dict],
+    protected: Callable[[int], tuple[int, list]] | None,
+    summary_tokens: Callable[[str], int] | None = None,
+) -> list[dict]:
     """One row per compaction record. protected(history_len) -> (tokens of the protected
     units, their history indices), or None when the history is not available (the protected
     columns are then None). summary_tokens(block) counts the snapshot's summary block as the
@@ -118,26 +142,44 @@ def round_rows(records: list[dict], protected: Callable[[int], tuple[int, list]]
         after, target, B = int(e["tokens_after"]), int(e["target"]), int(e["B"])
         over = after > target
         if "overshoot" in e and bool(e["overshoot"]) != over:
-            raise ValueError(f"call {r['call']}: logged overshoot {e['overshoot']} but "
-                             f"tokens_after {after} vs target {target}")
+            raise ValueError(
+                f"call {r['call']}: logged overshoot {e['overshoot']} but "
+                f"tokens_after {after} vs target {target}"
+            )
         rule = e["rule"]
         block = snap.get("summary")
         st = (summary_tokens(block) if summary_tokens else 0) if block else 0
-        row = {"call": r["call"], "rule": rule, "B": B, "target": target,
-               "tokens_before": int(e["tokens_before"]), "tokens_after": after,
-               "overshoot": over, "above_b": after > B,
-               "refire": r["call"] - 1 in fired, "next_fire": r["call"] + 1 in fired,
-               "later_fire": i < len(comps) - 1, "stub": bool(e.get("stub")),
-               "compacted": bool(e.get("compacted", True)),
-               "truncating": "truncate" in rule, "pure_mask": rule == "mask",
-               "summary_tokens": st, "protected_tokens": None, "protected_over": None,
-               "floor_over": None, "view_floor": None}
+        row = {
+            "call": r["call"],
+            "rule": rule,
+            "B": B,
+            "target": target,
+            "tokens_before": int(e["tokens_before"]),
+            "tokens_after": after,
+            "overshoot": over,
+            "above_b": after > B,
+            "refire": r["call"] - 1 in fired,
+            "next_fire": r["call"] + 1 in fired,
+            "later_fire": i < len(comps) - 1,
+            "stub": bool(e.get("stub")),
+            "compacted": bool(e.get("compacted", True)),
+            "truncating": "truncate" in rule,
+            "pure_mask": rule == "mask",
+            "summary_tokens": st,
+            "protected_tokens": None,
+            "protected_over": None,
+            "floor_over": None,
+            "view_floor": None,
+        }
         if protected is not None:
             hl = int(e.get("history_len", snap.get("history_len")))
             pt, idx = protected(hl)
-            row.update(protected_tokens=int(pt), protected_over=pt > target,
-                       floor_over=pt + st > target,
-                       view_floor=sorted(snap.get("view_idx", [])) == sorted(idx))
+            row.update(
+                protected_tokens=int(pt),
+                protected_over=pt > target,
+                floor_over=pt + st > target,
+                view_floor=sorted(snap.get("view_idx", [])) == sorted(idx),
+            )
         out.append(row)
     return out
 
@@ -174,6 +216,7 @@ def protected_view(history: list[dict], history_len: int, count=None) -> tuple[i
 
 # --- traces on disk ------------------------------------------------------------------------------
 
+
 def episode_row(trace_path: str) -> dict:
     """Counts of one episode from its trace (and its sim, when it has a round)."""
     from harness import tokens
@@ -191,36 +234,40 @@ def episode_row(trace_path: str) -> dict:
             raise ValueError(f"{trace_path}: tokenizer sha256 differs from the run's")
         sim = load_simulation(trace_path.replace(".trace.jsonl.gz", ".sim.json.gz"))
         history = to_dicts(sim.messages)
-        prot = lambda hl: protected_view(history, hl)              # noqa: E731
+        prot = lambda hl: protected_view(history, hl)  # noqa: E731
         summ = lambda block: tokens.count_text(SUMMARY_SEP + block)  # noqa: E731
-    return {"episode_id": meta["episode_id"],
-            **episode_counts(round_rows(records, prot, summ))}
+    return {"episode_id": meta["episode_id"], **episode_counts(round_rows(records, prot, summ))}
 
 
-def compute(runs: Sequence[Path], episode_ids, cache_dir: Path | None = None,
-            log=print) -> pd.DataFrame:
+def compute(
+    runs: Sequence[Path], episode_ids, cache_dir: Path | None = None, log=print
+) -> pd.DataFrame:
     """Per-episode counts for every episode id, reusing <cache_dir>/CACHE_FILE rows whose
     trace sha256 and CACHE_VERSION match (cache_cost's per-trace cache)."""
     from analysis.study import cache_cost as cc
 
     paths = cc.trace_paths(runs, list(episode_ids))
-    shas = {eid: cc._sha_file(p) for eid, p in paths.items()}
+    shas = {eid: sha256_file(p) for eid, p in paths.items()}
     cached = pd.DataFrame()
     cache_path = None if cache_dir is None else Path(cache_dir) / CACHE_FILE
     if cache_path is not None and cache_path.exists():
         old = pd.read_csv(cache_path)
-        ok = old["episode_id"].map(shas).eq(old["trace_sha256"]) & \
-            old["cache_version"].eq(CACHE_VERSION)
+        ok = old["episode_id"].map(shas).eq(old["trace_sha256"]) & old["cache_version"].eq(
+            CACHE_VERSION
+        )
         cached = old[ok].drop_duplicates("episode_id")
     have = set(cached.get("episode_id", []))
     todo = [e for e in paths if e not in have]
     rows = []
     if todo:
         from harness.config import quiet_logs
+
         quiet_logs("ERROR")
         log(f"compaction regime: reading {len(todo)} traces ({len(paths) - len(todo)} cached)")
-        rows = [{**episode_row(paths[e]), "trace_sha256": shas[e],
-                 "cache_version": CACHE_VERSION} for e in todo]
+        rows = [
+            {**episode_row(paths[e]), "trace_sha256": shas[e], "cache_version": CACHE_VERSION}
+            for e in todo
+        ]
     table = pd.concat([cached, pd.DataFrame(rows)], ignore_index=True)
     if cache_path is not None and rows:
         cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -229,6 +276,7 @@ def compute(runs: Sequence[Path], episode_ids, cache_dir: Path | None = None,
 
 
 # --- estimates -----------------------------------------------------------------------------------
+
 
 def attach(df: pd.DataFrame, counts: pd.DataFrame) -> pd.DataFrame:
     """df with the per-episode counts (a copy)."""
@@ -280,21 +328,31 @@ def estimates(d: pd.DataFrame, W: stats.BootWeights) -> dict:
         for p in (*POLICIES, POOLED):
             for r in (*rs, ALL_R):
                 sub = _rows(d, dom, p, r)
-                row = {"domain": dom, "policy": p, "r": _r_label(r),
-                       "seeds": ",".join(str(int(s)) for s in sorted(sub["seed"].unique())),
-                       "n_episodes": int(len(sub))}
+                row = {
+                    "domain": dom,
+                    "policy": p,
+                    "r": _r_label(r),
+                    "seeds": ",".join(str(int(s)) for s in sorted(sub["seed"].unique())),
+                    "n_episodes": int(len(sub)),
+                }
                 for col in COUNT_COLUMNS:
                     row[col] = int(sub[col].sum())
                 for name, (num, den, _) in SHARES.items():
-                    s = _share(sub, num, den, Wd) if len(sub) else \
-                        {"point": np.nan, "lo": np.nan, "hi": np.nan, "defined": 0}
+                    s = (
+                        _share(sub, num, den, Wd)
+                        if len(sub)
+                        else {"point": np.nan, "lo": np.nan, "hi": np.nan, "defined": 0}
+                    )
                     row[name] = _num(s["point"])
                     row[f"{name}_lo"], row[f"{name}_hi"] = _num(s["lo"]), _num(s["hi"])
                     if s["defined"] < W.n_boot:
                         row[f"{name}_boot_defined"] = s["defined"]
                 rows.append(row)
-    return {"rows": rows, "rs": [float(r) for r in rs],
-            "seeds": sorted(int(s) for s in d["seed"].unique())}
+    return {
+        "rows": rows,
+        "rs": [float(r) for r in rs],
+        "seeds": sorted(int(s) for s in d["seed"].unique()),
+    }
 
 
 def by_seed(d: pd.DataFrame) -> list[dict]:
@@ -307,8 +365,13 @@ def by_seed(d: pd.DataFrame) -> list[dict]:
             for p in (*POLICIES, POOLED):
                 for r in (*rs, ALL_R):
                     sub = _rows(ds, dom, p, r)
-                    row = {"seed": seed, "domain": dom, "policy": p, "r": _r_label(r),
-                           "n_episodes": int(len(sub))}
+                    row = {
+                        "seed": seed,
+                        "domain": dom,
+                        "policy": p,
+                        "r": _r_label(r),
+                        "n_episodes": int(len(sub)),
+                    }
                     for col in COUNT_COLUMNS:
                         row[col] = int(sub[col].sum())
                     for name, (num, den, _) in SHARES.items():
@@ -343,29 +406,43 @@ def validation(counts: pd.DataFrame, df: pd.DataFrame) -> dict:
     """The trace counts against episodes.csv: fired rounds = rounds + noop_rounds, and the
     first compacting call = first_round_call."""
     m = df[["episode_id", "rounds", "noop_rounds", "first_round_call"]].merge(
-        counts[["episode_id", "n_rounds", "first_fire_call"]], on="episode_id")
+        counts[["episode_id", "n_rounds", "first_fire_call"]], on="episode_id"
+    )
     rounds_bad = (m["n_rounds"] != m["rounds"] + m["noop_rounds"]).sum()
     a = pd.to_numeric(m["first_round_call"], errors="coerce")
     b = pd.to_numeric(m["first_fire_call"], errors="coerce")
     first_bad = (~((a == b) | (a.isna() & b.isna()))).sum()
-    return {"n_episodes": int(len(counts)), "n_rounds": int(counts["n_rounds"].sum()),
-            "round_mismatch_episodes": int(rounds_bad),
-            "first_call_mismatch_episodes": int(first_bad)}
+    return {
+        "n_episodes": int(len(counts)),
+        "n_rounds": int(counts["n_rounds"].sum()),
+        "round_mismatch_episodes": int(rounds_bad),
+        "first_call_mismatch_episodes": int(first_bad),
+    }
 
 
 def document(d: pd.DataFrame, counts: pd.DataFrame, leaves, W: stats.BootWeights) -> dict:
-    return {"description": "Descriptive (fp4-35k.7; PREREG 5.4 overshoot counts), not a "
-                           "verdict: per-round compaction outcomes rebuilt from the traces. "
-                           "See analysis/study/regime.py for the definitions.",
-            "validation": validation(counts, d),
-            "estimates": estimates(d, W), "by_seed": by_seed(d),
-            "first_fire_call_median": first_fire_median(d),
-            "l0_median_tokens_since_visible": l0_median_tokens_since_visible(d, leaves),
-            "bootstrap": {"n_boot": W.n_boot, "seed": W.seed}, "runtime_s": None}
+    return {
+        "description": "Descriptive (fp4-35k.7; PREREG 5.4 overshoot counts), not a "
+        "verdict: per-round compaction outcomes rebuilt from the traces. "
+        "See analysis/study/regime.py for the definitions.",
+        "validation": validation(counts, d),
+        "estimates": estimates(d, W),
+        "by_seed": by_seed(d),
+        "first_fire_call_median": first_fire_median(d),
+        "l0_median_tokens_since_visible": l0_median_tokens_since_visible(d, leaves),
+        "bootstrap": {"n_boot": W.n_boot, "seed": W.seed},
+        "runtime_s": None,
+    }
 
 
-def run(df: pd.DataFrame, leaves, runs: Sequence[Path], W: stats.BootWeights,
-        cache_dir: Path | None, log=print) -> dict | None:
+def run(
+    df: pd.DataFrame,
+    leaves,
+    runs: Sequence[Path],
+    W: stats.BootWeights,
+    cache_dir: Path | None,
+    log=print,
+) -> dict | None:
     """The regime document, or None (printed reason) when the traces cannot be read."""
     t0 = time.perf_counter()
     try:
@@ -376,14 +453,17 @@ def run(df: pd.DataFrame, leaves, runs: Sequence[Path], W: stats.BootWeights,
     doc = document(attach(df, counts), counts, leaves, W)
     doc["runtime_s"] = round(time.perf_counter() - t0, 1)
     v = doc["validation"]
-    log(f"compaction regime: {v['n_episodes']} episodes, {v['n_rounds']} rounds; "
+    log(
+        f"compaction regime: {v['n_episodes']} episodes, {v['n_rounds']} rounds; "
         f"{v['round_mismatch_episodes']} episodes whose round count differs from episodes.csv, "
         f"{v['first_call_mismatch_episodes']} whose first round call differs; "
-        f"{doc['runtime_s']} s")
+        f"{doc['runtime_s']} s"
+    )
     return doc
 
 
 # --- outputs -------------------------------------------------------------------------------------
+
 
 def _pct_ci(p, lo, hi) -> str:
     if p is None or pd.isna(p):
@@ -396,11 +476,19 @@ def _pct_ci(p, lo, hi) -> str:
 
 def table(doc: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     raw = pd.DataFrame(doc["estimates"]["rows"])
-    shown = pd.DataFrame({"domain": raw["domain"], "policy": raw["policy"], "r": raw["r"],
-                          "episodes": raw["n_episodes"], "rounds": raw["n_rounds"]})
+    shown = pd.DataFrame(
+        {
+            "domain": raw["domain"],
+            "policy": raw["policy"],
+            "r": raw["r"],
+            "episodes": raw["n_episodes"],
+            "rounds": raw["n_rounds"],
+        }
+    )
     for name, (_, _, label) in SHARES.items():
-        shown[label] = [_pct_ci(p, a, b) for p, a, b in
-                        zip(raw[name], raw[f"{name}_lo"], raw[f"{name}_hi"])]
+        shown[label] = [
+            _pct_ci(p, a, b) for p, a, b in zip(raw[name], raw[f"{name}_lo"], raw[f"{name}_hi"])
+        ]
     shown.loc[~raw["policy"].isin(["L2"]), "Pure mask"] = ""
     return raw, shown
 
@@ -412,22 +500,25 @@ def write(doc: dict | None, out, tabs) -> list[Path]:
     import json
 
     from analysis.study import figures as fg
+
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     path = out / JSON
     path.write_text(json.dumps(doc, indent=2, allow_nan=False) + "\n")
     raw, shown = table(doc)
     b = doc["bootstrap"]
-    cap = ("Compaction regime per round (descriptive, PREREG 5.4 overshoot counts; no verdict). "
-           "Share of fired rounds, in percent: view after the round above r*B (Over r*B) or "
-           "above B (Over B, so the next call fires again); round fired at the call right "
-           "after another round (Back-to-back); rule includes truncation (Truncates); L2 rule "
-           "is masking alone (Pure mask); no customer turn left in view, stub in front (Stub); "
-           "and, of the Over r*B rounds, those whose protected units (newest unit and newest "
-           "tool unit, D11) alone exceed r*B, or do so with the summary block (L3/L4), which "
-           "counts toward the budget. Ratio of sums; 95% CIs from the task-clustered "
-           f"bootstrap (seed {b['seed']}, {b['n_boot']} replicates). L1-L4: policies pooled; "
-           "r all: r pooled.")
+    cap = (
+        "Compaction regime per round (descriptive, PREREG 5.4 overshoot counts; no verdict). "
+        "Share of fired rounds, in percent: view after the round above r*B (Over r*B) or "
+        "above B (Over B, so the next call fires again); round fired at the call right "
+        "after another round (Back-to-back); rule includes truncation (Truncates); L2 rule "
+        "is masking alone (Pure mask); no customer turn left in view, stub in front (Stub); "
+        "and, of the Over r*B rounds, those whose protected units (newest unit and newest "
+        "tool unit, D11) alone exceed r*B, or do so with the summary block (L3/L4), which "
+        "counts toward the budget. Ratio of sums; 95% CIs from the task-clustered "
+        f"bootstrap (seed {b['seed']}, {b['n_boot']} replicates). L1-L4: policies pooled; "
+        "r all: r pooled."
+    )
     return [path, *fg.write_table(raw, tabs, TABLE, caption=cap, display=shown)]
 
 
@@ -437,12 +528,21 @@ COUNT_MACROS = (
     ("n_overshoot", "OvershootRounds", "rounds ending above r*B"),
     ("n_above_b", "AboveBRounds", "rounds ending above B"),
     ("n_overshoot_refired", "OvershootRefiredRounds", "overshoot rounds followed by another round"),
-    ("n_protected_over", "ProtectedOverRounds",
-     "overshoot rounds whose protected units alone exceed r*B"),
-    ("n_floor_over", "FloorOverRounds",
-     "overshoot rounds whose protected units plus the summary block exceed r*B"),
-    ("n_view_floor", "ViewFloorRounds",
-     "overshoot rounds whose view after the round held only the protected units"),
+    (
+        "n_protected_over",
+        "ProtectedOverRounds",
+        "overshoot rounds whose protected units alone exceed r*B",
+    ),
+    (
+        "n_floor_over",
+        "FloorOverRounds",
+        "overshoot rounds whose protected units plus the summary block exceed r*B",
+    ),
+    (
+        "n_view_floor",
+        "ViewFloorRounds",
+        "overshoot rounds whose view after the round held only the protected units",
+    ),
 )
 
 
@@ -460,10 +560,16 @@ def macros(doc: dict | None, prefix: str = "") -> dict:
       (+CI, +R<r>); FirstFireCall; LZeroMedianTokensSinceVisible.
     """
     out: dict = {}
-    est = {} if doc is None else {(x["domain"], x["policy"], x["r"]): x
-                                  for x in doc["estimates"]["rows"]}
-    seeds = {} if doc is None else {(x["seed"], x["domain"], x["policy"], x["r"]): x
-                                    for x in doc["by_seed"]}
+    est = (
+        {}
+        if doc is None
+        else {(x["domain"], x["policy"], x["r"]): x for x in doc["estimates"]["rows"]}
+    )
+    seeds = (
+        {}
+        if doc is None
+        else {(x["seed"], x["domain"], x["policy"], x["r"]): x for x in doc["by_seed"]}
+    )
     rs = ("0.3", "0.5", "0.7")
 
     def add(name, value, what):
@@ -476,54 +582,125 @@ def macros(doc: dict | None, prefix: str = "") -> dict:
         x = get(dom, p, r)
         add(name, nb.pct(x.get(key)), what)
         if with_ci:
-            add(name + "CI", nb.ci(x.get(f"{key}_lo"), x.get(f"{key}_hi"), nb.pct),
-                what + ", 95% CI")
+            add(
+                name + "CI",
+                nb.ci(x.get(f"{key}_lo"), x.get(f"{key}_hi"), nb.pct),
+                what + ", 95% CI",
+            )
 
     for dom in DOMAINS:
         D = nb.macro_name(dom)
         for r in rs:
-            share(nb.macro_name(D, "Overshoot", "r" + r), dom, POOLED, r, "overshoot",
-                  f"{dom} rounds (L1-L4) at r={r} ending above r*B, %")
+            share(
+                nb.macro_name(D, "Overshoot", "r" + r),
+                dom,
+                POOLED,
+                r,
+                "overshoot",
+                f"{dom} rounds (L1-L4) at r={r} ending above r*B, %",
+            )
             for s, S in SEED_NAMES.items():
                 x = seeds.get((s, dom, POOLED, r)) or {}
-                add(nb.macro_name(D, "Overshoot", "r" + r, S), nb.pct(x.get("overshoot")),
-                    f"{dom} rounds (L1-L4) at r={r} ending above r*B, seed {s}, %")
+                add(
+                    nb.macro_name(D, "Overshoot", "r" + r, S),
+                    nb.pct(x.get("overshoot")),
+                    f"{dom} rounds (L1-L4) at r={r} ending above r*B, seed {s}, %",
+                )
         vals = [get(dom, POOLED, r).get("overshoot") for r in rs]
         vals = [v for v in vals if v is not None]
-        add(f"{D}OvershootMax", nb.pct(max(vals)) if vals else nb.NA,
-            f"{dom}: largest share over r of rounds (L1-L4) ending above r*B, %")
+        add(
+            f"{D}OvershootMax",
+            nb.pct(max(vals)) if vals else nb.NA,
+            f"{dom}: largest share over r of rounds (L1-L4) ending above r*B, %",
+        )
         for s, S in SEED_NAMES.items():
             v = [(seeds.get((s, dom, POOLED, r)) or {}).get("overshoot") for r in rs]
             v = [x for x in v if x is not None]
-            add(f"{D}OvershootMax{S}", nb.pct(max(v)) if v else nb.NA,
-                f"{dom}: largest share over r of rounds ending above r*B, seed {s}, %")
+            add(
+                f"{D}OvershootMax{S}",
+                nb.pct(max(v)) if v else nb.NA,
+                f"{dom}: largest share over r of rounds ending above r*B, seed {s}, %",
+            )
         a = get(dom, POOLED, ALL_R)
-        share(f"{D}AboveBShare", dom, POOLED, ALL_R, "above_b",
-              f"{dom} rounds (L1-L4, r pooled) ending above B, %")
-        share(f"{D}RefireShare", dom, POOLED, ALL_R, "refire",
-              f"{dom} rounds (L1-L4, r pooled) fired at the call right after another round, %")
-        share(f"{D}ProtectedOverShare", dom, POOLED, ALL_R, "protected_over",
-              f"{dom} overshoot rounds whose protected units alone exceed r*B, %")
-        share(f"{D}FloorOverShare", dom, POOLED, ALL_R, "floor_over",
-              f"{dom} overshoot rounds whose protected units plus the summary block exceed "
-              f"r*B, %")
+        share(
+            f"{D}AboveBShare",
+            dom,
+            POOLED,
+            ALL_R,
+            "above_b",
+            f"{dom} rounds (L1-L4, r pooled) ending above B, %",
+        )
+        share(
+            f"{D}RefireShare",
+            dom,
+            POOLED,
+            ALL_R,
+            "refire",
+            f"{dom} rounds (L1-L4, r pooled) fired at the call right after another round, %",
+        )
+        share(
+            f"{D}ProtectedOverShare",
+            dom,
+            POOLED,
+            ALL_R,
+            "protected_over",
+            f"{dom} overshoot rounds whose protected units alone exceed r*B, %",
+        )
+        share(
+            f"{D}FloorOverShare",
+            dom,
+            POOLED,
+            ALL_R,
+            "floor_over",
+            f"{dom} overshoot rounds whose protected units plus the summary block exceed r*B, %",
+        )
         for col, name, what in COUNT_MACROS:
             add(f"{D}{name}", nb.count(a.get(col)), f"{dom} (L1-L4, r pooled): {what}")
-        share(f"{D}MaskTruncShare", dom, "L2", ALL_R, "truncating",
-              f"{dom} L2 rounds whose rule includes truncation, %")
-        share(f"{D}MaskPureShare", dom, "L2", ALL_R, "pure_mask",
-              f"{dom} L2 rounds that only masked, %")
-        share(f"{D}MaskStubShare", dom, "L2", ALL_R, "stub",
-              f"{dom} L2 rounds leaving no customer turn in view (stub), %")
+        share(
+            f"{D}MaskTruncShare",
+            dom,
+            "L2",
+            ALL_R,
+            "truncating",
+            f"{dom} L2 rounds whose rule includes truncation, %",
+        )
+        share(
+            f"{D}MaskPureShare",
+            dom,
+            "L2",
+            ALL_R,
+            "pure_mask",
+            f"{dom} L2 rounds that only masked, %",
+        )
+        share(
+            f"{D}MaskStubShare",
+            dom,
+            "L2",
+            ALL_R,
+            "stub",
+            f"{dom} L2 rounds leaving no customer turn in view (stub), %",
+        )
         for r in rs:
-            share(nb.macro_name(D, "MaskStubShare", "r" + r), dom, "L2", r, "stub",
-                  f"{dom} L2 rounds at r={r} leaving no customer turn in view, %",
-                  with_ci=False)
+            share(
+                nb.macro_name(D, "MaskStubShare", "r" + r),
+                dom,
+                "L2",
+                r,
+                "stub",
+                f"{dom} L2 rounds at r={r} leaving no customer turn in view, %",
+                with_ci=False,
+            )
     ff = None if doc is None else doc.get("first_fire_call_median")
-    add("FirstFireCall", nb.NA if ff is None else f"{ff:g}",
-        "median model call of the first compacting round, L1-L4 episodes that compacted")
+    add(
+        "FirstFireCall",
+        nb.NA if ff is None else f"{ff:g}",
+        "median model call of the first compacting round, L1-L4 episodes that compacted",
+    )
     tv = None if doc is None else doc.get("l0_median_tokens_since_visible")
-    add("LZeroMedianTokensSinceVisible", nb.count(tv),
+    add(
+        "LZeroMedianTokensSinceVisible",
+        nb.count(tv),
         "L0: median tokens between a high-information value's last visible copy and its "
-        "write (T15 leaves)")
+        "write (T15 leaves)",
+    )
     return out

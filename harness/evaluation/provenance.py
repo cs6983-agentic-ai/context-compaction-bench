@@ -1,10 +1,10 @@
 """Provenance labels for gold-write leaves (FP2 §2.5 "Argument error by provenance"; spec
 §6.10 Provenance, Same-customer confusion; §14 regression).
 
-Ported from analysis/feasibility/scripts/provenance.py (+ common.py), which stays the
-reference: instruction_labels + domain_report reproduce analysis/feasibility/out/provenance.json
-exactly (every domain block; the Q4 tool_output_tokens_cl100k block is token sizes, not
-provenance, and is not ported).
+Ported from the FP2 feasibility labeler (analysis/feasibility, removed; see git history):
+instruction_labels + domain_report reproduce the FP2 feasibility reference
+(tests/fixtures/provenance_fp2.json) exactly (every domain block; the Q4
+tool_output_tokens_cl100k block is token sizes, not provenance, and is not ported).
 
 Leaves are matching.compare_args leaves: same order, count (1,173 over all gold writes) and
 `arg` join key as leaves.csv. Each row carries gold_index (position in the `gold` list passed,
@@ -29,6 +29,7 @@ values, does.
 
 τ² is imported lazily: the text-matching functions and CustomerIndex.build are pure.
 """
+
 import itertools
 import json
 import re
@@ -36,10 +37,22 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from datetime import date
 
-MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august",
-          "september", "october", "november", "december"]
+MONTHS = [
+    "january",
+    "february",
+    "march",
+    "april",
+    "may",
+    "june",
+    "july",
+    "august",
+    "september",
+    "october",
+    "november",
+    "december",
+]
 ENUM_ARGS = {"cabin", "flight_type", "insurance", "reason"}
-TODAY = date(2024, 5, 15)          # τ²'s simulated "today" (airline policy); "tomorrow" = +1
+TODAY = date(2024, 5, 15)  # τ²'s simulated "today" (airline policy); "tomorrow" = +1
 INSTRUCTION_LABELS = ("user", "tool", "both", "derived")
 _NUMERIC = re.compile(r"-?\d+(\.\d+)?")
 _NUMBER_IN_TEXT = re.compile(r"\$?\d[\d,]*(?:\.\d+)?")
@@ -59,7 +72,7 @@ def norm_num(x):
         f = float(str(x).replace(",", "").replace("$", ""))
     except ValueError:
         return None
-    return ("%.2f" % f).rstrip("0").rstrip(".")
+    return f"{f:.2f}".rstrip("0").rstrip(".")
 
 
 def text_index(text: str) -> tuple:
@@ -75,8 +88,11 @@ def _key(value) -> str:
 
 
 def _is_number(value) -> bool:
-    return not isinstance(value, bool) and norm_num(value) is not None \
+    return (
+        not isinstance(value, bool)
+        and norm_num(value) is not None
         and bool(_NUMERIC.fullmatch(_key(value)))
+    )
 
 
 def _date_variants(s: str) -> set:
@@ -85,8 +101,15 @@ def _date_variants(s: str) -> set:
         return set()
     y, mo, d = int(m.group(1)), int(m.group(2)), int(m.group(3))
     mn = MONTHS[mo - 1]
-    out = {f"{mn} {d}", f"{mn} {d}th", f"{mn} {d}st", f"{mn} {d}nd", f"{mn} {d}rd",
-           f"{d} {mn}", f"{mo}/{d}"}
+    out = {
+        f"{mn} {d}",
+        f"{mn} {d}th",
+        f"{mn} {d}st",
+        f"{mn} {d}nd",
+        f"{mn} {d}rd",
+        f"{d} {mn}",
+        f"{mo}/{d}",
+    }
     if (date(y, mo, d) - TODAY).days == 1:
         out.add("tomorrow")
     return out
@@ -109,8 +132,9 @@ def in_text(value, index: tuple, fuzzy: bool = False) -> bool:
     if not fuzzy:
         return False
     variants = {s.replace("_", " "), s.replace("_", "-"), s.replace("_", "")} | _date_variants(s)
-    return any(re.search(r"(?<![a-z0-9])" + re.escape(v) + r"(?![a-z0-9])", t)
-               for v in variants if v)
+    return any(
+        re.search(r"(?<![a-z0-9])" + re.escape(v) + r"(?![a-z0-9])", t) for v in variants if v
+    )
 
 
 def leaf_values(obj, out: set = None) -> set:
@@ -151,8 +175,7 @@ def is_low_info(arg: str, value) -> bool:
     return f.is_integer() and abs(f) <= 10 and key != "amount"
 
 
-def label_leaf(arg: str, value, text: tuple, *, preload: set, gold_reads: set,
-               other: set) -> dict:
+def label_leaf(arg: str, value, text: tuple, *, preload: set, gold_reads: set, other: set) -> dict:
     """Instruction-level label of one leaf. text: text_index of the instructions; preload,
     gold_reads, other: leaf_values of the preload outputs, the gold-trajectory reads, and
     every other reachable output (flight searches)."""
@@ -163,19 +186,34 @@ def label_leaf(arg: str, value, text: tuple, *, preload: set, gold_reads: set,
     fuzzy = (not exact) and in_text(value, text, fuzzy=True)
     user = exact or fuzzy
     label = "both" if user and in_tool else "user" if user else "tool" if in_tool else "derived"
-    return {"label": label, "user_exact": exact, "user_fuzzy": fuzzy,
-            "in_tool_gold_reads": in_gold, "in_tool": in_tool,
-            "low_info": is_low_info(arg, value),
-            "tool_source": "preload" if in_pre else "fetched" if in_tool else None}
+    return {
+        "label": label,
+        "user_exact": exact,
+        "user_fuzzy": fuzzy,
+        "in_tool_gold_reads": in_gold,
+        "in_tool": in_tool,
+        "low_info": is_low_info(arg, value),
+        "tool_source": "preload" if in_pre else "fetched" if in_tool else None,
+    }
 
 
 # --------------------------------------------------------------------------- #
 # Instruction-level labeler (τ²)
 # --------------------------------------------------------------------------- #
-# Row fields of analysis/feasibility/out/provenance.json, in its order.
-REFERENCE_FIELDS = ("task", "tool", "arg", "value", "label", "user_exact", "user_fuzzy",
-                    "in_tool_gold_reads", "in_tool", "low_info")
-NOT_READS = ("calculate", "transfer_to_human_agents")   # gold actions that read no record
+# Row fields of the FP2 feasibility reference (tests/fixtures/provenance_fp2.json), in its order.
+REFERENCE_FIELDS = (
+    "task",
+    "tool",
+    "arg",
+    "value",
+    "label",
+    "user_exact",
+    "user_fuzzy",
+    "in_tool_gold_reads",
+    "in_tool",
+    "low_info",
+)
+NOT_READS = ("calculate", "transfer_to_human_agents")  # gold actions that read no record
 FLIGHT_WRITES = ("book_reservation", "update_reservation_flights")
 
 
@@ -188,8 +226,11 @@ def instructions_text(task) -> str:
         return ins
     if not ins:
         return ""
-    parts = [str(ins[k]) for k in ("reason_for_call", "known_info", "unknown_info",
-                                    "task_instructions") if ins.get(k)]
+    parts = [
+        str(ins[k])
+        for k in ("reason_for_call", "known_info", "unknown_info", "task_instructions")
+        if ins.get(k)
+    ]
     if us.get("persona"):
         parts.append(str(us["persona"]))
     return "\n".join(parts)
@@ -198,6 +239,7 @@ def instructions_text(task) -> str:
 def _read(env, name: str, arguments: dict, out: set):
     """Run a read tool; add its output's leaf_values to `out`. Errors add nothing."""
     from harness import tau2_adapter as t
+
     try:
         content = t.read_tool_output(env, name, arguments)
     except ValueError:
@@ -231,10 +273,14 @@ def _search_calls(task, db) -> list:
             od = (r.origin, r.destination)
         airports |= set(od)
         for dt in sorted(dates):
-            calls += [("search_direct_flight", {"origin": o, "destination": d, "date": dt})
-                      for o, d in itertools.permutations(sorted(airports), 2)]
-            calls += [("search_onestop_flight", {"origin": o, "destination": d, "date": dt})
-                      for o, d in (od, od[::-1])]
+            calls += [
+                ("search_direct_flight", {"origin": o, "destination": d, "date": dt})
+                for o, d in itertools.permutations(sorted(airports), 2)
+            ]
+            calls += [
+                ("search_onestop_flight", {"origin": o, "destination": d, "date": dt})
+                for o, d in (od, od[::-1])
+            ]
     return calls
 
 
@@ -253,8 +299,9 @@ def tool_outputs(domain: str, task, user_id: str = None) -> dict:
     gold_reads = set()
     for a in task.evaluation_criteria.actions or []:
         if a.name in writes:
-            env.get_response(ToolCall(id="w", name=a.name, arguments=a.arguments,
-                                      requestor="assistant"))
+            env.get_response(
+                ToolCall(id="w", name=a.name, arguments=a.arguments, requestor="assistant")
+            )
         elif a.name not in NOT_READS:
             _read(env, a.name, a.arguments, gold_reads)
     env = t.fresh_environment(domain)
@@ -284,20 +331,33 @@ def instruction_labels(domain: str, task, gold: list = None) -> list[dict]:
     rows = []
     for g, w in enumerate(gold):
         for k, leaf in enumerate(compare_args(w["arguments"], None)[0]):
-            rows.append({"task": str(task.id), "gold_index": g, "tool": w["name"],
-                         "leaf_index": k, "leaf": leaf.path, "arg": leaf.arg,
-                         "value": leaf.gold, **label_leaf(leaf.arg, leaf.gold, text, **outputs)})
+            rows.append(
+                {
+                    "task": str(task.id),
+                    "gold_index": g,
+                    "tool": w["name"],
+                    "leaf_index": k,
+                    "leaf": leaf.path,
+                    "arg": leaf.arg,
+                    "value": leaf.gold,
+                    **label_leaf(leaf.arg, leaf.gold, text, **outputs),
+                }
+            )
     return rows
 
 
 def _counts(rows: list) -> dict:
     c = Counter(r["label"] for r in rows)
     n = len(rows)
-    return {"n": n, **{k: c.get(k, 0) for k in INSTRUCTION_LABELS},
-            "pct_any_user": round(100 * sum(r["label"] in ("user", "both") for r in rows)
-                                  / max(n, 1), 1),
-            "pct_user_exact": round(100 * sum(r["user_exact"] for r in rows) / max(n, 1), 1),
-            "user_fuzzy_only": sum(r["user_fuzzy"] for r in rows)}
+    return {
+        "n": n,
+        **{k: c.get(k, 0) for k in INSTRUCTION_LABELS},
+        "pct_any_user": round(
+            100 * sum(r["label"] in ("user", "both") for r in rows) / max(n, 1), 1
+        ),
+        "pct_user_exact": round(100 * sum(r["user_exact"] for r in rows) / max(n, 1), 1),
+        "user_fuzzy_only": sum(r["user_fuzzy"] for r in rows),
+    }
 
 
 def domain_report(rows: list) -> dict:
@@ -311,11 +371,17 @@ def domain_report(rows: list) -> dict:
         "all": _counts(rows),
         "high_info_only": _counts([r for r in rows if not r["low_info"]]),
         "by_arg": {k: _counts(v) for k, v in sorted(by_arg.items())},
-        "examples": {lab: [pick(r, ("task", "tool", "arg", "value", "user_fuzzy"))
-                           for r in rows if r["label"] == lab][:12]
-                     for lab in INSTRUCTION_LABELS},
-        "fuzzy_examples": [pick(r, ("task", "tool", "arg", "value", "label"))
-                           for r in rows if r["user_fuzzy"]][:15],
+        "examples": {
+            lab: [
+                pick(r, ("task", "tool", "arg", "value", "user_fuzzy"))
+                for r in rows
+                if r["label"] == lab
+            ][:12]
+            for lab in INSTRUCTION_LABELS
+        },
+        "fuzzy_examples": [
+            pick(r, ("task", "tool", "arg", "value", "label")) for r in rows if r["user_fuzzy"]
+        ][:15],
         "rows": [pick(r, REFERENCE_FIELDS) for r in rows],
     }
 
@@ -323,9 +389,6 @@ def domain_report(rows: list) -> dict:
 # --------------------------------------------------------------------------- #
 # Where a value occurs in a message; per-episode labels
 # --------------------------------------------------------------------------- #
-EPISODE_LABELS = ("dialogue", "record-only", "derived")
-
-
 class MessageValues:
     """Where values occur in one bridge-dict message (spec §6.10; shared by the per-episode
     label, value-in-context, under-pressure and tokens-since-visible).
@@ -363,7 +426,7 @@ class MessageValues:
         self.text = text_index(text) if text else None
 
     def match(self, value):
-        """"exact" | "fuzzy" (only after paraphrase expansion) | None."""
+        """ "exact" | "fuzzy" (only after paraphrase expansion) | None."""
         if self.values and in_values(value, self.values):
             return "exact"
         if self.text is None:
@@ -403,7 +466,7 @@ def episode_labels(sim, gold: list, cutoffs: list, write_tools=None) -> list[dic
              message_index); None for a missing write, meaning the episode end
     write_tools: tool names whose outputs are not records (default: every τ² write tool)
     Returns one row per leaf, in matching.compare_args order: gold_index, leaf_index, leaf,
-    arg, value, episode_label ∈ EPISODE_LABELS, user_fuzzy. "dialogue" if the value or a
+    arg, value, episode_label ∈ {dialogue, record-only, derived}, user_fuzzy. "dialogue" if the value or a
     paraphrase (in_text, fuzzy) occurs in a user turn before the cutoff (user_fuzzy: only
     as a paraphrase); else "record-only" if it occurs in a successful read-tool output
     before the cutoff, preloaded or fetched (in_values over leaf_values); else "derived".
@@ -413,9 +476,13 @@ def episode_labels(sim, gold: list, cutoffs: list, write_tools=None) -> list[dic
     history = history_of(sim)
     writes = _all_write_tools() if write_tools is None else set(write_tools)
     users = [(i, MessageValues(m)) for i, m in enumerate(history) if m.get("role") == "user"]
-    records = [(i, MessageValues(m)) for i, m in enumerate(history)
-               if m.get("role") == "tool" and m.get("name") not in writes
-               and not m.get("_error", m.get("error", False))]
+    records = [
+        (i, MessageValues(m))
+        for i, m in enumerate(history)
+        if m.get("role") == "tool"
+        and m.get("name") not in writes
+        and not m.get("_error", m.get("error", False))
+    ]
     rows = []
     for g, w in enumerate(gold):
         cut = len(history) if cutoffs[g] is None else cutoffs[g]
@@ -427,9 +494,17 @@ def episode_labels(sim, gold: list, cutoffs: list, write_tools=None) -> list[dic
                 label = "record-only"
             else:
                 label = "derived"
-            rows.append({"gold_index": g, "leaf_index": k, "leaf": leaf.path, "arg": leaf.arg,
-                         "value": leaf.gold, "episode_label": label,
-                         "user_fuzzy": said == {"fuzzy"}})
+            rows.append(
+                {
+                    "gold_index": g,
+                    "leaf_index": k,
+                    "leaf": leaf.path,
+                    "arg": leaf.arg,
+                    "value": leaf.gold,
+                    "episode_label": label,
+                    "user_fuzzy": said == {"fuzzy"},
+                }
+            )
     return rows
 
 
@@ -458,6 +533,7 @@ class CustomerIndex:
              item (retail): every variant of every product in the user's orders.
     leaf_confusion and record_confusions below use it.
     """
+
     domain: str
     user_id: str
     records: dict
@@ -470,16 +546,18 @@ class CustomerIndex:
 
         user = db["users"][user_id]
         raw = {}
-        kind, table = {"airline": ("reservation", "reservations"),
-                       "retail": ("order", "orders")}[domain]
+        kind, table = {"airline": ("reservation", "reservations"), "retail": ("order", "orders")}[
+            domain
+        ]
         own = user.get(table, [])
         for rid in own:
             raw[(kind, rid)] = db[table][rid]
         for pid, pm in user.get("payment_methods", {}).items():
             raw[("payment_method", pid)] = pm
         if domain == "retail":
-            products = dict.fromkeys(it["product_id"] for oid in own
-                                     for it in db["orders"][oid].get("items", []))
+            products = dict.fromkeys(
+                it["product_id"] for oid in own for it in db["orders"][oid].get("items", [])
+            )
             for p in products:
                 for item_id, variant in db["products"][p]["variants"].items():
                     raw[("item", item_id)] = variant
@@ -488,8 +566,7 @@ class CustomerIndex:
         for k, values in records.items():
             for v in values:
                 by_value[v].add(k)
-        return cls(domain, user_id, records,
-                   {v: frozenset(ks) for v, ks in by_value.items()})
+        return cls(domain, user_id, records, {v: frozenset(ks) for v, ks in by_value.items()})
 
     def records_with(self, value) -> frozenset:
         """The customer's records holding `value` (normalized as in matching)."""
@@ -548,12 +625,18 @@ def record_confusions(index: CustomerIndex, gold_rows: list, call_rows: list) ->
         if g["label"] != "missing" or kind is None:
             continue
         for c in call_rows:
-            if (c["label"] != "extra" or c["tool"] != g["tool"] or c["call_index"] in used
-                    or c["primary_key"] != g["primary_key"]
-                    or norm_scalar(c["primary_value"]) == norm_scalar(g["primary_value"])):
+            if (
+                c["label"] != "extra"
+                or c["tool"] != g["tool"]
+                or c["call_index"] in used
+                or c["primary_key"] != g["primary_key"]
+                or norm_scalar(c["primary_value"]) == norm_scalar(g["primary_value"])
+            ):
                 continue
-            if any(k[0] == kind and norm_scalar(k[1]) == norm_scalar(c["primary_value"])
-                   for k in index.records):
+            if any(
+                k[0] == kind and norm_scalar(k[1]) == norm_scalar(c["primary_value"])
+                for k in index.records
+            ):
                 out[g["gold_index"]] = c["call_index"]
                 used.add(c["call_index"])
                 break

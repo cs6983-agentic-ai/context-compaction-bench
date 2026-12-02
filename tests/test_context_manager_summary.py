@@ -1,16 +1,27 @@
 """L3 summarization and L4 mask-and-summarize (spec §6.4; FP2 §2.3), driven by
 FakeSummarizer. Tokens: 1 per character (messages via char_count, bare text via len)."""
+
 import pytest
-from tests.llm_errors import connection_refused  # noqa: E402
 
 from harness import context_manager as cm
 from harness import summarizer as sm
 from harness.context_manager import (
-    SUMMARY_FOOTER, SUMMARY_HEADER, SUMMARY_SEP, make_manager,
+    SUMMARY_FOOTER,
+    SUMMARY_HEADER,
+    SUMMARY_SEP,
+    make_manager,
 )
 from harness.summarizer import FakeSummarizer, Reply, summary_cap
+from tests.llm_errors import connection_refused  # noqa: E402
 from tests.test_context_manager_state import (
-    agent_call_points, call_unit, char_count, conversation, pairing_ok, real, say, user,
+    agent_call_points,
+    call_unit,
+    char_count,
+    conversation,
+    pairing_ok,
+    real,
+    say,
+    user,
 )
 
 
@@ -89,7 +100,7 @@ def test_l3_sawtooth_counts_the_summary_and_fits_r_B():
     for v, e in zip(views, events):
         assert pairing_ok(real(v))
         if e is None:
-            assert total(mgr, v) <= mgr.B     # the trigger counts the summary block too
+            assert total(mgr, v) <= mgr.B  # the trigger counts the summary block too
 
 
 def test_l3_reserves_the_cap_before_the_call():
@@ -109,11 +120,12 @@ def test_l3_reserves_the_cap_before_the_call():
 
 def test_l3_folds_the_oldest_units_of_any_role_and_never_the_protected_ones():
     msgs = conversation(6)
-    mgr = make_manager("L3", trigger_budget_B=char_count(msgs) - 1, r=0.5,
-                       summarizer=FakeSummarizer())
+    mgr = make_manager(
+        "L3", trigger_budget_B=char_count(msgs) - 1, r=0.5, summarizer=FakeSummarizer()
+    )
     view, event = mgr.compact(msgs)
     first_visible = min(mgr.visible_indices(msgs))
-    assert set(event["summarized"]) == set(range(first_visible))   # a contiguous prefix
+    assert set(event["summarized"]) == set(range(first_visible))  # a contiguous prefix
     assert any(msgs[i]["role"] == "user" for i in event["summarized"])
     assert view[-1] is msgs[-1] and pairing_ok(real(view))
 
@@ -166,9 +178,9 @@ def test_l4_keeps_dialogue_verbatim_and_folds_only_tool_units():
     assert len(fired) >= 2 and all(e["rule"] == "summarize" for e in fired)
     folded = {i for e in fired for i in e["summarized"]}
     assert folded and all(msgs[i]["role"] == "tool" or msgs[i].get("tool_calls") for i in folded)
-    seen = msgs[:agent_call_points(msgs)[-1]]
+    seen = msgs[: agent_call_points(msgs)[-1]]
     texts = [m for m in seen if not m.get("tool_calls") and m["role"] != "tool"]
-    assert all(m in views[-1] for m in texts)             # every user/agent text still there
+    assert all(m in views[-1] for m in texts)  # every user/agent text still there
     for c in fake.calls:
         assert "role=CUSTOMER" not in c["user"].split("<CONTEXT>")[0]
         assert "at most" in c["system"] and "record" in c["system"]
@@ -178,8 +190,9 @@ def test_l4_falls_back_to_truncation_when_folding_all_tool_units_is_not_enough()
     msgs = []
     for t in range(6):
         msgs += [user(f"turn {t} " + "u" * 150)] + call_unit(f"c{t}", size=40) + [say("a" * 150)]
-    mgr = make_manager("L4", trigger_budget_B=char_count(msgs) - 1, r=0.3,
-                       summarizer=FakeSummarizer())
+    mgr = make_manager(
+        "L4", trigger_budget_B=char_count(msgs) - 1, r=0.3, summarizer=FakeSummarizer()
+    )
     view, event = mgr.compact(msgs)
     assert event["rule"] == "summarize+truncate"
     assert any(msgs[i]["role"] == "user" for i in event["dropped"])
@@ -202,8 +215,7 @@ def round_two(policy, second, trace=None):
     """(manager, view, event) right after round 2 of `conversation()`: round 1 summarizes
     to "FIRST", and the round-2 summarizer request answers `second`."""
     msgs = conversation()
-    mgr = make_manager(policy, 1500, 0.5, summarizer=FakeSummarizer("FIRST", second),
-                       trace=trace)
+    mgr = make_manager(policy, 1500, 0.5, summarizer=FakeSummarizer("FIRST", second), trace=trace)
     for n in agent_call_points(msgs):
         view, event = mgr.compact(msgs[:n])
         if event and event["round"] == 2:
@@ -211,8 +223,11 @@ def round_two(policy, second, trace=None):
     raise AssertionError("round 2 never fired")
 
 
-FAILURES = {"empty": "", "model": RuntimeError("model said nonsense"),
-            "infra": connection_refused()}
+FAILURES = {
+    "empty": "",
+    "model": RuntimeError("model said nonsense"),
+    "infra": connection_refused(),
+}
 
 
 @pytest.mark.parametrize("policy", ["L3", "L4"])
@@ -239,8 +254,9 @@ def test_failed_call_keeps_the_old_summary_and_drops_what_it_would_fold(policy, 
 
 def test_failed_first_round_has_no_summary_and_still_drops():
     msgs = conversation(6)
-    mgr = make_manager("L3", char_count(msgs) - 1, 0.5,
-                       summarizer=FakeSummarizer(connection_refused()))
+    mgr = make_manager(
+        "L3", char_count(msgs) - 1, 0.5, summarizer=FakeSummarizer(connection_refused())
+    )
     view, event = mgr.compact(msgs)
     assert event["rule"] == "summarize_failed" and event["dropped"]
     assert mgr.summary is None and mgr.summary_block() is None
@@ -271,14 +287,17 @@ def test_infrastructure_error_does_not_escape_the_round():
     assert event["rule"] == "summarize_failed" and event["summary_infra"] is True
     failed = [c for c in trace.calls if not c["ok"]]
     assert [(c["round"], c["infra"], c["error_class"]) for c in failed] == [
-        (2, True, "APIConnectionError")]
+        (2, True, "APIConnectionError")
+    ]
     assert mgr.round_counts()["cut_rounds"] == 0
 
 
 def test_an_exception_outside_the_summarizer_call_still_escapes(monkeypatch):
     """Harness bugs (here: a broken prompt template) still crash the round, as before."""
+
     def broken(policy, limit):
         raise KeyError("template")
+
     monkeypatch.setattr(sm, "system_prompt", broken)
     msgs = conversation(6)
     mgr = make_manager("L3", char_count(msgs) - 1, 0.5, summarizer=FakeSummarizer())
@@ -294,6 +313,7 @@ def test_each_call_is_logged_with_its_round():
     _, events = drive(mgr, msgs)
     rounds = [e["round"] for e in events if e]
     assert [c["round"] for c in trace.calls] == rounds
-    assert all(c["ok"] and c["policy"] == "L3" and c["input"].endswith("</CONTEXT>")
-               for c in trace.calls)
+    assert all(
+        c["ok"] and c["policy"] == "L3" and c["input"].endswith("</CONTEXT>") for c in trace.calls
+    )
     assert mgr.summary_usage["calls"] == len(trace.calls)

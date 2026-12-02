@@ -59,7 +59,7 @@ agent saw:
 
   `SHA256SUMS` lists every generated file relative to the output folder. To check a key folder
   or a regenerated sample: `cd DIR && shasum -a 256 -c <repo>/analysis/annotate/labels/mechanism/SHA256SUMS`
-  (the key folder holds only `key.csv`, `manifest.json` and `SHA256SUMS`).
+  (the key folder holds only `key.csv`, so only its line applies there).
 
 ## When the sheets come back
 

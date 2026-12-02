@@ -25,11 +25,11 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import matplotlib
+import numpy as np
+import pandas as pd
 from matplotlib.figure import Figure
 from matplotlib.patches import Patch, Rectangle
 from matplotlib.transforms import blended_transform_factory
-import numpy as np
-import pandas as pd
 
 from analysis.study import descriptives as ds
 from analysis.study import figures as fg
@@ -41,25 +41,44 @@ C = stats.Cond
 POLICIES = fg.POLICIES
 ALL = ("L0", *POLICIES)
 COLORS, MARKERS, SHORT = fg.COLORS, fg.MARKERS, fg.SHORT
-PLANNED_SEEDS = (1, 2, 3)         # spec §2 seeds 1 and 2, plus seed 3 (amendment A2)
+PLANNED_SEEDS = (1, 2, 3)  # spec §2 seeds 1 and 2, plus seed 3 (amendment A2)
 INK, MUTED, ZONE = "#1d1d1f", "#666666", "#1E8449"
-RC = {**fg.RC, "font.size": 11, "axes.titlesize": 11, "axes.titleweight": "bold",
-      "axes.titlelocation": "left", "axes.labelsize": 10.5, "xtick.labelsize": 10,
-      "ytick.labelsize": 10, "legend.fontsize": 10, "axes.grid": False, "axes.edgecolor": "#888888",
-      "xtick.color": "#444444", "ytick.color": "#444444", "text.color": INK,
-      "axes.labelcolor": INK, "savefig.dpi": 220}
-VERDICT_MARK = {"supported": ("✓", "Supported", ZONE), "partial": ("◐", "Partial", "#B9770E"),
-                "disconfirmed": ("✗", "Disconfirmed", "#C0392B"),
-                "inconclusive": ("?", "Inconclusive", "#777777")}
+RC = {
+    **fg.RC,
+    "font.size": 11,
+    "axes.titlesize": 11,
+    "axes.titleweight": "bold",
+    "axes.titlelocation": "left",
+    "axes.labelsize": 10.5,
+    "xtick.labelsize": 10,
+    "ytick.labelsize": 10,
+    "legend.fontsize": 10,
+    "axes.grid": False,
+    "axes.edgecolor": "#888888",
+    "xtick.color": "#444444",
+    "ytick.color": "#444444",
+    "text.color": INK,
+    "axes.labelcolor": INK,
+    "savefig.dpi": 220,
+}
+VERDICT_MARK = {
+    "supported": ("✓", "Supported", ZONE),
+    "partial": ("◐", "Partial", "#B9770E"),
+    "disconfirmed": ("✗", "Disconfirmed", "#C0392B"),
+    "inconclusive": ("?", "Inconclusive", "#777777"),
+}
 
 
 def count_order(pending: bool) -> tuple:
     """(verdict, plain label) in scorecard order. An inconclusive verdict reads "not yet decided"
     only while a planned seed is pending; with every planned seed in it is final: "inconclusive"
     (fp4-35k.30)."""
-    return (("supported", "supported"), ("partial", "partly supported"),
-            ("disconfirmed", "disconfirmed"),
-            ("inconclusive", "not yet decided" if pending else "inconclusive"))
+    return (
+        ("supported", "supported"),
+        ("partial", "partly supported"),
+        ("disconfirmed", "disconfirmed"),
+        ("inconclusive", "not yet decided" if pending else "inconclusive"),
+    )
 
 
 def verdict_word(verdict, pending: bool) -> str:
@@ -74,11 +93,16 @@ def pending_seeds(seeds, planned=None, dropped=()) -> list[int]:
     have, gone = {int(s) for s in seeds}, {int(s) for s in dropped}
     return [int(s) for s in planned if int(s) not in have and int(s) not in gone]
 
-_WORDS = dict(enumerate(("zero", "one", "two", "three", "four", "five", "six", "seven",
-                         "eight", "nine", "ten")))
+
+_WORDS = dict(
+    enumerate(
+        ("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+    )
+)
 
 
 # --- small helpers -----------------------------------------------------------------------------
+
 
 def _join(items) -> str:
     items = [str(x) for x in items]
@@ -125,8 +149,9 @@ def seed_note(seeds, planned=PLANNED_SEEDS, dropped=()) -> str:
     dropped = sorted(int(s) for s in dropped)
     pending = [s for s in planned if s not in seeds and s not in dropped]
     head = f"Seed {seeds[0]}" if len(seeds) == 1 else f"Seeds {_join(seeds)}"
-    tails = ([f"{_seeds_word(dropped)} excluded (incomplete)"] if dropped else []) + \
-        ([f"{_seeds_word(pending)} pending"] if pending else [])
+    tails = ([f"{_seeds_word(dropped)} excluded (incomplete)"] if dropped else []) + (
+        [f"{_seeds_word(pending)} pending"] if pending else []
+    )
     if not tails:
         return f"{head}."
     return f"{head} only; {'; '.join(tails)}."
@@ -137,14 +162,17 @@ EXPLORATORY = "Exploratory (PREREG §12): unadjusted 95% ranges vs full history,
 
 
 # the weighting of each metric, stated on its figure (fp4-35k.37, review R4-11)
-ACC_WEIGHT = (f"Accuracy = mean of per-episode accuracy ({fg.EPISODE_W}: each episode counts "
-              f"once).")
+ACC_WEIGHT = f"Accuracy = mean of per-episode accuracy ({fg.EPISODE_W}: each episode counts once)."
 TPS_WEIGHT = "Tokens per solved task = ratio of sums (all tokens ÷ all solved tasks)."
-MIX_WEIGHT = (f"Shares pool every required change ({fg.WRITE_W}: an episode counts once per "
-              f"change), so “done right” is not the {fg.EPISODE_W} accuracy of the other figures.")
-SCORE_WEIGHT = (f"Accuracy rows {fg.EPISODE_W}; forgotten-action rows {fg.WRITE_W} (sums over "
-                f"required changes); mix-up rows a share of episodes ({fg.EPISODE_W}); H2 error "
-                f"rates {fg.LEAF_W} (sums over values).")
+MIX_WEIGHT = (
+    f"Shares pool every required change ({fg.WRITE_W}: an episode counts once per "
+    f"change), so “done right” is not the {fg.EPISODE_W} accuracy of the other figures."
+)
+SCORE_WEIGHT = (
+    f"Accuracy rows {fg.EPISODE_W}; forgotten-action rows {fg.WRITE_W} (sums over "
+    f"required changes); mix-up rows a share of episodes ({fg.EPISODE_W}); H2 error "
+    f"rates {fg.LEAF_W} (sums over values)."
+)
 
 
 def exploratory(title: str) -> str:
@@ -152,6 +180,7 @@ def exploratory(title: str) -> str:
 
 
 # --- numbers -----------------------------------------------------------------------------------
+
 
 def _frame(df, W):
     return fg.figure_frame(df, W.excluded, W.expected)
@@ -165,17 +194,28 @@ def vs_full(df: pd.DataFrame, W: stats.BootWeights, metric: str, by_r: bool = Fa
     num, den = fg.METRICS[metric]
     rows = []
     for p in POLICIES:
-        for r in (rs if by_r else (None,)):
+        for r in rs if by_r else (None,):
             try:
                 b = stats.contrast(d, num, C(p, rs if r is None else r), C("L0"), W, den=den)
             except stats.PairingError:
                 continue
             lo, hi = b.ci()
             lo50, hi50 = b.ci(0.5)
-            rows.append({"policy": p, "r": np.nan if r is None else r, "metric": metric,
-                         "point": b.point, "lo": lo, "hi": hi, "lo50": lo50, "hi50": hi50})
-    return pd.DataFrame(rows, columns=["policy", "r", "metric", "point", "lo", "hi", "lo50",
-                                       "hi50"])
+            rows.append(
+                {
+                    "policy": p,
+                    "r": np.nan if r is None else r,
+                    "metric": metric,
+                    "point": b.point,
+                    "lo": lo,
+                    "hi": hi,
+                    "lo50": lo50,
+                    "hi50": hi50,
+                }
+            )
+    return pd.DataFrame(
+        rows, columns=["policy", "r", "metric", "point", "lo", "hi", "lo50", "hi50"]
+    )
 
 
 def levels(df: pd.DataFrame, W: stats.BootWeights, metric: str) -> pd.DataFrame:
@@ -204,12 +244,19 @@ def failure_mix(df: pd.DataFrame, W: stats.BootWeights) -> pd.DataFrame:
             if sub.empty:
                 continue
             n = sub["n_gold_writes"].sum()
-            rows.append({"scope": dom, "policy": p, "n_gold_writes": int(n),
-                         "correct": sub["n_correct"].sum() / n,
-                         "wrong_argument": sub["n_wrong_argument"].sum() / n,
-                         "missing": sub["n_missing"].sum() / n})
-    return pd.DataFrame(rows, columns=["scope", "policy", "n_gold_writes", "correct",
-                                       "wrong_argument", "missing"])
+            rows.append(
+                {
+                    "scope": dom,
+                    "policy": p,
+                    "n_gold_writes": int(n),
+                    "correct": sub["n_correct"].sum() / n,
+                    "wrong_argument": sub["n_wrong_argument"].sum() / n,
+                    "missing": sub["n_missing"].sum() / n,
+                }
+            )
+    return pd.DataFrame(
+        rows, columns=["scope", "policy", "n_gold_writes", "correct", "wrong_argument", "missing"]
+    )
 
 
 def multi_write_l0(d: pd.DataFrame) -> dict:
@@ -221,6 +268,7 @@ def multi_write_l0(d: pd.DataFrame) -> dict:
 
 
 # --- title rules -------------------------------------------------------------------------------
+
 
 def _by_policy(est, col="point") -> dict:
     return dict(zip(est["policy"], est[col]))
@@ -243,12 +291,17 @@ def title_cost(acc: pd.DataFrame, tps: pd.DataFrame) -> str:
     (fp4-35k.30): 'cheaper' needs a range below zero, 'costs more' a range above zero for every
     policy, 'less accurate' every accuracy range below zero. Every point ≥ 0 with no range below
     zero gives 'none is clearly cheaper'."""
-    cheaper = [p for p in POLICIES if p in set(tps["policy"])
-               and tps.loc[tps["policy"] == p, "hi"].item() < 0]
+    cheaper = [
+        p
+        for p in POLICIES
+        if p in set(tps["policy"]) and tps.loc[tps["policy"] == p, "hi"].item() < 0
+    ]
     if cheaper:
         verb = "costs" if len(cheaper) == 1 else "cost"
-        return f"{_cap(_join(_name(p) for p in cheaper))} {verb} fewer tokens per solved task " \
-               f"than full history"
+        return (
+            f"{_cap(_join(_name(p) for p in cheaper))} {verb} fewer tokens per solved task "
+            f"than full history"
+        )
     less_accurate = bool(len(acc)) and bool((acc["hi"].to_numpy() < 0).all())
     if len(tps) and (tps["lo"].to_numpy() > 0).all():
         if less_accurate:
@@ -256,8 +309,10 @@ def title_cost(acc: pd.DataFrame, tps: pd.DataFrame) -> str:
         return "Every policy costs more tokens per solved task than full history"
     if len(tps) and (tps["point"].to_numpy() >= 0).all():
         if less_accurate:
-            return ("Every policy is less accurate than full history, and none is clearly cheaper "
-                    "per solved task")
+            return (
+                "Every policy is less accurate than full history, and none is clearly cheaper "
+                "per solved task"
+            )
         return "No policy is clearly cheaper per solved task than full history"
     return "Accuracy vs tokens per solved task"
 
@@ -338,8 +393,9 @@ def title_failures(missing: pd.DataFrame, wrong: pd.DataFrame) -> str:
 def title_scorecard(verdicts: dict, pending: bool = False) -> str:
     """P5. verdicts: {hypothesis: verdict}; pending: a planned seed is still to come."""
     vals = list(verdicts.values())
-    parts = [f"{_word(vals.count(v))} {label}" for v, label in count_order(pending)
-             if vals.count(v)]
+    parts = [
+        f"{_word(vals.count(v))} {label}" for v, label in count_order(pending) if vals.count(v)
+    ]
     return "Pre-registered hypotheses: " + ", ".join(parts)
 
 
@@ -369,8 +425,10 @@ def title_h2(verdict, arms=None, e_rec=None, pending: bool = False) -> str:
             if who is None:
                 return "H2: one policy errs more on both kinds of fact; the errors do not cross"
             other = "L3" if who == "L2" else "L2"
-            return (f"H2: {_name(who)} errs more than {_name(other)} on both kinds of fact; the "
-                    f"errors do not cross")
+            return (
+                f"H2: {_name(who)} errs more than {_name(other)} on both kinds of fact; the "
+                f"errors do not cross"
+            )
         if arms.get("disconfirm_small_interaction"):
             return "H2: no crossover of the predicted size"
         return "H2: the predicted crossover is disconfirmed"
@@ -380,6 +438,7 @@ def title_h2(verdict, arms=None, e_rec=None, pending: bool = False) -> str:
 
 
 # --- scorecard ---------------------------------------------------------------------------------
+
 
 def scorecard_spec(rules: hy.Rules = hy.DEFAULT_RULES) -> list[tuple]:
     """(hypothesis, T1 id, label, zone) of each scorecard row; zone = (side, edge) in the
@@ -405,9 +464,19 @@ def scorecard_rows(t1: pd.DataFrame, verdicts: dict, rules: hy.Rules = hy.DEFAUL
     for h, cid, label, zone in scorecard_spec(rules):
         x = t.loc[cid]
         note = x.get("note", "")
-        rows.append({"hypothesis": h, "id": cid, "label": label, "zone": zone,
-                     "point": x["point"], "lo": x["ci_lo"], "hi": x["ci_hi"],
-                     "verdict": verdicts.get(h), "note": "" if pd.isna(note) else str(note)})
+        rows.append(
+            {
+                "hypothesis": h,
+                "id": cid,
+                "label": label,
+                "zone": zone,
+                "point": x["point"],
+                "lo": x["ci_lo"],
+                "hi": x["ci_hi"],
+                "verdict": verdicts.get(h),
+                "note": "" if pd.isna(note) else str(note),
+            }
+        )
     return rows
 
 
@@ -426,8 +495,14 @@ def verdict_details(verdicts) -> dict:
         rows = [{"hypothesis": h, **v} for h, v in verdicts.items() if isinstance(v, dict)]
     else:
         rows = list(verdicts or [])
-    return {r["hypothesis"]: {"reason": r.get("reason") or "", "arms": dict(r.get("arms") or {}),
-                              "numbers": dict(r.get("numbers") or {})} for r in rows}
+    return {
+        r["hypothesis"]: {
+            "reason": r.get("reason") or "",
+            "arms": dict(r.get("arms") or {}),
+            "numbers": dict(r.get("numbers") or {}),
+        }
+        for r in rows
+    }
 
 
 def h2_effects(detail: dict) -> dict:
@@ -445,6 +520,7 @@ def h2_effects(detail: dict) -> dict:
 
 # --- drawing -----------------------------------------------------------------------------------
 
+
 @contextmanager
 def _style():
     with matplotlib.rc_context(RC):
@@ -456,8 +532,13 @@ def _interval(ax, y, row, color, marker, size=9, vertical=False):
     seg = (lambda a, b: ([y, y], [a, b])) if vertical else (lambda a, b: ([a, b], [y, y]))
     ax.plot(*seg(row["lo"] * 100, row["hi"] * 100), color=color, lw=1.4, solid_capstyle="butt")
     if "lo50" in row:
-        ax.plot(*seg(row["lo50"] * 100, row["hi50"] * 100), color=color, lw=5, alpha=0.55,
-                solid_capstyle="butt")
+        ax.plot(
+            *seg(row["lo50"] * 100, row["hi50"] * 100),
+            color=color,
+            lw=5,
+            alpha=0.55,
+            solid_capstyle="butt",
+        )
     xy = (y, row["point"] * 100) if vertical else (row["point"] * 100, y)
     ax.plot(*xy, marker, color=color, ms=size, mec="white", mew=1)
 
@@ -484,29 +565,51 @@ def draw_loss(est, l0_acc, title, note, out_dir, name="P1_loss_vs_full"):
         ax = fig.add_subplot()
         pols = list(est["policy"])[::-1]
         lo, hi = _range(est[["lo", "hi"]].to_numpy().ravel() * 100, 3, include=(0,))
-        lo -= 3                                     # room for the value labels
+        lo -= 3  # room for the value labels
         for i, p in enumerate(pols):
             row = est[est["policy"] == p].iloc[0]
             _interval(ax, i, row, COLORS[p], MARKERS[p])
-            ax.text(row["lo"] * 100 - 0.6, i, f"{row['point'] * 100:+.1f}", va="center",
-                    ha="right", fontsize=10, color="#333333")
+            ax.text(
+                row["lo"] * 100 - 0.6,
+                i,
+                f"{row['point'] * 100:+.1f}",
+                va="center",
+                ha="right",
+                fontsize=10,
+                color="#333333",
+            )
         ax.axvline(0, color=COLORS["L0"], lw=1.2, ls="--")
-        ax.text(0, len(pols) - 0.45, f"Full history\n({l0_acc * 100:.1f}%)", ha="center",
-                fontsize=9, color=COLORS["L0"], bbox=_LABEL_BOX)
+        ax.text(
+            0,
+            len(pols) - 0.45,
+            f"Full history\n({l0_acc * 100:.1f}%)",
+            ha="center",
+            fontsize=9,
+            color=COLORS["L0"],
+            bbox=_LABEL_BOX,
+        )
         ax.set_yticks(range(len(pols)), [SHORT[p] for p in pols])
         ax.set_ylim(-0.6, len(pols) + 0.1)
         ax.set_xlim(lo, hi + 2)
         ax.set_xlabel(f"Change in accuracy vs full history (percentage points; {fg.EPISODE_W})")
         ax.set_title(title)
-        _footnote(fig, f"{EXPLORATORY} Dot = measured change. Thick bar = middle 50% of likely "
-                       f"values, thin line = 95% range (paired bootstrap over tasks).\n"
-                       f"{ACC_WEIGHT} {note}")
+        _footnote(
+            fig,
+            f"{EXPLORATORY} Dot = measured change. Thick bar = middle 50% of likely "
+            f"values, thin line = 95% range (paired bootstrap over tasks).\n"
+            f"{ACC_WEIGHT} {note}",
+        )
         fg.save_figure(fig, out_dir, name, tight=True)
     est.assign(analysis="exploratory").to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
 
-_LABEL_AT = {"L0": (9, 6, "left"), "L1": (10, -16, "left"), "L2": (-10, -16, "right"),
-             "L3": (-10, 8, "right"), "L4": (10, 8, "left")}
+_LABEL_AT = {
+    "L0": (9, 6, "left"),
+    "L1": (10, -16, "left"),
+    "L2": (-10, -16, "right"),
+    "L3": (-10, 8, "right"),
+    "L4": (10, 8, "left"),
+}
 
 
 def draw_cost(acc, tps, title, note, rs, out_dir, name="P2_cost_map"):
@@ -518,21 +621,45 @@ def draw_cost(acc, tps, title, note, rs, out_dir, name="P2_cost_map"):
             a, t = acc[acc["policy"] == p].iloc[0], tps[tps["policy"] == p].iloc[0]
             tx = np.clip([t["lo"] / 1e3, t["hi"] / 1e3], x_lo, x_hi)
             ax.plot(tx, [a["point"] * 100] * 2, color=COLORS[p], lw=1, alpha=0.45)
-            ax.plot([t["point"] / 1e3] * 2, [a["lo"] * 100, a["hi"] * 100], color=COLORS[p],
-                    lw=1, alpha=0.45)
-            ax.plot(t["point"] / 1e3, a["point"] * 100, MARKERS[p], color=COLORS[p], ms=11,
-                    mec="white", mew=1.2)
+            ax.plot(
+                [t["point"] / 1e3] * 2,
+                [a["lo"] * 100, a["hi"] * 100],
+                color=COLORS[p],
+                lw=1,
+                alpha=0.45,
+            )
+            ax.plot(
+                t["point"] / 1e3,
+                a["point"] * 100,
+                MARKERS[p],
+                color=COLORS[p],
+                ms=11,
+                mec="white",
+                mew=1.2,
+            )
             dx, dy, ha = _LABEL_AT[p]
-            ax.annotate(SHORT[p], (t["point"] / 1e3, a["point"] * 100), xytext=(dx, dy),
-                        textcoords="offset points", fontsize=10, color=INK, fontweight="bold",
-                        ha=ha, bbox=_LABEL_BOX, zorder=5)
+            ax.annotate(
+                SHORT[p],
+                (t["point"] / 1e3, a["point"] * 100),
+                xytext=(dx, dy),
+                textcoords="offset points",
+                fontsize=10,
+                color=INK,
+                fontweight="bold",
+                ha=ha,
+                bbox=_LABEL_BOX,
+                zorder=5,
+            )
         ax.set_xlim(x_lo, x_hi)
         ax.set_xlabel("Tokens per solved task (thousands)  ← cheaper")
         ax.set_ylabel(f"Accuracy (%, {fg.EPISODE_W})  ↑ better")
         ax.set_title(title)
-        _footnote(fig, f"Descriptive (PREREG §5.4): levels with unadjusted 95% ranges in each "
-                       f"direction. Averaged over r = {', '.join(f'{r:g}' for r in rs)}.\n"
-                       f"{ACC_WEIGHT} {TPS_WEIGHT} {note}")
+        _footnote(
+            fig,
+            f"Descriptive (PREREG §5.4): levels with unadjusted 95% ranges in each "
+            f"direction. Averaged over r = {', '.join(f'{r:g}' for r in rs)}.\n"
+            f"{ACC_WEIGHT} {TPS_WEIGHT} {note}",
+        )
         fg.save_figure(fig, out_dir, name, tight=True)
     pd.concat([acc, tps], ignore_index=True).to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
@@ -561,16 +688,22 @@ def draw_by_r(est, title, note, out_dir, name="P3_loss_by_r"):
         axes[0].set_ylabel("Change vs full history (points)")
         fig.text(0.5, -0.03, "Memory kept after compaction (r)", fontsize=10.5, ha="center")
         _suptitle(fig, title, y=1.06)
-        _footnote(fig, f"{EXPLORATORY} Grey lines = the other three policies. Bars = 50% and "
-                       f"95% ranges; per-setting ranges are wider than pooled ones.\n"
-                       f"{ACC_WEIGHT} {note}",
-                  y=-0.1)
+        _footnote(
+            fig,
+            f"{EXPLORATORY} Grey lines = the other three policies. Bars = 50% and "
+            f"95% ranges; per-setting ranges are wider than pooled ones.\n"
+            f"{ACC_WEIGHT} {note}",
+            y=-0.1,
+        )
         fg.save_figure(fig, out_dir, name, tight=True)
     est.assign(analysis="exploratory").to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
 
-SEGMENTS = (("correct", "Done right", "#DDDDDD"), ("wrong_argument", "Wrong details", "#E69F00"),
-            ("missing", "Never done", "#333333"))
+SEGMENTS = (
+    ("correct", "Done right", "#DDDDDD"),
+    ("wrong_argument", "Wrong details", "#E69F00"),
+    ("missing", "Never done", "#333333"),
+)
 
 
 def draw_failures(mix, tasks, title, note, out_dir, name="P4_failure_mix"):
@@ -587,25 +720,43 @@ def draw_failures(mix, tasks, title, note, out_dir, name="P4_failure_mix"):
                     v = part.loc[p, col] * 100
                     ax.barh(i, v, left=left, color=color, edgecolor="white", height=0.7)
                     if v > 7:
-                        ax.text(left + v / 2, i, f"{v:.0f}", ha="center", va="center",
-                                fontsize=9, color="white" if color == "#333333" else "#222222")
+                        ax.text(
+                            left + v / 2,
+                            i,
+                            f"{v:.0f}",
+                            ha="center",
+                            va="center",
+                            fontsize=9,
+                            color="white" if color == "#333333" else "#222222",
+                        )
                     left += v
             ax.set_yticks(range(len(pols)), [SHORT[p] for p in pols])
             ax.set_title(f"{dom.capitalize()} ({tasks.get(dom, 0)} tasks)", fontsize=11)
             ax.set_xlim(0, 100)
             ax.set_xlabel("% of required database changes")
-        fig.legend(handles=[Patch(color=c, label=lab) for _, lab, c in SEGMENTS],
-                   loc="lower center", bbox_to_anchor=(0.5, -0.17), ncol=3, frameon=False)
+        fig.legend(
+            handles=[Patch(color=c, label=lab) for _, lab, c in SEGMENTS],
+            loc="lower center",
+            bbox_to_anchor=(0.5, -0.17),
+            ncol=3,
+            frameon=False,
+        )
         _suptitle(fig, title, y=1.04)
-        _footnote(fig, f"Descriptive: shares of required database changes, no verdict. "
-                       f"Averaged over every kept fraction r.\n{MIX_WEIGHT} {note}", y=-0.2)
+        _footnote(
+            fig,
+            f"Descriptive: shares of required database changes, no verdict. "
+            f"Averaged over every kept fraction r.\n{MIX_WEIGHT} {note}",
+            y=-0.2,
+        )
         fg.save_figure(fig, out_dir, name, tight=True)
     mix.to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
 
-VERDICT_RULE = ("Verdicts follow PREREG §7, not the dot and range alone: Holm-adjusted p within "
-                "family A and RQ3, the margin tests E1/E2, the cost arms of H1a and H4, and "
-                "the precondition (H1a, H4 inconclusive if it fails).")
+VERDICT_RULE = (
+    "Verdicts follow PREREG §7, not the dot and range alone: Holm-adjusted p within "
+    "family A and RQ3, the margin tests E1/E2, the cost arms of H1a and H4, and "
+    "the precondition (H1a, H4 inconclusive if it fails)."
+)
 
 
 def _cost_line(ratios, rules):
@@ -613,16 +764,21 @@ def _cost_line(ratios, rules):
         return ""
     bits = []
     if "rho" in ratios:
-        bits.append(f"masking ≥{_pct(1 - rules.h1a_cost_max)} cheaper than summarization "
-                    f"(ratio {ratios['rho']:.2f}, needed ≤ {rules.h1a_cost_max:.2f})")
+        bits.append(
+            f"masking ≥{_pct(1 - rules.h1a_cost_max)} cheaper than summarization "
+            f"(ratio {ratios['rho']:.2f}, needed ≤ {rules.h1a_cost_max:.2f})"
+        )
     if "rho4" in ratios:
-        bits.append(f"hybrid ≥{_pct(1 - rules.h4_cost_max)} cheaper than the best single "
-                    f"policy (ratio {ratios['rho4']:.2f}, needed ≤ {rules.h4_cost_max:.2f})")
+        bits.append(
+            f"hybrid ≥{_pct(1 - rules.h4_cost_max)} cheaper than the best single "
+            f"policy (ratio {ratios['rho4']:.2f}, needed ≤ {rules.h4_cost_max:.2f})"
+        )
     return "Cost arms: " + "; ".join(bits) + ".\n"
 
 
-def draw_scorecard(rows, title, note, ratios, out_dir, rules=hy.DEFAULT_RULES,
-                   name="P5_hypotheses"):
+def draw_scorecard(
+    rows, title, note, ratios, out_dir, rules=hy.DEFAULT_RULES, name="P5_hypotheses"
+):
     n = len(rows)
     vals = [x * 100 for r in rows for x in (r["lo"], r["hi"], r["zone"][1])]
     x_lo, x_hi = _range(vals, 3)
@@ -653,8 +809,15 @@ def draw_scorecard(rows, title, note, ratios, out_dir, rules=hy.DEFAULT_RULES,
                 shown = r["note"] or "not run"
             row_text(0.72, fy, shown, fontsize=9, va="center", family="monospace")
             sym, word, color = VERDICT_MARK.get(r["verdict"], ("", "", MUTED))
-            row_text(0.865, fy, f"{sym} {word}", fontsize=9.5, va="center", color=color,
-                     fontweight="bold")
+            row_text(
+                0.865,
+                fy,
+                f"{sym} {word}",
+                fontsize=9.5,
+                va="center",
+                color=color,
+                fontweight="bold",
+            )
         ax.axvline(0, color="#888888", lw=1)
         ax.set_yticks([])
         ax.spines["left"].set_visible(False)
@@ -662,17 +825,32 @@ def draw_scorecard(rows, title, note, ratios, out_dir, rules=hy.DEFAULT_RULES,
         fig.text(0.01, 0.97, title, fontsize=12, fontweight="bold")
         fig.text(0.72, 0.92, "estimate [95% range]", fontsize=8.5, color=MUTED)
         fig.text(0.865, 0.92, "verdict", fontsize=8.5, color=MUTED)
-        fig.text(0.01, -0.02, f"{_cost_line(ratios, rules)}{VERDICT_RULE}\n{SCORE_WEIGHT} "
-                              f"{note}",
-                 fontsize=8.5, color=MUTED, va="top", linespacing=1.5)
+        fig.text(
+            0.01,
+            -0.02,
+            f"{_cost_line(ratios, rules)}{VERDICT_RULE}\n{SCORE_WEIGHT} {note}",
+            fontsize=8.5,
+            color=MUTED,
+            va="top",
+            linespacing=1.5,
+        )
         fg.save_figure(fig, out_dir, name, tight=True)
-    table = pd.DataFrame([{**{k: v for k, v in r.items() if k != "zone"},
-                           "zone_side": r["zone"][0], "zone_edge": r["zone"][1]} for r in rows])
+    table = pd.DataFrame(
+        [
+            {
+                **{k: v for k, v in r.items() if k != "zone"},
+                "zone_side": r["zone"][0],
+                "zone_edge": r["zone"][1],
+            }
+            for r in rows
+        ]
+    )
     table.to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
 
-def draw_h2(strata, inter, verdict, title, note, out_dir, rules=hy.DEFAULT_RULES,
-            name="P6_h2_crossover"):
+def draw_h2(
+    strata, inter, verdict, title, note, out_dir, rules=hy.DEFAULT_RULES, name="P6_h2_crossover"
+):
     xs, labels = [0, 1], ["Said by\ncustomer", "Only in\ndatabase"]
     order = ("dialogue", "record-only")
     edge = rules.h2_partial_min * 100
@@ -714,9 +892,13 @@ def draw_h2(strata, inter, verdict, title, note, out_dir, rules=hy.DEFAULT_RULES
         p3.set_title(f"3. Crossover size: {sym} {word}", fontsize=10.5, color=color)
         p3.set_xlabel(f"points (predicted ≥ {edge:g})")
         _suptitle(fig, title, y=1.06)
-        _footnote(fig, f"Error rate = share of high-information values wrong in the final "
-                       f"database, summed over values ({fg.LEAF_W}), r-pooled. Bars = 95% "
-                       f"ranges. {note}", y=-0.06)
+        _footnote(
+            fig,
+            f"Error rate = share of high-information values wrong in the final "
+            f"database, summed over values ({fg.LEAF_W}), r-pooled. Bars = 95% "
+            f"ranges. {note}",
+            y=-0.06,
+        )
         fg.save_figure(fig, out_dir, name, tight=True)
     strata.to_csv(Path(out_dir) / f"{name}.csv", index=False)
 
@@ -726,9 +908,11 @@ def draw_h2(strata, inter, verdict, title, note, out_dir, rules=hy.DEFAULT_RULES
 # --- PREREG §8.4 framing and the recovery-cost facts (fp4-35k.5) --------------------------------
 
 # key: (episodes.csv column, the T20 metric with the same estimate, or None)
-RECOVERY = {"relookups": ("n_relookups", "relookups"),
-            "relookups_prev_hidden": ("n_relookups_prev_hidden", "relookups_prev_hidden"),
-            "calls": ("n_model_calls", None)}
+RECOVERY = {
+    "relookups": ("n_relookups", "relookups"),
+    "relookups_prev_hidden": ("n_relookups_prev_hidden", "relookups_prev_hidden"),
+    "calls": ("n_model_calls", None),
+}
 
 
 def recovery_costs(df: pd.DataFrame, W: stats.BootWeights) -> dict:
@@ -748,7 +932,7 @@ def recovery_costs(df: pd.DataFrame, W: stats.BootWeights) -> dict:
             continue
         rows = {}
         for lab, conds in (("L0", [C("L0")]), (ds.COMPACTED, comp)):
-            try:                          # as T20: a condition set that is not paired is left out
+            try:  # as T20: a condition set that is not paired is left out
                 stats.check_paired(d, conds)
             except stats.PairingError:
                 continue
@@ -763,18 +947,28 @@ def recovery_costs(df: pd.DataFrame, W: stats.BootWeights) -> dict:
 def framing_facts(res: dict | None) -> dict:
     """PREREG §8.4 [U12]: the framing T15 chose (secondary.refetch_table, all-tasks row) with the
     share and threshold it rests on. "undetermined" when the share was not computed."""
-    out = {"framing": "undetermined", "share": None, "lo": None, "hi": None,
-           "threshold": sec.DEPENDENCE_SHARE_MIN, "seeds": ""}
+    out = {
+        "framing": "undetermined",
+        "share": None,
+        "lo": None,
+        "hi": None,
+        "threshold": sec.DEPENDENCE_SHARE_MIN,
+        "seeds": "",
+    }
     rf = (res or {}).get("refetch")
     top = None if rf is None else rf[rf["scope"] == "all"]
     if top is None or top.empty:
         return out
     row = top.iloc[0]
     point = row.get("point")
-    out.update(share=point, lo=row.get("ci_lo"), hi=row.get("ci_hi"),
-               threshold=row.get("threshold", sec.DEPENDENCE_SHARE_MIN),
-               seeds=row["seeds"] if isinstance(row.get("seeds"), str) else "",
-               framing=sec.framing(None if pd.isna(point) else float(point)))
+    out.update(
+        share=point,
+        lo=row.get("ci_lo"),
+        hi=row.get("ci_hi"),
+        threshold=row.get("threshold", sec.DEPENDENCE_SHARE_MIN),
+        seeds=row["seeds"] if isinstance(row.get("seeds"), str) else "",
+        framing=sec.framing(None if pd.isna(point) else float(point)),
+    )
     return _clean(out)
 
 
@@ -785,13 +979,22 @@ def add_framing(facts: dict, res: dict | None) -> None:
 
 
 def _rows_dict(est) -> dict:
-    return {r["policy"]: {"point": r["point"], "lo": r["lo"], "hi": r["hi"]}
-            for _, r in est.iterrows()}
+    return {
+        r["policy"]: {"point": r["point"], "lo": r["lo"], "hi": r["hi"]} for _, r in est.iterrows()
+    }
 
 
-def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame | None = None,
-             verdicts=None, planned=PLANNED_SEEDS, rules: hy.Rules = hy.DEFAULT_RULES,
-             variant: str | None = None, dropped=()) -> dict:
+def make_all(
+    df: pd.DataFrame,
+    W: stats.BootWeights,
+    out_dir,
+    t1: pd.DataFrame | None = None,
+    verdicts=None,
+    planned=PLANNED_SEEDS,
+    rules: hy.Rules = hy.DEFAULT_RULES,
+    variant: str | None = None,
+    dropped=(),
+) -> dict:
     """Write P1–P4 (always), P5 (needs T1 and verdicts) and P6 (needs leaves and verdicts) to
     out_dir; return the facts the interim report uses (strict-JSON-safe). variant: a label
     added to every figure note and the report (e.g. the sensitivity analysis), None for the
@@ -805,8 +1008,14 @@ def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame |
     if variant:
         note = f"{note} {variant.rstrip('.')}."
     rs = fg.r_values(d)
-    tasks = {dom: int(n) for dom, n in
-             d[["domain", "task"]].drop_duplicates()["domain"].value_counts().sort_index().items()}
+    tasks = {
+        dom: int(n)
+        for dom, n in d[["domain", "task"]]
+        .drop_duplicates()["domain"]
+        .value_counts()
+        .sort_index()
+        .items()
+    }
     titles = {}
 
     loss = vs_full(d, W, "accuracy")
@@ -828,45 +1037,75 @@ def make_all(df: pd.DataFrame, W: stats.BootWeights, out_dir, t1: pd.DataFrame |
     titles["P4"] = exploratory(title_failures(d_missing, d_wrong))
     draw_failures(mix, tasks, titles["P4"], note, out)
 
-    facts = {"seeds": seeds, "planned_seeds": list(planned), "seed_note": note,
-             "variant": variant, "dropped_seeds": sorted(int(s) for s in dropped),
-             "n_episodes": len(d), "tasks": tasks, "rs": list(rs), "l0_accuracy": l0_acc,
-             "loss": _rows_dict(loss), "accuracy": _by_policy(acc), "tps": _by_policy(tps),
-             "tps_diff": _rows_dict(tps_diff), "by_r_narrows": narrows(by_r),
-             "by_r_separates": separates(by_r),
-             "by_r_close": close_settings(by_r), "by_r": by_r.to_dict("records"),
-             "missing_diff": _rows_dict(d_missing), "wrong_diff": _rows_dict(d_wrong),
-             "mix": mix.to_dict("records"), "multi_write_l0": multi_write_l0(d),
-             "cost_ratios": {},
-             "recovery": recovery_costs(d, W)}
+    facts = {
+        "seeds": seeds,
+        "planned_seeds": list(planned),
+        "seed_note": note,
+        "variant": variant,
+        "dropped_seeds": sorted(int(s) for s in dropped),
+        "n_episodes": len(d),
+        "tasks": tasks,
+        "rs": list(rs),
+        "l0_accuracy": l0_acc,
+        "loss": _rows_dict(loss),
+        "accuracy": _by_policy(acc),
+        "tps": _by_policy(tps),
+        "tps_diff": _rows_dict(tps_diff),
+        "by_r_narrows": narrows(by_r),
+        "by_r_separates": separates(by_r),
+        "by_r_close": close_settings(by_r),
+        "by_r": by_r.to_dict("records"),
+        "missing_diff": _rows_dict(d_missing),
+        "wrong_diff": _rows_dict(d_wrong),
+        "mix": mix.to_dict("records"),
+        "multi_write_l0": multi_write_l0(d),
+        "cost_ratios": {},
+        "recovery": recovery_costs(d, W),
+    }
 
     if t1 is not None:
-        facts["contrasts"] = {r["id"]: {"point": r["point"], "lo": r["ci_lo"], "hi": r["ci_hi"]}
-                              for _, r in t1.iterrows()}
+        facts["contrasts"] = {
+            r["id"]: {"point": r["point"], "lo": r["ci_lo"], "hi": r["ci_hi"]}
+            for _, r in t1.iterrows()
+        }
     if verdicts is not None and t1 is not None:
         vmap = verdict_map(verdicts)
         detail = verdict_details(verdicts)
         doc = verdicts if isinstance(verdicts, dict) else {}
-        ratios = {k: doc["contrasts"][k]["point"] for k in ("rho", "rho4")
-                  if (doc.get("contrasts") or {}).get(k)}
+        ratios = {
+            k: doc["contrasts"][k]["point"]
+            for k in ("rho", "rho4")
+            if (doc.get("contrasts") or {}).get(k)
+        }
         rows = scorecard_rows(t1, vmap, rules)
         titles["P5"] = title_scorecard(vmap, pending)
         draw_scorecard(rows, titles["P5"], note, ratios, out, rules)
         facts.update(verdicts=vmap, scorecard=rows, cost_ratios=ratios, verdict_detail=detail)
         if {"n_wrong_rec", "n_wrong_dia"} <= set(d.columns):
-            strata = pd.concat([fg.condition_estimates(d, W, f"error_{suf}",
-                                                       conds=[C("L2", rs), C("L3", rs)],
-                                                       scopes=("all",)).assign(stratum=label)
-                                for suf, label in fg.STRATA.items()], ignore_index=True)
+            strata = pd.concat(
+                [
+                    fg.condition_estimates(
+                        d, W, f"error_{suf}", conds=[C("L2", rs), C("L3", rs)], scopes=("all",)
+                    ).assign(stratum=label)
+                    for suf, label in fg.STRATA.items()
+                ],
+                ignore_index=True,
+            )
             a9 = t1.set_index("id").loc["A9"]
             inter = {"point": a9["point"], "lo": a9["ci_lo"], "hi": a9["ci_hi"]}
             verdict = vmap.get("H2", "inconclusive")
             effects = h2_effects(detail.get("H2"))
-            titles["P6"] = title_h2(verdict, (detail.get("H2") or {}).get("arms"),
-                                    effects.get("e_rec"), pending)
+            titles["P6"] = title_h2(
+                verdict, (detail.get("H2") or {}).get("arms"), effects.get("e_rec"), pending
+            )
             draw_h2(strata, inter, verdict, titles["P6"], note, out, rules)
-            facts["h2"] = {"verdict": verdict, "I": inter, **effects,
-                           "strata": strata[["policy", "stratum", "point", "ci_lo", "ci_hi"]]
-                           .to_dict("records")}
+            facts["h2"] = {
+                "verdict": verdict,
+                "I": inter,
+                **effects,
+                "strata": strata[["policy", "stratum", "point", "ci_lo", "ci_hi"]].to_dict(
+                    "records"
+                ),
+            }
     facts["titles"] = titles
     return _clean(facts)

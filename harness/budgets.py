@@ -20,25 +20,25 @@ Definitions (all counts are history tokens, tokens.count_tokens; the pinned prom
 
 CLI:  python -m harness.budgets --tokenizer qwen3.5-9b [--out budgets/qwen3.5-9b.json]
 """
+
 import argparse
 import functools
 import hashlib
 import json
 import math
 import statistics
-import subprocess
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
+from harness import gitstamp, tokens
 from harness import tau2_adapter as t
-from harness import tokens
 from harness.config import TAU2_SHA
 
 FACTOR = 0.25
 RS = (0.3, 0.5, 0.7)
 DOMAINS = ("airline", "retail")
-PRELOAD_MODE = "per_order"          # what episode.build_preload builds (spec §6.5)
+PRELOAD_MODE = "per_order"  # what episode.build_preload builds (spec §6.5)
 DIALOGUE_VARIANT = "no_refetch"
 REFERENCE_AGENT = "gpt-4.1-2025-04-14"
 SCHEMA = 1
@@ -53,11 +53,18 @@ class BudgetMismatch(RuntimeError):
 # Reference trajectories
 # --------------------------------------------------------------------------- #
 def reference_path(domain: str) -> Path:
-    return (ROOT / "tau2bench" / "data" / "tau2" / "results" / "final"
-            / f"{REFERENCE_AGENT}_{domain}_default_{REFERENCE_AGENT}_4trials.json")
+    return (
+        ROOT
+        / "tau2bench"
+        / "data"
+        / "tau2"
+        / "results"
+        / "final"
+        / f"{REFERENCE_AGENT}_{domain}_default_{REFERENCE_AGENT}_4trials.json"
+    )
 
 
-@functools.lru_cache(maxsize=None)
+@functools.cache
 def reference_trials(domain: str) -> dict:
     """{task_id: [messages of trial 0, 1, 2, 3]} as τ² Message objects."""
     from tau2.data_model.simulation import Results
@@ -86,8 +93,11 @@ def _call_key(name: str, arguments) -> tuple:
 
 
 def preload_calls(pre: list[dict]) -> set:
-    return {_call_key(tc["function"]["name"], tc["function"]["arguments"])
-            for d in pre for tc in d.get("tool_calls") or []}
+    return {
+        _call_key(tc["function"]["name"], tc["function"]["arguments"])
+        for d in pre
+        for tc in d.get("tool_calls") or []
+    }
 
 
 def live_dialogue(trial: list, pre_calls: set, drop_refetch: bool = True) -> list[dict]:
@@ -130,8 +140,13 @@ def step_count(trial: list) -> int:
 
 def p99_cap(steps: list[int]) -> dict:
     p99 = statistics.quantiles(steps, n=100, method="inclusive")[98]
-    return {"n": len(steps), "median": statistics.median(steps), "p99": round(p99, 2),
-            "max": max(steps), "max_steps": math.ceil(p99) + 1}
+    return {
+        "n": len(steps),
+        "median": statistics.median(steps),
+        "p99": round(p99, 2),
+        "max": max(steps),
+        "max_steps": math.ceil(p99) + 1,
+    }
 
 
 def study_task_ids() -> dict[str, list[str]]:
@@ -141,8 +156,12 @@ def study_task_ids() -> dict[str, list[str]]:
 
 
 def step_cap(task_ids: dict[str, list[str]]) -> dict:
-    steps = [step_count(m) for d, ids in task_ids.items() for tid in ids
-             for m in reference_trials(d)[str(tid)]]
+    steps = [
+        step_count(m)
+        for d, ids in task_ids.items()
+        for tid in ids
+        for m in reference_trials(d)[str(tid)]
+    ]
     return p99_cap(steps)
 
 
@@ -170,9 +189,13 @@ def task_record(domain: str, task_id: str, preload: list | None = None) -> dict:
     D_ref = int(statistics.median(D))
     B = budget_B(P, D_ref)
     return {
-        "P": P, "D_ref": D_ref, "D_trials": D, "B": B,
+        "P": P,
+        "D_ref": D_ref,
+        "D_trials": D,
+        "B": B,
         "targets": {str(r): int(r * B) for r in RS},
-        "preload_sha256": preload_sha256(preload), "preload_msgs": len(preload),
+        "preload_sha256": preload_sha256(preload),
+        "preload_msgs": len(preload),
         "steps_trials": [step_count(m) for m in trials],
     }
 
@@ -181,40 +204,38 @@ def d_ref(domain: str, task_id: str) -> int:
     return task_record(domain, task_id)["D_ref"]
 
 
-def _git() -> tuple[str, bool]:
-    def run(*a):
-        return subprocess.run(["git", *a], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-
-    return run("rev-parse", "HEAD"), bool(run("status", "--porcelain", "--untracked-files=no"))
-
-
 def build_budgets(task_ids: dict[str, list[str]], model_slug: str) -> dict:
     rows = {d: {str(tid): task_record(d, tid) for tid in ids} for d, ids in task_ids.items()}
     steps = p99_cap([s for d in rows for row in rows[d].values() for s in row["steps_trials"]])
-    git_sha, dirty = _git()
+    git = gitstamp.stamp()
     tok = tokens.current()
     header = {
-        "schema": SCHEMA, "model_slug": model_slug,
-        "tokenizer": tok["spec"], "tokenizer_family": tok["family"],
+        "schema": SCHEMA,
+        "model_slug": model_slug,
+        "tokenizer": tok["spec"],
+        "tokenizer_family": tok["family"],
         "tokenizer_sha256": tok["sha256"],
-        "factor": FACTOR, "rs": list(RS), "preload_mode": PRELOAD_MODE,
-        "dialogue_variant": DIALOGUE_VARIANT, "reference_agent": REFERENCE_AGENT,
-        "reference_sha256": {d: hashlib.sha256(reference_path(d).read_bytes()).hexdigest() for d in rows},
-        "tau2_sha": TAU2_SHA, "git_sha": git_sha, "git_dirty": dirty,
+        "factor": FACTOR,
+        "rs": list(RS),
+        "preload_mode": PRELOAD_MODE,
+        "dialogue_variant": DIALOGUE_VARIANT,
+        "reference_agent": REFERENCE_AGENT,
+        "reference_sha256": {
+            d: hashlib.sha256(reference_path(d).read_bytes()).hexdigest() for d in rows
+        },
+        "tau2_sha": TAU2_SHA,
+        "git_sha": git["sha"],
+        "git_dirty": git["dirty"],
         "n_tasks": {d: len(v) for d, v in rows.items()},
-        "steps": steps, "max_steps": steps["max_steps"],
-        "created_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "steps": steps,
+        "max_steps": steps["max_steps"],
+        "created_utc": datetime.now(UTC).isoformat(timespec="seconds"),
     }
     return {"header": header, "tasks": rows}
 
 
 def load_budgets(path) -> dict:
     return json.loads(Path(path).read_text())
-
-
-def task_budget(budgets: dict, domain: str, task_id: str) -> dict:
-    row = budgets["tasks"][domain][str(task_id)]
-    return {k: row[k] for k in ("P", "D_ref", "B", "targets")}
 
 
 def episode_budget(cfg, preload: list) -> dict:
@@ -226,20 +247,28 @@ def episode_budget(cfg, preload: list) -> dict:
         b = load_budgets(cfg.budgets_file)
         h = b["header"]
         if h["tokenizer_sha256"] != tokens.tokenizer_sha256():
-            raise BudgetMismatch(f"{cfg.budgets_file} was built with {h['tokenizer']}, "
-                                 f"but the configured tokenizer is {tokens.current()['spec']}")
+            raise BudgetMismatch(
+                f"{cfg.budgets_file} was built with {h['tokenizer']}, "
+                f"but the configured tokenizer is {tokens.current()['spec']}"
+            )
         row = b["tasks"][cfg.domain][str(cfg.task_id)]
         if row["preload_sha256"] != preload_sha256(preload):
-            raise BudgetMismatch(f"{cfg.domain} task {cfg.task_id}: preload differs from {cfg.budgets_file}")
+            raise BudgetMismatch(
+                f"{cfg.domain} task {cfg.task_id}: preload differs from {cfg.budgets_file}"
+            )
         cap, source = h["max_steps"], f"file:{cfg.budgets_file}"
     else:
         row = task_record(cfg.domain, cfg.task_id, preload)
         cap, source = None, "computed"
     max_steps = cfg.max_steps or cap or step_cap(study_task_ids())["max_steps"]
     return {
-        "B": row["B"], "target": row["targets"].get(str(cfg.r), int(cfg.r * row["B"])),
-        "P": row["P"], "D_ref": row["D_ref"], "max_steps": max_steps,
-        "budget_source": source, "preload_sha256": row["preload_sha256"],
+        "B": row["B"],
+        "target": row["targets"].get(str(cfg.r), int(cfg.r * row["B"])),
+        "P": row["P"],
+        "D_ref": row["D_ref"],
+        "max_steps": max_steps,
+        "budget_source": source,
+        "preload_sha256": row["preload_sha256"],
         "tokenizer_sha256": tokens.tokenizer_sha256(),
     }
 
@@ -249,15 +278,18 @@ def episode_budget(cfg, preload: list) -> dict:
 # --------------------------------------------------------------------------- #
 def main(argv=None) -> None:
     p = argparse.ArgumentParser(description="Build the frozen per-task budgets file (spec §6.2).")
-    p.add_argument("--tokenizer", required=True, help="qwen3.5-9b | qwen3-8b | hf:<repo>@<sha> | path | cl100k")
+    p.add_argument(
+        "--tokenizer", required=True, help="qwen3.5-9b | qwen3-8b | hf:<repo>@<sha> | path | cl100k"
+    )
     p.add_argument("--family", default=None, help="qwen3 | qwen3.5 (inferred for Qwen specs)")
     p.add_argument("--out", default=None, help="default: budgets/<model-slug>.json")
-    p.add_argument("--allow-dirty", action="store_true", help="build from a tree with uncommitted changes")
+    p.add_argument(
+        "--allow-dirty", action="store_true", help="build from a tree with uncommitted changes"
+    )
     a = p.parse_args(argv)
     tokens.configure(a.tokenizer, a.family)
     slug = tokens.slug(a.tokenizer)
-    _, dirty = _git()
-    if dirty and not a.allow_dirty:
+    if gitstamp.stamp()["dirty"] and not a.allow_dirty:
         sys.exit("refusing to build budgets from a dirty tree (commit first, or --allow-dirty)")
     b = build_budgets(study_task_ids(), slug)
     out = Path(a.out or ROOT / "budgets" / f"{slug}.json")
@@ -266,7 +298,9 @@ def main(argv=None) -> None:
     h = b["header"]
     for d, rows in b["tasks"].items():
         Bs = [r["B"] for r in rows.values()]
-        print(f"{d}: {len(rows)} tasks, B median {statistics.median(Bs):.0f} (min {min(Bs)}, max {max(Bs)})")
+        print(
+            f"{d}: {len(rows)} tasks, B median {statistics.median(Bs):.0f} (min {min(Bs)}, max {max(Bs)})"
+        )
     print(f"max_steps {h['max_steps']} (p99 {h['steps']['p99']} over {h['steps']['n']} trials)")
     print(f"wrote {out}")
 

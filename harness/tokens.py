@@ -17,6 +17,7 @@ Known gap: the Qwen3.5 template prefixes assistant turns after the last user tur
 empty `<think>` block (4 tokens each); per-message counting omits it. The calibration
 test bounds the total error at 1%.
 """
+
 import functools
 import hashlib
 import json
@@ -47,7 +48,7 @@ def _infer_family(spec: str) -> str:
 
 def _hf_tokenizer_path(spec: str) -> str:
     """'hf:<repo>@<sha>' -> local path of tokenizer.json (cache, or download unless offline)."""
-    body = spec[len("hf:"):]
+    body = spec[len("hf:") :]
     repo, sep, rev = body.partition("@")
     if not sep or len(rev) != 40:
         raise ValueError(f"{spec!r}: pin the full 40-character commit, hf:<repo>@<sha>")
@@ -91,8 +92,12 @@ def configure(spec: str, family: str | None = None) -> None:
             return len(tok.encode(text, add_special_tokens=False).ids)
 
         fam = family or _infer_family(spec)
-    _state = {"spec": spec, "family": fam, "sha": sha,
-              "encode_len": functools.lru_cache(maxsize=200_000)(encode_len)}
+    _state = {
+        "spec": spec,
+        "family": fam,
+        "sha": sha,
+        "encode_len": functools.lru_cache(maxsize=200_000)(encode_len),
+    }
 
 
 def reset() -> None:
@@ -108,7 +113,11 @@ def slug(spec: str) -> str:
             return name
     if spec.startswith("hf:"):
         return spec[3:].split("@")[0].split("/")[-1].lower()
-    return os.path.basename(os.path.dirname(os.path.abspath(spec))).lower() if spec.endswith(".json") else spec
+    return (
+        os.path.basename(os.path.dirname(os.path.abspath(spec))).lower()
+        if spec.endswith(".json")
+        else spec
+    )
 
 
 def _ensure() -> dict:
@@ -154,7 +163,7 @@ def _arguments(fn: dict):
 
 
 def _tojson(x) -> str:
-    return json.dumps(x, ensure_ascii=False)   # transformers' tojson filter defaults
+    return json.dumps(x, ensure_ascii=False)  # transformers' tojson filter defaults
 
 
 def _tool_calls_qwen3(m: dict, content: str) -> str:
@@ -164,8 +173,13 @@ def _tool_calls_qwen3(m: dict, content: str) -> str:
         if (i == 0 and content) or i > 0:
             out.append("\n")
         args = _arguments(fn)
-        out.append('<tool_call>\n{"name": "' + fn.get("name", "") + '", "arguments": '
-                   + (args if isinstance(args, str) else _tojson(args)) + "}\n</tool_call>")
+        out.append(
+            '<tool_call>\n{"name": "'
+            + fn.get("name", "")
+            + '", "arguments": '
+            + (args if isinstance(args, str) else _tojson(args))
+            + "}\n</tool_call>"
+        )
     return "".join(out)
 
 
@@ -175,7 +189,9 @@ def _tool_calls_qwen35(m: dict, content: str) -> str:
         fn = tc.get("function", tc)
         name = fn.get("name", "")
         if i == 0:
-            out.append(("\n\n" if content.strip() else "") + "<tool_call>\n<function=" + name + ">\n")
+            out.append(
+                ("\n\n" if content.strip() else "") + "<tool_call>\n<function=" + name + ">\n"
+            )
         else:
             out.append("\n<tool_call>\n<function=" + name + ">\n")
         args = _arguments(fn)
@@ -198,7 +214,9 @@ def render_message(m: dict, prev_role: str | None, next_role: str | None, family
         tail = "" if next_role == "tool" else "<|im_end|>\n"
         return head + "\n<tool_response>\n" + content + "\n</tool_response>" + tail
     if role == "assistant":
-        calls = _tool_calls_qwen35(m, content) if family == "qwen3.5" else _tool_calls_qwen3(m, content)
+        calls = (
+            _tool_calls_qwen35(m, content) if family == "qwen3.5" else _tool_calls_qwen3(m, content)
+        )
         return "<|im_start|>assistant\n" + content + calls + "<|im_end|>\n"
     # user, or a non-leading system message
     return "<|im_start|>" + str(role) + "\n" + content + "<|im_end|>\n"
@@ -208,8 +226,9 @@ def render(messages: list[dict], family: str | None = None) -> list[str]:
     fam = family or _ensure()["family"]
     roles = [m.get("role") for m in messages]
     return [
-        render_message(m, roles[i - 1] if i > 0 else None,
-                       roles[i + 1] if i + 1 < len(roles) else None, fam)
+        render_message(
+            m, roles[i - 1] if i > 0 else None, roles[i + 1] if i + 1 < len(roles) else None, fam
+        )
         for i, m in enumerate(messages)
     ]
 

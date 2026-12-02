@@ -12,18 +12,25 @@ def _call(i, name):
 
 
 def test_message_stats_counts_generated_messages_only():
-    preload = AssistantMessage(role="assistant", content=None,
-                               tool_calls=[_call("p1", "get_user_details")])  # no usage: scripted
-    ok = AssistantMessage(role="assistant", content=None,
-                          tool_calls=[_call("c1", "get_order_details")],
-                          usage={"prompt_tokens": 100, "completion_tokens": 20},
-                          generation_time_seconds=0.5)
-    unparsed = AssistantMessage(role="assistant",
-                                content='<tool_call>\n{"name": "get_order_details"}\n</tool_call>',
-                                usage={"prompt_tokens": 120, "completion_tokens": 30},
-                                generation_time_seconds=0.25)
-    user = UserMessage(role="user", content="hi",
-                       usage={"prompt_tokens": 50, "completion_tokens": 5})
+    preload = AssistantMessage(
+        role="assistant", content=None, tool_calls=[_call("p1", "get_user_details")]
+    )  # no usage: scripted
+    ok = AssistantMessage(
+        role="assistant",
+        content=None,
+        tool_calls=[_call("c1", "get_order_details")],
+        usage={"prompt_tokens": 100, "completion_tokens": 20},
+        generation_time_seconds=0.5,
+    )
+    unparsed = AssistantMessage(
+        role="assistant",
+        content='<tool_call>\n{"name": "get_order_details"}\n</tool_call>',
+        usage={"prompt_tokens": 120, "completion_tokens": 30},
+        generation_time_seconds=0.25,
+    )
+    user = UserMessage(
+        role="user", content="hi", usage={"prompt_tokens": 50, "completion_tokens": 5}
+    )
 
     s = t.message_stats([preload, ok, unparsed, user])
 

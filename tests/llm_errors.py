@@ -1,5 +1,6 @@
 """Realistic LiteLLM errors for tests: the wrapper class alone no longer counts as
 infrastructure (harness/errors.py classifies by the cause chain)."""
+
 import httpx
 from litellm import exceptions as llm_exc
 

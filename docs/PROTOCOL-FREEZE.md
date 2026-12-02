@@ -21,8 +21,8 @@ Two kinds of change are still allowed:
    is byte-identical (`cmp`) to `results/interim-2026-11-27-seeds12/analysis-primary/hypotheses.json`.
    The added descriptive and sensitivity reports so far (D60–D64, T17–T26) all meet this rule.
 2. **Write-up work:** the paper (`paper/fp4/`), the FP5 presentation, the FP7 walkthrough, and the
-   two human annotation tasks (`analysis/annotate/packages/leaves-2026-11-27`, due 11-30;
-   `mechanism-2026-11-28`, due 12-02).
+   two human annotation tasks (`analysis/annotate/packages/leaves-2026-11-27` and
+   `mechanism-2026-11-28`).
 
 If someone finds a real defect that would change a verdict, it goes into the paper's limitations
 with its likely effect. It is not fixed by an amendment, unless the authors decide otherwise in
@@ -44,7 +44,7 @@ pipeline already reproduces end to end; the remaining risk is the paper, not the
 - The final analysis follows `results/README.md`, section "How to produce and commit the final
   analysis".
 
-## Checklist for the A4 stop
+## Checklist for the A4 stop (done 2026-11-28)
 
 1. Commit every seed folder that enters the analysis (seed 3 too, complete or not), in a clean checkout.
 2. `make a2 RUN="$SEEDS"` with every committed seed folder (the analysis refuses any seed rule A2 has not
@@ -53,7 +53,7 @@ pipeline already reproduces end to end; the remaining risk is the paper, not the
 4. `make analysis` primary, then again with `KEEP_A2=1` and `COMPARE_WITH=` the primary output
    (paths in `results/README.md`).
 5. Commit `results/final-<date>/` as generated; check each stamped `scope.json` has `git.dirty: false`.
-6. In `paper/fp4/`: `make numbers ANALYSIS=... ANALYSIS_KEEP=...`, then `make && make todo`.
+6. In `paper/fp4/`: `make numbers ANALYSIS=... ANALYSIS_KEEP=...`, then `make`.
 7. Re-read every direction word in the paper ("fewer", "lowest", "within", "borderline", ...)
    against the final numbers, and the caveats listed in the notes of `bd show fp4-35k.1`. Report the
    seeds-1+2 interim look beside the final result (A4).

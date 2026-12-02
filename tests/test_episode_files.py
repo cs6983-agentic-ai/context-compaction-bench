@@ -2,6 +2,7 @@
 <id>.trace.jsonl.gz under <out>/episodes/, each renamed from *.partial only when the
 episode ends. τ²'s run_episode is a fake here; tests/test_trace_reconstruction.py runs
 the real one."""
+
 import json
 import os
 import re
@@ -12,7 +13,7 @@ pytest.importorskip("tau2")
 
 from tau2.data_model.simulation import SimulationRun, TerminationReason  # noqa: E402
 
-from harness import budgets, episode  # noqa: E402
+from harness import budgets, episode, sweep  # noqa: E402
 from harness import tau2_adapter as t  # noqa: E402
 from harness.config import TAU2_SHA, RunConfig  # noqa: E402
 from harness.trace import SCHEMA_VERSION, episode_paths, is_complete, read_trace  # noqa: E402
@@ -21,33 +22,72 @@ SHA = re.compile(r"^[0-9a-f]{64}$")
 
 
 def fake_sim():
-    return SimulationRun(id="sim-1", task_id="0", timestamp="2026-11-20T00:00:00",
-                         start_time="2026-11-20T00:00:00", end_time="2026-11-20T00:00:01",
-                         duration=1.0, termination_reason=TerminationReason.USER_STOP, messages=[])
+    return SimulationRun(
+        id="sim-1",
+        task_id="0",
+        timestamp="2026-11-20T00:00:00",
+        start_time="2026-11-20T00:00:00",
+        end_time="2026-11-20T00:00:01",
+        duration=1.0,
+        termination_reason=TerminationReason.USER_STOP,
+        messages=[],
+    )
 
 
 @pytest.fixture
 def fake_run(monkeypatch):
-    def run_episode(domain, task, model, user_model, seed, manager, trace=None,
-                    agent_args=None, user_args=None, max_steps=30):
+    def run_episode(
+        domain,
+        task,
+        model,
+        user_model,
+        seed,
+        manager,
+        trace=None,
+        agent_args=None,
+        user_args=None,
+        max_steps=30,
+    ):
         trace.model_call(history_len=20, view_sha256="0" * 64)
-        return {"sim": fake_sim(), "messages": [], "agent_writes": [], "reward": 1.0,
-                "termination": "user_stop", "retryable": False}
+        return {
+            "sim": fake_sim(),
+            "messages": [],
+            "agent_writes": [],
+            "reward": 1.0,
+            "termination": "user_stop",
+            "retryable": False,
+        }
 
     monkeypatch.setattr(episode.t, "run_episode", run_episode)
 
 
 def cfg(tmp_path, **kw):
-    return RunConfig(domain="retail", task_id="0", policy="L1", r=0.5, seed=3, max_steps=40,
-                     out_dir=str(tmp_path), **kw)
+    return RunConfig(
+        domain="retail",
+        task_id="0",
+        policy="L1",
+        r=0.5,
+        seed=3,
+        max_steps=40,
+        out_dir=str(tmp_path),
+        **kw,
+    )
 
 
-def test_episode_id_names_every_condition():
-    assert episode.episode_id(RunConfig(domain="airline", task_id="7", policy="L2", r=0.25,
-                                        seed=2)) == "airline_7_L2_r0.25_s2"
-    # r is always printed as a float, as sweep.episode_id does (L0 runs with r = 1.0)
-    assert episode.episode_id(RunConfig(domain="retail", task_id="5", policy="L0", r=1,
-                                        seed=1)) == "retail_5_L0_r1.0_s1"
+@pytest.mark.parametrize(
+    "domain,task,policy,r,seed,eid",
+    [
+        ("airline", "7", "L2", 0.25, 2, "airline_7_L2_r0.25_s2"),
+        ("retail", "5", "L2", 0.5, 1, "retail_5_L2_r0.5_s1"),
+        ("retail", "5", "L0", 1, 1, "retail_5_L0_r1.0_s1"),  # r is always a float (L0: r = 1.0)
+    ],
+)
+def test_episode_id_names_every_condition(domain, task, policy, r, seed, eid):
+    assert sweep.episode_id(domain, task, policy, r, seed) == eid
+    assert (
+        episode.episode_id(RunConfig(domain=domain, task_id=task, policy=policy, r=r, seed=seed))
+        == eid
+    )
 
 
 def test_run_one_writes_complete_sim_trace_and_result(fake_run, tmp_path):
@@ -62,7 +102,7 @@ def test_run_one_writes_complete_sim_trace_and_result(fake_run, tmp_path):
     assert t.load_simulation(sim_path).id == "sim-1"
     saved = json.loads((tmp_path / "episodes" / f"{eid}.result.json").read_text())
     assert saved == summary
-    assert summary["reward"] == 1.0 and summary["labels"]          # summary keys kept
+    assert summary["reward"] == 1.0 and summary["labels"]  # summary keys kept
 
 
 def test_meta_and_end_records(fake_run, tmp_path):
@@ -72,8 +112,7 @@ def test_meta_and_end_records(fake_run, tmp_path):
     assert [r["kind"] for r in records] == ["meta", "model_call", "end"]
     assert meta["schema"] == SCHEMA_VERSION and meta["episode_id"] == summary["episode_id"]
     assert meta["config"]["policy"] == "L1" and meta["config"]["out_dir"] == str(tmp_path)
-    assert (meta["B"], meta["target"], meta["max_steps"]) == (
-        summary["B"], summary["target"], 40)
+    assert (meta["B"], meta["target"], meta["max_steps"]) == (summary["B"], summary["target"], 40)
     assert meta["seed"] == 3
     assert meta["models"] == {"agent": summary["model"], "user": summary["user_model"]}
     assert set(meta["prompt_sha256"]) == {"agent_system", "tools"}
