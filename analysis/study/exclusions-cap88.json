@@ -1,0 +1,43 @@
+{
+  "doc": "Exclusions for the PREREG A5 cap-88 run (manifests/airline-cap88-qwen3.5-9b.json, seeds 4-6), kept apart from analysis/study/exclusions.json so the registered file (sha256 697abcf6...) never changes. Same schema and rules (analysis/study/exclusions.py). A2 entries: python -m analysis.study.first_turn --run <run> --write --exclusions analysis/study/exclusions-cap88.json. U14 entries: python -m harness.sweep exhausted --out <run>, pasted here with a DEVIATIONS record.",
+  "a2_scanned_seeds": {
+    "4": {
+      "runs": [
+        "results/2026-12-04-airline-cap88-qwen3.5-9b"
+      ],
+      "complete_episodes": 338
+    },
+    "5": {
+      "runs": [
+        "results/2026-12-04-airline-cap88-qwen3.5-9b"
+      ],
+      "complete_episodes": 338
+    },
+    "6": {
+      "runs": [
+        "results/2026-12-04-airline-cap88-qwen3.5-9b"
+      ],
+      "complete_episodes": 338
+    }
+  },
+  "exclusions": [
+    {
+      "domain": "airline",
+      "task": "18",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 5,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###STOP###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-12-08"
+    },
+    {
+      "domain": "airline",
+      "task": "21",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 5,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-12-08"
+    }
+  ]
+}

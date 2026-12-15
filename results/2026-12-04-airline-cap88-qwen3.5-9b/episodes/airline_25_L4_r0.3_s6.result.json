@@ -1,0 +1,81 @@
+{
+  "domain": "airline",
+  "task_id": "25",
+  "policy": "L4",
+  "r": 0.3,
+  "seed": 6,
+  "model": "hosted_vllm/qwen3.5-9b",
+  "user_model": "hosted_vllm/qwen3.5-9b",
+  "api_base": "http://127.0.0.1:55911/v1",
+  "user_api_base": null,
+  "max_steps": 88,
+  "num_retries": 3,
+  "timeout": 300,
+  "agent_max_tokens": 2048,
+  "out_dir": "/u/ssura1/ccb-results/sweep/airline-cap88-qwen3.5-9b",
+  "tokenizer": "qwen3.5-9b",
+  "budgets_file": "budgets/qwen3.5-9b.json",
+  "model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "user_model_revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a",
+  "B": 1433,
+  "target": 429,
+  "P": 762,
+  "D_ref": 2687,
+  "budget_source": "file:budgets/qwen3.5-9b.json",
+  "preload_sha256": "e9ea2dd1a5b2e1cd0e02164bdcb4f576294730332b2d89a16ca778bf0eef77d0",
+  "tokenizer_sha256": "5f9e4d4901a92b997e463c1f46055088b6cca5ca61a6522d1b9f64c4bb81cb42",
+  "episode_id": "airline_25_L4_r0.3_s6",
+  "reward": 1.0,
+  "termination": "user_stop",
+  "retryable": false,
+  "labels": [
+    "correct"
+  ],
+  "writes": {
+    "n_gold_writes": 1,
+    "n_correct": 1,
+    "n_wrong_argument": 0,
+    "n_missing": 0,
+    "n_extra_writes": 0,
+    "n_error_writes": 0,
+    "n_leaves": 19,
+    "n_wrong_leaves_primary": 0,
+    "n_matched_leaves": 19,
+    "n_wrong_leaves_matched": 0
+  },
+  "n_agent_writes": 1,
+  "stats": {
+    "agent_calls": 41,
+    "agent_tool_calls": 26,
+    "suspected_parse_failures": 0,
+    "agent_prompt_tokens": 254767,
+    "agent_completion_tokens": 12895,
+    "agent_generation_s": 119.47969333967194,
+    "user_prompt_tokens": 82461,
+    "user_completion_tokens": 2603
+  },
+  "manager": {
+    "policy": "L4",
+    "B": 1433,
+    "target": 429,
+    "summary_cap": 107,
+    "summary_reserve": 125,
+    "summary_prompt_sha256": "ba3a685b6410cb87bd888cd581b9ae883f9152f8337021c3626062b49a86e639",
+    "summarizer": {
+      "kind": "litellm",
+      "model": "hosted_vllm/qwen3.5-9b",
+      "api_base": "http://127.0.0.1:55911/v1",
+      "seed": 6,
+      "temperature": 0.0
+    }
+  },
+  "summarizer_usage": {
+    "calls": 21,
+    "failures": 0,
+    "infra_failures": 0,
+    "prompt_tokens": 55852,
+    "completion_tokens": 2247
+  },
+  "sim": "/u/ssura1/ccb-results/sweep/airline-cap88-qwen3.5-9b/episodes/airline_25_L4_r0.3_s6.sim.json.gz",
+  "trace": "/u/ssura1/ccb-results/sweep/airline-cap88-qwen3.5-9b/episodes/airline_25_L4_r0.3_s6.trace.jsonl.gz"
+}

@@ -1,0 +1,24 @@
+{
+ "schema": 1,
+ "name": "airline-cap88-qwen3.5-9b",
+ "description": "PREREG A5 (critique R1): the core tier's 13 conditions (L0 + L1-L4 x r in {0.3, 0.5, 0.7}) on the 26 airline tasks x seeds 4, 5, 6 = 1,014 episodes at max_steps 88 (twice the budgets file's 44). Re-scored truncated at step 44 too, so one run gives the compaction effect at both caps. Everything else as manifests/core-qwen3.5-9b.json.",
+ "profile": "qwen3.5-9b",
+ "agent": {"model": "hosted_vllm/qwen3.5-9b", "hf_repo": "Qwen/Qwen3.5-9B",
+           "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"},
+ "user": {"model": "hosted_vllm/qwen3.5-9b", "hf_repo": "Qwen/Qwen3.5-9B",
+          "revision": "c202236235762e1c871ad0ccb60c8ee5ba337b9a"},
+ "tokenizer": "qwen3.5-9b",
+ "budgets": "budgets/qwen3.5-9b.json",
+ "budgets_sha256": "21f45adfce3626f9b99d921faa0a91de90c9894558a4494f26f262b845271f22",
+ "preflight": "preflight/qwen3.5-9b.json",
+ "max_steps": 88,
+ "conditions": [
+  {"policy": "L0"},
+  {"policy": "L1", "r": [0.3, 0.5, 0.7]},
+  {"policy": "L2", "r": [0.3, 0.5, 0.7]},
+  {"policy": "L3", "r": [0.3, 0.5, 0.7]},
+  {"policy": "L4", "r": [0.3, 0.5, 0.7]}
+ ],
+ "domains": {"airline": "all"},
+ "seeds": [4, 5, 6]
+}

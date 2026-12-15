@@ -8,6 +8,9 @@ From 2026-11-28 the study protocol is frozen. `analysis/study/PREREG.md` ends at
 and A4's stop decides when the final analysis runs: 2026-12-01 12:00 CST, or when seed 3 is
 complete, whichever comes first. It ran on 2026-11-28, when seed 3 completed (DeltaAI job
 3684152, 1,677 of 1,677 episodes): [`results/final-2026-11-28/`](../results/final-2026-11-28/).
+One later amendment, A5 (airline at step cap 88, seeds 4–6), was registered on 2026-12-02 before
+any seed 4–6 run, under the rules below; it leaves seeds 1–3 and their analysis unchanged
+(`analysis/study/PREREG-A5-DRAFT.md`, deviation D69).
 From now on there are:
 
 - no new PREREG amendments;

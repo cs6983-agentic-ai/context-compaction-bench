@@ -2,6 +2,7 @@
 
     python -m harness.evaluation.run_eval --run results/<run> [--tokenizer SPEC]
                                           [--exclusions analysis/study/exclusions.json]
+                                          [--max-steps N]
 
 Input: results/<run>/episodes/<id>.trace.jsonl.gz with an `end` record (trace.is_complete)
 and its <id>.sim.json.gz (spec §6.7); episodes/infra/ (retried infrastructure failures)
@@ -16,6 +17,9 @@ primary (A2 applied) and sensitivity (A2 blocks kept) results; a gold_write excl
 tool's writes (with gold_index: that one write) from the task's effective gold. The counts are printed and, with the entries,
 written to results/<run>/eval/exclusions.json, with the code commit under "git"
 (harness/gitstamp.py).
+
+--max-steps N re-scores every episode as if τ² had stopped it at step N (truncate.py) and
+writes to <run>/eval-cap<N>/ (or --out); the L0 join then uses the cut L0 runs.
 
 Output: results/<run>/eval/{episodes,gold_writes,leaves,agent_writes}.csv, rows sorted by
 episode_id, and eval/exclusions.json. Cells: "" = None/empty; booleans True/False; 0/1 where marked; JSON where marked.
@@ -126,6 +130,7 @@ from harness.evaluation.measures import (
     relookups,
     task_success,
 )
+from harness.evaluation.truncate import truncate_episode
 from harness.trace import is_complete, read_trace
 
 DEPENDENCE_TOKENS = 4000
@@ -465,10 +470,11 @@ def _configure_tokenizer(meta: dict, override) -> None:
         )
 
 
-def evaluate_run(run: str, tokenizer: str = None, exclusions=None) -> dict:
+def evaluate_run(run: str, tokenizer: str = None, exclusions=None, max_steps=None) -> dict:
     """{file name: rows} for the run (L0 episodes first, so their tokenizer is set), plus
     "exclusions": the eval/exclusions.json record. exclusions: an exclusions.Exclusions
-    (default: analysis/study/exclusions.json)."""
+    (default: analysis/study/exclusions.json). max_steps: re-score as if τ² had stopped
+    each episode at that step (truncate.truncate_episode)."""
     from harness.tau2_adapter import load_simulation
 
     ex = exclusions if exclusions is not None else excl_mod.load()
@@ -488,10 +494,11 @@ def evaluate_run(run: str, tokenizer: str = None, exclusions=None) -> dict:
         if records[0]["config"]["policy"] == "L0":
             _configure_tokenizer(records[0], tokenizer)
         ident = _identity(records[0])
+        sim = load_simulation(sim_path)
+        if max_steps is not None:
+            records, sim = truncate_episode(records, sim, max_steps)
         results.append(
-            evaluate_episode(
-                records, load_simulation(sim_path), ex.gold_drops(ident["domain"], ident["task"])
-            )
+            evaluate_episode(records, sim, ex.gold_drops(ident["domain"], ident["task"]))
         )
     join_l0(results)
     results.sort(key=lambda res: res["episode"]["episode_id"])
@@ -535,16 +542,26 @@ def write_csvs(tables: dict, out_dir: str) -> list:
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--run", required=True, help="results/<run> (holds episodes/)")
-    ap.add_argument("--out", help="output directory (default <run>/eval)")
+    ap.add_argument(
+        "--out",
+        help="output directory (default <run>/eval, or <run>/eval-cap<N> with --max-steps N)",
+    )
     ap.add_argument(
         "--tokenizer", help="tokenizer spec for tokens-since-visible (default: the L0 trace's meta)"
     )
     ap.add_argument(
         "--exclusions", help="exclusions file (default analysis/study/exclusions.json; PREREG §11)"
     )
+    ap.add_argument(
+        "--max-steps",
+        type=int,
+        help="re-score as if τ² had max_steps=N (harness/evaluation/truncate.py)",
+    )
     a = ap.parse_args(argv)
+    if a.max_steps is not None and a.max_steps < 1:
+        ap.error("--max-steps must be at least 1")
     ex = excl_mod.load(a.exclusions)
-    tables = evaluate_run(a.run, a.tokenizer, ex)
+    tables = evaluate_run(a.run, a.tokenizer, ex, a.max_steps)
     rec = {**tables["exclusions"], "git": gitstamp.stamp()}  # fp4-35k.4
     print(
         f"exclusions ({len(ex.entries)} entries in {ex.path}): "
@@ -554,7 +571,7 @@ def main(argv=None) -> int:
     if not tables["episodes"]:
         print(f"no complete episodes under {a.run}/episodes", file=sys.stderr)
         return 1
-    out = a.out or os.path.join(a.run, "eval")
+    out = a.out or os.path.join(a.run, "eval" if a.max_steps is None else f"eval-cap{a.max_steps}")
     for p in write_csvs(tables, out):
         print(p)
     path = os.path.join(out, "exclusions.json")
