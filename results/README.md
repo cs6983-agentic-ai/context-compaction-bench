@@ -53,6 +53,7 @@ as `results/<date>-<RUN_NAME>/`. The study's sweep folders (manifest `core-qwen3
 | `2026-11-25-core-qwen3.5-9b-seed2/` | 2 | 3678714, DeltaAI GH200 | 1,677 | D53, D56 |
 | `2026-11-26-core-qwen3.5-9b-seed3-dtai/` | 3 | DeltaAI GH200; job 3684152, 1,677 episodes, finished 2026-11-28 | | D56 |
 | `2026-11-24-core-qwen3.5-9b/` | 1 | 24488165, Delta A40 | 113 (cross-check, not analysed) | D47, D54 |
+| `2026-12-04-airline-cap88-qwen3.5-9b/` | 4, 5, 6 | 3715794 and 3742080, DeltaAI GH200 | 1,014 (airline, `max_steps` 88; manifest `airline-cap88-qwen3.5-9b`, PREREG A5) | D69 |
 
 Each folder has a README with how to evaluate and analyse it. Layout of a sweep folder:
 
@@ -76,6 +77,7 @@ directory.
 |---|---|
 | `interim-2026-11-27-seeds12/` | the seeds-1+2 verdict run of 2026-11-26 22:46 PST, cited by PREREG A4 as an interim look; frozen, see its README |
 | `final-2026-11-28/` | the final confirmatory analysis (PREREG A4; seeds 1–3, 4,810 episodes after A2), run 2026-11-28; see its README. Results summary: [`docs/STUDY.md`](../docs/STUDY.md#findings) |
+| `2026-12-04-airline-cap88-qwen3.5-9b/cap-compare/` | the PREREG A5 result: airline at step cap 88 vs the same transcripts re-scored at 44 (`analysis.study.cap_compare`); not part of the A4 final analysis; commands in that folder's README |
 
 ### How to produce and commit the final analysis
 

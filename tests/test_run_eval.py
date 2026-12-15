@@ -736,3 +736,29 @@ def test_first_turn_reads_real_harness_episodes(run):
     assert len(rows) == len(run_eval.complete_episodes(str(run))) > 0
     assert not any(r["stop"] or r["no_user_turn"] for r in rows)
     assert ft.blocks(rows) == {}
+
+
+def test_max_steps_rescores_as_if_capped(run, tmp_path, monkeypatch):
+    """--max-steps N (harness/evaluation/truncate.py) writes <run>/eval-cap<N>/: a cap
+    above every episode leaves the CSVs unchanged; a cap of 3 steps ends every episode
+    (user turn, agent turn, tool result) at max_steps with success 0."""
+    copy = tmp_path / "run"
+    shutil.copytree(run / "episodes", copy / "episodes")
+    monkeypatch.setattr(episode, "NOOP_GOLD", NOOP)
+    run_eval._TASKS.clear()
+    try:
+        assert run_eval.main(["--run", str(copy), "--max-steps", "1000"]) == 0
+        assert (
+            run_eval.main(["--run", str(copy), "--max-steps", "3", "--out", str(tmp_path / "out3")])
+            == 0
+        )
+    finally:
+        run_eval._TASKS.clear()
+        tokens.reset()
+    for name in run_eval.FILES:
+        assert (copy / "eval-cap1000" / f"{name}.csv").read_text() == (
+            run / "eval" / f"{name}.csv"
+        ).read_text()
+    with open(tmp_path / "out3" / "episodes.csv", newline="", encoding="utf-8") as f:
+        rows = list(csv.DictReader(f))
+    assert rows and {(r["termination"], r["success"]) for r in rows} == {("max_steps", "0")}

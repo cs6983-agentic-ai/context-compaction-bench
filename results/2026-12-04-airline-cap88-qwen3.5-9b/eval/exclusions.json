@@ -1,0 +1,34 @@
+{
+  "source": "analysis/study/exclusions-cap88.json",
+  "sha256": "b5046ccc81f6581126ab97c2082de7c61099f1e0cc9651c453a05da7e0bf8677",
+  "exclusions": [
+    {
+      "domain": "airline",
+      "task": "18",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 5,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###STOP###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-12-08"
+    },
+    {
+      "domain": "airline",
+      "task": "21",
+      "rule": "A2",
+      "scope": "block",
+      "seed": 5,
+      "reason": "user simulator's first message (reply to the greeting) is a stop message (###OUT-OF-SCOPE###; tau2 UserSimulator.is_stop) in 13 of 13 conditions: L0, L1 r=0.3, L1 r=0.5, L1 r=0.7, L2 r=0.3, L2 r=0.5, L2 r=0.7, L3 r=0.3, L3 r=0.5, L3 r=0.7, L4 r=0.3, L4 r=0.5, L4 r=0.7",
+      "date": "2026-12-08"
+    }
+  ],
+  "n_excluded_episodes": 0,
+  "excluded_episodes": [],
+  "n_excluded_gold_writes": 0,
+  "git": {
+    "sha": "73bb326f9ebe5616978df2d77c194c298e240d03",
+    "dirty": true,
+    "dirty_files": [
+      "analysis/study/exclusions-cap88.json"
+    ]
+  }
+}

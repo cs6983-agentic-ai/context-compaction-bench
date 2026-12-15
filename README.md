@@ -44,6 +44,11 @@ study of the cost of recovering compacted state, not of lost memory.
 The hypothesis table, confidence intervals and caveats are in
 [`docs/STUDY.md`](docs/STUDY.md#findings).
 
+Many airline episodes under compaction end at τ²'s 44-step limit. To ask whether more steps
+win that loss back, we re-ran airline with twice the limit (88 steps, seeds 4–6, pre-registered
+as amendment A5) and scored the same transcripts at both 88 and 44. The result and the commands
+are in [`docs/STUDY.md`](docs/STUDY.md#airline-at-step-cap-88-prereg-a5).
+
 ## Where to look
 
 - **Paper:** [`paper/fp4/`](paper/fp4/)

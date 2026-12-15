@@ -34,6 +34,27 @@ SEEDS="results/2026-11-25-core-qwen3.5-9b-seed1-dtai results/2026-11-25-core-qwe
 make analysis RUN="$SEEDS" ANALYSIS_OUT=out/final-check   # compare with results/final-2026-11-28/analysis-primary/
 ```
 
+### Airline at step cap 88 (PREREG A5)
+
+A separate run, not pooled with seeds 1–3: the 26 airline tasks × 13 conditions × seeds 4–6 at
+`max_steps` 88 (D69). The same transcripts are re-scored as if τ² had stopped them at step 44
+(`harness/evaluation/truncate.py`), and `analysis.study.cap_compare` applies A5's decision rule
+([`PREREG-A5-DRAFT.md`](../analysis/study/PREREG-A5-DRAFT.md)). Result:
+[`results/2026-12-04-airline-cap88-qwen3.5-9b/cap-compare/cap_compare.md`](../results/2026-12-04-airline-cap88-qwen3.5-9b/cap-compare/cap_compare.md).
+Reproduce from the committed traces (after `make setup`; the run itself was submitted with
+`SEEDS="4 5 6"` and `MANIFEST=manifests/airline-cap88-qwen3.5-9b.json` to `slurm/sweep.sbatch`):
+
+```bash
+R=results/2026-12-04-airline-cap88-qwen3.5-9b; X=analysis/study/exclusions-cap88.json
+make collect RUN=$R MANIFEST=manifests/airline-cap88-qwen3.5-9b.json
+make eval RUN=$R EXCLUSIONS=$X                                                    # cap 88 -> $R/eval/
+.venv/bin/python -m harness.evaluation.run_eval --run $R --max-steps 44 --exclusions $X --out $R/eval-cap44
+.venv/bin/python -m analysis.study.cap_compare --cap44 $R/eval-cap44 --cap88 $R/eval \
+  --reference results/2026-11-25-core-qwen3.5-9b-seed1-dtai/eval results/2026-11-25-core-qwen3.5-9b-seed2/eval \
+              results/2026-11-26-core-qwen3.5-9b-seed3-dtai/eval \
+  --out $R/cap-compare --exclusions $X
+```
+
 ## Local episodes
 
 For local episodes, also install a model server, e.g.:
@@ -108,6 +129,7 @@ data stays exactly as the runs wrote it.
 | [`results/2026-11-25-core-qwen3.5-9b-seed2/`](../results/2026-11-25-core-qwen3.5-9b-seed2/) | Seed 2, all 1,677 episodes, DeltaAI GH200 (D53) |
 | [`results/2026-11-26-core-qwen3.5-9b-seed3-dtai/`](../results/2026-11-26-core-qwen3.5-9b-seed3-dtai/) | Seed 3, all 1,677 episodes, DeltaAI GH200, job 3684152, done 2026-11-28 (D56, PREREG A2) |
 | [`results/2026-11-24-core-qwen3.5-9b/`](../results/2026-11-24-core-qwen3.5-9b/) | 113 seed-1 episodes on a Delta A40: a cross-check, not analysed (D54) |
+| [`results/2026-12-04-airline-cap88-qwen3.5-9b/`](../results/2026-12-04-airline-cap88-qwen3.5-9b/) | Airline at step cap 88, seeds 4–6, 1,014 episodes, DeltaAI GH200, jobs 3715794 and 3742080 (D69, PREREG A5) |
 | [`results/replay/`](../results/replay/) | Firing replay on τ²'s reference trajectories: compaction fires in every episode, both models, every r (gate ≥ 70%) |
 
 ## Other docs
