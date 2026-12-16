@@ -120,53 +120,38 @@ the airline loss is a step-cap artifact (amendment A5).
 
 \subsection{Context-management policies}
 Agents remove content without rewriting it (truncation, or masking old tool observations, shipped
-as tool-result clearing; \citealp{anthropic2025context}), rewrite history into a summary with a fixed prompt
-\citep{wu2025resum,openai2026compaction} or a learned compressor \citep{kang2025acon}, or let the
-agent decide what to fold or evict \citep{packer2023memgpt,sun2025folding}. Controlled comparisons
-come mainly from coding: masking matched summarization's solve rate on SWE-bench Verified at about
-half the raw agent's cost, and a mask-then-summarize hybrid saved a further 7--11\%
-\citep{lindenbauer2025complexity}; across 176 matched coding settings, context management helped
-mainly by preventing overflow \citep{fan2026harness}. Masking's benefit depends on the model's
-regime \citep{zhang2026masking}, fewer tokens need not mean lower cost \citep{satish2026beyond},
-and an agent's history predicts poorly when compaction will hurt \citep{pakhomov2026history}.
-Closest in aim, \citet{salle2026friendly} compare five compaction strategies with frontier models
-on coding and research benchmarks and find constraints that exist nowhere else the main casualty;
-the 7.8\% of 13.5M GitHub Copilot sessions that compact account for 44.2\% of tokens
-\citep{liu2026compactionbench}; and compression harms reliability before solvability
-\citep{min2026pair}.
+as tool-result clearing; \citealp{anthropic2025context}) or rewrite history into a summary
+\citep{openai2026compaction}. Controlled comparisons come mainly from coding: masking matched
+summarization's solve rate on SWE-bench Verified at about half the raw agent's cost, and a
+mask-then-summarize hybrid saved a further 7--11\% \citep{lindenbauer2025complexity}. Closest in
+aim, \citet{salle2026friendly} compare five compaction strategies with frontier models on coding
+and research benchmarks and find that constraints stored nowhere else are the main casualty.
 
 \subsection{What compaction loses, and the cost of recovery}
 Summaries omit, and the omissions compound: a production compactor kept 53\% of safety rules
 after one round and 10\% after five \citep{zerhoudi2026cliff}; LLM summaries kept at most 16\% of
 recurring task details against 79\% for mechanical extraction \citep{sun2026compactbench}; and
-compactors retained 17\% of injected user side constraints \citep{wang2026conpact}. Summaries can
-also add unsupported content that later actions execute \citep{min2026prune,chu2026summaries},
-flattening typed messages erases who said what \citep{dabirsiaghi2026laundering}, and most
+compactors retained 17\% of injected user side constraints \citep{wang2026conpact}. Most
 post-compaction rule violations occur while the rule is still in context \citep{zha2026rules}.
-Under compression, retrieval calls rose while completion barely moved \citep{liu2026cost}. Full
-history is itself imperfect \citep{liu2024lost,laban2025lost}.
+Under compression, retrieval calls rose while completion barely moved \citep{liu2026cost}, and
+fewer tokens need not mean lower cost \citep{satish2026beyond}.
 
 \subsection{Evaluating user-facing tool agents}
 $\tau$-bench combines an LLM-simulated customer, a domain policy and stateful tools, and scores the
 final database state \citep{yao2025taubench}; \taub{} re-verified its airline and retail domains
-\citep{barres2025tau2}. Related benchmarks score milestones, collateral state changes and
-distractor records \citep{lu2025toolsandbox,trivedi2024appworld,patil2025bfcl}. All rest on the
-simulator, and changing only the simulator moves success by up to 9 points
-\citep{seshadri2026simulation}. On user-facing benchmarks, summary-based folding loses
-fine-grained user constraints \citep{su2026ufold}, compacted $\tau$-bench trajectories have been
-tested offline for the identifiers later questions need \citep{yao2026later}, and dropping the
-turns that carry tool results collapses \taub{} success \citep{ho2026agentic}. Long-context studies
-concatenate sessions \citep{wu2024longmemeval}, which lacks cross-session dependencies
-\citep{he2026memoryarena}, or add realistic records to one episode
-\citep{su2026ufold,patil2025bfcl}, as we do.
+\citep{barres2025tau2}. Both rest on the simulator, and changing only the simulator moves success
+by up to 9 points \citep{seshadri2026simulation}. On user-facing benchmarks, summary-based folding
+loses fine-grained user constraints \citep{su2026ufold}, compacted $\tau$-bench trajectories have
+been tested offline for the identifiers later questions need \citep{yao2026later}, and dropping the
+turns that carry tool results collapses \taub{} success \citep{ho2026agentic}. Like
+\citet{su2026ufold}, we lengthen each episode by adding realistic records to it.
 
-\subsection{Action-level and provenance-aware evaluation}
+\subsection{Action-level evaluation}
 Error taxonomies separate omitted from wrong-argument calls; insufficient calls are the most
-common pattern in ToolScan \citep{kokane2024toolscan}, and parameter failures trace mostly to their
-input sources \citep{xiong2025butterfly}. On $\tau$-bench, agents in long conversations forget the
-initial request \citep{mishra2025irma}, and half of the airline tasks have defects
-\citep{kirgis2026logs}; both analyses were post hoc. Argument provenance has been studied
-mainly for security \citep{debenedetti2025camel,sequeira2026sentry}. We report annotation agreement against a 0.8 threshold \citep{artstein2008}.
+common pattern in ToolScan \citep{kokane2024toolscan}. On $\tau$-bench, agents in long
+conversations forget the initial request \citep{mishra2025irma}, and half of the airline tasks
+have defects \citep{kirgis2026logs}; both analyses were post hoc. We report annotation agreement
+against a 0.8 threshold \citep{artstein2008}.
 
 % =====================================================================================
 \section{Method}
