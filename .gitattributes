@@ -1,0 +1,4 @@
+# Generated outputs: excluded from GitHub's language statistics, diffs collapsed in PRs
+analysis/annotate/packages/**/*.html linguist-generated
+results/**/*.tex linguist-generated
+paper/fp4/numbers*.tex linguist-generated
