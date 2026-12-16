@@ -116,11 +116,12 @@ PRIMARY, SENSITIVITY = "primary", "sensitivity"
 LABELS = {PRIMARY: "Primary (A2 applied)", SENSITIVITY: "Sensitivity: A2 blocks kept"}
 SENSITIVITY_PREFIX = "KeepAtwo"
 # Manifests that differ from the current file only in "seeds", accepted when the run's git
-# commit is not available to check that (path, recorded sha256) -> why.
+# commit is not available to check that (path, recorded sha256, current sha256) -> why.
 KNOWN_MANIFESTS = {
     (
         "manifests/core-qwen3.5-9b.json",
         "c3a2b215a251237734c7e79606555b81940da4fa636f7071c802906583156ef5",
+        "3f30d52890f950fd108d5ae32ce2c06bbfab4510a532d72472ec3ad17d34f429",
     ): "seeds [1, 2] at 5792e68; 7a71618 only adds seed 3",
 }
 
@@ -440,7 +441,7 @@ def check_manifest(rec: dict, path: Path, where: str) -> str:
             f"error: {where}: manifest {rel} changed since the run (git {commit[:7]}) in "
             f"more than its seeds"
         )
-    known = KNOWN_MANIFESTS.get((rel, want))
+    known = KNOWN_MANIFESTS.get((rel, want, _sha(data)))
     if known:
         print(f"manifest: {rel} sha256 differs from {where}; accepted: {known}")
         return f"accepted: {known}"

@@ -1,4 +1,4 @@
-"""Check truncate.py's assumptions on saved runs (ROADMAP Step 0). Prints counts; exits 1
+"""Check truncate.py's assumptions on saved runs (PREREG amendment A5, D69). Prints counts; exits 1
 on a violation.
 
     python -m scripts.check_truncate results/<run> [results/<run> ...]

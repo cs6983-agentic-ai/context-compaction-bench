@@ -10,7 +10,7 @@ place where the code departs from either one is listed in `docs/DEVIATIONS.md` (
 "D1"–"D68"). The final analysis is `results/final-2026-11-28/` (seeds 1-3).
 
 Spec §n = `docs/superpowers/specs/2026-11-19-fp4-design.md` and FP2 §n = `paper/fp2` (`method.md`);
-both removed in the 2026-12-01 cleanup — read them with `git show b3243116:<path>`; FP2 is also
+both removed in the 2026-12-01 cleanup — read them at [`b3243116`](https://github.com/cs6983-agentic-ai/context-compaction-bench/tree/b3243116); FP2 is also
 `docs/submissions/FP2_Group3_Related_Work_Method.pdf`. The same applies to
 `results/2026-11-22-serve-check`, `-11-23-smoke`, `-11-24-pilot` and `analysis/feasibility`.
 

@@ -94,9 +94,9 @@ If `quota` shows a different `bjff` path (for example under `/projects`), use th
 the first line instead. `UV_LINK_MODE=copy` stops uv warning that it can't hard-link between
 the cache on `/work` and the code in your home directory.
 
-On 2026-11-20, `quota` listed home `/u/ssura1` (100 GB), `/projects/bjff` (500 GB),
+On 2026-11-20, `quota` listed home `/u/<user>` (100 GB), `/projects/bjff` (500 GB),
 `/work/nvme/bjff` (500 GB) and `/work/hdd/bjff` (1 TB). Delta had already created
-`/work/hdd/bjff/ssura1`, so `mkdir -p` only confirms it exists. That folder belongs to the
+`/work/hdd/bjff/<user>`, so `mkdir -p` only confirms it exists. That folder belongs to the
 `delta_bjff` group with full access, so project teammates can read the model weights there,
 and could also change or delete them.
 
@@ -382,5 +382,5 @@ grep -hci "preempt" $L
 
 **After the job.** The pilot ran on 2026-11-24 and passed gate G2. Grading it used
 `harness/gates.py`, removed in the 2026-12-01 cleanup together with the pilot folder (D68);
-both are in git history at `b3243116`. Size the sweep from the pilot's throughput: step 9
+both are [at `b3243116`](https://github.com/cs6983-agentic-ai/context-compaction-bench/tree/b3243116). Size the sweep from the pilot's throughput: step 9
 ("Size the shards from the pilot").

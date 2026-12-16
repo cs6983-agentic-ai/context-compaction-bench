@@ -1,4 +1,4 @@
-"""Truncation re-scorer (harness/evaluation/truncate.py; ROADMAP Step 0, CRITIQUE F1).
+"""Truncation re-scorer (harness/evaluation/truncate.py; PREREG amendment A5, D69).
 
 The oracle: τ²'s real Orchestrator, driven by scripted agent and user replies, run with
 max_steps=N must give the same messages, termination, reward, trace and evaluation rows as

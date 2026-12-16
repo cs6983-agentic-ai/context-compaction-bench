@@ -126,7 +126,10 @@ def test_provenance_records_the_spec_fields(tmp_path):
     )
     assert p["command"].endswith("-m harness.sweep run --manifest m.json")
     assert p["manifest"] == {"path": "manifests/m.json", "sha256": "ab", "name": "m"}
-    assert len(p["git"]["sha"]) == 40 and isinstance(p["git"]["dirty"], bool)
+    # outside a git checkout (the zip) gitstamp records None
+    assert p["git"]["sha"] is None or (
+        len(p["git"]["sha"]) == 40 and isinstance(p["git"]["dirty"], bool)
+    )
     assert p["tau2_sha"] == TAU2_SHA
     assert set(p["versions"]) >= {"python", "litellm", "tau2", "vllm", "torch", "cuda_driver"}
     assert p["versions"]["vllm"] == "0.17.1"

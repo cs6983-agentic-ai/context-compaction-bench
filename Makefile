@@ -30,7 +30,7 @@ R := $(OUT)/reproduce
         pilot sweep collect prompts eval analysis a2
 
 help: ## list the targets
-	@awk -F ':.*## ' '/^[a-z-]+:.*## /{printf "%-17s %s\n", $$1, $$2}' Makefile
+	@awk -F ':.*## ' '/^[a-z0-9-]+:.*## /{printf "%-17s %s\n", $$1, $$2}' Makefile
 
 setup: ## pinned τ² clone, uv environment, pinned tokenizers (needs the network once)
 	scripts/setup_tau2.sh

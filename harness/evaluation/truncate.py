@@ -1,4 +1,4 @@
-"""Re-score an episode as if τ² had run it with max_steps=N (ROADMAP Step 0, CRITIQUE F1).
+"""Re-score an episode as if τ² had run it with max_steps=N (PREREG amendment A5, D69).
 
 max_steps is read only by τ²'s termination check, so the first N steps of a longer run
 are distributed exactly like a cap-N run; cutting the saved files gives what τ² and the

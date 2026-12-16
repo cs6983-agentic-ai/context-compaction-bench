@@ -5,7 +5,7 @@ Every departure from the FP2 method (`paper/fp2/method.md`) or the FP4 spec
 on results. Planned FP2 deviations (spec §16) are added here when they take effect.
 
 Spec §n = `docs/superpowers/specs/2026-11-19-fp4-design.md` and FP2 §n = `paper/fp2` (`method.md`);
-both removed in the 2026-12-01 cleanup — read them with `git show b3243116:<path>`; FP2 is also
+both removed in the 2026-12-01 cleanup — read them at [`b3243116`](https://github.com/cs6983-agentic-ai/context-compaction-bench/tree/b3243116); FP2 is also
 `docs/submissions/FP2_Group3_Related_Work_Method.pdf`. The same applies to
 `results/2026-11-22-serve-check`, `-11-23-smoke`, `-11-24-pilot` and `analysis/feasibility`.
 
@@ -753,5 +753,6 @@ both removed in the 2026-12-01 cleanup — read them with `git show b3243116:<pa
   - **Cap-44 view.** `max_steps` is read only by τ²'s stop check, so each transcript up to step 44 is what a cap-44 run would have produced. `run_eval --max-steps 44` (`harness/evaluation/truncate.py`) re-scores every episode as τ² would have ended it at 44, into `eval-cap44/`; checked against τ²'s orchestrator in `tests/test_truncate.py` and on saved runs by `scripts/check_truncate.py`.
   - **Analysis.** `analysis/study/cap_compare.py` computes the A5 decision rule (recovery fraction G with a late-write guard; four outcomes) and the consistency check against seeds 1–3; `analysis/study/a5_sim.py` gives the rule's simulated operating characteristics. Output: the run folder's `cap-compare/`.
   - **Exclusions.** PREREG §11 rules unchanged. Rule A2, run by the same generator (`analysis.study.first_turn`), excludes 2 blocks: seed 5, airline tasks 18 and 21 (26 episodes). They are written to `analysis/study/exclusions-cap88.json`, so the registered `exclusions.json` does not change. No U14 block.
+- **Sources outside this repository (note added 2026-12-15).** The registered A5 text cites `docs/CRITIQUE.md` and `results/cap-curve-2026-11-29`. Both are on the team's development branch, not in this submission; A5 restates the figures it uses from them. The A5 text itself is unchanged since registration.
 - **Why:** in seeds 1–3 much of the airline compaction loss sits in episodes that end at the 44-step cap; A5 asks whether twice the steps win that loss back. A5's purpose section gives the full reasoning.
 - **Effect on results:** none on any registered hypothesis, verdict, threshold, exclusion, bootstrap seed or replicate count. `hypotheses.json` and the seed-1–3 `eval/` folders are unchanged: `run_eval` without `--max-steps` behaves as before. The A5 result is a separate, within-run result for seeds 4–6 and is not pooled with seeds 1–3.
