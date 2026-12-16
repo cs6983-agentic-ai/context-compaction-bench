@@ -3,7 +3,6 @@
 LaTeX sources for the FP4 paper, *What Does Compaction Cost a Customer-Service Agent? Skipped
 Writes, Indistinguishable Policies, and No Token Savings*, in the course's ACL template (`acl.sty`,
 `acl_natbib.bst`). The main text must fit in 8 pages, not counting references and appendices.
-Reproducibility, Use of AI tools and Author contributions come after the references.
 
 **Status: draft, final numbers.** All results are from the final confirmatory analysis (PREREG A4),
 seeds 1–3, run 2026-11-28 (`results/final-2026-11-28/`). The seeds-1+2 interim look
@@ -62,6 +61,5 @@ against the final numbers.
   count (`analysis.checks.later_writes`) and the decision-timing shares
   (`analysis.checks.decision_timing`). `analysis/checks/README.md` lists which sentence each backs.
   All reproduced from the committed seed folders on 2026-11-28 (fp4-35k.48).
-- `\TODO{...}` passages: author contributions and the authors' part of the AI-use statement.
 - Verbatim-style formatting of p-values: macros such as `\ETwoP` can expand to `<0.001`, so the text
   writes `$p$:~\ETwoP` rather than `$p=\ETwoP$`.
