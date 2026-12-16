@@ -55,17 +55,17 @@ from pathlib import Path
 DEFAULT_PATH = Path(__file__).with_name("exclusions.json")
 ROOT = Path(__file__).resolve().parents[2]
 RULES = {"preflight": {"task"}, "U17": {"task", "gold_write"}, "U14": {"block"}, "A2": {"block"}}
-ANALYSIS_ONLY = frozenset({"A2"})   # applied by the analysis (primary) or not (sensitivity)
+ANALYSIS_ONLY = frozenset({"A2"})  # applied by the analysis (primary) or not (sensitivity)
 DOMAINS = {"airline", "retail"}
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
 @dataclass(frozen=True)
 class Exclusions:
-    entries: tuple            # validated dicts, file order
+    entries: tuple  # validated dicts, file order
     path: str
     sha256: str
-    a2_scanned: dict | None = None   # {seed: {"runs", "complete_episodes"}}; None: no record
+    a2_scanned: dict | None = None  # {seed: {"runs", "complete_episodes"}}; None: no record
 
     def _match(self, domain, task) -> list:
         return [e for e in self.entries if e["domain"] == domain and e["task"] == str(task)]
@@ -80,21 +80,29 @@ class Exclusions:
     def gold_drops(self, domain: str, task) -> frozenset:
         """(tool, gold_index or None) of this task's scope-gold_write entries; None = every
         gold write of the tool. Apply with apply_gold_drops."""
-        return frozenset((e["tool"], e.get("gold_index")) for e in self._match(domain, task)
-                         if e["scope"] == "gold_write")
+        return frozenset(
+            (e["tool"], e.get("gold_index"))
+            for e in self._match(domain, task)
+            if e["scope"] == "gold_write"
+        )
 
-    def without(self, rules) -> "Exclusions":
+    def without(self, rules) -> Exclusions:
         """The same file minus the entries of `rules` (e.g. ANALYSIS_ONLY for run_eval, or
         {"A2"} for the sensitivity analysis). path and sha256 still name the whole file."""
         rules = set(rules)
-        return Exclusions(tuple(e for e in self.entries if e["rule"] not in rules), self.path,
-                          self.sha256, self.a2_scanned)
+        return Exclusions(
+            tuple(e for e in self.entries if e["rule"] not in rules),
+            self.path,
+            self.sha256,
+            self.a2_scanned,
+        )
 
     def blocks(self) -> frozenset:
         """(domain, task, seed) of every scope-"block" entry (U14, A2), for
         stats.weights(excluded=)."""
-        return frozenset((e["domain"], e["task"], e["seed"]) for e in self.entries
-                         if e["scope"] == "block")
+        return frozenset(
+            (e["domain"], e["task"], e["seed"]) for e in self.entries if e["scope"] == "block"
+        )
 
     @property
     def gold_write_entries(self) -> list:
@@ -117,8 +125,9 @@ def _validate(i: int, e: dict) -> dict:
     if e["rule"] not in RULES:
         raise ValueError(f"{where}: unknown rule {e['rule']!r} (one of {sorted(RULES)})")
     if e["scope"] not in RULES[e["rule"]]:
-        raise ValueError(f"{where}: rule {e['rule']} allows scope {sorted(RULES[e['rule']])}, "
-                         f"not {e['scope']!r}")
+        raise ValueError(
+            f"{where}: rule {e['rule']} allows scope {sorted(RULES[e['rule']])}, not {e['scope']!r}"
+        )
     if not _DATE.fullmatch(str(e["date"])):
         raise ValueError(f"{where}: date must be YYYY-MM-DD")
     if (e["scope"] == "gold_write") != bool(e.get("tool")):
@@ -143,7 +152,7 @@ def _scanned(p, rec) -> dict | None:
     """The validated "a2_scanned_seeds" record as {int seed: {...}} (None if absent)."""
     if rec is None:
         return None
-    bad = f"{p}: a2_scanned_seeds must map seed -> {{\"runs\": [...], \"complete_episodes\": n}}"
+    bad = f'{p}: a2_scanned_seeds must map seed -> {{"runs": [...], "complete_episodes": n}}'
     if not isinstance(rec, dict):
         raise ValueError(bad)
     out = {}
@@ -151,8 +160,9 @@ def _scanned(p, rec) -> dict | None:
         if not str(seed).isdigit() or not isinstance(v, dict):
             raise ValueError(f"{bad}; got {seed!r}")
         runs, n = v.get("runs"), v.get("complete_episodes")
-        if not (isinstance(runs, list) and runs and all(isinstance(r, str) for r in runs)) \
-                or not (isinstance(n, int) and n >= 0):
+        if not (isinstance(runs, list) and runs and all(isinstance(r, str) for r in runs)) or not (
+            isinstance(n, int) and n >= 0
+        ):
             raise ValueError(f"{bad}; got {seed!r}: {v!r}")
         out[int(seed)] = {"runs": runs, "complete_episodes": n}
     return out
@@ -164,14 +174,15 @@ def load(path=None) -> Exclusions:
     raw = p.read_bytes()
     doc = json.loads(raw)
     if not isinstance(doc, dict) or not isinstance(doc.get("exclusions"), list):
-        raise ValueError(f"{p}: expected {{\"exclusions\": [...]}}")
+        raise ValueError(f'{p}: expected {{"exclusions": [...]}}')
     entries = tuple(_validate(i, e) for i, e in enumerate(doc["exclusions"]))
     try:
         shown = str(p.resolve().relative_to(ROOT))
     except ValueError:
         shown = str(p)
-    return Exclusions(entries, shown, hashlib.sha256(raw).hexdigest(),
-                      _scanned(p, doc.get("a2_scanned_seeds")))
+    return Exclusions(
+        entries, shown, hashlib.sha256(raw).hexdigest(), _scanned(p, doc.get("a2_scanned_seeds"))
+    )
 
 
 def check_a2_scanned(excl: Exclusions, episodes_by_seed: dict, runs) -> None:
@@ -182,21 +193,27 @@ def check_a2_scanned(excl: Exclusions, episodes_by_seed: dict, runs) -> None:
     fix = f'make a2 RUN="{" ".join(str(r) for r in runs)}" and commit {excl.path}'
     seeds = sorted(int(s) for s in episodes_by_seed)
     if excl.a2_scanned is None:
-        raise ValueError(f"{excl.path} has no a2_scanned_seeds record (written before make a2 "
-                         f"recorded the seeds it scanned), so rule A2 cannot be shown to cover "
-                         f"seeds {seeds}: run {fix}")
+        raise ValueError(
+            f"{excl.path} has no a2_scanned_seeds record (written before make a2 "
+            f"recorded the seeds it scanned), so rule A2 cannot be shown to cover "
+            f"seeds {seeds}: run {fix}"
+        )
     missing = [s for s in seeds if s not in excl.a2_scanned]
     if missing:
-        raise ValueError(f"rule A2 (zero-call blocks) was never scanned for seed "
-                         f"{', '.join(map(str, missing))} ({excl.path} records seeds "
-                         f"{sorted(excl.a2_scanned)}), so its zero-call blocks would stay in: "
-                         f"run {fix}")
+        raise ValueError(
+            f"rule A2 (zero-call blocks) was never scanned for seed "
+            f"{', '.join(map(str, missing))} ({excl.path} records seeds "
+            f"{sorted(excl.a2_scanned)}), so its zero-call blocks would stay in: "
+            f"run {fix}"
+        )
     for s in seeds:
         n, rec = int(episodes_by_seed[s]), excl.a2_scanned[s]
         if n > rec["complete_episodes"]:
-            raise ValueError(f"seed {s} has {n} evaluated episodes but rule A2 scanned "
-                             f"{rec['complete_episodes']} (in {', '.join(rec['runs'])}): "
-                             f"episodes were added since; run {fix}")
+            raise ValueError(
+                f"seed {s} has {n} evaluated episodes but rule A2 scanned "
+                f"{rec['complete_episodes']} (in {', '.join(rec['runs'])}): "
+                f"episodes were added since; run {fix}"
+            )
 
 
 def check_gold_writes(excl: Exclusions, record: dict | None) -> None:
@@ -204,8 +221,10 @@ def check_gold_writes(excl: Exclusions, record: dict | None) -> None:
     gold_write exclusions) were evaluated under other gold_write entries than `excl`."""
     had = [e for e in (record or {}).get("exclusions", []) if e.get("scope") == "gold_write"]
     if had != excl.gold_write_entries:
-        raise ValueError(f"eval/ was built with gold_write exclusions {had}, but {excl.path} "
-                         f"lists {excl.gold_write_entries}: run make eval again")
+        raise ValueError(
+            f"eval/ was built with gold_write exclusions {had}, but {excl.path} "
+            f"lists {excl.gold_write_entries}: run make eval again"
+        )
 
 
 def apply_gold_drops(effective: list, drops: frozenset, where: str = "task") -> list:
@@ -218,11 +237,15 @@ def apply_gold_drops(effective: list, drops: frozenset, where: str = "task") -> 
         if i is None:
             continue
         if i >= len(effective):
-            raise ValueError(f"gold_write exclusion of {tool} at gold_index {i}: {where} has "
-                             f"{len(effective)} effective gold writes")
+            raise ValueError(
+                f"gold_write exclusion of {tool} at gold_index {i}: {where} has "
+                f"{len(effective)} effective gold writes"
+            )
         if effective[i]["name"] != tool:
-            raise ValueError(f"gold_write exclusion at gold_index {i}: gold write {i} of {where} "
-                             f"is {effective[i]['name']}, not {tool}")
+            raise ValueError(
+                f"gold_write exclusion at gold_index {i}: gold write {i} of {where} "
+                f"is {effective[i]['name']}, not {tool}"
+            )
         one[i] = tool
     return [w for i, w in enumerate(effective) if w["name"] not in whole and i not in one]
 
@@ -231,6 +254,11 @@ def filter_episodes(df, excl: Exclusions):
     """(kept rows, dropped episode_ids) of an episodes table under the episode-level entries."""
     import numpy as np
 
-    mask = np.asarray([excl.drops_episode(d, t, s) is not None
-                       for d, t, s in zip(df["domain"], df["task"], df["seed"])], dtype=bool)
+    mask = np.asarray(
+        [
+            excl.drops_episode(d, t, s) is not None
+            for d, t, s in zip(df["domain"], df["task"], df["seed"])
+        ],
+        dtype=bool,
+    )
     return df[~mask], list(df.loc[mask, "episode_id"])

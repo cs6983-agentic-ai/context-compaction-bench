@@ -17,8 +17,13 @@ from tests.test_secondary import make_sec_run
 
 # make_run's leaf layout: L2's wrong leaf is k = 0, L3's is k = 1, others' k in 0..2;
 # k = 3 is low-information. Leaf args: L2's and L3's wrong leaves are excluded arguments.
-ARGS = {0: "payment_method_id", 1: "new_item_ids[]", 2: "flights[].flight_number",
-        3: "payment_id", 4: "zip"}
+ARGS = {
+    0: "payment_method_id",
+    1: "new_item_ids[]",
+    2: "flights[].flight_number",
+    3: "payment_id",
+    4: "zip",
+}
 RECORD_CONFUSED = {"airline_3_L3_r0.5_s1", "retail_12_L2_r0.3_s2"}
 
 
@@ -34,11 +39,16 @@ def make_conf_run(seed: int = 0):
     eps = eps.copy()
     ids = set(eps["episode_id"])
     assert RECORD_CONFUSED <= ids
-    eps["n_leaf_confusions"] = eps["episode_id"].map(
-        lv.groupby("episode_id")["leaf_confusion"].sum()).fillna(0).astype(int)
+    eps["n_leaf_confusions"] = (
+        eps["episode_id"]
+        .map(lv.groupby("episode_id")["leaf_confusion"].sum())
+        .fillna(0)
+        .astype(int)
+    )
     eps["n_record_confusions"] = eps["episode_id"].isin(RECORD_CONFUSED).astype(int)
-    eps["confused"] = ((eps["n_leaf_confusions"] > 0)
-                       | (eps["n_record_confusions"] > 0)).astype(int)
+    eps["confused"] = ((eps["n_leaf_confusions"] > 0) | (eps["n_record_confusions"] > 0)).astype(
+        int
+    )
     return eps, lv
 
 
@@ -58,6 +68,7 @@ def result(data):
 
 # --- the per-episode indicator -------------------------------------------------------------------
 
+
 def test_default_arguments_are_payment_and_new_variant():
     assert cs.ARGS == ("payment_id", "payment_method_id", "new_item_ids[]")
 
@@ -67,8 +78,9 @@ def test_confused_without_drops_only_the_excluded_leaves(data):
     sens = cs.confused_without(df, lv)
     hi = lv[lv["leaf_confusion"]]
     kept = hi[~hi["arg"].isin(cs.ARGS)].groupby("episode_id").size()
-    want = (df["episode_id"].map(kept).fillna(0).gt(0)
-            | df["n_record_confusions"].gt(0)).astype(int)
+    want = (df["episode_id"].map(kept).fillna(0).gt(0) | df["n_record_confusions"].gt(0)).astype(
+        int
+    )
     assert (sens.to_numpy() == want.to_numpy()).all()
     assert (sens <= df["confused"]).all()
     # L3's (k = 1) and L2's (k = 0) leaf confusions are all on excluded arguments
@@ -104,13 +116,16 @@ def test_confused_without_checks_leaves_against_episodes(data):
 
 def test_confused_without_reads_csv_strings(data):
     df, lv, _ = data
-    as_csv = lv.astype({"leaf_confusion": str, "matched": str, "low_info": str,
-                        "right_primary": str})
-    assert (cs.confused_without(df, as_csv).to_numpy()
-            == cs.confused_without(df, lv).to_numpy()).all()
+    as_csv = lv.astype(
+        {"leaf_confusion": str, "matched": str, "low_info": str, "right_primary": str}
+    )
+    assert (
+        cs.confused_without(df, as_csv).to_numpy() == cs.confused_without(df, lv).to_numpy()
+    ).all()
 
 
 # --- argument counts -----------------------------------------------------------------------------
+
 
 def test_arg_counts_flagged_over_wrong_by_seed(data):
     df, lv, _ = data
@@ -136,6 +151,7 @@ def test_share_of_confusion_leaves_on_excluded_arguments(data, result):
 
 
 # --- the contrasts -------------------------------------------------------------------------------
+
 
 def test_contrasts_are_hypotheses_evaluate_on_the_reduced_indicator(data, result):
     df, lv, W = data
@@ -186,6 +202,7 @@ def test_compute_without_leaves_is_skipped(data):
 
 # --- outputs -------------------------------------------------------------------------------------
 
+
 def test_write_table_is_labelled_post_hoc_with_a_construct_caveat(result, tmp_path):
     cs.write_table(result, tmp_path, label="Primary (A2 applied)")
     for ext in ("csv", "tex", "md"):
@@ -231,8 +248,10 @@ def test_status_for_scope_json(result):
 
 # --- CLI -----------------------------------------------------------------------------------------
 
+
 def test_cli_writes_t25_macros_scope_and_leaves_hypotheses_primary(tmp_path, capsys):
     from analysis.study.__main__ import main
+
     eps, lv = make_conf_run()
     run = tmp_path / "run"
     (run / "eval").mkdir(parents=True)
@@ -240,8 +259,9 @@ def test_cli_writes_t25_macros_scope_and_leaves_hypotheses_primary(tmp_path, cap
     lv.to_csv(run / "eval" / "leaves.csv", index=False)
     x = tmp_path / "exclusions.json"
     x.write_text(json.dumps({"a2_scanned_seeds": SCANNED, "exclusions": []}))
-    assert main(["--run", str(run), "--n-boot", "60", "--exclusions", str(x),
-                 "--no-cache-cost"]) == 0
+    assert (
+        main(["--run", str(run), "--n-boot", "60", "--exclusions", str(x), "--no-cache-cost"]) == 0
+    )
     assert "confusion sensitivity (post hoc" in capsys.readouterr().out
     out = run / "analysis"
     assert (out / "tables" / f"{cs.TABLE}.csv").exists()

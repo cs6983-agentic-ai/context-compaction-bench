@@ -71,9 +71,10 @@ import pandas as pd
 
 from analysis.study import numbers as nb
 from analysis.study import stats
+from harness.runlog import sha256_file
 
-SUMMARY_SEP = "\n\n"     # harness.context_manager.SUMMARY_SEP (pinned prompt | summary block)
-WEIGHTS = {"Half": 0.5, "Tenth": 0.1}      # cached-token price relative to an uncached token
+SUMMARY_SEP = "\n\n"  # harness.context_manager.SUMMARY_SEP (pinned prompt | summary block)
+WEIGHTS = {"Half": 0.5, "Tenth": 0.1}  # cached-token price relative to an uncached token
 PREREG = "prereg"
 POLICIES = ("L1", "L2", "L3", "L4")
 ALL = ("L0",) + POLICIES
@@ -87,9 +88,14 @@ SECTION = "Cache-aware cost (fp4-35k.34; descriptive sensitivity, no verdict)"
 # --default-chat-template-kwargs).
 SERVER_TEMPLATE_KWARGS = {"enable_thinking": False}
 SPECIALS = re.compile(r"(<\|im_start\|>|<\|im_end\|>)")
-COUNT_COLUMNS = ("agent_prompt_tokens", "agent_prompt_cached", "agent_completion_tokens",
-                 "summarizer_prompt_tokens", "summarizer_prompt_cached",
-                 "summarizer_completion_tokens")
+COUNT_COLUMNS = (
+    "agent_prompt_tokens",
+    "agent_prompt_cached",
+    "agent_completion_tokens",
+    "summarizer_prompt_tokens",
+    "summarizer_prompt_cached",
+    "summarizer_completion_tokens",
+)
 
 
 def cost_column(name: str) -> str:
@@ -97,6 +103,7 @@ def cost_column(name: str) -> str:
 
 
 # --- prefix overlap ------------------------------------------------------------------------------
+
 
 def common_prefix(a: Sequence[int], b: Sequence[int]) -> int:
     """Length of the longest common prefix of two token sequences."""
@@ -130,20 +137,27 @@ def chunk_prefix(a: Sequence[tuple], b: Sequence[tuple]) -> int:
 class ChatRenderer:
     """A chat template (transformers' Jinja conventions) + an encoder, with a chunk cache."""
 
-    def __init__(self, template: str, encode: Callable[[str], list[int]],
-                 template_kwargs: dict | None = None):
+    def __init__(
+        self, template: str, encode: Callable[[str], list[int]], template_kwargs: dict | None = None
+    ):
         import jinja2
         from jinja2.sandbox import ImmutableSandboxedEnvironment
 
         def tojson(x, ensure_ascii=False, indent=None, separators=None, sort_keys=False):
-            return json.dumps(x, ensure_ascii=ensure_ascii, indent=indent,
-                              separators=separators, sort_keys=sort_keys)
+            return json.dumps(
+                x,
+                ensure_ascii=ensure_ascii,
+                indent=indent,
+                separators=separators,
+                sort_keys=sort_keys,
+            )
 
         def raise_exception(msg):
             raise jinja2.exceptions.TemplateError(msg)
 
-        env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True,
-                                            extensions=["jinja2.ext.loopcontrols"])
+        env = ImmutableSandboxedEnvironment(
+            trim_blocks=True, lstrip_blocks=True, extensions=["jinja2.ext.loopcontrols"]
+        )
         env.filters["tojson"] = tojson
         env.globals["raise_exception"] = raise_exception
         self.template = env.from_string(template)
@@ -152,8 +166,9 @@ class ChatRenderer:
         self._cache: dict[str, tuple] = {}
 
     def render(self, messages: list[dict], tools) -> str:
-        return self.template.render(messages=messages, tools=tools or None,
-                                    add_generation_prompt=True, **self.kwargs)
+        return self.template.render(
+            messages=messages, tools=tools or None, add_generation_prompt=True, **self.kwargs
+        )
 
     def chunks(self, messages: list[dict], tools) -> list[tuple]:
         out = []
@@ -169,13 +184,14 @@ class ChatRenderer:
 
 # --- calls of one episode ------------------------------------------------------------------------
 
+
 @dataclass
 class Call:
-    stream: str                       # "agent" or "summarizer"
+    stream: str  # "agent" or "summarizer"
     messages: list[dict]
     tools: list | None
-    attempts: list[int]               # logged prompt_tokens of each attempt, in order
-    completion: int                   # completion tokens over all attempts
+    attempts: list[int]  # logged prompt_tokens of each attempt, in order
+    completion: int  # completion tokens over all attempts
     call: int = 0
     extra: dict = field(default_factory=dict)
 
@@ -206,8 +222,13 @@ def _chat_message(d: dict) -> dict:
                         args = json.loads(args) if args.strip() else {}
                     except json.JSONDecodeError:
                         pass
-                calls.append({"id": tc.get("id"), "type": "function",
-                              "function": {"name": fn.get("name", ""), "arguments": args}})
+                calls.append(
+                    {
+                        "id": tc.get("id"),
+                        "type": "function",
+                        "function": {"name": fn.get("name", ""), "arguments": args},
+                    }
+                )
             m["tool_calls"] = calls
         return m
     if role == "tool":
@@ -215,8 +236,13 @@ def _chat_message(d: dict) -> dict:
     return {"role": role, "content": d.get("content")}
 
 
-def episode_calls(records: list[dict], history: list[dict], system: str, tools: list,
-                  summarizer_system: Callable[[str, int], str]) -> list[Call]:
+def episode_calls(
+    records: list[dict],
+    history: list[dict],
+    system: str,
+    tools: list,
+    summarizer_system: Callable[[str, int], str],
+) -> list[Call]:
     """Every priced call of an episode, in order: agent model calls (attempts = the discarded
     empty replies, then the logged reply) and summarizer calls with logged usage. A call with
     no logged usage (an error before any reply) costs nothing in the PREREG metric and is
@@ -245,10 +271,20 @@ def episode_calls(records: list[dict], history: list[dict], system: str, tools: 
             u = r.get("usage") or {}
             if u.get("prompt_tokens") is None:
                 continue
-            msgs = [{"role": "system", "content": summarizer_system(r["policy"], r["limit"])},
-                    {"role": "user", "content": r.get("input") or ""}]
-            out.append(Call("summarizer", msgs, None, [int(u["prompt_tokens"])],
-                            int(u.get("completion_tokens") or 0), r.get("call", 0)))
+            msgs = [
+                {"role": "system", "content": summarizer_system(r["policy"], r["limit"])},
+                {"role": "user", "content": r.get("input") or ""},
+            ]
+            out.append(
+                Call(
+                    "summarizer",
+                    msgs,
+                    None,
+                    [int(u["prompt_tokens"])],
+                    int(u.get("completion_tokens") or 0),
+                    r.get("call", 0),
+                )
+            )
     return out
 
 
@@ -278,6 +314,7 @@ def price_episode(calls: list[Call], renderer: ChatRenderer) -> dict:
 
 # --- traces on disk ------------------------------------------------------------------------------
 
+
 class Context:
     """The study tokenizer and chat template, and the pinned prompts per domain (τ²)."""
 
@@ -287,7 +324,7 @@ class Context:
         self._pinned: dict = {}
 
     @classmethod
-    def load(cls, spec: str) -> "Context":
+    def load(cls, spec: str) -> Context:
         from tokenizers import Tokenizer
 
         from harness import tokens
@@ -297,23 +334,32 @@ class Context:
         template = Path(path).with_name("chat_template.jinja")
         if not template.is_file():
             from huggingface_hub import hf_hub_download
-            repo, _, rev = spec[len("hf:"):].partition("@")
-            template = Path(hf_hub_download(repo_id=repo, filename="chat_template.jinja",
-                                            revision=rev))
+
+            repo, _, rev = spec[len("hf:") :].partition("@")
+            template = Path(
+                hf_hub_download(repo_id=repo, filename="chat_template.jinja", revision=rev)
+            )
         tok = Tokenizer.from_file(path)
-        return cls(spec, ChatRenderer(template.read_text(encoding="utf-8"),
-                                      lambda s: tok.encode(s, add_special_tokens=False).ids,
-                                      SERVER_TEMPLATE_KWARGS))
+        return cls(
+            spec,
+            ChatRenderer(
+                template.read_text(encoding="utf-8"),
+                lambda s: tok.encode(s, add_special_tokens=False).ids,
+                SERVER_TEMPLATE_KWARGS,
+            ),
+        )
 
     def pinned(self, domain: str) -> tuple[str, list, str, str]:
         """(system prompt, tool schemas, sha256 of each as the trace meta records them)."""
         if domain not in self._pinned:
-            from harness.tau2_adapter import fresh_environment
             from tau2.agent.llm_agent import AGENT_INSTRUCTION, SYSTEM_PROMPT
 
+            from harness.tau2_adapter import fresh_environment
+
             env = fresh_environment(domain)
-            system = SYSTEM_PROMPT.format(domain_policy=env.get_policy(),
-                                          agent_instruction=AGENT_INSTRUCTION)
+            system = SYSTEM_PROMPT.format(
+                domain_policy=env.get_policy(), agent_instruction=AGENT_INSTRUCTION
+            )
             tools = [t.openai_schema for t in env.get_tools()]
             sha = lambda s: hashlib.sha256(s.encode("utf-8")).hexdigest()  # noqa: E731
             self._pinned[domain] = (system, tools, sha(system), sha(json.dumps(tools)))
@@ -329,11 +375,14 @@ class Context:
             raise ValueError(f"{trace_path}: tokenizer {meta.get('tokenizer')} != {self.spec}")
         system, tools, sys_sha, tools_sha = self.pinned(meta["config"]["domain"])
         want = meta.get("prompt_sha256") or {}
-        if want.get("agent_system") not in (None, sys_sha) or \
-                want.get("tools") not in (None, tools_sha):
+        if want.get("agent_system") not in (None, sys_sha) or want.get("tools") not in (
+            None,
+            tools_sha,
+        ):
             raise ValueError(f"{trace_path}: the pinned prompt differs from the run's")
-        if want.get("summarizer") is not None and \
-                want["summarizer"] != sm.prompt_sha256(meta["config"]["policy"]):
+        if want.get("summarizer") is not None and want["summarizer"] != sm.prompt_sha256(
+            meta["config"]["policy"]
+        ):
             raise ValueError(f"{trace_path}: the summarizer prompt differs from the run's")
         sim = load_simulation(trace_path.replace(".trace.jsonl.gz", ".sim.json.gz"))
         return episode_calls(records, history_dicts(sim), system, tools, sm.system_prompt)
@@ -347,17 +396,13 @@ def episode_row(trace_path: str, ctx: Context) -> dict:
     return {"episode_id": records[0]["episode_id"], **row}
 
 
-def _sha_file(path: str) -> str:
-    with open(path, "rb") as f:
-        return hashlib.sha256(f.read()).hexdigest()
-
-
 _CTX: Context | None = None
 
 
 def _init_worker(spec: str) -> None:
     global _CTX
     from harness.config import quiet_logs
+
     quiet_logs("ERROR")
     _CTX = Context.load(spec)
 
@@ -377,8 +422,9 @@ def trace_paths(runs: Sequence[Path], episode_ids) -> dict[str, str]:
                 out[eid] = str(p)
     missing = sorted(set(episode_ids) - set(out))
     if missing:
-        raise FileNotFoundError(f"{len(missing)} episodes have no trace in the run folders "
-                                f"(e.g. {missing[0]})")
+        raise FileNotFoundError(
+            f"{len(missing)} episodes have no trace in the run folders (e.g. {missing[0]})"
+        )
     return out
 
 
@@ -391,30 +437,39 @@ def tokenizer_spec(path: str) -> str:
     return spec
 
 
-def compute(runs: Sequence[Path], episode_ids, cache_dir: Path | None = None,
-            workers: int | None = None, log=print) -> pd.DataFrame:
+def compute(
+    runs: Sequence[Path],
+    episode_ids,
+    cache_dir: Path | None = None,
+    workers: int | None = None,
+    log=print,
+) -> pd.DataFrame:
     """Per-episode prefix counts for every episode id, reusing <cache_dir>/CACHE_FILE rows
     whose trace sha256 and CACHE_VERSION match."""
     paths = trace_paths(runs, list(episode_ids))
-    shas = {eid: _sha_file(p) for eid, p in paths.items()}
+    shas = {eid: sha256_file(p) for eid, p in paths.items()}
     cached = pd.DataFrame()
     cache_path = None if cache_dir is None else Path(cache_dir) / CACHE_FILE
     if cache_path is not None and cache_path.exists():
         old = pd.read_csv(cache_path)
-        ok = old["episode_id"].map(shas).eq(old["trace_sha256"]) & \
-            old["cache_version"].eq(CACHE_VERSION)
+        ok = old["episode_id"].map(shas).eq(old["trace_sha256"]) & old["cache_version"].eq(
+            CACHE_VERSION
+        )
         cached = old[ok].drop_duplicates("episode_id")
     todo = [(paths[e], shas[e]) for e in paths if e not in set(cached.get("episode_id", []))]
     rows = []
     if todo:
         spec = tokenizer_spec(todo[0][0])
         from harness import tokens
+
         if not tokens.PINNED.get(spec, spec).startswith("hf:"):
             # e.g. cl100k test runs: no model chat template to rebuild the prompts with
             raise FileNotFoundError(f"tokenizer {spec!r} has no Hugging Face chat template")
         n = workers or max(1, min(8, (os.cpu_count() or 2) - 1))
-        log(f"cache-aware cost: tokenizing the prompts of {len(todo)} episodes "
-            f"({len(paths) - len(todo)} cached) with {n} workers")
+        log(
+            f"cache-aware cost: tokenizing the prompts of {len(todo)} episodes "
+            f"({len(paths) - len(todo)} cached) with {n} workers"
+        )
         if n == 1:
             _init_worker(spec)
             rows = [_work(j) for j in todo]
@@ -429,6 +484,7 @@ def compute(runs: Sequence[Path], episode_ids, cache_dir: Path | None = None,
 
 
 # --- estimates -----------------------------------------------------------------------------------
+
 
 def attach(df: pd.DataFrame, counts: pd.DataFrame) -> pd.DataFrame:
     """df with the per-episode counts as cache_<column> columns (a copy)."""
@@ -468,23 +524,38 @@ def estimates(df: pd.DataFrame, W: stats.BootWeights) -> dict:
                 cond = l0 if p == "L0" else stats.Cond(p, rs)
                 lvl = stats.boot_ratio(sub, col, "success", cond, Ws)
                 lo, hi = lvl.ci()
-                row = {"scope": scope, "policy": p, "weighting": wname,
-                       "cached_weight": 1.0 if wname == PREREG else WEIGHTS[wname],
-                       "tps": _num(lvl.point), "tps_lo": _num(lo), "tps_hi": _num(hi),
-                       "diff": None, "diff_lo": None, "diff_hi": None, "p": None}
+                row = {
+                    "scope": scope,
+                    "policy": p,
+                    "weighting": wname,
+                    "cached_weight": 1.0 if wname == PREREG else WEIGHTS[wname],
+                    "tps": _num(lvl.point),
+                    "tps_lo": _num(lo),
+                    "tps_hi": _num(hi),
+                    "diff": None,
+                    "diff_lo": None,
+                    "diff_hi": None,
+                    "p": None,
+                }
                 if p != "L0":
                     dif = stats.contrast(sub, col, cond, l0, Ws, den="success")
                     dlo, dhi = dif.ci()
-                    row.update(diff=_num(dif.point), diff_lo=_num(dlo), diff_hi=_num(dhi),
-                               p=_num(dif.p_two_sided()))
+                    row.update(
+                        diff=_num(dif.point),
+                        diff_lo=_num(dlo),
+                        diff_hi=_num(dhi),
+                        p=_num(dif.p_two_sided()),
+                    )
                 mask = (sub["policy"] == p).to_numpy().copy()
                 if p != "L0":
                     mask &= np.isin(sub["r"].round(9).to_numpy(), [round(r, 9) for r in rs])
                 part = sub[mask]
-                prompt = (part["cache_agent_prompt_tokens"]
-                          + part["cache_summarizer_prompt_tokens"]).sum()
-                hit = (part["cache_agent_prompt_cached"]
-                       + part["cache_summarizer_prompt_cached"]).sum()
+                prompt = (
+                    part["cache_agent_prompt_tokens"] + part["cache_summarizer_prompt_tokens"]
+                ).sum()
+                hit = (
+                    part["cache_agent_prompt_cached"] + part["cache_summarizer_prompt_cached"]
+                ).sum()
                 row["hit_share"] = float(hit / prompt) if prompt else None
                 row["n_episodes"] = int(len(part))
                 rows.append(row)
@@ -495,23 +566,36 @@ def validation(counts: pd.DataFrame, df: pd.DataFrame) -> dict:
     """How well the rebuilt prompts match vLLM's counts, and that the per-episode token sums
     equal the evaluator's agent_tokens (episodes.csv)."""
     m = df[["episode_id", "agent_tokens"]].merge(counts, on="episode_id")
-    total = m[list(COUNT_COLUMNS)].drop(columns=["agent_prompt_cached",
-                                                 "summarizer_prompt_cached"]).sum(axis=1)
+    total = (
+        m[list(COUNT_COLUMNS)]
+        .drop(columns=["agent_prompt_cached", "summarizer_prompt_cached"])
+        .sum(axis=1)
+    )
     off = counts[["offset_min", "offset_max"]].dropna()
     soff = counts[["summarizer_offset_min", "summarizer_offset_max"]].dropna()
-    return {"n_episodes": int(len(counts)), "n_agent_calls": int(counts["n_priced_calls"].sum()),
-            "offset_min": _int(off["offset_min"].min()), "offset_max": _int(off["offset_max"].max()),
-            "summarizer_offset_min": _int(soff["summarizer_offset_min"].min()),
-            "summarizer_offset_max": _int(soff["summarizer_offset_max"].max()),
-            "token_mismatch_episodes": int((total != m["agent_tokens"]).sum())}
+    return {
+        "n_episodes": int(len(counts)),
+        "n_agent_calls": int(counts["n_priced_calls"].sum()),
+        "offset_min": _int(off["offset_min"].min()),
+        "offset_max": _int(off["offset_max"].max()),
+        "summarizer_offset_min": _int(soff["summarizer_offset_min"].min()),
+        "summarizer_offset_max": _int(soff["summarizer_offset_max"].max()),
+        "token_mismatch_episodes": int((total != m["agent_tokens"]).sum()),
+    }
 
 
 def _int(x):
     return None if x is None or (isinstance(x, float) and math.isnan(x)) else int(x)
 
 
-def run(df: pd.DataFrame, runs: Sequence[Path], W: stats.BootWeights, cache_dir: Path | None,
-        workers: int | None = None, log=print) -> dict | None:
+def run(
+    df: pd.DataFrame,
+    runs: Sequence[Path],
+    W: stats.BootWeights,
+    cache_dir: Path | None,
+    workers: int | None = None,
+    log=print,
+) -> dict | None:
     """The cache-aware cost document, or None (printed reason) when it cannot be computed."""
     t0 = time.perf_counter()
     try:
@@ -520,26 +604,32 @@ def run(df: pd.DataFrame, runs: Sequence[Path], W: stats.BootWeights, cache_dir:
         log(f"skip T22 (cache-aware cost): {type(e).__name__}: {e}")
         return None
     d = add_costs(attach(df, counts))
-    doc = {"description": "Descriptive sensitivity (fp4-35k.34), not a verdict: tokens per "
-                          "success when prefix-cache hits are discounted. See "
-                          "analysis/study/cache_cost.py for the method.",
-           "cache_hit": "longest common token prefix with the previous call's prompt of the "
-                        "same stream (agent / summarizer) in the same episode; prompts rebuilt "
-                        "with the model's chat template and the study tokenizer",
-           "weights": dict(WEIGHTS), "validation": validation(counts, df),
-           "estimates": estimates(d, W),
-           "bootstrap": {"n_boot": W.n_boot, "seed": W.seed}}
+    doc = {
+        "description": "Descriptive sensitivity (fp4-35k.34), not a verdict: tokens per "
+        "success when prefix-cache hits are discounted. See "
+        "analysis/study/cache_cost.py for the method.",
+        "cache_hit": "longest common token prefix with the previous call's prompt of the "
+        "same stream (agent / summarizer) in the same episode; prompts rebuilt "
+        "with the model's chat template and the study tokenizer",
+        "weights": dict(WEIGHTS),
+        "validation": validation(counts, df),
+        "estimates": estimates(d, W),
+        "bootstrap": {"n_boot": W.n_boot, "seed": W.seed},
+    }
     doc["runtime_s"] = round(time.perf_counter() - t0, 1)
     v = doc["validation"]
-    log(f"cache-aware cost: {v['n_episodes']} episodes, {v['n_agent_calls']} agent calls; "
+    log(
+        f"cache-aware cost: {v['n_episodes']} episodes, {v['n_agent_calls']} agent calls; "
         f"rendered - logged prompt tokens in [{v['offset_min']}, {v['offset_max']}] (agent), "
         f"[{v['summarizer_offset_min']}, {v['summarizer_offset_max']}] (summarizer); "
         f"{v['token_mismatch_episodes']} episodes whose token sum differs from agent_tokens; "
-        f"{doc['runtime_s']} s")
+        f"{doc['runtime_s']} s"
+    )
     return doc
 
 
 # --- outputs -------------------------------------------------------------------------------------
+
 
 def _k(x) -> str:
     """Thousands of tokens, 1 decimal, e.g. 212.6k (as the paper writes TPS)."""
@@ -551,20 +641,29 @@ def _k(x) -> str:
 def table(doc: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     raw = pd.DataFrame(doc["estimates"]["rows"])
     label = {PREREG: "PREREG (w=1)", **{k: f"cached x{w:g}" for k, w in WEIGHTS.items()}}
-    shown = pd.DataFrame({
-        "scope": raw["scope"], "policy": raw["policy"],
-        "weighting": raw["weighting"].map(label),
-        "TPS": [_k(x).replace(nb.MINUS, "-") for x in raw["tps"]],
-        "TPS 95% CI": [f"[{_k(a)}, {_k(b)}]".replace(nb.MINUS, "-")
-                       for a, b in zip(raw["tps_lo"], raw["tps_hi"])],
-        "vs L0": ["" if x is None or pd.isna(x) else _k(x).replace(nb.MINUS, "-")
-                  for x in raw["diff"]],
-        "vs L0 95% CI": ["" if a is None or pd.isna(a) else
-                         f"[{_k(a)}, {_k(b)}]".replace(nb.MINUS, "-")
-                         for a, b in zip(raw["diff_lo"], raw["diff_hi"])],
-        "cache hits": [f"{100 * x:.1f}%" if x is not None and not pd.isna(x) else ""
-                       for x in raw["hit_share"]],
-    })
+    shown = pd.DataFrame(
+        {
+            "scope": raw["scope"],
+            "policy": raw["policy"],
+            "weighting": raw["weighting"].map(label),
+            "TPS": [_k(x).replace(nb.MINUS, "-") for x in raw["tps"]],
+            "TPS 95% CI": [
+                f"[{_k(a)}, {_k(b)}]".replace(nb.MINUS, "-")
+                for a, b in zip(raw["tps_lo"], raw["tps_hi"])
+            ],
+            "vs L0": [
+                "" if x is None or pd.isna(x) else _k(x).replace(nb.MINUS, "-") for x in raw["diff"]
+            ],
+            "vs L0 95% CI": [
+                "" if a is None or pd.isna(a) else f"[{_k(a)}, {_k(b)}]".replace(nb.MINUS, "-")
+                for a, b in zip(raw["diff_lo"], raw["diff_hi"])
+            ],
+            "cache hits": [
+                f"{100 * x:.1f}%" if x is not None and not pd.isna(x) else ""
+                for x in raw["hit_share"]
+            ],
+        }
+    )
     return raw, shown
 
 
@@ -573,19 +672,22 @@ def write(doc: dict | None, out, tabs) -> list[Path]:
     if doc is None:
         return []
     from analysis.study import figures as fg
+
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     path = out / JSON
     path.write_text(json.dumps(doc, indent=2, allow_nan=False) + "\n")
     raw, shown = table(doc)
     ws = " and ".join(f"{w:g}" for w in WEIGHTS.values())
-    cap = (f"Cache-aware tokens per success (descriptive sensitivity, no verdict). PREREG: every "
-           f"prompt token counted (w=1). Cached x w: prompt tokens that repeat the previous "
-           f"call's exact token prefix in the same episode are priced at w = {ws} of an "
-           f"uncached token (assumed provider discounts); completion tokens at 1. L1-L4 "
-           f"r-pooled; vs L0 = paired difference; 95% CIs from the task-clustered bootstrap "
-           f"(seed {doc['bootstrap']['seed']}, {doc['bootstrap']['n_boot']} replicates). Cache "
-           f"hits = cached share of all prompt tokens.")
+    cap = (
+        f"Cache-aware tokens per success (descriptive sensitivity, no verdict). PREREG: every "
+        f"prompt token counted (w=1). Cached x w: prompt tokens that repeat the previous "
+        f"call's exact token prefix in the same episode are priced at w = {ws} of an "
+        f"uncached token (assumed provider discounts); completion tokens at 1. L1-L4 "
+        f"r-pooled; vs L0 = paired difference; 95% CIs from the task-clustered bootstrap "
+        f"(seed {doc['bootstrap']['seed']}, {doc['bootstrap']['n_boot']} replicates). Cache "
+        f"hits = cached share of all prompt tokens."
+    )
     return [path, *fg.write_table(raw, tabs, TABLE, caption=cap, display=shown)]
 
 
@@ -600,15 +702,18 @@ def _scope_suffix(scope: str) -> str:
 def macros(doc: dict | None, prefix: str = "") -> dict:
     """numbers.tex macros; the same names whatever the data, \\NA without a document.
 
-    PREREG metric (fills paper/fp4/missing-macros.tex): TPS<Pol> (all), TPSLZeroAirline,
+    PREREG metric (quoted in paper/fp4/main.tex): TPS<Pol> (all), TPSLZeroAirline,
       TPSLZeroRetail, TPSDiff<Pol>CI (policy - L0, r-pooled).
     Cache-aware, w in {Half: 0.5, Tenth: 0.1}: TPSCache<W><Pol>[<Domain>],
       TPSCache<W>Diff<Pol>[<Domain>] and ...CI, CacheHitShare<Pol> (percent of prompt tokens
       cached, all domains), CacheWeight<W>.
     """
     out: dict = {}
-    rows = {} if doc is None else {(r["scope"], r["policy"], r["weighting"]): r
-                                   for r in doc["estimates"]["rows"]}
+    rows = (
+        {}
+        if doc is None
+        else {(r["scope"], r["policy"], r["weighting"]): r for r in doc["estimates"]["rows"]}
+    )
 
     def add(name, value, what):
         nb._add(out, prefix + name, value, what, SECTION)
@@ -617,32 +722,55 @@ def macros(doc: dict | None, prefix: str = "") -> dict:
         return rows.get((scope, p, w)) or {}
 
     for wname, w in WEIGHTS.items():
-        add(f"CacheWeight{wname}", nb.NA if doc is None else f"{w:g}",
-            f"assumed price of a cached prompt token relative to an uncached one ({wname})")
+        add(
+            f"CacheWeight{wname}",
+            nb.NA if doc is None else f"{w:g}",
+            f"assumed price of a cached prompt token relative to an uncached one ({wname})",
+        )
     for p in ALL:
-        add(f"TPS{_pol(p)}", _k(get("all", p, PREREG).get("tps")),
-            f"TPS {p}, PREREG metric (agent tokens / successes), r-pooled")
+        add(
+            f"TPS{_pol(p)}",
+            _k(get("all", p, PREREG).get("tps")),
+            f"TPS {p}, PREREG metric (agent tokens / successes), r-pooled",
+        )
     for scope in ("airline", "retail"):
-        add(f"TPSLZero{_scope_suffix(scope)}", _k(get(scope, "L0", PREREG).get("tps")),
-            f"TPS L0, PREREG metric, {scope}")
+        add(
+            f"TPSLZero{_scope_suffix(scope)}",
+            _k(get(scope, "L0", PREREG).get("tps")),
+            f"TPS L0, PREREG metric, {scope}",
+        )
     for p in POLICIES:
         r = get("all", p, PREREG)
-        add(f"TPSDiff{_pol(p)}CI", nb.ci(r.get("diff_lo"), r.get("diff_hi"), _k),
-            f"TPS({p}) - TPS(L0), PREREG metric, r-pooled, 95% CI")
+        add(
+            f"TPSDiff{_pol(p)}CI",
+            nb.ci(r.get("diff_lo"), r.get("diff_hi"), _k),
+            f"TPS({p}) - TPS(L0), PREREG metric, r-pooled, 95% CI",
+        )
     for wname in WEIGHTS:
         for scope in SCOPES:
             sfx = _scope_suffix(scope)
             for p in ALL:
-                add(f"TPSCache{wname}{_pol(p)}{sfx}", _k(get(scope, p, wname).get("tps")),
-                    f"cache-aware TPS ({wname}), {p}, {scope}")
+                add(
+                    f"TPSCache{wname}{_pol(p)}{sfx}",
+                    _k(get(scope, p, wname).get("tps")),
+                    f"cache-aware TPS ({wname}), {p}, {scope}",
+                )
             for p in POLICIES:
                 r = get(scope, p, wname)
-                add(f"TPSCache{wname}Diff{_pol(p)}{sfx}", _k(r.get("diff")),
-                    f"cache-aware TPS ({wname}) {p} - L0, {scope}")
-                add(f"TPSCache{wname}Diff{_pol(p)}{sfx}CI",
+                add(
+                    f"TPSCache{wname}Diff{_pol(p)}{sfx}",
+                    _k(r.get("diff")),
+                    f"cache-aware TPS ({wname}) {p} - L0, {scope}",
+                )
+                add(
+                    f"TPSCache{wname}Diff{_pol(p)}{sfx}CI",
                     nb.ci(r.get("diff_lo"), r.get("diff_hi"), _k),
-                    f"cache-aware TPS ({wname}) {p} - L0, {scope}, 95% CI")
+                    f"cache-aware TPS ({wname}) {p} - L0, {scope}, 95% CI",
+                )
     for p in ALL:
-        add(f"CacheHitShare{_pol(p)}", nb.pct(get("all", p, PREREG).get("hit_share")),
-            f"share of {p}'s prompt tokens that are prefix-cache hits, percent")
+        add(
+            f"CacheHitShare{_pol(p)}",
+            nb.pct(get("all", p, PREREG).get("hit_share")),
+            f"share of {p}'s prompt tokens that are prefix-cache hits, percent",
+        )
     return out

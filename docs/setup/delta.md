@@ -26,8 +26,8 @@ sbatch --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),... slurm/<job>.sbatch
 ```
 The job then checks, before vLLM starts, that `~/ccb` is still at that commit (a prefix of 7+
 characters is enough) with no modified tracked files. If not, it prints `EXPECT_SHA guard:
-...` and exits 3 within seconds, so the mistake costs almost no SU. `make pilot`, `make sweep`
-and `make smoke` add it for you. Without `EXPECT_SHA` the jobs run as before (no check).
+...` and exits 3 within seconds, so the mistake costs almost no SU. `make pilot` and `make sweep`
+add it for you. Without `EXPECT_SHA` the jobs run as before (no check).
 
 ## 0. SSH that asks for Duo once (Mac, one time)
 
@@ -175,13 +175,13 @@ This takes 5–15 minutes and should end by printing `0.34.0`.
 - **Harmless warnings on the login node.** `Can't initialize NVML`,
   `No module named 'vllm._C'` (0.34 ships `_C_stable_libtorch.abi3.so` instead) and
   `FlashInfer kernels are disabled` all show up there. Check the FlashInfer warning again
-  in step 6, on a GPU.
+  in the first GPU job.
 - **Result on 2026-11-20:** GPU check job 24220517 found an A100-SXM4-40GB with driver
   595.71.05 (CUDA 13.2), and the compute node has internet access. The install got
   vllm 0.34.0, torch 2.14.0, transformers 5.22.2, triton 3.8.0 and flashinfer-python 0.7.3.
 
-Step 6 is the real test of whether it works on a GPU. If step 6 fails with a CUDA or driver
-error, stop and share the log.
+The first GPU job is the real test of whether it works on a GPU. If it fails with a CUDA or
+driver error, stop and share the log.
 
 ## 5. Model weights (Delta login node, one time)
 
@@ -205,72 +205,30 @@ downloaded on 2026-11-20:
 | Qwen/Qwen3-8B | `b968826d9c46dd6066d109eabc6255188de91218` |
 
 Jobs then run with `HF_HUB_OFFLINE=1`, so they never download and always load these
-revisions. The serve check prints the revision into its log.
+revisions. `server_info` in `slurm/serve_vllm.sh` writes the served revision to each job's
+`server.json`.
 
-## 6. Serve check (at most 35 min each; measured 3–4 min, about 0.1 SU each)
+## 6. Serve check (removed)
 
-```bash
-cd ~/ccb
-accounts
-sbatch --export=ALL,EXPECT_SHA=$(git rev-parse HEAD) slurm/serve_check.sbatch
-sbatch --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),PROFILE=qwen3-8b slurm/serve_check.sbatch
-fp4jobs watch
-```
-`fp4jobs watch` checks every 2 minutes and prints the end of each job's output when it
-finishes. To read the outputs again later:
-```bash
-tail -n 30 ~/ccb/slurm-fp4-serve-check-*.out
-```
-Pass: each file ends with `SERVE CHECK PASSED: qwen3.5-9b` (or `qwen3-8b`), right after a
-ping that shows `"ok": true` and a `get_order_details` tool call. If one fails, its server
-log is `~/ccb/vllm-<model>-<job number>.log`, for example
-`~/ccb/vllm-qwen3-8b-24300001.log`.
+Historical: the sweep ran on DeltaAI via `scripts/deltaai`; the A40 smoke/gate tooling was
+removed (git history `b3243116`).
 
-Measured on 2026-11-22 (A100-40GB, jobs 24358870 and 24359276; logs and numbers in
-`results/2026-11-22-serve-check/`): Qwen3-8B was ready after 165 s and Qwen3.5-9B after 225 s.
-The KV cache held 133,632 tokens for Qwen3-8B (3.3 full 40,960-token conversations at once)
-and 432,180 for Qwen3.5-9B (10.6). Qwen3-8B therefore runs out of KV cache first when many
-episodes run at once; the KV-cache check in the pilot runbook below (step 2b) shows whether that slows it.
-Delta allows one interactive job per user at a time, and interactive use lowers the
-account's fair-share priority for the jobs still queued.
+## 7. Smoke test (removed)
 
-## 7. Smoke test (at most 1 h 45 min; at most 0.9 SU on an A40, 1.75 SU on an A100)
-
-```bash
-cd ~/ccb && git pull
-accounts
-sbatch --export=ALL,EXPECT_SHA=$(git rev-parse HEAD) slurm/smoke.sbatch
-fp4jobs watch
-```
-If only one model passed step 6, run the smoke test with that model only, for example:
-```bash
-sbatch --export=ALL,EXPECT_SHA=$(git rev-parse HEAD),PROFILES=qwen3-8b slurm/smoke.sbatch
-```
-Results land in `~/ccb-results/smoke/` in a folder named after the job number. Each model
-folder has `smoke_summary.json` (read this first), `episodes.csv`, `server.txt` and
-`vllm.log`. The job folder also records the GPU, the git commit and the vLLM package list.
-
-Each model's run is limited to 35 minutes (`timeout 35m`). `episodes.csv` gets a row as each
-episode finishes. If the limit (or the job's time limit) stops the run, `smoke_summary.json`
-is still written from the episodes that finished, with `"partial": true` and
-`n_completed`/`n_planned`; `server.txt` then says `smoke run failed or timed out`. Gate G1
-accepts a partial summary, marks it as partial in its record, and uses its rates and
-projection only if at least 10 of the 20 planned episodes finished (`min_smoke_episodes`, a
-DRAFT threshold; with fewer, that model fails G1). Throughput is counted over the time up to
-the stop, so a partial run's projected cost is on the high side.
+Historical: the sweep ran on DeltaAI via `scripts/deltaai`; the A40 smoke/gate tooling was
+removed (git history `b3243116`).
 
 ## 8. Bring results back (Mac)
 
-Note (2026-11-26): the study's committed runs are not in `results/sweep/`; they are in dated folders such as `results/2026-11-25-core-qwen3.5-9b-seed2/` (list in `results/README.md`).
+Committed runs live in dated folders such as `results/2026-11-25-core-qwen3.5-9b-seed2/`
+(list in `results/README.md`).
 
 ```bash
 cd <repo>   # your local clone of this repo
-rsync -av delta:ccb-results/smoke/ results/smoke/
-rsync -av delta:ccb-results/env/ env/
-rsync -av delta:ccb-results/sweep/ results/sweep/     # after step 9
+rsync -av delta:ccb-results/sweep/core-qwen3.5-9b/ results/<run>/     # after step 9
 git status
 ```
-Then commit them on the Mac.
+Then commit it on the Mac.
 
 ## 9. Sweep (one seed per submission; 6 h per shard)
 
@@ -292,8 +250,7 @@ It must print `check OK: core-qwen3.5-9b: 1677 episodes ...`.
 **Size the shards from the pilot.** Let X be the pilot's throughput in episodes per
 GPU-hour on an A40, vLLM startup excluded: 20 ÷ the elapsed time on the pilot's last progress
 line (the `+h:mm:ss` after the clock time counts from the start of the run, after startup).
-If the pilot ran on an A100, X_A40 is not measured: use the A40/A100 ratio of the smoke tests
-if both GPUs were smoke-tested, otherwise ask before guessing. Then, for one seed (1,677
+If the pilot ran on an A100, X_A40 is not measured: ask before guessing. Then, for one seed (1,677
 episodes) with 6-hour jobs, of which about 4.5 h run episodes (startup and the 2,400 s stop
 margin take the rest):
 
@@ -335,13 +292,13 @@ slurm/sweep.sbatch`.
 - **Infrastructure failures (PREREG U14).** An episode gets at most 3 retryable attempts over
   all resubmissions; after that it is skipped and logged `exhausted` in `attempts.csv`, and
   its (task, seed) block is excluded from every condition.
-  `uv run python -m harness.sweep exhausted --out results/sweep/core-qwen3.5-9b` prints the
+  `uv run python -m harness.sweep exhausted --out results/<run>` prints the
   entries for `analysis/study/exclusions.json` (add them with a DEVIATIONS record);
   `make collect` reports their number.
 - **Half price.** Add `--partition=gpuA100x4-preempt,gpuA40x4-preempt`; a preempted shard
   resumes like a timed-out one.
 - **Progress and SU.** After the rsync in step 8:
-  `make collect RUN=results/sweep/core-qwen3.5-9b MODEL=qwen3.5-9b` prints episodes done per
+  `make collect RUN=results/<run> MODEL=qwen3.5-9b` prints episodes done per
   seed and the SU used (an estimate; `accounts` is the authority).
 - **Other seeds:** the same command with `SEEDS=2` (or `SEEDS=3`). Gate G3 (spec §11) no
   longer applies (PREREG A2, 2026-11-26). All three seeds ran on DeltaAI: seed 2 first, then
@@ -423,53 +380,7 @@ grep -hci "preempt" $L
   projected cost is too low. Report it with the G2 record; fewer workers (N_WORKERS=8) is
   the usual fix.
 
-**3. Bring it back (Mac).**
-```bash
-cd <repo>   # your local clone of this repo
-mkdir -p results/pilot
-rsync -av delta:ccb-results/sweep/pilot-qwen3.5-9b/ results/pilot/pilot-qwen3.5-9b/
-make collect RUN=results/pilot/pilot-qwen3.5-9b MANIFEST=manifests/pilot-qwen3.5-9b.json
-```
-`collect` prints `seed 0: 20/20 episodes done` and the SU used.
-
-**4. Grade, replay, gate (Mac, no GPU).** Put today's `accounts` balance after `--balance`
-(80 is an example):
-```bash
-make eval RUN=results/pilot/pilot-qwen3.5-9b
-uv run python -m harness.replay --traces results/pilot/pilot-qwen3.5-9b
-uv run python -m harness.gates g2 --run results/pilot/pilot-qwen3.5-9b --balance 80 --out results/pilot/pilot-qwen3.5-9b/gates/g2
-```
-- `replay` writes `results/pilot/pilot-qwen3.5-9b/replay/l0.json` (firing rate, request
-  before first fire) and `l0.first_fire.csv` (one row per firing episode, to hand-check).
-- `gates g2` prints the decision record and writes `gates/g2.md` and `gates/g2.json`. It
-  exits 0 when the pilot passes and 1 when it fails. A dagger (†) marks a threshold that
-  `analysis/study/PREREG.md` does not fix (proposed by `harness/gates.py`).
-- G2 also fails on any wall-clock timeout in the pilot (the record lists timeouts per
-  condition), and reads the canary from `results/pilot/pilot-qwen3.5-9b/canary/` (`--canary DIR`
-  for another place): it needs 13 complete canary episodes, 0 crashes and 0 summarizer
-  infrastructure failures (counted from the traces' `summarizer_call` records, since D39 keeps
-  them out of the episode's outcome). Model-side summarizer failures and canary timeouts are
-  shown as advisory warnings.
-- The SU figure comes from `run.json`, which counts the whole job including vLLM startup,
-  so the projected sweep cost is on the high side. To use another figure, add
-  `--pilot-su 0.6` (an example value).
-
-**5. Commit and send to Claude.**
-```bash
-git add results/pilot/pilot-qwen3.5-9b
-git commit -m "pilot: qwen3.5-9b seed 0 L0 (gate G2)"
-cat results/pilot/pilot-qwen3.5-9b/gates/g2.md
-```
-Paste into the chat: the `cat` output, the last 20 lines of the job's `.out` file, and the
-`accounts` line. If G2 failed, its "Next" list names the remedy:
-- **L0 accuracy below 40%:** run the pilot for the next model in spec §10 (D43). Its manifests
-  must be built first (`preflight/qwen3-8b.json` already exists).
-- **Firing rate or request-before-first-fire:** no GPU needed. The budget factor changes and
-  the replay is re-run on the same traces with `--budgets` pointing at the rebuilt file.
-  `harness/budgets.py` has no factor option yet, so ask Claude to add it first.
-- **Crash, overflow, timeout or missing episodes:** the sweep is blocked until the cause is
-  found. Send the `.out` file and `results/pilot/pilot-qwen3.5-9b/attempts.csv`.
-- **Canary missing, crashed or with summarizer infrastructure failures:** the sweep is
-  blocked. Send the `.out` file and the traces in `results/pilot/pilot-qwen3.5-9b/canary/episodes/`.
-
-**6. Size the sweep** from the pilot's throughput: step 9 ("Size the shards from the pilot").
+**After the job.** The pilot ran on 2026-11-24 and passed gate G2. Grading it used
+`harness/gates.py`, removed in the 2026-12-01 cleanup together with the pilot folder (D68);
+both are in git history at `b3243116`. Size the sweep from the pilot's throughput: step 9
+("Size the shards from the pilot").

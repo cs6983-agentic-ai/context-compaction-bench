@@ -19,6 +19,7 @@ Failures      40 failed episodes (success == 0 in eval/episodes.csv), 8 per poli
 Guidelines for annotators: analysis/annotate/GUIDELINES.md. No network, no LLM; τ² is imported
 lazily (sampling, sheets and κ are pure).
 """
+
 import csv
 import html
 import json
@@ -29,30 +30,62 @@ from pathlib import Path
 
 import numpy as np
 
-SEED = 20261207                       # as analysis/study/stats.weights
+SEED = 20261207  # as analysis/study/stats.weights
 
 # --------------------------------------------------------------------------- #
 # Leaf sample
 # --------------------------------------------------------------------------- #
-LEAF_LABELS = ("user", "tool", "both", "derived")       # provenance.INSTRUCTION_LABELS
+LEAF_LABELS = ("user", "tool", "both", "derived")  # provenance.INSTRUCTION_LABELS
 # Strata, mutually exclusive, first match wins; quotas sum to 150. Study population
 # (high-information leaves, 129 tasks): paraphrase 16, derived 14, user 14, both 134,
 # tool-fetched 25, tool-preload 855. The three small strata are taken whole; both is
 # oversampled ~3x and tool-fetched ~5x relative to tool-preload.
-LEAF_QUOTAS = {"paraphrase": 16, "derived": 14, "user": 14, "both": 46, "tool-fetched": 10,
-               "tool-preload": 50}
-LEAF_STRATA = tuple(LEAF_QUOTAS)
+LEAF_QUOTAS = {
+    "paraphrase": 16,
+    "derived": 14,
+    "user": 14,
+    "both": 46,
+    "tool-fetched": 10,
+    "tool-preload": 50,
+}
 YES_NO = ("yes", "no")
 
-LEAF_SHEET_COLUMNS = ["item_id", "domain", "task", "tool", "leaf", "value", "packet",
-                      "label", "paraphrase", "gold_defect", "notes"]
-LEAF_KEY_COLUMNS = ["item_id", "domain", "task", "gold_index", "tool", "leaf_index", "leaf",
-                    "arg", "value", "stratum", "label", "user_exact", "user_fuzzy",
-                    "in_tool_gold_reads", "in_tool", "tool_source", "low_info"]
+LEAF_SHEET_COLUMNS = [
+    "item_id",
+    "domain",
+    "task",
+    "tool",
+    "leaf",
+    "value",
+    "packet",
+    "label",
+    "paraphrase",
+    "gold_defect",
+    "notes",
+]
+LEAF_KEY_COLUMNS = [
+    "item_id",
+    "domain",
+    "task",
+    "gold_index",
+    "tool",
+    "leaf_index",
+    "leaf",
+    "arg",
+    "value",
+    "stratum",
+    "label",
+    "user_exact",
+    "user_fuzzy",
+    "in_tool_gold_reads",
+    "in_tool",
+    "tool_source",
+    "low_info",
+]
 
 
 def stratum(row: dict) -> str:
-    """The leaf's sampling stratum (LEAF_STRATA order, first match)."""
+    """The leaf's sampling stratum (LEAF_QUOTAS order, first match)."""
     if row["user_fuzzy"]:
         return "paraphrase"
     if row["label"] in ("derived", "user", "both"):
@@ -67,7 +100,7 @@ def allocate(available: dict, quotas: dict) -> dict:
     short = sum(quotas.values()) - sum(take.values())
     for _ in range(short):
         left = {k: available.get(k, 0) - take[k] for k in quotas}
-        best = max(quotas, key=lambda k: left[k])        # max keeps the first of equals
+        best = max(quotas, key=lambda k: left[k])  # max keeps the first of equals
         if left[best] <= 0:
             break
         take[best] += 1
@@ -100,8 +133,9 @@ def sample_leaves(rows: list, quotas: dict = None, seed: int = SEED) -> list[dic
     information leaves are dropped. Returns copies with `stratum` and `item_id` (L001...,
     in shuffled order); deterministic in (rows as a set, quotas, seed)."""
     quotas = LEAF_QUOTAS if quotas is None else quotas
-    pool = sorted((dict(r, stratum=stratum(r)) for r in rows if not r["low_info"]),
-                  key=leaf_sort_key)
+    pool = sorted(
+        (dict(r, stratum=stratum(r)) for r in rows if not r["low_info"]), key=leaf_sort_key
+    )
     out = stratified_sample(pool, lambda r: r["stratum"], quotas, random.Random(seed))
     width = max(3, len(str(len(out))))
     for i, r in enumerate(out, start=1):
@@ -140,9 +174,18 @@ def _value_text(v) -> str:
 def write_leaf_sheets(sample: list, out) -> None:
     """out/annotators/sheet.csv (blind; label columns empty) and out/key.csv (labeler)."""
     out = Path(out)
-    sheet = [{"item_id": r["item_id"], "domain": r["domain"], "task": r["task"],
-              "tool": r["tool"], "leaf": r["leaf"], "value": _value_text(r["value"]),
-              "packet": f"packets/{r['item_id']}.html"} for r in sample]
+    sheet = [
+        {
+            "item_id": r["item_id"],
+            "domain": r["domain"],
+            "task": r["task"],
+            "tool": r["tool"],
+            "leaf": r["leaf"],
+            "value": _value_text(r["value"]),
+            "packet": f"packets/{r['item_id']}.html",
+        }
+        for r in sample
+    ]
     write_csv(out / "annotators" / "sheet.csv", LEAF_SHEET_COLUMNS, sheet)
     key = [dict(r, value=_value_text(r["value"])) for r in sample]
     write_csv(out / "key.csv", LEAF_KEY_COLUMNS, key)
@@ -181,10 +224,12 @@ def esc(x) -> str:
 
 
 def page(title: str, body: str) -> str:
-    return ("<!doctype html>\n<html lang=\"en\"><head><meta charset=\"utf-8\">"
-            "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">"
-            f"<title>{esc(title)}</title><style>{CSS}</style></head>\n<body>\n{body}\n"
-            "</body></html>\n")
+    return (
+        '<!doctype html>\n<html lang="en"><head><meta charset="utf-8">'
+        '<meta name="viewport" content="width=device-width, initial-scale=1">'
+        f"<title>{esc(title)}</title><style>{CSS}</style></head>\n<body>\n{body}\n"
+        "</body></html>\n"
+    )
 
 
 def _json(obj) -> str:
@@ -204,26 +249,42 @@ def _call(name: str, args) -> str:
 
 
 def _type(v) -> str:
-    return ("boolean" if isinstance(v, bool) else "number" if isinstance(v, (int, float))
-            else "string" if isinstance(v, str) else type(v).__name__)
+    return (
+        "boolean"
+        if isinstance(v, bool)
+        else "number"
+        if isinstance(v, (int, float))
+        else "string"
+        if isinstance(v, str)
+        else type(v).__name__
+    )
 
 
 # --------------------------------------------------------------------------- #
 # Leaf packets
 # --------------------------------------------------------------------------- #
-INSTRUCTION_FIELDS = (("reason_for_call", "Reason for call"), ("known_info", "Known info"),
-                      ("unknown_info", "Unknown info"),
-                      ("task_instructions", "Task instructions"))
+INSTRUCTION_FIELDS = (
+    ("reason_for_call", "Reason for call"),
+    ("known_info", "Known info"),
+    ("unknown_info", "Unknown info"),
+    ("task_instructions", "Task instructions"),
+)
 SECTIONS = {
-    "preload": ("Preloaded records",
-                "Read for the agent before the conversation starts (the customer's profile and "
-                "every reservation / order with its products), in this order."),
-    "gold": ("Records read along the gold trajectory",
-             "The reads of the reference solution, run in order on the task's database; the "
-             "gold writes between them are executed (marked below) and change later reads."),
-    "search": ("Flight searches",
-               "Airline only: direct and one-stop searches the agent may run for the flights "
-               "of the gold writes (every pair of the legs' airports, every leg date)."),
+    "preload": (
+        "Preloaded records",
+        "Read for the agent before the conversation starts (the customer's profile and "
+        "every reservation / order with its products), in this order.",
+    ),
+    "gold": (
+        "Records read along the gold trajectory",
+        "The reads of the reference solution, run in order on the task's database; the "
+        "gold writes between them are executed (marked below) and change later reads.",
+    ),
+    "search": (
+        "Flight searches",
+        "Airline only: direct and one-stop searches the agent may run for the flights "
+        "of the gold writes (every pair of the legs' airports, every leg date).",
+    ),
 }
 
 
@@ -255,8 +316,14 @@ def reachable_outputs(domain: str, task) -> list[dict]:
 
     def read(env, section, name, args):
         try:
-            out.append({"section": section, "tool": name, "arguments": args,
-                        "output": t.read_tool_output(env, name, args)})
+            out.append(
+                {
+                    "section": section,
+                    "tool": name,
+                    "arguments": args,
+                    "output": t.read_tool_output(env, name, args),
+                }
+            )
         except ValueError:
             pass
 
@@ -265,10 +332,12 @@ def reachable_outputs(domain: str, task) -> list[dict]:
     env = t.fresh_environment(domain)
     for a in task.evaluation_criteria.actions or []:
         if a.name in writes:
-            env.get_response(ToolCall(id="w", name=a.name, arguments=a.arguments,
-                                      requestor="assistant"))
-            out.append({"section": "gold", "tool": a.name, "arguments": a.arguments,
-                        "output": None})
+            env.get_response(
+                ToolCall(id="w", name=a.name, arguments=a.arguments, requestor="assistant")
+            )
+            out.append(
+                {"section": "gold", "tool": a.name, "arguments": a.arguments, "output": None}
+            )
         elif a.name not in p.NOT_READS:
             read(env, "gold", a.name, a.arguments)
     env = t.fresh_environment(domain)
@@ -279,7 +348,7 @@ def reachable_outputs(domain: str, task) -> list[dict]:
         for name, args in p._search_calls(task, env.tools.db):
             read(env, "search", name, args)
     order = {s: i for i, s in enumerate(SECTIONS)}
-    return sorted(out, key=lambda o: order[o["section"]])       # stable within a section
+    return sorted(out, key=lambda o: order[o["section"]])  # stable within a section
 
 
 def _records_html(outputs: list) -> str:
@@ -293,8 +362,10 @@ def _records_html(outputs: list) -> str:
             if o["output"] is None:
                 parts.append(f"<h3>{n}. write executed: {_call(o['tool'], o['arguments'])}</h3>")
             else:
-                parts.append(f"<h3>{n}. {_call(o['tool'], o['arguments'])}</h3>"
-                             f"<pre>{esc(pretty(o['output']))}</pre>")
+                parts.append(
+                    f"<h3>{n}. {_call(o['tool'], o['arguments'])}</h3>"
+                    f"<pre>{esc(pretty(o['output']))}</pre>"
+                )
     return "\n".join(parts)
 
 
@@ -319,19 +390,20 @@ def leaf_packet(item: dict, instructions: list, write: dict, outputs: list) -> s
     rows = "".join(
         f"<tr{mark.get(i, '')}><td>{i}</td><td><code>{esc(lf.path)}"
         f"</code></td><td><code>{esc(_json(lf.gold))}</code></td></tr>"
-        for i, lf in enumerate(leaves))
+        for i, lf in enumerate(leaves)
+    )
     v = item["value"]
-    body = f"""<h1>Leaf {esc(item['item_id'])}</h1>
-<p class="muted">{esc(item['domain'])} task {esc(item['task'])}. Label this one value in
-<code>sheet.csv</code> (row {esc(item['item_id'])}): <b>label</b> = user / tool / both / derived,
+    body = f"""<h1>Leaf {esc(item["item_id"])}</h1>
+<p class="muted">{esc(item["domain"])} task {esc(item["task"])}. Label this one value in
+<code>sheet.csv</code> (row {esc(item["item_id"])}): <b>label</b> = user / tool / both / derived,
 <b>paraphrase</b> = yes / no. See GUIDELINES.md. Use your browser's find (Ctrl/Cmd-F) to search
 the instructions and records.</p>
 <section id="value"><h2>The value</h2>
 <p class="big"><code>{esc(_value_text(v))}</code></p>
-<p>type: {esc(_type(v))}; argument <code>{esc(item['leaf'])}</code> of
-<code>{esc(item['tool'])}</code></p></section>
+<p>type: {esc(_type(v))}; argument <code>{esc(item["leaf"])}</code> of
+<code>{esc(item["tool"])}</code></p></section>
 <section id="write"><h2>The gold write</h2>
-<p>{_call(write['name'], write['arguments'])}</p>
+<p>{_call(write["name"], write["arguments"])}</p>
 <table><tr><th>#</th><th>leaf</th><th>gold value</th></tr>{rows}</table></section>
 <section id="instructions"><h2>Customer instructions</h2>
 <p class="note">What the simulated customer is told. τ²'s simulated "today" is 2024-05-15, so
@@ -369,8 +441,9 @@ def _write_json(path, obj) -> None:
     _write_text(path, json.dumps(obj, indent=2, ensure_ascii=False) + "\n")
 
 
-def build_leaf_sample(out, seed: int = SEED, quotas: dict = None,
-                      domains=("airline", "retail")) -> dict:
+def build_leaf_sample(
+    out, seed: int = SEED, quotas: dict = None, domains=("airline", "retail")
+) -> dict:
     """Write the leaf sample to `out`: annotators/{sheet.csv, packets/*.html, GUIDELINES.md}
     (send this folder), key.csv (keep: automatic labels) and manifest.json. Returns the
     manifest."""
@@ -386,17 +459,27 @@ def build_leaf_sample(out, seed: int = SEED, quotas: dict = None,
         if k not in cache:
             cache[k] = (instruction_parts(task), reachable_outputs(item["domain"], task))
         parts, outputs = cache[k]
-        _write_text(out / "annotators" / "packets" / f"{item['item_id']}.html",
-                    leaf_packet(item, parts, gold[item["gold_index"]], outputs))
+        _write_text(
+            out / "annotators" / "packets" / f"{item['item_id']}.html",
+            leaf_packet(item, parts, gold[item["gold_index"]], outputs),
+        )
     if GUIDELINES.exists():
         _write_text(out / "annotators" / "GUIDELINES.md", GUIDELINES.read_text(encoding="utf-8"))
     high = [r for r in rows if not r["low_info"]]
     available = Counter(stratum(r) for r in high)
     drawn = Counter(r["stratum"] for r in sample)
-    manifest = {"kind": "leaves", "seed": seed, "domains": list(domains),
-                "n_tasks": len(tasks), "n_leaves": len(rows), "n_high_info": len(high),
-                "quotas": dict(quotas), "available": {s: available.get(s, 0) for s in quotas},
-                "drawn": {s: drawn.get(s, 0) for s in quotas}, "n_items": len(sample)}
+    manifest = {
+        "kind": "leaves",
+        "seed": seed,
+        "domains": list(domains),
+        "n_tasks": len(tasks),
+        "n_leaves": len(rows),
+        "n_high_info": len(high),
+        "quotas": dict(quotas),
+        "available": {s: available.get(s, 0) for s in quotas},
+        "drawn": {s: drawn.get(s, 0) for s in quotas},
+        "n_items": len(sample),
+    }
     _write_json(out / "manifest.json", manifest)
     return manifest
 
@@ -408,27 +491,54 @@ def build_leaf_sample(out, seed: int = SEED, quotas: dict = None,
 # failed episode (the first error that made it fail), an optional secondary code, and a
 # separate context_loss flag for the mechanism the study is about.
 FAILURE_CODES = {
-    "F01": ("request-dropped", "a requested change was never attempted: the agent forgot, "
-                               "ignored or misunderstood part of the request (a missing write)"),
-    "F02": ("wrong-record", "the right action on the wrong record: another order, reservation "
-                            "or user of the same customer"),
-    "F03": ("wrong-record-value", "an argument copied wrongly from a record the agent saw or "
-                                  "could fetch (item variant, payment method, flight number)"),
-    "F04": ("wrong-dialogue-value", "an argument the customer stated is wrong (address, date, "
-                                    "name, choice between options)"),
+    "F01": (
+        "request-dropped",
+        "a requested change was never attempted: the agent forgot, "
+        "ignored or misunderstood part of the request (a missing write)",
+    ),
+    "F02": (
+        "wrong-record",
+        "the right action on the wrong record: another order, reservation "
+        "or user of the same customer",
+    ),
+    "F03": (
+        "wrong-record-value",
+        "an argument copied wrongly from a record the agent saw or "
+        "could fetch (item variant, payment method, flight number)",
+    ),
+    "F04": (
+        "wrong-dialogue-value",
+        "an argument the customer stated is wrong (address, date, name, choice between options)",
+    ),
     "F05": ("wrong-derived-value", "a computed argument is wrong (amount, count, total)"),
-    "F06": ("invented-value", "an argument found nowhere in the dialogue or any record "
-                              "(a hallucinated ID or value)"),
-    "F07": ("unrequested-write", "a write the customer did not ask for, or one the policy "
-                                 "forbids, or a write made without the required confirmation"),
-    "F08": ("write-error-unrecovered", "a write call returned an error and the agent gave up "
-                                       "or retried wrongly"),
-    "F09": ("premature-end", "the episode ended before the work was done: step cap, empty "
-                             "reply, context overflow, transfer to a human, early goodbye"),
-    "F10": ("simulator-error", "the simulated customer broke its instructions (wrong info, "
-                               "stopped early, changed the request) so the gold was unreachable"),
-    "F11": ("gold-or-task-defect", "the gold write cannot be produced by an agent following the "
-                                   "instructions and policy (candidate exclusion, PREREG §11.3)"),
+    "F06": (
+        "invented-value",
+        "an argument found nowhere in the dialogue or any record (a hallucinated ID or value)",
+    ),
+    "F07": (
+        "unrequested-write",
+        "a write the customer did not ask for, or one the policy "
+        "forbids, or a write made without the required confirmation",
+    ),
+    "F08": (
+        "write-error-unrecovered",
+        "a write call returned an error and the agent gave up or retried wrongly",
+    ),
+    "F09": (
+        "premature-end",
+        "the episode ended before the work was done: step cap, empty "
+        "reply, context overflow, transfer to a human, early goodbye",
+    ),
+    "F10": (
+        "simulator-error",
+        "the simulated customer broke its instructions (wrong info, "
+        "stopped early, changed the request) so the gold was unreachable",
+    ),
+    "F11": (
+        "gold-or-task-defect",
+        "the gold write cannot be produced by an agent following the "
+        "instructions and policy (candidate exclusion, PREREG §11.3)",
+    ),
 }
 CONTEXT_LOSS = ("yes", "no", "unclear")
 
@@ -436,34 +546,55 @@ CONTEXT_LOSS = ("yes", "no", "unclear")
 # --------------------------------------------------------------------------- #
 # Label sheets, Cohen's κ, adjudication
 # --------------------------------------------------------------------------- #
-TARGET_KAPPA = 0.8              # Artstein & Poesio (2008); FP2 §2.5
+TARGET_KAPPA = 0.8  # Artstein & Poesio (2008); FP2 §2.5
 LABELER = "labeler"
 ALL = "(all)"
 # Per kind: scored columns (κ) with allowed values, blank defaults, optional validated
 # columns, free columns, and the context copied to the adjudication sheet.
 KINDS = {
-    "leaves": {"scored": {"label": LEAF_LABELS, "paraphrase": YES_NO},
-               "blank": {"paraphrase": "no"}, "optional": {"gold_defect": YES_NO},
-               "free": ["gold_defect", "notes"],
-               "context": ["domain", "task", "tool", "leaf", "value", "packet"]},
-    "failures": {"scored": {"code": tuple(FAILURE_CODES), "context_loss": CONTEXT_LOSS},
-                 "blank": {}, "optional": {"secondary_code": tuple(FAILURE_CODES),
-                                           "gold_defect": YES_NO},
-                 "free": ["secondary_code", "gold_defect", "notes"],
-                 "context": ["episode_id", "domain", "task", "policy", "r", "packet", "viewer"]},
+    "leaves": {
+        "scored": {"label": LEAF_LABELS, "paraphrase": YES_NO},
+        "blank": {"paraphrase": "no"},
+        "optional": {"gold_defect": YES_NO},
+        "free": ["gold_defect", "notes"],
+        "context": ["domain", "task", "tool", "leaf", "value", "packet"],
+    },
+    "failures": {
+        "scored": {"code": tuple(FAILURE_CODES), "context_loss": CONTEXT_LOSS},
+        "blank": {},
+        "optional": {"secondary_code": tuple(FAILURE_CODES), "gold_defect": YES_NO},
+        "free": ["secondary_code", "gold_defect", "notes"],
+        "context": ["episode_id", "domain", "task", "policy", "r", "packet", "viewer"],
+    },
 }
 KIND_BY_COLUMN = {"label": "leaves", "code": "failures"}
-KAPPA_COLUMNS = ["pair", "rater_1", "rater_2", "column", "category", "n", "n_rater_1",
-                 "n_rater_2", "agree", "kappa", "ci_lo", "ci_hi", "n_boot", "n_boot_undefined",
-                 "below_target"]
+KAPPA_COLUMNS = [
+    "pair",
+    "rater_1",
+    "rater_2",
+    "column",
+    "category",
+    "n",
+    "n_rater_1",
+    "n_rater_2",
+    "agree",
+    "kappa",
+    "ci_lo",
+    "ci_hi",
+    "n_boot",
+    "n_boot_undefined",
+    "below_target",
+]
 # D59: 95% percentile bootstrap CI of every κ over the items (resampled with replacement, the
 # same replicates for every pair and category); replicates with undefined κ are dropped from the
 # percentiles and counted.
 N_BOOT_KAPPA = 2000
 BOOT_SEED = SEED
 CI_LEVEL = 0.95
-D59_ACTION = ("D59: report κ with its 95% CI, caveat every result that uses the category, "
-              "sensitivity with the adjudicated labels (no full hand-labelling)")
+D59_ACTION = (
+    "D59: report κ with its 95% CI, caveat every result that uses the category, "
+    "sensitivity with the adjudicated labels (no full hand-labelling)"
+)
 MANIFEST = Path(__file__).parent / "labels" / "leaves" / "manifest.json"
 _ALIASES = {"y": "yes", "n": "no", "true": "yes", "false": "no"}
 
@@ -472,7 +603,7 @@ def _norm(value: str, allowed: tuple) -> str:
     v = (value or "").strip()
     if not v:
         return ""
-    if allowed and allowed[0][:1].isupper():          # code ids: F01
+    if allowed and allowed[0][:1].isupper():  # code ids: F01
         v = v.split()[0].rstrip(":,.").upper()
     else:
         v = v.lower()
@@ -492,7 +623,7 @@ def rater_name(path) -> str:
     stem = Path(path).stem
     for kind in KINDS:
         if stem.startswith(kind + "_"):
-            return stem[len(kind) + 1:]
+            return stem[len(kind) + 1 :]
     return stem
 
 
@@ -519,18 +650,23 @@ def read_sheet(path, kind: str = None) -> tuple[str, dict]:
             r[col] = v
         out[r["item_id"]] = r
     if bad:
-        raise ValueError(f"{path}: missing or invalid values (allowed: "
-                         f"{ {c: list(a) for c, a in spec['scored'].items()} }): "
-                         + "; ".join(bad))
+        raise ValueError(
+            f"{path}: missing or invalid values (allowed: "
+            f"{ {c: list(a) for c, a in spec['scored'].items()} }): " + "; ".join(bad)
+        )
     return kind, out
 
 
 def read_key(path) -> dict:
     """Labeler rows of a leaf key.csv as rater rows: label, paraphrase (user_fuzzy)."""
-    return {r["item_id"]: {"item_id": r["item_id"], "label": r["label"],
-                           "paraphrase": "yes" if r["user_fuzzy"] in ("True", "true", "1")
-                           else "no"}
-            for r in read_csv(path)}
+    return {
+        r["item_id"]: {
+            "item_id": r["item_id"],
+            "label": r["label"],
+            "paraphrase": "yes" if r["user_fuzzy"] in ("True", "true", "1") else "no",
+        }
+        for r in read_csv(path)
+    }
 
 
 def load_raters(paths: list, key=None, names: list = None) -> dict:
@@ -551,8 +687,9 @@ def load_raters(paths: list, key=None, names: list = None) -> dict:
             raise ValueError("--key is the leaf sample's key.csv; other kinds have no labeler")
         raters[LABELER] = read_key(key)
     items = set().union(*(set(r) for r in raters.values()))
-    missing = [f"{n}: {', '.join(sorted(items - set(r)))}" for n, r in raters.items()
-               if items - set(r)]
+    missing = [
+        f"{n}: {', '.join(sorted(items - set(r)))}" for n, r in raters.items() if items - set(r)
+    ]
     if missing:
         raise ValueError("items missing from a sheet: " + "; ".join(missing))
     return {"_kind": kinds.pop(), **raters}
@@ -577,12 +714,12 @@ def _raters(raters: dict) -> list:
 def pairs(names: list) -> list[tuple[str, str]]:
     """Annotator pairs first, then each annotator against the labeler."""
     ann = [n for n in names if n != LABELER]
-    out = [(x, y) for i, x in enumerate(ann) for y in ann[i + 1:]]
+    out = [(x, y) for i, x in enumerate(ann) for y in ann[i + 1 :]]
     return out + ([(x, LABELER) for x in ann] if LABELER in names else [])
 
 
 def _below(k: float) -> bool:
-    return k != k or k < TARGET_KAPPA - 1e-9          # NaN counts as below (conservative)
+    return k != k or k < TARGET_KAPPA - 1e-9  # NaN counts as below (conservative)
 
 
 def bootstrap_indices(n: int, n_boot: int = N_BOOT_KAPPA, seed: int = BOOT_SEED) -> np.ndarray:
@@ -612,12 +749,16 @@ def kappa_ci(ks: np.ndarray, level: float = CI_LEVEL) -> tuple[float, float, int
     if not len(ok):
         return float("nan"), float("nan"), len(ks)
     tail = (1 - level) / 2 * 100
-    return (float(np.percentile(ok, tail)), float(np.percentile(ok, 100 - tail)),
-            int(len(ks) - len(ok)))
+    return (
+        float(np.percentile(ok, tail)),
+        float(np.percentile(ok, 100 - tail)),
+        int(len(ks) - len(ok)),
+    )
 
 
-def agreement(raters: dict, kind: str = None, n_boot: int = N_BOOT_KAPPA,
-              seed: int = BOOT_SEED) -> list[dict]:
+def agreement(
+    raters: dict, kind: str = None, n_boot: int = N_BOOT_KAPPA, seed: int = BOOT_SEED
+) -> list[dict]:
     """κ rows (KAPPA_COLUMNS) for every pair and scored column: the overall K×K κ (category
     "(all)") and, for columns with more than two values, one-vs-rest κ per category; each with
     its percentile bootstrap CI (n_boot replicates of the items, shared by every row; n_boot 0:
@@ -633,19 +774,41 @@ def agreement(raters: dict, kind: str = None, n_boot: int = N_BOOT_KAPPA,
             b = [raters[y][i][col] for i in items]
             cats = [(ALL, allowed, a, b)]
             if len(allowed) > 2:
-                cats += [(c, ("yes", "no"), ["yes" if v == c else "no" for v in a],
-                          ["yes" if v == c else "no" for v in b]) for c in allowed]
+                cats += [
+                    (
+                        c,
+                        ("yes", "no"),
+                        ["yes" if v == c else "no" for v in a],
+                        ["yes" if v == c else "no" for v in b],
+                    )
+                    for c in allowed
+                ]
             for cat, labels, a2, b2 in cats:
                 k = _kappa(a2, b2, labels)
-                lo, hi, und = (kappa_ci(kappa_replicates(a2, b2, labels, idx)) if n_boot
-                               else (float("nan"), float("nan"), 0))
-                rows.append({"pair": f"{x}-{y}", "rater_1": x, "rater_2": y, "column": col,
-                             "category": cat, "n": len(items),
-                             "n_rater_1": None if cat == ALL else a2.count("yes"),
-                             "n_rater_2": None if cat == ALL else b2.count("yes"),
-                             "agree": sum(u == v for u, v in zip(a2, b2)) / len(items),
-                             "kappa": k, "ci_lo": lo, "ci_hi": hi, "n_boot": n_boot,
-                             "n_boot_undefined": und, "below_target": _below(k)})
+                lo, hi, und = (
+                    kappa_ci(kappa_replicates(a2, b2, labels, idx))
+                    if n_boot
+                    else (float("nan"), float("nan"), 0)
+                )
+                rows.append(
+                    {
+                        "pair": f"{x}-{y}",
+                        "rater_1": x,
+                        "rater_2": y,
+                        "column": col,
+                        "category": cat,
+                        "n": len(items),
+                        "n_rater_1": None if cat == ALL else a2.count("yes"),
+                        "n_rater_2": None if cat == ALL else b2.count("yes"),
+                        "agree": sum(u == v for u, v in zip(a2, b2)) / len(items),
+                        "kappa": k,
+                        "ci_lo": lo,
+                        "ci_hi": hi,
+                        "n_boot": n_boot,
+                        "n_boot_undefined": und,
+                        "below_target": _below(k),
+                    }
+                )
     return rows
 
 
@@ -655,8 +818,12 @@ def _binary_columns() -> set:
 
 def _flag_rows(rows: list, labeler_pairs: bool) -> list[dict]:
     binary = _binary_columns()
-    keep = [r for r in rows if r["pair"].endswith("-" + LABELER) == labeler_pairs
-            and (r["category"] != ALL or r["column"] in binary)]
+    keep = [
+        r
+        for r in rows
+        if r["pair"].endswith("-" + LABELER) == labeler_pairs
+        and (r["category"] != ALL or r["column"] in binary)
+    ]
     order = []
     for r in keep:
         if (r["column"], r["category"]) not in order:
@@ -665,12 +832,18 @@ def _flag_rows(rows: list, labeler_pairs: bool) -> list[dict]:
     for col, cat in order:
         rs = [r for r in keep if (r["column"], r["category"]) == (col, cat)]
         if any(_below(r["kappa"]) for r in rs):
-            out.append({"column": col, "category": cat,
-                        "kappas": {r["pair"]: _json_float(r["kappa"]) for r in rs},
-                        "ci": {r["pair"]: [_json_float(r.get("ci_lo")),
-                                           _json_float(r.get("ci_hi"))] for r in rs},
-                        "n_boot_undefined": {r["pair"]: r.get("n_boot_undefined")
-                                             for r in rs}})
+            out.append(
+                {
+                    "column": col,
+                    "category": cat,
+                    "kappas": {r["pair"]: _json_float(r["kappa"]) for r in rs},
+                    "ci": {
+                        r["pair"]: [_json_float(r.get("ci_lo")), _json_float(r.get("ci_hi"))]
+                        for r in rs
+                    },
+                    "n_boot_undefined": {r["pair"]: r.get("n_boot_undefined") for r in rs},
+                }
+            )
     return out
 
 
@@ -703,8 +876,9 @@ def adjudication(raters: dict, kind: str = None) -> list[dict]:
     for item in sorted(raters[names[0]]):
         why = []
         for col in spec["scored"]:
-            diff = [f"{x}-{y}" for x, y in pairs(names)
-                    if raters[x][item][col] != raters[y][item][col]]
+            diff = [
+                f"{x}-{y}" for x, y in pairs(names) if raters[x][item][col] != raters[y][item][col]
+            ]
             if diff:
                 why.append(f"{col}: {', '.join(diff)}")
         if any(raters[n][item].get("gold_defect") == "yes" for n in ann):
@@ -731,11 +905,17 @@ def adjudication_columns(raters: dict, kind: str = None) -> list:
     spec = KINDS[kind]
     names = _raters(raters)
     ann = [n for n in names if n != LABELER]
-    return (["item_id", *spec["context"]]
-            + [f"{n}_{c}" for c in spec["scored"] for n in names]
-            + [f"{n}_{c}" for c in spec["free"] for n in ann]
-            + ["disagreement", *[f"adjudicated_{c}" for c in spec["scored"]],
-               "adjudicator", "rationale"])
+    return (
+        ["item_id", *spec["context"]]
+        + [f"{n}_{c}" for c in spec["scored"] for n in names]
+        + [f"{n}_{c}" for c in spec["free"] for n in ann]
+        + [
+            "disagreement",
+            *[f"adjudicated_{c}" for c in spec["scored"]],
+            "adjudicator",
+            "rationale",
+        ]
+    )
 
 
 def final_labels(raters: dict, adjudicated, kind: str = None) -> dict:
@@ -771,9 +951,21 @@ def final_labels(raters: dict, adjudicated, kind: str = None) -> dict:
     return out
 
 
-HUMAN_LABEL_COLUMNS = ["item_id", "domain", "task", "gold_index", "tool", "leaf_index", "leaf",
-                       "value", "stratum", "labeler_label", "labeler_paraphrase", "human_label",
-                       "human_paraphrase"]
+HUMAN_LABEL_COLUMNS = [
+    "item_id",
+    "domain",
+    "task",
+    "gold_index",
+    "tool",
+    "leaf_index",
+    "leaf",
+    "value",
+    "stratum",
+    "labeler_label",
+    "labeler_paraphrase",
+    "human_label",
+    "human_paraphrase",
+]
 
 
 def human_label_rows(final: dict, key_rows: list) -> list[dict]:
@@ -786,20 +978,45 @@ def human_label_rows(final: dict, key_rows: list) -> list[dict]:
     out = []
     for item in sorted(final):
         k = labeler[item]
-        out.append({"item_id": item, **{c: k[c] for c in ("domain", "task", "gold_index", "tool",
-                                                          "leaf_index", "leaf", "value",
-                                                          "stratum")},
-                    "labeler_label": k["label"],
-                    "labeler_paraphrase": "yes" if str(k["user_fuzzy"]).lower() in
-                    ("true", "1") else "no",
-                    "human_label": final[item]["label"],
-                    "human_paraphrase": final[item]["paraphrase"]})
+        out.append(
+            {
+                "item_id": item,
+                **{
+                    c: k[c]
+                    for c in (
+                        "domain",
+                        "task",
+                        "gold_index",
+                        "tool",
+                        "leaf_index",
+                        "leaf",
+                        "value",
+                        "stratum",
+                    )
+                },
+                "labeler_label": k["label"],
+                "labeler_paraphrase": "yes"
+                if str(k["user_fuzzy"]).lower() in ("true", "1")
+                else "no",
+                "human_label": final[item]["label"],
+                "human_paraphrase": final[item]["paraphrase"],
+            }
+        )
     return out
 
 
-ERROR_RATE_COLUMNS = ["category", "n_sample", "n_sample_labeler", "n_sample_human",
-                      "n_disagree_sample", "error_rate", "est_leaves_wrong", "false_rate",
-                      "missed_rate", "population"]
+ERROR_RATE_COLUMNS = [
+    "category",
+    "n_sample",
+    "n_sample_labeler",
+    "n_sample_human",
+    "n_disagree_sample",
+    "error_rate",
+    "est_leaves_wrong",
+    "false_rate",
+    "missed_rate",
+    "population",
+]
 
 
 def labeler_error_rates(rows: list, manifest: dict) -> list[dict]:
@@ -824,10 +1041,14 @@ def labeler_error_rates(rows: list, manifest: dict) -> list[dict]:
 
     def member(c):
         if c == "paraphrase":
-            return (np.array([r["labeler_paraphrase"] == "yes" for r in rows]),
-                    np.array([r["human_paraphrase"] == "yes" for r in rows]))
-        return (np.array([r["labeler_label"] == c for r in rows]),
-                np.array([r["human_label"] == c for r in rows]))
+            return (
+                np.array([r["labeler_paraphrase"] == "yes" for r in rows]),
+                np.array([r["human_paraphrase"] == "yes" for r in rows]),
+            )
+        return (
+            np.array([r["labeler_label"] == c for r in rows]),
+            np.array([r["human_label"] == c for r in rows]),
+        )
 
     def share(num, den):
         d = float(w[den].sum())
@@ -841,20 +1062,33 @@ def labeler_error_rates(rows: list, manifest: dict) -> list[dict]:
         else:
             lab, hum = member(c)
             wrong = lab != hum
-        out.append({"category": c, "n_sample": len(rows),
-                    "n_sample_labeler": None if lab is None else int(lab.sum()),
-                    "n_sample_human": None if hum is None else int(hum.sum()),
-                    "n_disagree_sample": int(wrong.sum()),
-                    "error_rate": float(w[wrong].sum()) / pop,
-                    "est_leaves_wrong": float(w[wrong].sum()),
-                    "false_rate": float("nan") if lab is None else share(~hum, lab),
-                    "missed_rate": float("nan") if hum is None else share(~lab, hum),
-                    "population": pop})
+        out.append(
+            {
+                "category": c,
+                "n_sample": len(rows),
+                "n_sample_labeler": None if lab is None else int(lab.sum()),
+                "n_sample_human": None if hum is None else int(hum.sum()),
+                "n_disagree_sample": int(wrong.sum()),
+                "error_rate": float(w[wrong].sum()) / pop,
+                "est_leaves_wrong": float(w[wrong].sum()),
+                "false_rate": float("nan") if lab is None else share(~hum, lab),
+                "missed_rate": float("nan") if hum is None else share(~lab, hum),
+                "population": pop,
+            }
+        )
     return out
 
 
-def run_agreement(paths: list, out, key=None, names: list = None, adjudicated=None,
-                  manifest=None, n_boot: int = N_BOOT_KAPPA, seed: int = BOOT_SEED) -> dict:
+def run_agreement(
+    paths: list,
+    out,
+    key=None,
+    names: list = None,
+    adjudicated=None,
+    manifest=None,
+    n_boot: int = N_BOOT_KAPPA,
+    seed: int = BOOT_SEED,
+) -> dict:
     """Write out/kappa.csv, out/adjudication.csv and out/summary.json; return the summary.
     adjudicated (leaves, needs key): the filled adjudication sheet. It is then an input, not
     rewritten; out/human_labels.csv (HUMAN_LABEL_COLUMNS) and out/error_rates.csv
@@ -867,31 +1101,58 @@ def run_agreement(paths: list, out, key=None, names: list = None, adjudicated=No
     rows = agreement(raters, n_boot=n_boot, seed=seed)
     adj = adjudication(raters)
     out = Path(out)
-    write_csv(out / "kappa.csv", KAPPA_COLUMNS,
-              [dict(r, kappa=_json_float(r["kappa"]), agree=round(r["agree"], 4),
-                    ci_lo=_json_float(r["ci_lo"]), ci_hi=_json_float(r["ci_hi"]))
-               for r in rows])
+    write_csv(
+        out / "kappa.csv",
+        KAPPA_COLUMNS,
+        [
+            dict(
+                r,
+                kappa=_json_float(r["kappa"]),
+                agree=round(r["agree"], 4),
+                ci_lo=_json_float(r["ci_lo"]),
+                ci_hi=_json_float(r["ci_hi"]),
+            )
+            for r in rows
+        ],
+    )
     if adjudicated is None:
         write_csv(out / "adjudication.csv", adjudication_columns(raters), adj)
-    summary = {"kind": kind, "raters": _raters(raters), "n_items": len(raters[_raters(raters)[0]]),
-               "target": TARGET_KAPPA, "ci": {"level": CI_LEVEL, "method": "percentile",
-                                              "n_boot": n_boot, "seed": seed},
-               "flags": d59_flags(rows),
-               "low_agreement_between_annotators": low_agreement(rows),
-               "n_adjudication": len(adj)}
+    summary = {
+        "kind": kind,
+        "raters": _raters(raters),
+        "n_items": len(raters[_raters(raters)[0]]),
+        "target": TARGET_KAPPA,
+        "ci": {"level": CI_LEVEL, "method": "percentile", "n_boot": n_boot, "seed": seed},
+        "flags": d59_flags(rows),
+        "low_agreement_between_annotators": low_agreement(rows),
+        "n_adjudication": len(adj),
+    }
     if adjudicated is not None:
         final = final_labels(raters, adjudicated)
         human = human_label_rows(final, read_csv(key))
         write_csv(out / "human_labels.csv", HUMAN_LABEL_COLUMNS, human)
         mpath = Path(manifest) if manifest is not None else MANIFEST
         rates = labeler_error_rates(human, json.loads(mpath.read_text(encoding="utf-8")))
-        write_csv(out / "error_rates.csv", ERROR_RATE_COLUMNS,
-                  [{k: _json_float(v) if isinstance(v, float) else v for k, v in r.items()}
-                   for r in rates])
-        summary.update(human_labels="human_labels.csv", manifest=str(mpath),
-                       error_rates={r["category"]: {k: _json_float(v) if isinstance(v, float)
-                                                    else v for k, v in r.items()
-                                                    if k != "category"} for r in rates})
+        write_csv(
+            out / "error_rates.csv",
+            ERROR_RATE_COLUMNS,
+            [
+                {k: _json_float(v) if isinstance(v, float) else v for k, v in r.items()}
+                for r in rates
+            ],
+        )
+        summary.update(
+            human_labels="human_labels.csv",
+            manifest=str(mpath),
+            error_rates={
+                r["category"]: {
+                    k: _json_float(v) if isinstance(v, float) else v
+                    for k, v in r.items()
+                    if k != "category"
+                }
+                for r in rates
+            },
+        )
     _write_json(out / "summary.json", summary)
     return summary
 
@@ -901,12 +1162,38 @@ def run_agreement(paths: list, out, key=None, names: list = None, adjudicated=No
 # --------------------------------------------------------------------------- #
 POLICIES = ("L0", "L1", "L2", "L3", "L4")
 N_FAILURES = 40
-FAILURE_SHEET_COLUMNS = ["item_id", "episode_id", "domain", "task", "policy", "r", "seed",
-                         "packet", "viewer", "code", "secondary_code", "context_loss",
-                         "gold_defect", "notes"]
-EPISODE_FACTS = ("termination", "success", "db_reward", "communicate_reward", "n_model_calls",
-                 "rounds", "n_gold_writes", "n_correct", "n_wrong_argument", "n_missing",
-                 "n_extra_writes", "n_error_writes", "n_relookups", "n_reasks")
+FAILURE_SHEET_COLUMNS = [
+    "item_id",
+    "episode_id",
+    "domain",
+    "task",
+    "policy",
+    "r",
+    "seed",
+    "packet",
+    "viewer",
+    "code",
+    "secondary_code",
+    "context_loss",
+    "gold_defect",
+    "notes",
+]
+EPISODE_FACTS = (
+    "termination",
+    "success",
+    "db_reward",
+    "communicate_reward",
+    "n_model_calls",
+    "rounds",
+    "n_gold_writes",
+    "n_correct",
+    "n_wrong_argument",
+    "n_missing",
+    "n_extra_writes",
+    "n_error_writes",
+    "n_relookups",
+    "n_reasks",
+)
 
 
 def even_quotas(keys, n: int) -> dict:
@@ -932,10 +1219,6 @@ def sample_failures(episodes: list, n: int = N_FAILURES, seed: int = SEED) -> li
     return sample_episodes(failed, "policy", POLICIES, n, seed, "E")
 
 
-def read_json(path):
-    return json.loads(Path(path).read_text(encoding="utf-8"))
-
-
 def _tool_calls_html(m: dict) -> str:
     calls = []
     for tc in m.get("tool_calls") or []:
@@ -954,18 +1237,22 @@ def transcript_html(history: list) -> str:
         content = m.get("content")
         text = "" if content is None else content if isinstance(content, str) else _json(content)
         if role == "tool":
-            body = (f"<details><summary><code>{esc(m.get('name'))}</code> output "
-                    f"({len(text)} chars)</summary><pre>{esc(pretty(text))}</pre></details>")
+            body = (
+                f"<details><summary><code>{esc(m.get('name'))}</code> output "
+                f"({len(text)} chars)</summary><pre>{esc(pretty(text))}</pre></details>"
+            )
         else:
             body = (f"<pre>{esc(text)}</pre>" if text else "") + _tool_calls_html(m)
         rows.append(f'<tr class="{esc(role)}"><td>{i}</td><td>{esc(role)}</td><td>{body}</td></tr>')
-    return ("<table><tr><th>#</th><th>role</th><th>message</th></tr>" + "".join(rows)
-            + "</table>")
+    return "<table><tr><th>#</th><th>role</th><th>message</th></tr>" + "".join(rows) + "</table>"
 
 
 def _kv_table(pairs) -> str:
-    return "<table>" + "".join(f"<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>"
-                               for k, v in pairs) + "</table>"
+    return (
+        "<table>"
+        + "".join(f"<tr><th>{esc(k)}</th><td>{esc(v)}</td></tr>" for k, v in pairs)
+        + "</table>"
+    )
 
 
 def _episode_files(run, episode_id: str) -> tuple[Path, Path]:
@@ -1001,11 +1288,15 @@ def _instructions_for(domain: str, task_id: str) -> list:
 
 def _viewer_link(item: dict) -> str:
     if not item.get("viewer"):
-        return ('<p class="muted">No viewer page was generated; run <code>python -m '
-                f"harness.viewer results/&lt;run&gt;/episodes/{esc(item['episode_id'])}"
-                ".trace.jsonl.gz</code>.</p>")
-    return (f'<p><a href="../{esc(item["viewer"])}">Open the trace viewer</a> (context before and '
-            "after every compaction round, token sawtooth, gold-write labels).</p>")
+        return (
+            '<p class="muted">No viewer page was generated; run <code>python -m '
+            f"harness.viewer results/&lt;run&gt;/episodes/{esc(item['episode_id'])}"
+            ".trace.jsonl.gz</code>.</p>"
+        )
+    return (
+        f'<p><a href="../{esc(item["viewer"])}">Open the trace viewer</a> (context before and '
+        "after every compaction round, token sawtooth, gold-write labels).</p>"
+    )
 
 
 def _identity(item: dict, facts) -> str:
@@ -1017,8 +1308,9 @@ def _right(cell: str) -> str:
     return {"True": "right", "False": "WRONG"}.get(cell, cell)
 
 
-def failure_packet(item: dict, instructions: list, gold: list, leaves: list,
-                   calls: list, history: list) -> str:
+def failure_packet(
+    item: dict, instructions: list, gold: list, leaves: list, calls: list, history: list
+) -> str:
     """HTML packet for one failed episode: facts, instructions, gold writes with each leaf's
     gold and agent value, the agent's write calls, the transcript, a viewer link."""
     writes = []
@@ -1027,26 +1319,31 @@ def failure_packet(item: dict, instructions: list, gold: list, leaves: list,
             f"<tr><td><code>{esc(lf['leaf'])}</code></td><td><code>{esc(lf['gold_value'])}"
             f"</code></td><td><code>{esc(lf['agent_value'] or '(not passed)')}</code></td>"
             f"<td>{esc(_right(lf['right_primary']))}</td></tr>"
-            for lf in leaves if lf["gold_index"] == g["gold_index"])
+            for lf in leaves
+            if lf["gold_index"] == g["gold_index"]
+        )
         writes.append(
             f"<h3>gold write {esc(g['gold_index'])}: <code>{esc(g['tool'])}</code> "
             f"({esc(g['primary_key'])} = {esc(g['primary_value'])}) "
-            f"<span class=\"{esc(g['label'])}\">{esc(g['label'])}</span></h3>"
-            f"<table><tr><th>leaf</th><th>gold</th><th>agent</th><th></th></tr>{rows}</table>")
+            f'<span class="{esc(g["label"])}">{esc(g["label"])}</span></h3>'
+            f"<table><tr><th>leaf</th><th>gold</th><th>agent</th><th></th></tr>{rows}</table>"
+        )
     call_rows = "".join(
         f"<tr><td>{esc(c['call_index'])}</td><td>{esc(c['message_index'])}</td>"
         f"<td><code>{esc(c['tool'])}</code></td><td><code>{esc(c['arguments'])}</code></td>"
-        f"<td class=\"{esc(c['label'])}\">{esc(c['label'])}</td><td>{esc(c['gold_index'])}</td>"
-        "</tr>" for c in calls)
-    body = f"""<h1>Failure {esc(item['item_id'])}</h1>
+        f'<td class="{esc(c["label"])}">{esc(c["label"])}</td><td>{esc(c["gold_index"])}</td>'
+        "</tr>"
+        for c in calls
+    )
+    body = f"""<h1>Failure {esc(item["item_id"])}</h1>
 <p class="muted">Give this episode one primary <b>code</b> (F01-F11), optionally a
 <b>secondary_code</b>, and <b>context_loss</b> = yes / no / unclear in <code>sheet.csv</code>
-(row {esc(item['item_id'])}). See GUIDELINES.md.</p>
+(row {esc(item["item_id"])}). See GUIDELINES.md.</p>
 {_viewer_link(item)}
 <section id="episode"><h2>Episode</h2>{_identity(item, EPISODE_FACTS)}</section>
 <section id="instructions"><h2>Customer instructions</h2>
 {_instructions_html(instructions)}</section>
-<section id="writes"><h2>Gold writes</h2>{''.join(writes) or '<p class="muted">none</p>'}</section>
+<section id="writes"><h2>Gold writes</h2>{"".join(writes) or '<p class="muted">none</p>'}</section>
 <section id="agent-writes"><h2>The agent's write calls</h2>
 <table><tr><th>call</th><th>message #</th><th>tool</th><th>arguments</th><th>label</th>
 <th>gold write</th></tr>{call_rows}</table></section>
@@ -1074,14 +1371,22 @@ def _common(out: Path, sample: list, run, viewer: bool) -> None:
 def _manifest(kind, run, seed, quotas, key, pool, sample, n_episodes) -> dict:
     avail = Counter(r[key] for r in pool)
     drawn = Counter(r[key] for r in sample)
-    return {"kind": kind, "run": Path(run).name, "seed": seed, "stratified_by": key,
-            "quotas": quotas, "available": {k: avail.get(k, 0) for k in quotas},
-            "drawn": {k: drawn.get(k, 0) for k in quotas}, "n_episodes": n_episodes,
-            "n_items": len(sample)}
+    return {
+        "kind": kind,
+        "run": Path(run).name,
+        "seed": seed,
+        "stratified_by": key,
+        "quotas": quotas,
+        "available": {k: avail.get(k, 0) for k in quotas},
+        "drawn": {k: drawn.get(k, 0) for k in quotas},
+        "n_episodes": n_episodes,
+        "n_items": len(sample),
+    }
 
 
-def build_failure_sample(run, out, n: int = N_FAILURES, seed: int = SEED,
-                         viewer: bool = True) -> dict:
+def build_failure_sample(
+    run, out, n: int = N_FAILURES, seed: int = SEED, viewer: bool = True
+) -> dict:
     """From results/<run>/eval/*.csv (+ episodes/ for transcripts and viewer pages):
     out/annotators/{sheet.csv, packets/E*.html, viewer/*.html, GUIDELINES.md}, out/manifest.json."""
     run, out = Path(run), Path(out)
@@ -1094,13 +1399,21 @@ def build_failure_sample(run, out, n: int = N_FAILURES, seed: int = SEED,
     _common(out, sample, run, viewer)
     for item in sample:
         e = item["episode_id"]
-        _write_text(out / "annotators" / item["packet"], failure_packet(
-            item, _instructions_for(item["domain"], item["task"]), gold.get(e, []),
-            leaves.get(e, []), calls.get(e, []), _history(run, e)))
+        _write_text(
+            out / "annotators" / item["packet"],
+            failure_packet(
+                item,
+                _instructions_for(item["domain"], item["task"]),
+                gold.get(e, []),
+                leaves.get(e, []),
+                calls.get(e, []),
+                _history(run, e),
+            ),
+        )
     write_csv(out / "annotators" / "sheet.csv", FAILURE_SHEET_COLUMNS, sample)
     failed = [r for r in episodes if str(r["success"]) == "0"]
-    m = _manifest("failures", run, seed, even_quotas(POLICIES, n), "policy", failed, sample,
-                  len(episodes))
+    m = _manifest(
+        "failures", run, seed, even_quotas(POLICIES, n), "policy", failed, sample, len(episodes)
+    )
     _write_json(out / "manifest.json", m)
     return m
-

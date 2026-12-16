@@ -1,4 +1,5 @@
 """Makefile (spec §8): every documented target exists and builds the right command."""
+
 import pathlib
 import shutil
 import subprocess
@@ -14,10 +15,27 @@ def make(*args):
     return subprocess.run([MAKE, "-C", str(ROOT), *args], capture_output=True, text=True)
 
 
-@pytest.mark.parametrize("target", ["help", "setup", "test", "test-integration", "preflight",
-                                    "budgets", "replay", "reproduce", "sweep-local", "sweep",
-                                    "smoke", "collect", "prompts", "eval", "analysis",
-                                    "a2"])
+@pytest.mark.parametrize(
+    "target",
+    [
+        "help",
+        "setup",
+        "test",
+        "test-integration",
+        "lint",
+        "preflight",
+        "budgets",
+        "replay",
+        "reproduce",
+        "sweep-local",
+        "sweep",
+        "collect",
+        "prompts",
+        "eval",
+        "analysis",
+        "a2",
+    ],
+)
 def test_target_exists(target):
     r = make("-n", target, "RUN=results/sweep/x")
     assert r.returncode == 0, r.stderr
@@ -28,7 +46,9 @@ def test_reproduce_covers_both_models():
     out = make("-n", "reproduce").stdout
     for model in ("qwen3-8b", "qwen3.5-9b"):
         assert f"harness.budgets --tokenizer {model}" in out
-        assert f"harness.reproduce replay out/reproduce/replay-{model} results/replay/{model}" in out
+        assert (
+            f"harness.reproduce replay out/reproduce/replay-{model} results/replay/{model}" in out
+        )
 
 
 def test_sweep_local_is_a_tiny_run():
@@ -56,12 +76,19 @@ def test_eval_and_analysis_commands():
 
 
 def test_analysis_merges_seed_folders_and_runs_the_a2_sensitivity():
-    out = make("-n", "analysis", "RUN=results/s1 results/s2 results/s3",
-               "ANALYSIS_OUT=results/merged/analysis").stdout
-    assert ("analysis.study --run results/s1 --run results/s2 --run results/s3 "
-            "--out results/merged/analysis") in out
-    out = make("-n", "analysis", "RUN=a b", "ANALYSIS_OUT=o", "KEEP_A2=1",
-               "PLANNED_SEEDS=1,2,3").stdout
+    out = make(
+        "-n",
+        "analysis",
+        "RUN=results/s1 results/s2 results/s3",
+        "ANALYSIS_OUT=results/merged/analysis",
+    ).stdout
+    assert (
+        "analysis.study --run results/s1 --run results/s2 --run results/s3 "
+        "--out results/merged/analysis"
+    ) in out
+    out = make(
+        "-n", "analysis", "RUN=a b", "ANALYSIS_OUT=o", "KEEP_A2=1", "PLANNED_SEEDS=1,2,3"
+    ).stdout
     assert "--keep-a2" in out and "--planned-seeds 1,2,3" in out
     for off in ("KEEP_A2=0", "KEEP_A2=", "KEEP_A2=no"):
         assert "--keep-a2" not in make("-n", "analysis", "RUN=a", off).stdout, off
@@ -84,8 +111,9 @@ def test_collect_needs_run():
 
 
 def _head():
-    return subprocess.run(["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True,
-                          text=True).stdout.strip()
+    return subprocess.run(
+        ["git", "-C", str(ROOT), "rev-parse", "HEAD"], capture_output=True, text=True
+    ).stdout.strip()
 
 
 def test_pilot_prints_the_one_shard_pilot_command_with_canary():
@@ -94,7 +122,8 @@ def test_pilot_prints_the_one_shard_pilot_command_with_canary():
     assert r.stdout.strip().splitlines() == [
         "sbatch --array=0 --time=02:00:00 --job-name=fp4-pilot --export=ALL,"
         f"EXPECT_SHA={_head()},MANIFEST=manifests/pilot-qwen3.5-9b.json,SEEDS=0,"
-        "N_SHARDS=1,N_WORKERS=10,CANARY=1 slurm/sweep.sbatch"]
+        "N_SHARDS=1,N_WORKERS=10,CANARY=1 slurm/sweep.sbatch"
+    ]
 
 
 def test_sweep_submits_n_shards_with_the_pinned_commit():

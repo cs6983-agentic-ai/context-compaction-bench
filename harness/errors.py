@@ -18,6 +18,7 @@ infrastructure only if the chain holds a network-level error (httpx transport er
 ConnectionError, TimeoutError), a timeout class, or a real HTTP 5xx/429 response from the
 server (httpx.HTTPStatusError, or an openai-SDK status error that LiteLLM did not build).
 """
+
 import json
 import re
 
@@ -29,23 +30,26 @@ from litellm import exceptions as llm_exc
 
 class AgentTermination(Exception):
     label = "agent_error"
-    reason = "AGENT_ERROR"          # tau2.data_model.simulation.TerminationReason member
+    reason = "AGENT_ERROR"  # tau2.data_model.simulation.TerminationReason member
     retryable = False
 
 
 class EmptyAgentResponse(AgentTermination):
     """No text and no tool calls, after every retry."""
+
     label = "agent_empty"
 
 
 class ContextOverflow(AgentTermination):
     """The request did not fit the served context window."""
+
     label = "context_window_exceeded"
     reason = "CONTEXT_WINDOW_EXCEEDED"
 
 
 class InfraError(AgentTermination):
     """The endpoint failed; the episode may be re-run."""
+
     label = "infrastructure_error"
     reason = "INFRASTRUCTURE_ERROR"
     retryable = True
@@ -66,11 +70,11 @@ _OVERFLOW = re.compile(
 
 # Network-level causes: the request never got a real answer from the server.
 _NETWORK = (
-    httpx.TimeoutException,       # connect / read / write / pool timeouts
-    httpx.NetworkError,           # ConnectError, ReadError, WriteError, CloseError
-    httpx.RemoteProtocolError,    # the server dropped the connection mid-response
-    openai.APITimeoutError,       # incl. litellm.Timeout (LiteLLM's own timeout)
-    ConnectionError,              # ConnectionRefusedError, ConnectionResetError, ...
+    httpx.TimeoutException,  # connect / read / write / pool timeouts
+    httpx.NetworkError,  # ConnectError, ReadError, WriteError, CloseError
+    httpx.RemoteProtocolError,  # the server dropped the connection mid-response
+    openai.APITimeoutError,  # incl. litellm.Timeout (LiteLLM's own timeout)
+    ConnectionError,  # ConnectionRefusedError, ConnectionResetError, ...
     TimeoutError,
 )
 # Statuses a real server answered with that are worth re-running the episode for.
@@ -113,8 +117,9 @@ def _is_infra(chain: list[BaseException]) -> bool:
 def _is_config(chain: list[BaseException]) -> bool:
     statuses = {_real_status(e) for e in chain}
     for e in chain:
-        if isinstance(e, (llm_exc.AuthenticationError, llm_exc.PermissionDeniedError,
-                          llm_exc.NotFoundError)):
+        if isinstance(
+            e, (llm_exc.AuthenticationError, llm_exc.PermissionDeniedError, llm_exc.NotFoundError)
+        ):
             statuses.add(e.status_code)
     return bool(statuses & set(_CONFIG_STATUS))
 
@@ -142,6 +147,6 @@ def classify_llm_error(exc: BaseException) -> AgentTermination | None:
         return ModelError(msg)
     if _is_config(chain):
         return None
-    if isinstance(exc, openai.APIError):     # every litellm.exceptions API error
+    if isinstance(exc, openai.APIError):  # every litellm.exceptions API error
         return ModelError(msg)
     return None

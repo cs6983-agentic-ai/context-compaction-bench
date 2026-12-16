@@ -2,6 +2,7 @@
 task, the effective gold writes that carry a payment_id but record no payment (and change no
 gift-card balance) are exactly the listed zero-charge update_reservation_baggages writes
 (fp4-35k.26, DEVIATIONS D62). No LLM calls."""
+
 import pytest
 
 pytest.importorskip("tau2")
@@ -19,21 +20,23 @@ def _zero_charge_writes():
         eff = effective_gold_writes("airline", task)
         init = task.initial_state
         env = t.fresh_environment("airline")
-        env.set_state(initialization_data=init.initialization_data if init else None,
-                      initialization_actions=init.initialization_actions if init else None,
-                      message_history=[])
+        env.set_state(
+            initialization_data=init.initialization_data if init else None,
+            initialization_actions=init.initialization_actions if init else None,
+            message_history=[],
+        )
         db, k = env.tools.db, 0
         for i, a in enumerate(task.evaluation_criteria.actions or []):
-            is_eff = k < len(eff) and (a.name, a.arguments) == (eff[k]["name"],
-                                                                eff[k]["arguments"])
+            is_eff = k < len(eff) and (a.name, a.arguments) == (eff[k]["name"], eff[k]["arguments"])
             pid, rid = a.arguments.get("payment_id"), a.arguments.get("reservation_id")
             res = db.reservations.get(rid) if rid else None
             before = None
             if is_eff and pid and res is not None:
                 pm = db.users[res.user_id].payment_methods[pid]
                 before = (len(res.payment_history), getattr(pm, "amount", None))
-            env.get_response(ToolCall(id=f"g{i}", name=a.name, arguments=a.arguments,
-                                      requestor=a.requestor))
+            env.get_response(
+                ToolCall(id=f"g{i}", name=a.name, arguments=a.arguments, requestor=a.requestor)
+            )
             if before is not None:
                 pm = db.users[res.user_id].payment_methods[pid]
                 if (len(res.payment_history), getattr(pm, "amount", None)) == before:

@@ -1,6 +1,7 @@
 """All 129 study tasks (spec §6.2, §6.6). Integration: τ² clone, no GPU or LLM, about a minute.
 Run: uv run pytest -m integration tests/test_budgets_integration.py -v   (laptop or Delta)
 """
+
 import pytest
 
 pytestmark = pytest.mark.integration
@@ -37,8 +38,10 @@ def test_replay_with_the_stateful_L1(study):
     from harness import replay
 
     _, b = study
-    small = {"header": b["header"],
-             "tasks": {d: dict(list(rows.items())[:3]) for d, rows in b["tasks"].items()}}
+    small = {
+        "header": b["header"],
+        "tasks": {d: dict(list(rows.items())[:3]) for d, rows in b["tasks"].items()},
+    }
     report, rows = replay.replay_all(small)
     res = report["results"]["no_refetch"]
     assert res["0.5"]["pooled"]["episodes"] == 24

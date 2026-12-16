@@ -1,4 +1,5 @@
 """History token counting (spec §6.2): tokenizer selection and chat-format rendering."""
+
 import hashlib
 import json
 import pathlib
@@ -19,27 +20,77 @@ def _default_tokenizer():
 
 
 def call(cid, name, args, content=None):
-    return {"role": "assistant", "content": content, "tool_calls": [
-        {"id": cid, "type": "function", "function": {"name": name, "arguments": json.dumps(args)}}]}
+    return {
+        "role": "assistant",
+        "content": content,
+        "tool_calls": [
+            {
+                "id": cid,
+                "type": "function",
+                "function": {"name": name, "arguments": json.dumps(args)},
+            }
+        ],
+    }
 
 
 # A history with every rendering case: preload calls, greeting, padded user text, text plus
 # two parallel calls (nested, list, bool, float, None arguments), an empty result, unicode.
 HISTORY = [
     call("p1", "get_user_details", {"user_id": "yusuf_rossi_9620"}),
-    {"role": "tool", "tool_call_id": "p1", "name": "get_user_details",
-     "content": '{"user_id": "yusuf_rossi_9620", "orders": ["#W2378156"]}'},
-    {"role": "assistant", "content": "Hi, thank you for calling our support line. How can I help you today?"},
+    {
+        "role": "tool",
+        "tool_call_id": "p1",
+        "name": "get_user_details",
+        "content": '{"user_id": "yusuf_rossi_9620", "orders": ["#W2378156"]}',
+    },
+    {
+        "role": "assistant",
+        "content": "Hi, thank you for calling our support line. How can I help you today?",
+    },
     {"role": "user", "content": "  I want to exchange my keyboard – café edition.  "},
-    {"role": "assistant", "content": "Let me check both.", "tool_calls": [
-        {"id": "c1", "type": "function", "function": {
-            "name": "get_order_details", "arguments": json.dumps({"order_id": "#W2378156"})}},
-        {"id": "c2", "type": "function", "function": {
-            "name": "exchange_delivered_order_items", "arguments": json.dumps(
-                {"order_id": "#W1", "item_ids": ["1", "2"], "options": {"a": 1},
-                 "flag": True, "n": 2.5, "x": None})}}]},
-    {"role": "tool", "tool_call_id": "c1", "name": "get_order_details", "content": '{"status": "delivered"}\n'},
-    {"role": "tool", "tool_call_id": "c2", "name": "exchange_delivered_order_items", "content": "Error: not found"},
+    {
+        "role": "assistant",
+        "content": "Let me check both.",
+        "tool_calls": [
+            {
+                "id": "c1",
+                "type": "function",
+                "function": {
+                    "name": "get_order_details",
+                    "arguments": json.dumps({"order_id": "#W2378156"}),
+                },
+            },
+            {
+                "id": "c2",
+                "type": "function",
+                "function": {
+                    "name": "exchange_delivered_order_items",
+                    "arguments": json.dumps(
+                        {
+                            "order_id": "#W1",
+                            "item_ids": ["1", "2"],
+                            "options": {"a": 1},
+                            "flag": True,
+                            "n": 2.5,
+                            "x": None,
+                        }
+                    ),
+                },
+            },
+        ],
+    },
+    {
+        "role": "tool",
+        "tool_call_id": "c1",
+        "name": "get_order_details",
+        "content": '{"status": "delivered"}\n',
+    },
+    {
+        "role": "tool",
+        "tool_call_id": "c2",
+        "name": "exchange_delivered_order_items",
+        "content": "Error: not found",
+    },
     call("c3", "think", {}, content=""),
     {"role": "tool", "tool_call_id": "c3", "name": "think", "content": ""},
     {"role": "user", "content": "thanks"},
@@ -63,7 +114,9 @@ def test_counts_tool_calls_and_results():
 
 def test_default_is_cl100k_and_counts_the_chat_wrapper():
     assert tokens.current()["spec"] == "cl100k"
-    assert count_tokens([{"role": "user", "content": "hi"}]) == tokens.count_text("<|im_start|>user\nhi<|im_end|>\n")
+    assert count_tokens([{"role": "user", "content": "hi"}]) == tokens.count_text(
+        "<|im_start|>user\nhi<|im_end|>\n"
+    )
 
 
 def test_tool_message_name_is_not_counted():
@@ -107,7 +160,7 @@ def _tiny_tokenizer(path: pathlib.Path) -> pathlib.Path:
 
 def test_local_tokenizer_file(tmp_path):
     path = _tiny_tokenizer(tmp_path / "qwen3.5-tiny" / "tokenizer.json")
-    tokens.configure(str(path))                       # family inferred from the path
+    tokens.configure(str(path))  # family inferred from the path
     assert tokens.current()["family"] == "qwen3.5"
     assert tokens.tokenizer_sha256() == hashlib.sha256(path.read_bytes()).hexdigest()
     # <|im_start|> user hi <|im_end|> = 4 tokens; the trailing newline is whitespace
@@ -126,8 +179,11 @@ def test_hf_spec_loads_the_pinned_revision(tmp_path, monkeypatch):
 
     monkeypatch.setattr(huggingface_hub, "hf_hub_download", fake_download)
     tokens.configure("qwen3-8b")
-    assert seen == {"repo_id": "Qwen/Qwen3-8B", "filename": "tokenizer.json",
-                    "revision": "b968826d9c46dd6066d109eabc6255188de91218"}
+    assert seen == {
+        "repo_id": "Qwen/Qwen3-8B",
+        "filename": "tokenizer.json",
+        "revision": "b968826d9c46dd6066d109eabc6255188de91218",
+    }
     assert tokens.current()["family"] == "qwen3"
     assert tokens.slug(tokens.current()["spec"]) == "qwen3-8b"
 
@@ -137,7 +193,9 @@ def test_committed_templates_are_the_pinned_ones():
         assert hashlib.sha256((FIXTURES / name).read_bytes()).hexdigest() == src["sha256"], name
 
 
-@pytest.mark.parametrize("family,template", [("qwen3", "qwen3-8b.jinja"), ("qwen3.5", "qwen3.5-9b.jinja")])
+@pytest.mark.parametrize(
+    "family,template", [("qwen3", "qwen3-8b.jinja"), ("qwen3.5", "qwen3.5-9b.jinja")]
+)
 def test_rendering_matches_the_chat_template(family, template):
     pytest.importorskip("jinja2")
     from tests.chat_template_util import render_history
@@ -153,7 +211,7 @@ def test_configure_swaps_the_state_atomically():
     held = tokens._ensure()
     snapshot = dict(held)
     tokens.configure("cl100k", family="qwen3")
-    assert held == snapshot                        # the state a reader holds is untouched
+    assert held == snapshot  # the state a reader holds is untouched
     assert tokens.current()["family"] == "qwen3"
     tokens.reset()
     assert held == snapshot

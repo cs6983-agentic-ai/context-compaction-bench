@@ -1,15 +1,25 @@
 """Failure sheets from a run's eval CSVs (spec §6.12; FP2 §2.6),
 on the fake run of tests/run_eval_fakes.py (scripted episodes, real run_one + run_eval).
 No LLM calls."""
+
+import json
+
 import pytest
 
 from analysis.annotate import annotate as an
 
 
 def ep(i, policy, domain="retail", success=0):
-    return {"episode_id": f"{domain}_{i}_{policy}_r0.5_s1", "domain": domain, "task": str(i),
-            "seed": "1", "policy": policy, "r": "" if policy == "L0" else "0.5",
-            "success": str(success), "termination": "user_stop"}
+    return {
+        "episode_id": f"{domain}_{i}_{policy}_r0.5_s1",
+        "domain": domain,
+        "task": str(i),
+        "seed": "1",
+        "policy": policy,
+        "r": "" if policy == "L0" else "0.5",
+        "success": str(success),
+        "termination": "user_stop",
+    }
 
 
 def test_failure_sample_is_even_over_policies_and_seeded():
@@ -18,7 +28,8 @@ def test_failure_sample_is_even_over_policies_and_seeded():
     s = an.sample_failures(rows, n=40, seed=5)
     assert len(s) == 40 and all(r["success"] == "0" for r in s)
     assert {p: sum(r["policy"] == p for r in s) for p in an.POLICIES} == dict.fromkeys(
-        an.POLICIES, 8)
+        an.POLICIES, 8
+    )
     assert [r["item_id"] for r in s] == [f"E{i:02d}" for i in range(1, 41)]
     assert s == an.sample_failures(list(reversed(rows)), n=40, seed=5)
     assert s != an.sample_failures(rows, n=40, seed=6)
@@ -33,11 +44,16 @@ def test_failure_sample_moves_shortfall_to_other_policies():
 
 
 def test_transcript_escapes_and_folds_tool_outputs():
-    hist = [{"role": "assistant", "content": None, "tool_calls": [
-                {"function": {"name": "get_x", "arguments": '{"a": "<b>"}'}}]},
-            {"role": "tool", "name": "get_x", "content": '{"k": "<script>"}'},
-            {"role": "user", "content": "I said <script>alert(1)</script>"},
-            {"role": "assistant", "content": "ok & done"}]
+    hist = [
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [{"function": {"name": "get_x", "arguments": '{"a": "<b>"}'}}],
+        },
+        {"role": "tool", "name": "get_x", "content": '{"k": "<script>"}'},
+        {"role": "user", "content": "I said <script>alert(1)</script>"},
+        {"role": "assistant", "content": "ok & done"},
+    ]
     h = an.transcript_html(hist)
     assert "<script" not in h and "&lt;script&gt;" in h
     assert h.count("<details") == 1 and "get_x" in h and "ok &amp; done" in h
@@ -64,8 +80,12 @@ def run(tmp_path_factory):
     return out
 
 
-FAILED = ["airline_7_L1_r0.5_s1", "airline_7_L2_r0.5_s1", "retail_20_L2_r0.5_s1",
-          "retail_88_L1_r0.5_s1"]
+FAILED = [
+    "airline_7_L1_r0.5_s1",
+    "airline_7_L2_r0.5_s1",
+    "retail_20_L2_r0.5_s1",
+    "retail_88_L1_r0.5_s1",
+]
 
 
 @pytest.fixture(scope="module")
@@ -80,10 +100,11 @@ def failures(run, tmp_path_factory):
 def test_failures_cli_writes_blind_sheet_packets_and_viewer_pages(failures):
     sheet = an.read_csv(failures / "annotators" / "sheet.csv")
     assert list(sheet[0]) == an.FAILURE_SHEET_COLUMNS
-    assert sorted(r["episode_id"] for r in sheet) == FAILED          # fewer than 40: all
+    assert sorted(r["episode_id"] for r in sheet) == FAILED  # fewer than 40: all
     for r in sheet:
-        assert all(r[c] == "" for c in ("code", "secondary_code", "context_loss",
-                                        "gold_defect", "notes"))
+        assert all(
+            r[c] == "" for c in ("code", "secondary_code", "context_loss", "gold_defect", "notes")
+        )
         packet = (failures / "annotators" / r["packet"]).read_text()
         assert r["viewer"] == f"viewer/{r['episode_id']}.html"
         assert (failures / "annotators" / r["viewer"]).exists()
@@ -94,7 +115,7 @@ def test_failures_cli_writes_blind_sheet_packets_and_viewer_pages(failures):
     by_id = {r["episode_id"]: r for r in sheet}
     swapped = (failures / "annotators" / by_id["retail_20_L2_r0.5_s1"]["packet"]).read_text()
     assert "paypal_3798357" in swapped and "wrong-argument" in swapped
-    man = an.read_json(failures / "manifest.json")
+    man = json.loads((failures / "manifest.json").read_text())
     assert man["available"] == {"L0": 0, "L1": 2, "L2": 2, "L3": 0, "L4": 0}
     assert man["n_items"] == 4 and man["n_episodes"] == 12
     assert (failures / "annotators" / "GUIDELINES.md").exists()
@@ -106,7 +127,11 @@ def test_failures_cli_is_deterministic_and_takes_n(run, failures, tmp_path):
     assert main(["failures", "--run", str(run), "--out", str(tmp_path / "a")]) == 0
     for rel in ("annotators/sheet.csv", "manifest.json", "annotators/packets/E01.html"):
         assert (tmp_path / "a" / rel).read_bytes() == (failures / rel).read_bytes(), rel
-    assert main(["failures", "--run", str(run), "--out", str(tmp_path / "b"), "--n", "3",
-                 "--no-viewer"]) == 0
+    assert (
+        main(
+            ["failures", "--run", str(run), "--out", str(tmp_path / "b"), "--n", "3", "--no-viewer"]
+        )
+        == 0
+    )
     sheet = an.read_csv(tmp_path / "b" / "annotators" / "sheet.csv")
     assert len(sheet) == 3 and all(r["viewer"] == "" for r in sheet)

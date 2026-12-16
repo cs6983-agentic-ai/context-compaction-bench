@@ -1,5 +1,6 @@
 """python -m analysis.study: seeds merged from several folders, the whole-seed rule (amendment
 A2), the manifest's global task set (review B2) and the primary / sensitivity (A2) variants."""
+
 import json
 import shutil
 
@@ -12,8 +13,15 @@ from tests.test_exclusions import SCANNED, write
 from tests.test_figures import make_run
 from tests.test_numbers import parse
 
-A2_BLOCK = {"domain": "retail", "task": "40", "rule": "A2", "scope": "block", "seed": 2,
-            "reason": "first user message ###OUT-OF-SCOPE###", "date": "2026-11-26"}
+A2_BLOCK = {
+    "domain": "retail",
+    "task": "40",
+    "rule": "A2",
+    "scope": "block",
+    "seed": 2,
+    "reason": "first user message ###OUT-OF-SCOPE###",
+    "date": "2026-11-26",
+}
 
 
 def _folder(path, episodes, leaves=None, record=None):
@@ -28,8 +36,10 @@ def _folder(path, episodes, leaves=None, record=None):
 
 
 # make_run's task ids -> real study task ids (harness.sweep.study_tasks checks manifests)
-REAL = {"airline": {"0": "8", "3": "11", "7": "7"},
-        "retail": {"12": "1", "40": "40", "57": "2", "88": "88"}}
+REAL = {
+    "airline": {"0": "8", "3": "11", "7": "7"},
+    "retail": {"12": "1", "40": "40", "57": "2", "88": "88"},
+}
 
 
 def _seed_folders(tmp_path, seed3=None, real_ids=False):
@@ -39,13 +49,20 @@ def _seed_folders(tmp_path, seed3=None, real_ids=False):
     eps, lvs = make_run()
     if real_ids:
         new = [REAL[d][t] for d, t in zip(eps.domain, eps.task)]
-        eps = eps.assign(episode_id=[f"{d}_{n}_" + i.split("_", 2)[2] for d, n, i in
-                                     zip(eps.domain, new, eps.episode_id)], task=new)
+        eps = eps.assign(
+            episode_id=[
+                f"{d}_{n}_" + i.split("_", 2)[2] for d, n, i in zip(eps.domain, new, eps.episode_id)
+            ],
+            task=new,
+        )
     out = []
     for s in (1, 2):
         e = eps[eps.seed == s]
-        out.append(_folder(tmp_path / f"s{s}", e, None if real_ids else
-                           lvs[lvs.episode_id.isin(e.episode_id)]))
+        out.append(
+            _folder(
+                tmp_path / f"s{s}", e, None if real_ids else lvs[lvs.episode_id.isin(e.episode_id)]
+            )
+        )
     if seed3 is not None:
         e = seed3(eps[eps.seed == 1]).assign(seed=3)
         lv = lvs[lvs.episode_id.isin(e.episode_id)]
@@ -61,8 +78,9 @@ def _xfile(tmp_path, entries, scanned=SCANNED):
 
 def _run(runs, out, *extra, exclusions):
     args = [x for r in runs for x in ("--run", str(r))]
-    return main(args + ["--out", str(out), "--n-boot", "50", "--exclusions", str(exclusions),
-                        *extra])
+    return main(
+        args + ["--out", str(out), "--n-boot", "50", "--exclusions", str(exclusions), *extra]
+    )
 
 
 def test_planned_seeds_include_seed_3():
@@ -85,12 +103,14 @@ def test_three_folders_merge_and_partial_seed_3_is_dropped(tmp_path, capsys):
     t1 = pd.read_csv(out / "tables" / "T1_contrasts.csv", dtype={"seeds": str})
     assert set(t1["seeds"].dropna()) == {"1,2"}
     facts = json.loads((out / "presentation.json").read_text())
-    assert facts["seed_note"] == ("Seeds 1 and 2 only; seed 3 excluded (incomplete). "
-                                  "Primary (A2 applied).")
+    assert facts["seed_note"] == (
+        "Seeds 1 and 2 only; seed 3 excluded (incomplete). Primary (A2 applied)."
+    )
     assert facts["dropped_seeds"] == [3]
     from analysis.study import report as rp
+
     cover = rp.cover(facts)
-    assert not cover["title"].endswith("interim results")           # seed 3 is not pending
+    assert not cover["title"].endswith("interim results")  # seed 3 is not pending
     assert any(x.startswith("Seed 3 excluded (incomplete)") for x in cover["status"])
     assert not any("still to come" in x for x in cover["status"]), cover["status"]
 
@@ -114,8 +134,12 @@ def test_seed_not_scanned_by_rule_a2_is_refused(tmp_path):
     hint = 'make a2 RUN="' + " ".join(str(r) for r in runs) + '"'
     for extra in ((), ("--keep-a2",)):
         with pytest.raises(SystemExit, match="seed 3") as err:
-            _run(runs, tmp_path / f"out{len(extra)}", *extra,
-                 exclusions=_xfile(tmp_path, [], scanned=two))
+            _run(
+                runs,
+                tmp_path / f"out{len(extra)}",
+                *extra,
+                exclusions=_xfile(tmp_path, [], scanned=two),
+            )
         assert hint in str(err.value)
     # scanned: the analysis runs
     assert _run(runs, tmp_path / "ok", exclusions=_xfile(tmp_path, [])) == 0
@@ -138,8 +162,9 @@ def test_seed_with_more_episodes_than_the_a2_scan_is_refused(tmp_path):
 
 
 def _manifest(tmp_path, domains):
-    core = json.loads((pr.Path(__file__).parents[1] / "manifests" /
-                       "core-qwen3.5-9b.json").read_text())
+    core = json.loads(
+        (pr.Path(__file__).parents[1] / "manifests" / "core-qwen3.5-9b.json").read_text()
+    )
     p = tmp_path / "manifest.json"
     p.write_text(json.dumps({**core, "domains": domains}))
     return p
@@ -163,10 +188,18 @@ def test_global_task_set_is_the_manifest_from_run_json(tmp_path, capsys):
         _run(runs, tmp_path / "b", "--manifest", str(bigger), exclusions=_xfile(tmp_path, []))
     assert "seed 1 excluded (incomplete): 13" in capsys.readouterr().out
     # ... unless that task is excluded as a whole
-    whole = {"domain": "retail", "task": "20", "rule": "preflight", "scope": "task",
-             "reason": "test", "date": "2026-11-26"}
-    assert _run(runs, tmp_path / "c", "--manifest", str(bigger),
-                exclusions=_xfile(tmp_path, [whole])) == 0
+    whole = {
+        "domain": "retail",
+        "task": "20",
+        "rule": "preflight",
+        "scope": "task",
+        "reason": "test",
+        "date": "2026-11-26",
+    }
+    assert (
+        _run(runs, tmp_path / "c", "--manifest", str(bigger), exclusions=_xfile(tmp_path, [whole]))
+        == 0
+    )
 
 
 def test_primary_applies_a2_and_sensitivity_keeps_it_with_labels(tmp_path, capsys):
@@ -185,15 +218,24 @@ def test_primary_applies_a2_and_sensitivity_keeps_it_with_labels(tmp_path, capsy
     sp, ss = (json.loads((d / "scope.json").read_text()) for d in (prim, sens))
     assert (sp["variant"], sp["a2"], sp["n_episodes"]) == ("primary", "applied", 182 - 13)
     assert (ss["variant"], ss["a2"], ss["n_episodes"]) == ("sensitivity", "kept", 182)
-    assert sp["seeds_used"] == ss["seeds_used"] == [1, 2]   # the A2 block keeps seed 2 complete
-    assert sp["exclusions"]["blocks_by_rule"] == {"A2": 1} and ss["exclusions"]["a2_blocks_kept"] == 1
+    assert sp["seeds_used"] == ss["seeds_used"] == [1, 2]  # the A2 block keeps seed 2 complete
+    assert (
+        sp["exclusions"]["blocks_by_rule"] == {"A2": 1} and ss["exclusions"]["a2_blocks_kept"] == 1
+    )
 
     mp, ms = (parse((d / "numbers.tex").read_text()) for d in (prim, sens))
-    assert (mp["AnalysisVariant"], mp["ExcludedBlocksAtwo"], mp["ExcludedEpisodesAtwo"],
-            mp["ExcludedEpisodes"]) == ("primary", "1", "13", "13")
-    assert all(k.startswith("KeepAtwo") for k in ms)         # \input-able next to the primary
-    assert (ms["KeepAtwoAnalysisVariant"], ms["KeepAtwoExcludedBlocksAtwo"],
-            ms["KeepAtwoExcludedEpisodes"]) == ("sensitivity", "0", "0")
+    assert (
+        mp["AnalysisVariant"],
+        mp["ExcludedBlocksAtwo"],
+        mp["ExcludedEpisodesAtwo"],
+        mp["ExcludedEpisodes"],
+    ) == ("primary", "1", "13", "13")
+    assert all(k.startswith("KeepAtwo") for k in ms)  # \input-able next to the primary
+    assert (
+        ms["KeepAtwoAnalysisVariant"],
+        ms["KeepAtwoExcludedBlocksAtwo"],
+        ms["KeepAtwoExcludedEpisodes"],
+    ) == ("sensitivity", "0", "0")
     fp, fs = (json.loads((d / "presentation.json").read_text()) for d in (prim, sens))
     assert fp["seed_note"].endswith("Primary (A2 applied).")
     assert fp["variant"] == "Primary (A2 applied)"
@@ -211,18 +253,26 @@ def test_single_run_default_outputs_are_separate(tmp_path):
     assert main(["--run", str(run), "--n-boot", "50", "--exclusions", x]) == 0
     assert main(["--run", str(run), "--n-boot", "50", "--exclusions", x, "--keep-a2"]) == 0
     assert json.loads((run / "analysis" / "scope.json").read_text())["variant"] == "primary"
-    assert json.loads((run / "analysis-keepA2" / "scope.json").read_text())["variant"] == \
-        "sensitivity"
+    assert (
+        json.loads((run / "analysis-keepA2" / "scope.json").read_text())["variant"] == "sensitivity"
+    )
 
 
 def test_sensitivity_refuses_csvs_that_dropped_a2_blocks(tmp_path):
     """CSVs from an evaluator that dropped the A2 block cannot give the A2-kept result."""
     eps, lvs = make_run()
     blk = (eps.domain == "retail") & (eps.task == "40") & (eps.seed == 2)
-    run = _folder(tmp_path / "run", eps[~blk], record={
-        "exclusions": [A2_BLOCK], "n_excluded_episodes": int(blk.sum()),
-        "excluded_episodes": sorted(eps.loc[blk, "episode_id"].str.replace(
-            r"_(L\d)_s2$", r"_\1_r1.0_s2", regex=True))})
+    run = _folder(
+        tmp_path / "run",
+        eps[~blk],
+        record={
+            "exclusions": [A2_BLOCK],
+            "n_excluded_episodes": int(blk.sum()),
+            "excluded_episodes": sorted(
+                eps.loc[blk, "episode_id"].str.replace(r"_(L\d)_s2$", r"_\1_r1.0_s2", regex=True)
+            ),
+        },
+    )
     x = str(_xfile(tmp_path, [A2_BLOCK]))
     with pytest.raises(SystemExit, match="run make eval again"):
         main(["--run", str(run), "--n-boot", "50", "--exclusions", x, "--keep-a2"])
@@ -230,9 +280,11 @@ def test_sensitivity_refuses_csvs_that_dropped_a2_blocks(tmp_path):
 
 # --- review fixes: W, block counts, verdict comparison, manifest, --verdicts --------------------
 
+
 def _hyp_run(tmp_path):
     """A run whose episodes.csv has every hypotheses.Columns column (hypotheses.json is written)."""
     from tests.test_hypotheses import FOR, make_df
+
     df = make_df(FOR)
     df["episode_id"] = [f"e{i}" for i in range(len(df))]
     df["n_correct"] = (df["accuracy"].clip(0, 1) * 4).round().astype(int)
@@ -275,13 +327,14 @@ def test_primary_equals_sensitivity_without_a2_entries(tmp_path, capsys, hyp_pri
 
 def test_compare_states_every_verdict_that_differs():
     from analysis.study import compare as cmp
+
     p = cmp.side("primary", {"H1a": {"verdict": "supported"}, "H2": {"verdict": "partial"}})
-    s = cmp.side("sensitivity", {"H1a": {"verdict": "inconclusive"},
-                                 "H2": {"verdict": "partial"}})
+    s = cmp.side("sensitivity", {"H1a": {"verdict": "inconclusive"}, "H2": {"verdict": "partial"}})
     t = cmp.compare(p, s)
     assert list(t["differs"]) == [1, 0] and cmp.n_differ(t) == 1
     assert cmp.report_line(t).endswith(
-        "verdicts that differ: H1a: supported (A2 applied) vs inconclusive (A2 blocks kept)")
+        "verdicts that differ: H1a: supported (A2 applied) vs inconclusive (A2 blocks kept)"
+    )
     m = cmp.macros(t)
     assert m["CompareAtwoVerdictsDiffer"].value == "1"
     assert "H1a: supported (A2 applied) vs inconclusive" in m["CompareAtwoVerdictChanges"].value
@@ -292,15 +345,27 @@ def test_compare_with_needs_the_other_variant(tmp_path, hyp_primary):
     with pytest.raises(SystemExit, match="same \\(primary\\) variant"):
         _run([run], tmp_path / "p2", "--compare-with", str(p), exclusions=x)
     with pytest.raises(SystemExit, match="run that variant first"):
-        _run([run], tmp_path / "s", "--keep-a2", "--compare-with", str(tmp_path / "nowhere"),
-             exclusions=x)
+        _run(
+            [run],
+            tmp_path / "s",
+            "--keep-a2",
+            "--compare-with",
+            str(tmp_path / "nowhere"),
+            exclusions=x,
+        )
 
 
 def test_verdicts_of_the_other_variant_are_refused(tmp_path, hyp_primary):
     run, _, x, p = hyp_primary
     with pytest.raises(SystemExit, match="--verdicts .* is from the primary analysis"):
-        _run([run], tmp_path / "s", "--keep-a2", "--verdicts", str(p / "hypotheses.json"),
-             exclusions=x)
+        _run(
+            [run],
+            tmp_path / "s",
+            "--keep-a2",
+            "--verdicts",
+            str(p / "hypotheses.json"),
+            exclusions=x,
+        )
 
 
 def test_block_counts_cover_only_analysed_seeds(tmp_path, capsys):
@@ -317,8 +382,13 @@ def test_block_counts_cover_only_analysed_seeds(tmp_path, capsys):
     assert scope["exclusions"]["blocks_by_rule"] == {"A2": 1}
     assert scope["exclusions"]["a2_episodes_excluded"] == 13
     m = parse((out / "numbers.tex").read_text())
-    assert (m["ExcludedBlocks"], m["ExcludedBlocksAtwo"], m["ExcludedEpisodesAtwo"],
-            m["ExcludedEpisodes"], m["ExclusionEntries"]) == ("1", "1", "13", "13", "1")
+    assert (
+        m["ExcludedBlocks"],
+        m["ExcludedBlocksAtwo"],
+        m["ExcludedEpisodesAtwo"],
+        m["ExcludedEpisodes"],
+        m["ExclusionEntries"],
+    ) == ("1", "1", "13", "13", "1")
     assert json.loads((out / "presentation.json").read_text())["excluded_blocks"] == {"A2": 1}
 
 
@@ -327,6 +397,7 @@ def test_bootstrap_w_is_the_manifest_task_set_in_both_variants(tmp_path):
     analyses draw the same W even when A2 removes a task from every seed."""
     from analysis.study import stats
     from analysis.study.__main__ import _clusters
+
     expected = frozenset({("airline", "7"), ("retail", "40"), ("retail", "88")})
     df = pd.DataFrame({"domain": ["airline", "retail"], "task": ["7", "88"]})
     assert _clusters(expected, df) == {"airline": ["7"], "retail": ["40", "88"]}
@@ -335,32 +406,41 @@ def test_bootstrap_w_is_the_manifest_task_set_in_both_variants(tmp_path):
     gone = {("retail", "40", s) for s in both[0]}
     keep = eps[~((eps.domain == "retail") & (eps.task == "40"))]
     from analysis.study import figures as fg
+
     d = fg.prepare(keep, None)
     full = {(dom, t) for dom, t in zip(eps.domain, eps.task)}
     W = stats.weights(_clusters(full, d), n_boot=50, seed=1, excluded=gone, expected=full)
-    assert len(W.tasks) == 7                                   # retail 40 stays a cluster
+    assert len(W.tasks) == 7  # retail 40 stays a cluster
     W2 = stats.weights(_clusters(full, fg.prepare(eps, None)), n_boot=50, seed=1)
     assert (W.matrix == W2.matrix).all()
-    b = stats.boot_mean(d, "accuracy", stats.Cond("L0"), W)    # no rows for retail 40: allowed
+    b = stats.boot_mean(d, "accuracy", stats.Cond("L0"), W)  # no rows for retail 40: allowed
     assert b.point == pytest.approx(d[d.policy == "L0"]["accuracy"].mean())
     with pytest.raises(stats.PairingError, match="misses 1 task"):
-        stats.boot_mean(d, "accuracy", stats.Cond("L0"),
-                        stats.weights(_clusters(full, d), n_boot=50, seed=1))   # not excluded
+        stats.boot_mean(
+            d, "accuracy", stats.Cond("L0"), stats.weights(_clusters(full, d), n_boot=50, seed=1)
+        )  # not excluded
 
 
 def test_manifest_sha_is_checked(tmp_path, capsys):
     """run.json's manifest sha256 must match the file read, or the file may differ from the
     run's git version only in its seeds (seed 3 added after seeds 1-2 ran)."""
-    from analysis.study.__main__ import check_manifest, _sha
+    from analysis.study.__main__ import _sha, check_manifest
+
     root = pr.Path(__file__).parents[1]
     cur = root / "manifests" / "core-qwen3.5-9b.json"
     rel = "manifests/core-qwen3.5-9b.json"
-    assert check_manifest({"manifest": {"path": rel, "sha256": _sha(cur.read_bytes())}},
-                          cur, "x") == "sha256 matches"
+    assert (
+        check_manifest({"manifest": {"path": rel, "sha256": _sha(cur.read_bytes())}}, cur, "x")
+        == "sha256 matches"
+    )
     # seeds 1-2 ran from 5792e68 (seeds [1, 2]); this branch's manifest adds seed 3
-    old = {"manifest": {"path": rel, "sha256": "c3a2b215a251237734c7e79606555b81940da4fa636f"
-                                               "7071c802906583156ef5"},
-           "git": {"sha": "5792e68a702909141edf1c022acadf81649cf455"}}
+    old = {
+        "manifest": {
+            "path": rel,
+            "sha256": "c3a2b215a251237734c7e79606555b81940da4fa636f7071c802906583156ef5",
+        },
+        "git": {"sha": "5792e68a702909141edf1c022acadf81649cf455"},
+    }
     note = check_manifest(old, cur, "x")
     assert "only in seeds" in note or note.startswith("accepted")
     edited = tmp_path / "m.json"
@@ -375,23 +455,46 @@ def test_model_name_comes_from_run_json(tmp_path):
     runs = _seed_folders(tmp_path)
     for r in runs:
         (r / "runs" / "x").mkdir(parents=True)
-        (r / "runs" / "x" / "run.json").write_text(json.dumps(
-            {"models": {"agent": {"hf_repo": "Org/Some-Model-7B"}}}))
+        (r / "runs" / "x" / "run.json").write_text(
+            json.dumps({"models": {"agent": {"hf_repo": "Org/Some-Model-7B"}}})
+        )
     from analysis.study.__main__ import _model_name
+
     assert _model_name(runs) == "Some-Model-7B"
 
 
 def test_compare_with_needs_the_same_runs_seeds_exclusions_and_bootstrap(tmp_path, hyp_primary):
     """The two variants may differ only in rule A2."""
     run, df, x, shared = hyp_primary
-    p = shutil.copytree(shared, tmp_path / "p")    # scope.json is edited below
-    with pytest.raises(SystemExit, match="bootstrap"):            # other n_boot
-        main(["--run", str(run), "--out", str(tmp_path / "s1"), "--n-boot", "60",
-              "--exclusions", str(x), "--keep-a2", "--compare-with", str(p)])
+    p = shutil.copytree(shared, tmp_path / "p")  # scope.json is edited below
+    with pytest.raises(SystemExit, match="bootstrap"):  # other n_boot
+        main(
+            [
+                "--run",
+                str(run),
+                "--out",
+                str(tmp_path / "s1"),
+                "--n-boot",
+                "60",
+                "--exclusions",
+                str(x),
+                "--keep-a2",
+                "--compare-with",
+                str(p),
+            ]
+        )
     (tmp_path / "x2").mkdir()
-    other_x = _xfile(tmp_path / "x2", [{**A2_BLOCK, "domain": df.domain.iloc[0],
-                                        "task": str(df.task.iloc[0]),
-                                        "seed": int(df.seed.iloc[0])}])
+    other_x = _xfile(
+        tmp_path / "x2",
+        [
+            {
+                **A2_BLOCK,
+                "domain": df.domain.iloc[0],
+                "task": str(df.task.iloc[0]),
+                "seed": int(df.seed.iloc[0]),
+            }
+        ],
+    )
     with pytest.raises(SystemExit, match="exclusions sha256"):
         _run([run], tmp_path / "s2", "--keep-a2", "--compare-with", str(p), exclusions=other_x)
     copy = _folder(tmp_path / "run2", df)

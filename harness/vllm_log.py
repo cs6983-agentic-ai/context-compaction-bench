@@ -22,28 +22,56 @@ import sys
 from pathlib import Path
 
 # The engine's config dump (vllm/v1/engine/core.py), one line.
-_ENGINE = re.compile(r"Initializing a V1 LLM engine \(v(?P<version>[^)]+)\) with config: (?P<cfg>.*)$")
+_ENGINE = re.compile(
+    r"Initializing a V1 LLM engine \(v(?P<version>[^)]+)\) with config: (?P<cfg>.*)$"
+)
 _PATTERNS = {
     # "Chunked prefill is enabled with max_num_batched_tokens=8192." (not logged on every GPU)
     "max_num_batched_tokens": (re.compile(r"max_num_batched_tokens=(\d+)"), int),
-    "kv_cache_tokens": (re.compile(r"GPU KV cache size: ([\d,]+) tokens"),
-                        lambda s: int(s.replace(",", ""))),
-    "max_concurrency": (re.compile(r"Maximum concurrency for [\d,]+ tokens per request: "
-                                   r"([\d.]+)x"), float),
+    "kv_cache_tokens": (
+        re.compile(r"GPU KV cache size: ([\d,]+) tokens"),
+        lambda s: int(s.replace(",", "")),
+    ),
+    "max_concurrency": (
+        re.compile(
+            r"Maximum concurrency for [\d,]+ tokens per request: "
+            r"([\d.]+)x"
+        ),
+        float,
+    ),
     "kv_cache_memory_gib": (re.compile(r"Available KV cache memory: ([\d.]+) GiB"), float),
     "attention_backend": (re.compile(r"Using (\w+) attention backend"), str),
     "kv_cache_blocks": (re.compile(r"Extended KV cache to (\d+) blocks"), int),
 }
 # key=value fields of the engine config line
-_CFG_SCALARS = ("dtype", "max_seq_len", "seed", "enable_prefix_caching",
-                "enable_chunked_prefill", "kv_cache_dtype", "tensor_parallel_size", "quantization")
+_CFG_SCALARS = (
+    "dtype",
+    "max_seq_len",
+    "seed",
+    "enable_prefix_caching",
+    "enable_chunked_prefill",
+    "kv_cache_dtype",
+    "tensor_parallel_size",
+    "quantization",
+)
 # 'key': value fields of its compilation_config dict
-_CFG_COMPILE = ("compile_ranges_endpoints", "max_cudagraph_capture_size",
-                "max_decode_cudagraph_capture_requests", "max_prefill_cudagraph_capture_tokens")
+_CFG_COMPILE = (
+    "compile_ranges_endpoints",
+    "max_cudagraph_capture_size",
+    "max_decode_cudagraph_capture_requests",
+    "max_prefill_cudagraph_capture_tokens",
+)
 _LISTS = ("cudagraph_capture_sizes", "decode_cudagraph_capture_request_sizes")
 
-KEYS = ("vllm_version", *_PATTERNS, "max_num_batched_tokens_from", *_CFG_SCALARS, *_CFG_COMPILE,
-        "cudagraph_mode", *_LISTS)
+KEYS = (
+    "vllm_version",
+    *_PATTERNS,
+    "max_num_batched_tokens_from",
+    *_CFG_SCALARS,
+    *_CFG_COMPILE,
+    "cudagraph_mode",
+    *_LISTS,
+)
 
 
 def _value(s: str):

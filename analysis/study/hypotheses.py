@@ -10,7 +10,7 @@ a Verdict, a reason string, and the truth value of every arm. evaluate() compute
 from the per-episode table with stats.py, applies Holm per family and calls the functions.
 
 Readings chosen where PREREG.md is ambiguous (the most conservative one each time):
- 1. "Holm-adjusted p < 0.05" is strict (PREREG §4.2), although stats.holm_reject uses ≤.
+ 1. "Holm-adjusted p < 0.05" is strict (PREREG §4.2), although statsmodels rejects at ≤.
  2. A NaN anywhere in an arm (e.g. a cost ratio with inf/inf replicates, PREREG §3 TPS) makes
     that arm false: NaN never supports and never disconfirms.
  3. A contrast that is not run (its cells are missing; PREREG §9.4), or whose p is undefined (NaN
@@ -45,8 +45,8 @@ from enum import Enum
 
 from analysis.study import stats
 
-
 # --- rules ---------------------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class Rules:
@@ -110,6 +110,7 @@ FULL, TRUNC, MASK, SUMM, HYBRID = "L0", "L1", "L2", "L3", "L4"
 
 # --- values and results --------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class Est:
     """A quantity as a rule sees it: point, 95% CI, and the p-value the rule reads.
@@ -125,8 +126,13 @@ class Est:
     p_raw: float | None = None
 
     @classmethod
-    def from_boot(cls, boot: stats.Boot, p: float | None = None, p_raw: float | None = None,
-                  ci_alpha: float = stats.DEFAULT_ALPHA) -> "Est":
+    def from_boot(
+        cls,
+        boot: stats.Boot,
+        p: float | None = None,
+        p_raw: float | None = None,
+        ci_alpha: float = stats.DEFAULT_ALPHA,
+    ) -> Est:
         lo, hi = boot.ci(ci_alpha)
         return cls(float(boot.point), lo, hi, p, p_raw)
 
@@ -154,6 +160,7 @@ class Precondition:
 
 
 # --- common checks -------------------------------------------------------------------------------
+
 
 def _p_ok(e: Est, rules: Rules) -> bool:
     if e.p is None:
@@ -200,8 +207,18 @@ def _missing(**inputs) -> list[str]:
     return [k for k, v in inputs.items() if v is None]
 
 
-def _decide(name: str, dis: bool, sup: bool, par: bool, arms: dict, rules: Rules, *,
-            untestable: bool = False, pre_met: bool = True, missing: Sequence[str] = ()) -> Result:
+def _decide(
+    name: str,
+    dis: bool,
+    sup: bool,
+    par: bool,
+    arms: dict,
+    rules: Rules,
+    *,
+    untestable: bool = False,
+    pre_met: bool = True,
+    missing: Sequence[str] = (),
+) -> Result:
     """PREREG §7.0 precedence. arms are reported as given."""
     if untestable:
         return Result(name, Verdict.INCONCLUSIVE, "untestable: model floor not met", arms)
@@ -209,8 +226,11 @@ def _decide(name: str, dis: bool, sup: bool, par: bool, arms: dict, rules: Rules
         return Result(name, Verdict.INCONCLUSIVE, "assay sensitivity not shown", arms)
     if missing:
         return Result(name, Verdict.INCONCLUSIVE, f"not run: {', '.join(missing)}", arms)
-    order = ([(dis, Verdict.DISCONFIRMED), (sup, Verdict.SUPPORTED)] if rules.disconfirmed_wins
-             else [(sup, Verdict.SUPPORTED), (dis, Verdict.DISCONFIRMED)])
+    order = (
+        [(dis, Verdict.DISCONFIRMED), (sup, Verdict.SUPPORTED)]
+        if rules.disconfirmed_wins
+        else [(sup, Verdict.SUPPORTED), (dis, Verdict.DISCONFIRMED)]
+    )
     order.append((par, Verdict.PARTIAL))
     held = ", ".join(k for k, v in arms.items() if v) or "none"
     for cond, verdict in order:
@@ -221,6 +241,7 @@ def _decide(name: str, dis: bool, sup: bool, par: bool, arms: dict, rules: Rules
 
 # --- precondition --------------------------------------------------------------------------------
 
+
 def precondition(pi1: Est | None, pi2: Est | None, rules: Rules = DEFAULT_RULES) -> Precondition:
     """PREREG §6 assay sensitivity. Both must hold, else H1a and H4 are inconclusive.
 
@@ -230,14 +251,14 @@ def precondition(pi1: Est | None, pi2: Est | None, rules: Rules = DEFAULT_RULES)
     miss = _missing(pi1=pi1, pi2=pi2)
     if miss:
         return Precondition(False, f"not run: {', '.join(miss)}", {})
-    arms = {"pi1": pi1.point >= rules.pi1_min and ci_above(pi1),
-            "pi2": pi2.point >= rules.pi2_min}
+    arms = {"pi1": pi1.point >= rules.pi1_min and ci_above(pi1), "pi2": pi2.point >= rules.pi2_min}
     if all(arms.values()):
         return Precondition(True, "met", arms)
     return Precondition(False, "failed: " + ", ".join(k for k, v in arms.items() if not v), arms)
 
 
 # --- H1a and H4: margin + cost arms, gated by the precondition ----------------------------------
+
 
 def _margin_arm(e: Est, margin_p: float, rules: Rules) -> bool:
     """PREREG §5.2: adjusted one-sided p (H0: δ ≥ +m) < margin_alpha and 95% CI hi < m."""
@@ -249,8 +270,15 @@ def _cost_arm(ratio: Est, point_max: float, rules: Rules) -> bool:
     return ratio.point <= point_max and ratio.hi < rules.cost_ci_hi_max
 
 
-def h1a(delta: Est | None, margin_p: float | None, rho: Est | None, pre: Precondition,
-        rules: Rules = DEFAULT_RULES, *, untestable: bool = False) -> Result:
+def h1a(
+    delta: Est | None,
+    margin_p: float | None,
+    rho: Est | None,
+    pre: Precondition,
+    rules: Rules = DEFAULT_RULES,
+    *,
+    untestable: bool = False,
+) -> Result:
     """PREREG §7.1, r = 0.5.
 
     delta: A2 = Acc(L3) − Acc(L2), p = Holm-adjusted (family A) two-sided p.
@@ -258,16 +286,38 @@ def h1a(delta: Est | None, margin_p: float | None, rho: Est | None, pre: Precond
     rho: TPS(L2) ÷ TPS(L3), CI-only.
     """
     miss = _missing(delta=delta, margin_p=margin_p, rho=rho)
-    arms = {} if miss else {"disconfirm": sig_above(delta, rules),
-                            "margin": _margin_arm(delta, margin_p, rules),
-                            "cost": _cost_arm(rho, rules.h1a_cost_max, rules)}
-    return _decide("H1a", arms.get("disconfirm", False),
-                   arms.get("margin", False) and arms.get("cost", False), False, arms, rules,
-                   untestable=untestable, pre_met=pre.met, missing=miss)
+    arms = (
+        {}
+        if miss
+        else {
+            "disconfirm": sig_above(delta, rules),
+            "margin": _margin_arm(delta, margin_p, rules),
+            "cost": _cost_arm(rho, rules.h1a_cost_max, rules),
+        }
+    )
+    return _decide(
+        "H1a",
+        arms.get("disconfirm", False),
+        arms.get("margin", False) and arms.get("cost", False),
+        False,
+        arms,
+        rules,
+        untestable=untestable,
+        pre_met=pre.met,
+        missing=miss,
+    )
 
 
-def h4(short: Est | None, margin_p: float | None, rho4: Est | None, kappa: Est | None,
-       pre: Precondition, rules: Rules = DEFAULT_RULES, *, untestable: bool = False) -> Result:
+def h4(
+    short: Est | None,
+    margin_p: float | None,
+    rho4: Est | None,
+    kappa: Est | None,
+    pre: Precondition,
+    rules: Rules = DEFAULT_RULES,
+    *,
+    untestable: bool = False,
+) -> Result:
     """PREREG §7.6, r-pooled.
 
     short: S = Acc(best single) − Acc(L4) (= −A8), best re-selected per replicate;
@@ -279,26 +329,34 @@ def h4(short: Est | None, margin_p: float | None, rho4: Est | None, kappa: Est |
     miss = _missing(short=short, margin_p=margin_p, rho4=rho4, kappa=kappa)
     arms = {}
     if not miss:
-        trails = (short.lo > rules.h4_shortfall_max if rules.h4_strict_disconfirm
-                  else short.point > rules.h4_shortfall_max)
-        arms = {"disconfirm_accuracy": trails and sig_above(short, rules),
-                "disconfirm_cost": kappa.lo > rules.h4_masking_cost_max,
-                "margin": _margin_arm(short, margin_p, rules),
-                "cost": _cost_arm(rho4, rules.h4_cost_max, rules)}
+        trails = (
+            short.lo > rules.h4_shortfall_max
+            if rules.h4_strict_disconfirm
+            else short.point > rules.h4_shortfall_max
+        )
+        arms = {
+            "disconfirm_accuracy": trails and sig_above(short, rules),
+            "disconfirm_cost": kappa.lo > rules.h4_masking_cost_max,
+            "margin": _margin_arm(short, margin_p, rules),
+            "cost": _cost_arm(rho4, rules.h4_cost_max, rules),
+        }
     dis = arms.get("disconfirm_accuracy", False) or arms.get("disconfirm_cost", False)
     sup = arms.get("margin", False) and arms.get("cost", False)
-    return _decide("H4", dis, sup, False, arms, rules,
-                   untestable=untestable, pre_met=pre.met, missing=miss)
+    return _decide(
+        "H4", dis, sup, False, arms, rules, untestable=untestable, pre_met=pre.met, missing=miss
+    )
 
 
 # --- H1b, H3a, H3b: sign tests in a Holm family --------------------------------------------------
+
 
 def h1b(d: Est | None, rules: Rules = DEFAULT_RULES) -> Result:
     """PREREG §7.2. d: A7 = G(0.3) − G(0.7), p = Holm-adjusted (family A) two-sided p."""
     miss = _missing(d=d)
     arms = {} if miss else {"above": sig_above(d, rules), "below": sig_below(d, rules)}
-    return _decide("H1b", arms.get("below", False), arms.get("above", False), False, arms, rules,
-                   missing=miss)
+    return _decide(
+        "H1b", arms.get("below", False), arms.get("above", False), False, arms, rules, missing=miss
+    )
 
 
 def h3a(b1: Est | None, b2: Est | None, rules: Rules = DEFAULT_RULES) -> Result:
@@ -309,8 +367,12 @@ def h3a(b1: Est | None, b2: Est | None, rules: Rules = DEFAULT_RULES) -> Result:
     miss = _missing(b1=b1, b2=b2)
     arms = {}
     if not miss:
-        arms = {"b1_above": sig_above(b1, rules), "b2_above": sig_above(b2, rules),
-                "b1_below": sig_below(b1, rules), "b2_below": sig_below(b2, rules)}
+        arms = {
+            "b1_above": sig_above(b1, rules),
+            "b2_above": sig_above(b2, rules),
+            "b1_below": sig_below(b1, rules),
+            "b2_below": sig_below(b2, rules),
+        }
     above = [arms.get("b1_above", False), arms.get("b2_above", False)]
     dis = arms.get("b1_below", False) or arms.get("b2_below", False)
     return _decide("H3a", dis, all(above), sum(above) == 1, arms, rules, missing=miss)
@@ -336,8 +398,10 @@ def h3b(rivals: Mapping[str, Est | None], rules: Rules = DEFAULT_RULES) -> Resul
 
 # --- H2: provenance crossover --------------------------------------------------------------------
 
-def h2(e_rec: Est | None, e_dia: Est | None, inter: Est | None,
-       rules: Rules = DEFAULT_RULES) -> Result:
+
+def h2(
+    e_rec: Est | None, e_dia: Est | None, inter: Est | None, rules: Rules = DEFAULT_RULES
+) -> Result:
     """PREREG §7.3, r-pooled, leaf error by L0-run stratum.
 
     e_rec: Err_rec(L2) − Err_rec(L3); e_dia: Err_dia(L3) − Err_dia(L2) (both CI-only).
@@ -349,14 +413,19 @@ def h2(e_rec: Est | None, e_dia: Est | None, inter: Est | None,
         i_sig = sig_above(inter, rules)
         arms = {
             "disconfirm_small_interaction": inter.hi < rules.h2_disconfirm_ci_hi,
-            "disconfirm_same_sign": ((ci_above(e_rec) and ci_below(e_dia))
-                                     or (ci_below(e_rec) and ci_above(e_dia))),
-            "simple_effects_large": (e_rec.point >= rules.h2_simple_min
-                                     and e_dia.point >= rules.h2_simple_min
-                                     and ci_above(e_rec) and ci_above(e_dia)),
+            "disconfirm_same_sign": (
+                (ci_above(e_rec) and ci_below(e_dia)) or (ci_below(e_rec) and ci_above(e_dia))
+            ),
+            "simple_effects_large": (
+                e_rec.point >= rules.h2_simple_min
+                and e_dia.point >= rules.h2_simple_min
+                and ci_above(e_rec)
+                and ci_above(e_dia)
+            ),
             "interaction_above_0": i_sig,
-            "partial_band": (inter.point >= rules.h2_partial_min
-                             and e_rec.point > 0 and e_dia.point > 0),
+            "partial_band": (
+                inter.point >= rules.h2_partial_min and e_rec.point > 0 and e_dia.point > 0
+            ),
         }
     dis = arms.get("disconfirm_small_interaction", False) or arms.get("disconfirm_same_sign", False)
     sup = arms.get("simple_effects_large", False) and arms.get("interaction_above_0", False)
@@ -366,21 +435,22 @@ def h2(e_rec: Est | None, e_dia: Est | None, inter: Est | None,
 
 # --- orchestration -------------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class Columns:
     """Per-episode outcome columns evaluate() reads (PREREG §3)."""
 
-    accuracy: str = "accuracy"        # per-episode gold-write accuracy
-    success: str = "success"          # τ² task success, 0/1
-    tokens: str = "agent_tokens"      # agent tokens [U16]
-    n_missing: str = "n_missing"      # gold writes labelled missing
-    n_gold: str = "n_gold_writes"     # effective gold writes (= gold-write decisions)
-    confused: str = "confused"        # 1 if ≥ 1 same-customer confusion
-    wrong_rec: str = "wrong_rec"      # wrong high-information leaves, record-only stratum
-    n_rec: str = "n_rec"              # leaves in the record-only stratum
-    wrong_dia: str = "wrong_dia"      # wrong leaves, dialogue stratum
-    n_dia: str = "n_dia"              # leaves in the dialogue stratum
-    n_pressure: str = "n_pressure"    # gold-write decisions under pressure
+    accuracy: str = "accuracy"  # per-episode gold-write accuracy
+    success: str = "success"  # τ² task success, 0/1
+    tokens: str = "agent_tokens"  # agent tokens [U16]
+    n_missing: str = "n_missing"  # gold writes labelled missing
+    n_gold: str = "n_gold_writes"  # effective gold writes (= gold-write decisions)
+    confused: str = "confused"  # 1 if ≥ 1 same-customer confusion
+    wrong_rec: str = "wrong_rec"  # wrong high-information leaves, record-only stratum
+    n_rec: str = "n_rec"  # leaves in the record-only stratum
+    wrong_dia: str = "wrong_dia"  # wrong leaves, dialogue stratum
+    n_dia: str = "n_dia"  # leaves in the dialogue stratum
+    n_pressure: str = "n_pressure"  # gold-write decisions under pressure
 
 
 @dataclass(frozen=True)
@@ -407,8 +477,14 @@ def _seeded(df, W, conds):
     return df[df["seed"].isin(seeds)], tuple(int(s) for s in seeds)
 
 
-def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Columns = Columns(),
-             *, untestable: bool = False) -> Evaluation:
+def evaluate(
+    df,
+    W: stats.BootWeights,
+    rules: Rules = DEFAULT_RULES,
+    cols: Columns = Columns(),
+    *,
+    untestable: bool = False,
+) -> Evaluation:
     """Compute every contrast PREREG §5–§7 needs with stats.py, then every verdict.
 
     df: tidy per-episode table (stats.py schema plus the Columns). W: the shared weights.
@@ -419,8 +495,9 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
     if rules.h1a_r not in rules.rs:
         raise ValueError(f"h1a_r={rules.h1a_r} is not in rs={rules.rs}")
     if 2 * 9 / (W.n_boot + 1) >= rules.alpha:
-        warnings.warn(f"n_boot={W.n_boot} is too small for any family-A contrast to pass Holm",
-                      stacklevel=2)
+        warnings.warn(
+            f"n_boot={W.n_boot} is too small for any family-A contrast to pass Holm", stacklevel=2
+        )
     C = stats.Cond
     boots: dict[str, stats.Boot | None] = {}
     raw: dict[str, float | None] = {}
@@ -440,8 +517,12 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
         b = None if sub is None else stats.contrast(sub, acc, C(SUMM, r), C(MASK, r), W)
         put(f"A{k}", b, None if b is None else b.p_two_sided(), used)
         if r == rules.h1a_r:
-            put("rho", None if sub is None else tps(sub, C(MASK, r)) / tps(sub, C(SUMM, r)),
-                None, used)
+            put(
+                "rho",
+                None if sub is None else tps(sub, C(MASK, r)) / tps(sub, C(SUMM, r)),
+                None,
+                used,
+            )
             put("E1", b, None if b is None else stats.p_margin_upper(b.dist, rules.margin), used)
 
     # A4–A6: best − worst over L1–L4 at each r, range test; A7: G(r_lo) − G(r_hi).
@@ -451,12 +532,22 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
     for k, r in enumerate(rules.rs, start=4):
         sub, used = _seeded(df, W, [C(p, r) for p in rules.compacting_policies])
         bs = None if sub is None else gap_boots(sub, r)
-        put(f"A{k}", None if bs is None else stats.gap(bs),
-            None if bs is None else stats.range_test_p(bs), used)
-    sub, used = _seeded(df, W, [C(p, r) for p in rules.compacting_policies
-                             for r in (rules.h1b_r_lo, rules.h1b_r_hi)])
-    b = None if sub is None else (stats.gap(gap_boots(sub, rules.h1b_r_lo))
-                                  - stats.gap(gap_boots(sub, rules.h1b_r_hi)))
+        put(
+            f"A{k}",
+            None if bs is None else stats.gap(bs),
+            None if bs is None else stats.range_test_p(bs),
+            used,
+        )
+    sub, used = _seeded(
+        df,
+        W,
+        [C(p, r) for p in rules.compacting_policies for r in (rules.h1b_r_lo, rules.h1b_r_hi)],
+    )
+    b = (
+        None
+        if sub is None
+        else (stats.gap(gap_boots(sub, rules.h1b_r_lo)) - stats.gap(gap_boots(sub, rules.h1b_r_hi)))
+    )
     put("A7", b, None if b is None else b.p_two_sided(), used)
 
     # A8 / S, E2, ρ₄, κ: hybrid vs best single, r-pooled, best re-selected per replicate.
@@ -481,18 +572,22 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
         for key in ("e_rec", "e_dia", "A9"):
             put(key, None, None, used)
     else:
-        m_rec, s_rec = stats.boot_means(sub, cols.wrong_rec, [C(MASK, pooled), C(SUMM, pooled)],
-                                        W, den=cols.n_rec)
-        m_dia, s_dia = stats.boot_means(sub, cols.wrong_dia, [C(MASK, pooled), C(SUMM, pooled)],
-                                        W, den=cols.n_dia)
+        m_rec, s_rec = stats.boot_means(
+            sub, cols.wrong_rec, [C(MASK, pooled), C(SUMM, pooled)], W, den=cols.n_rec
+        )
+        m_dia, s_dia = stats.boot_means(
+            sub, cols.wrong_dia, [C(MASK, pooled), C(SUMM, pooled)], W, den=cols.n_dia
+        )
         inter = ((m_rec - s_rec) + (s_dia - m_dia)) * 0.5
         put("e_rec", m_rec - s_rec, None, used)
         put("e_dia", s_dia - m_dia, None, used)
         put("A9", inter, inter.p_two_sided(), used)
 
     # RQ3: B1, B2 share missing vs L2; B3… confusion of L3 vs each rival (r-pooled).
-    rq3 = [("B1", cols.n_missing, cols.n_gold, TRUNC, MASK),
-           ("B2", cols.n_missing, cols.n_gold, SUMM, MASK)]
+    rq3 = [
+        ("B1", cols.n_missing, cols.n_gold, TRUNC, MASK),
+        ("B2", cols.n_missing, cols.n_gold, SUMM, MASK),
+    ]
     rq3 += [(f"B{3 + i}", cols.confused, None, SUMM, rv) for i, rv in enumerate(rules.h3b_rivals)]
     for key, num, den, a, bpol in rq3:
         ca = C(a, pooled) if a != FULL else C(FULL)
@@ -503,8 +598,12 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
 
     # Precondition: Π1 = Acc(L0) − Acc(L1 at pi1_r); Π2 = Σ under pressure ÷ Σ gold, L1–L4 pooled.
     sub, used = _seeded(df, W, [C(FULL), C(TRUNC, rules.pi1_r)])
-    put("pi1", None if sub is None else stats.contrast(sub, acc, C(FULL), C(TRUNC, rules.pi1_r), W),
-        None, used)
+    put(
+        "pi1",
+        None if sub is None else stats.contrast(sub, acc, C(FULL), C(TRUNC, rules.pi1_r), W),
+        None,
+        used,
+    )
     pconds = [C(p, pooled) for p in rules.compacting_policies]
     sub, used = _seeded(df, W, pconds)
     if sub is None:
@@ -521,16 +620,21 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
     adj = {}
     adj.update(holm_family({f"A{k}": raw[f"A{k}"] for k in range(1, 10)}))
     adj.update(holm_family({k: raw[k] for k, *_ in rq3}))
-    adj.update(holm_family({"E1": raw["E1"], "E2": raw["E2"]}) if rules.margin_holm
-               else {"E1": raw["E1"], "E2": raw["E2"]})
+    adj.update(
+        holm_family({"E1": raw["E1"], "E2": raw["E2"]})
+        if rules.margin_holm
+        else {"E1": raw["E1"], "E2": raw["E2"]}
+    )
     adj["S"] = adj["A8"]
     adj["I"] = adj["A9"]
     boots["I"], raw["I"] = boots["A9"], raw["A9"]
     if "A9" in seeds:
         seeds["I"] = seeds["A9"]
 
-    est = {k: None if b is None else Est.from_boot(b, adj.get(k), raw[k], rules.ci_alpha)
-           for k, b in boots.items()}
+    est = {
+        k: None if b is None else Est.from_boot(b, adj.get(k), raw[k], rules.ci_alpha)
+        for k, b in boots.items()
+    }
     # E1/E2 carry their margin p; their point/CI are those of A2 and S.
     pre = precondition(est["pi1"], est["pi2"], rules)
     e1p = None if est["E1"] is None else est["E1"].p
@@ -548,6 +652,7 @@ def evaluate(df, W: stats.BootWeights, rules: Rules = DEFAULT_RULES, cols: Colum
 
 
 # --- hypotheses.json (T9's input, written by python -m analysis.study) ---------------------------
+
 
 def _plain(x):
     """JSON-safe value: numpy scalars → Python; NaN → None; ±inf → "inf" / "-inf"."""
@@ -568,13 +673,19 @@ def _plain(x):
 def key_contrasts(rules: Rules = DEFAULT_RULES) -> dict[str, tuple[str, ...]]:
     """The Evaluation.contrasts keys each hypothesis's rule reads (its T9 key numbers)."""
     a = f"A{rules.rs.index(rules.h1a_r) + 1}"
-    return {"H1a": (a, "E1", "rho"), "H1b": ("A7",), "H2": ("e_rec", "e_dia", "I"),
-            "H3a": ("B1", "B2"), "H3b": tuple(f"B{3 + i}" for i in range(len(rules.h3b_rivals))),
-            "H4": ("S", "E2", "rho4", "kappa")}
+    return {
+        "H1a": (a, "E1", "rho"),
+        "H1b": ("A7",),
+        "H2": ("e_rec", "e_dia", "I"),
+        "H3a": ("B1", "B2"),
+        "H3b": tuple(f"B{3 + i}" for i in range(len(rules.h3b_rivals))),
+        "H4": ("S", "E2", "rho4", "kappa"),
+    }
 
 
-def to_json(ev: Evaluation, rules: Rules = DEFAULT_RULES,
-            boot: tuple[int, int] | None = None) -> dict:
+def to_json(
+    ev: Evaluation, rules: Rules = DEFAULT_RULES, boot: tuple[int, int] | None = None
+) -> dict:
     """The Evaluation as strict JSON (figures.verdict_rows reads its "hypotheses" list):
 
     {"bootstrap": {n_boot, seed} | null, "precondition": {met, reason, arms},
@@ -583,6 +694,7 @@ def to_json(ev: Evaluation, rules: Rules = DEFAULT_RULES,
     numbers: per key the rule reads, "<key>" = point and "<key> 95% CI" = [lo, hi], plus
     "<key> p" for keys with a family or margin p (E1, E2 carry only their margin p).
     """
+
     def numbers(keys):
         out = {}
         for k in keys:
@@ -601,12 +713,28 @@ def to_json(ev: Evaluation, rules: Rules = DEFAULT_RULES,
     doc = {
         "bootstrap": None if boot is None else {"n_boot": boot[0], "seed": boot[1]},
         "precondition": {"met": pre.met, "reason": pre.reason, "arms": pre.arms},
-        "hypotheses": [{"hypothesis": h, "verdict": r.verdict.value, "reason": r.reason,
-                        "arms": r.arms, "numbers": numbers(keys.get(h, ()))}
-                       for h, r in ev.results.items()],
-        "contrasts": {k: None if e is None else
-                      {"point": e.point, "lo": e.lo, "hi": e.hi, "p": e.p, "p_raw": e.p_raw,
-                       "seeds": list(ev.seeds.get(k, ()))}
-                      for k, e in ev.contrasts.items()},
+        "hypotheses": [
+            {
+                "hypothesis": h,
+                "verdict": r.verdict.value,
+                "reason": r.reason,
+                "arms": r.arms,
+                "numbers": numbers(keys.get(h, ())),
+            }
+            for h, r in ev.results.items()
+        ],
+        "contrasts": {
+            k: None
+            if e is None
+            else {
+                "point": e.point,
+                "lo": e.lo,
+                "hi": e.hi,
+                "p": e.p,
+                "p_raw": e.p_raw,
+                "seeds": list(ev.seeds.get(k, ())),
+            }
+            for k, e in ev.contrasts.items()
+        },
     }
     return _plain(doc)

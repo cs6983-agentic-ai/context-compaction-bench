@@ -34,6 +34,27 @@ SEEDS="results/2026-11-25-core-qwen3.5-9b-seed1-dtai results/2026-11-25-core-qwe
 make analysis RUN="$SEEDS" ANALYSIS_OUT=out/final-check   # compare with results/final-2026-11-28/analysis-primary/
 ```
 
+### Airline at step cap 88 (PREREG A5)
+
+A separate run, not pooled with seeds 1–3: the 26 airline tasks × 13 conditions × seeds 4–6 at
+`max_steps` 88 (D69). The same transcripts are re-scored as if τ² had stopped them at step 44
+(`harness/evaluation/truncate.py`), and `analysis.study.cap_compare` applies A5's decision rule
+([`PREREG-A5-DRAFT.md`](../analysis/study/PREREG-A5-DRAFT.md)). Result:
+[`results/2026-12-04-airline-cap88-qwen3.5-9b/cap-compare/cap_compare.md`](../results/2026-12-04-airline-cap88-qwen3.5-9b/cap-compare/cap_compare.md).
+Reproduce from the committed traces (after `make setup`; the run itself was submitted with
+`SEEDS="4 5 6"` and `MANIFEST=manifests/airline-cap88-qwen3.5-9b.json` to `slurm/sweep.sbatch`):
+
+```bash
+R=results/2026-12-04-airline-cap88-qwen3.5-9b; X=analysis/study/exclusions-cap88.json
+make collect RUN=$R MANIFEST=manifests/airline-cap88-qwen3.5-9b.json
+make eval RUN=$R EXCLUSIONS=$X                                                    # cap 88 -> $R/eval/
+.venv/bin/python -m harness.evaluation.run_eval --run $R --max-steps 44 --exclusions $X --out $R/eval-cap44
+.venv/bin/python -m analysis.study.cap_compare --cap44 $R/eval-cap44 --cap88 $R/eval \
+  --reference results/2026-11-25-core-qwen3.5-9b-seed1-dtai/eval results/2026-11-25-core-qwen3.5-9b-seed2/eval \
+              results/2026-11-26-core-qwen3.5-9b-seed3-dtai/eval \
+  --out $R/cap-compare --exclusions $X
+```
+
 ## Local episodes
 
 For local episodes, also install a model server, e.g.:
@@ -72,18 +93,13 @@ uv run python -m harness.run --task 0 --policy L3 --r 0.5 \
     --tokenizer qwen3.5-9b --budgets budgets/qwen3.5-9b.json
 ```
 
-Policies: **L0** full history, **L1** truncation, **L2** observation masking, **L3** LLM
-summarization, **L4** mask-and-summarize. Compaction fires when the visible history exceeds the
-task's budget B and cuts it to r·B, r ∈ {0.3, 0.5, 0.7}.
-
 The study, step by step (`MODEL` defaults to `qwen3.5-9b`, the only model swept):
 
 | Step | Command | Where |
 |---|---|---|
 | Preflight (all 129 tasks) | `make preflight MODEL=qwen3.5-9b` | laptop |
 | Rebuild budgets + firing replay, compare with the committed files | `make reproduce` | laptop |
-| First few sweep episodes against a server | `make sweep-local API_BASE=http://127.0.0.1:8000/v1 LIMIT=2` | laptop + server |
-| Smoke test | `make smoke` | Delta login node |
+| First few sweep episodes against a vLLM server (Ollama is for `harness.run` only: the sweep neither turns thinking off nor speaks `ollama_chat`'s URL) | `make sweep-local API_BASE=http://127.0.0.1:8000/v1 LIMIT=2` | laptop + server |
 | Sweep, one seed per submission (seeds 1–3 ran as single-shard 2 h DeltaAI interactive jobs instead: [`scripts/deltaai/README.md`](../scripts/deltaai/README.md)) | `make sweep MODEL=qwen3.5-9b SEEDS=1` | Delta login node |
 | Merge a sweep's logs | `make collect RUN=results/2026-11-25-core-qwen3.5-9b-seed2 MODEL=qwen3.5-9b` | anywhere |
 | Evaluate one seed folder → `eval/*.csv` (applies `analysis/study/exclusions.json`) | `make eval RUN=results/2026-11-25-core-qwen3.5-9b-seed2` | laptop |
@@ -103,7 +119,7 @@ Episode specs and shards can be listed without running anything:
 ## Runs
 
 The study runs Qwen3.5-9B (agent and user simulator) on 129 tasks × 13 conditions = 1,677
-episodes per seed. Each sweep and pilot folder has its own README. The raw logs and traces contain the
+episodes per seed. Each sweep folder has its own README. The raw logs and traces contain the
 cluster username in paths such as `/u/<user>`; they were left unaltered so the committed
 data stays exactly as the runs wrote it.
 
@@ -113,9 +129,7 @@ data stays exactly as the runs wrote it.
 | [`results/2026-11-25-core-qwen3.5-9b-seed2/`](../results/2026-11-25-core-qwen3.5-9b-seed2/) | Seed 2, all 1,677 episodes, DeltaAI GH200 (D53) |
 | [`results/2026-11-26-core-qwen3.5-9b-seed3-dtai/`](../results/2026-11-26-core-qwen3.5-9b-seed3-dtai/) | Seed 3, all 1,677 episodes, DeltaAI GH200, job 3684152, done 2026-11-28 (D56, PREREG A2) |
 | [`results/2026-11-24-core-qwen3.5-9b/`](../results/2026-11-24-core-qwen3.5-9b/) | 113 seed-1 episodes on a Delta A40: a cross-check, not analysed (D54) |
-| [`results/2026-11-23-smoke-qwen3.5-9b/`](../results/2026-11-23-smoke-qwen3.5-9b/) | Smoke test, gate G1 |
-| [`results/2026-11-24-pilot-qwen3.5-9b/`](../results/2026-11-24-pilot-qwen3.5-9b/) | Pilot and canary, gate G2 |
-| [`results/2026-11-22-serve-check/`](../results/2026-11-22-serve-check/) | Delta serve check (A100 40 GB) of Qwen3-8B and Qwen3.5-9B: both passed |
+| [`results/2026-12-04-airline-cap88-qwen3.5-9b/`](../results/2026-12-04-airline-cap88-qwen3.5-9b/) | Airline at step cap 88, seeds 4–6, 1,014 episodes, DeltaAI GH200, jobs 3715794 and 3742080 (D69, PREREG A5) |
 | [`results/replay/`](../results/replay/) | Firing replay on τ²'s reference trajectories: compaction fires in every episode, both models, every r (gate ≥ 70%) |
 
 ## Other docs
@@ -123,5 +137,6 @@ data stays exactly as the runs wrote it.
 - [`docs/PROTOCOL-FREEZE.md`](PROTOCOL-FREEZE.md): the protocol is frozen from 2026-11-28
   (no new amendments or review rounds), working rules, and the A4-stop checklist.
 - [`docs/setup/delta.md`](setup/delta.md): running on NCSA Delta.
-- Design: [`docs/superpowers/specs/2026-11-19-fp4-design.md`](superpowers/specs/2026-11-19-fp4-design.md);
-  method: [`paper/fp2/method.md`](../paper/fp2/method.md).
+- Method: FP2, [`docs/submissions/FP2_Group3_Related_Work_Method.pdf`](submissions/FP2_Group3_Related_Work_Method.pdf).
+  The design spec was removed in the 2026-12-01 cleanup (D68); read it with
+  `git show b3243116:docs/superpowers/specs/2026-11-19-fp4-design.md`.

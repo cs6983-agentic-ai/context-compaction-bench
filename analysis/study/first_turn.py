@@ -50,8 +50,9 @@ def first_user_message(messages: list[dict], preload_msgs: int | None = None) ->
     if prev.get("role") != "assistant" or prev.get("content") != GREETING:
         raise ValueError(f"message {i} (first user message) does not answer the greeting")
     if preload_msgs is not None and i != preload_msgs:
-        raise ValueError(f"first user message at {i}, expected {preload_msgs} (after preload "
-                         f"and greeting)")
+        raise ValueError(
+            f"first user message at {i}, expected {preload_msgs} (after preload and greeting)"
+        )
     return messages[i]
 
 
@@ -93,12 +94,19 @@ def scan_run(run) -> list[dict]:
             msg = first_user_message(messages, meta.get("preload_msgs"))
         except ValueError as e:
             raise ValueError(f"{meta['episode_id']}: {e}") from None
-        rows.append({"episode_id": meta["episode_id"], "domain": cfg["domain"],
-                     "task": str(cfg["task_id"]), "seed": int(cfg["seed"]),
-                     "policy": cfg["policy"], "r": None if cfg["policy"] == "L0" else cfg["r"],
-                     "no_user_turn": msg is None,
-                     "stop": msg is not None and is_stop(msg),
-                     "tokens": [] if msg is None else stop_tokens(msg)})
+        rows.append(
+            {
+                "episode_id": meta["episode_id"],
+                "domain": cfg["domain"],
+                "task": str(cfg["task_id"]),
+                "seed": int(cfg["seed"]),
+                "policy": cfg["policy"],
+                "r": None if cfg["policy"] == "L0" else cfg["r"],
+                "no_user_turn": msg is None,
+                "stop": msg is not None and is_stop(msg),
+                "tokens": [] if msg is None else stop_tokens(msg),
+            }
+        )
     return rows
 
 
@@ -128,11 +136,19 @@ def entries(found: dict, date: str) -> list[dict]:
     for (domain, task, seed), b in found.items():
         toks = sorted({t for row in b["stopped"] for t in row["tokens"]})
         conds = ", ".join(_cond(row) for row in sorted(b["stopped"], key=lambda r: r["episode_id"]))
-        out.append({"domain": domain, "task": task, "rule": RULE, "scope": "block", "seed": seed,
-                    "reason": f"user simulator's first message (reply to the greeting) is a "
-                              f"stop message ({' '.join(toks)}; tau2 UserSimulator.is_stop) in "
-                              f"{len(b['stopped'])} of {b['n']} conditions: {conds}",
-                    "date": date})
+        out.append(
+            {
+                "domain": domain,
+                "task": task,
+                "rule": RULE,
+                "scope": "block",
+                "seed": seed,
+                "reason": f"user simulator's first message (reply to the greeting) is a "
+                f"stop message ({' '.join(toks)}; tau2 UserSimulator.is_stop) in "
+                f"{len(b['stopped'])} of {b['n']} conditions: {conds}",
+                "date": date,
+            }
+        )
     return out
 
 
@@ -140,16 +156,20 @@ def merge_entries(doc: dict, new: list[dict], seeds) -> dict:
     """`doc` (an exclusions file) with its A2 entries of `seeds` replaced by `new`. An entry of
     the same block keeps its date (re-running changes nothing unless the data changed)."""
     seeds = {int(s) for s in seeds}
-    old = {(e["domain"], str(e["task"]), int(e["seed"])): e for e in doc["exclusions"]
-           if e.get("rule") == RULE}
-    kept = [e for e in doc["exclusions"]
-            if e.get("rule") != RULE or int(e["seed"]) not in seeds]
+    old = {
+        (e["domain"], str(e["task"]), int(e["seed"])): e
+        for e in doc["exclusions"]
+        if e.get("rule") == RULE
+    }
+    kept = [e for e in doc["exclusions"] if e.get("rule") != RULE or int(e["seed"]) not in seeds]
     fresh = []
     for e in new:
         prev = old.get((e["domain"], e["task"], e["seed"]))
         fresh.append({**e, "date": prev["date"]} if prev and prev["reason"] == e["reason"] else e)
-    a2 = sorted([e for e in kept if e.get("rule") == RULE] + fresh,
-                key=lambda e: _order(((e["domain"], str(e["task"]), int(e["seed"])), None)))
+    a2 = sorted(
+        [e for e in kept if e.get("rule") == RULE] + fresh,
+        key=lambda e: _order(((e["domain"], str(e["task"]), int(e["seed"])), None)),
+    )
     return {**doc, "exclusions": [e for e in kept if e.get("rule") != RULE] + a2}
 
 
@@ -177,21 +197,40 @@ def merge_scanned(doc: dict, new: dict) -> dict:
     placed before "exclusions"."""
     rec = {**(doc.get("a2_scanned_seeds") or {}), **new}
     head = {k: v for k, v in doc.items() if k not in ("a2_scanned_seeds", "exclusions")}
-    return {**head, "a2_scanned_seeds": {s: rec[s] for s in sorted(rec, key=int)},
-            "exclusions": doc["exclusions"]}
+    return {
+        **head,
+        "a2_scanned_seeds": {s: rec[s] for s in sorted(rec, key=int)},
+        "exclusions": doc["exclusions"],
+    }
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(prog="python -m analysis.study.first_turn",
-                                 description=__doc__.split("\n")[0])
-    ap.add_argument("--run", required=True, type=Path, action="append",
-                    help="results/<run> with episodes/; repeat for several seeds")
-    ap.add_argument("--exclusions", type=Path, default=ex.DEFAULT_PATH,
-                    help="exclusions file to update with --write (default %(default)s)")
-    ap.add_argument("--write", action="store_true",
-                    help="replace the A2 entries of the scanned seeds in --exclusions")
-    ap.add_argument("--date", default=datetime.date.today().isoformat(),
-                    help="date of new entries (default today)")
+    ap = argparse.ArgumentParser(
+        prog="python -m analysis.study.first_turn", description=__doc__.split("\n")[0]
+    )
+    ap.add_argument(
+        "--run",
+        required=True,
+        type=Path,
+        action="append",
+        help="results/<run> with episodes/; repeat for several seeds",
+    )
+    ap.add_argument(
+        "--exclusions",
+        type=Path,
+        default=ex.DEFAULT_PATH,
+        help="exclusions file to update with --write (default %(default)s)",
+    )
+    ap.add_argument(
+        "--write",
+        action="store_true",
+        help="replace the A2 entries of the scanned seeds in --exclusions",
+    )
+    ap.add_argument(
+        "--date",
+        default=datetime.date.today().isoformat(),
+        help="date of new entries (default today)",
+    )
     a = ap.parse_args(argv)
 
     rows, by_run = [], []
@@ -218,8 +257,10 @@ def main(argv=None) -> int:
         for i, e in enumerate(doc["exclusions"]):
             ex._validate(i, e)
         a.exclusions.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n")
-        print(f"wrote {len(new)} A2 entries for seeds {seeds} to {a.exclusions} (seeds "
-              f"scanned: {sorted(map(int, doc['a2_scanned_seeds']))})")
+        print(
+            f"wrote {len(new)} A2 entries for seeds {seeds} to {a.exclusions} (seeds "
+            f"scanned: {sorted(map(int, doc['a2_scanned_seeds']))})"
+        )
     return 0
 
 

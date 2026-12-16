@@ -40,9 +40,19 @@ def doc(df, W, ev):
 
 
 def test_deciding_keys_are_the_holm_p_each_rule_reads():
-    assert mc.deciding() == [("H1a", "A2"), ("H1a", "E1"), ("H1b", "A7"), ("H2", "I"),
-                             ("H3a", "B1"), ("H3a", "B2"), ("H3b", "B3"), ("H3b", "B4"),
-                             ("H3b", "B5"), ("H4", "S"), ("H4", "E2")]
+    assert mc.deciding() == [
+        ("H1a", "A2"),
+        ("H1a", "E1"),
+        ("H1b", "A7"),
+        ("H2", "I"),
+        ("H3a", "B1"),
+        ("H3a", "B2"),
+        ("H3b", "B3"),
+        ("H3b", "B4"),
+        ("H3b", "B5"),
+        ("H4", "S"),
+        ("H4", "E2"),
+    ]
 
 
 def test_mc_se_two_sided_scales_the_tail_count_se_by_the_holm_multiplier():
@@ -55,8 +65,9 @@ def test_mc_se_two_sided_scales_the_tail_count_se_by_the_holm_multiplier():
 
 def test_mc_se_one_sided_capped_and_missing():
     assert mc.mc_se(0.02, 0.01, 2000, two_sided=False) == pytest.approx(
-        2 * math.sqrt(0.01 * 0.99 / 2000))
-    assert mc.mc_se(1.0, 0.4, 2000, two_sided=True) == 0.0     # Holm caps at 1: no local error
+        2 * math.sqrt(0.01 * 0.99 / 2000)
+    )
+    assert mc.mc_se(1.0, 0.4, 2000, two_sided=True) == 0.0  # Holm caps at 1: no local error
     assert mc.mc_se(None, None, 2000, two_sided=True) is None
     assert mc.mc_se(float("nan"), float("nan"), 2000, two_sided=True) is None
 
@@ -85,8 +96,7 @@ def test_run_reuses_evaluate_per_seed(df, ev, doc):
         assert row["n_below"] == sum(p < alpha for p in [e.p, *by_seed])
         assert row["n_seeds"] == len(SEEDS) + 1
         assert row["n_below_mc"] == sum(p < alpha for p in by_seed)
-        assert row["mc_se"] == mc.mc_se(e.p, e.p_raw, N_BOOT,
-                                        two_sided=key not in ("E1", "E2"))
+        assert row["mc_se"] == mc.mc_se(e.p, e.p_raw, N_BOOT, two_sided=key not in ("E1", "E2"))
 
 
 def test_run_leaves_the_registered_evaluation_alone(df, W):
@@ -153,6 +163,7 @@ def _write_hypothesis_run(tmp_path):
 
 def test_study_cli_writes_mc_error_by_default(tmp_path):
     from analysis.study.__main__ import main
+
     run, out = _write_hypothesis_run(tmp_path), tmp_path / "out"
     assert main(["--run", str(run), "--out", str(out), "--n-boot", "100"]) == 0
     doc = json.loads((out / "mc_error.json").read_text())
@@ -167,9 +178,9 @@ def test_study_cli_writes_mc_error_by_default(tmp_path):
 
 def test_study_cli_no_mc_error_leaves_macros_na(tmp_path):
     from analysis.study.__main__ import main
+
     run, out = _write_hypothesis_run(tmp_path), tmp_path / "out"
-    assert main(["--run", str(run), "--out", str(out), "--n-boot", "100",
-                 "--no-mc-error"]) == 0
+    assert main(["--run", str(run), "--out", str(out), "--n-boot", "100", "--no-mc-error"]) == 0
     assert not (out / "mc_error.json").exists()
     assert not (out / "tables" / f"{mc.TABLE}.csv").exists()
     m = parse((out / "numbers.tex").read_text())

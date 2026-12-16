@@ -1,1 +1,0 @@
-submit=2026-11-23T16:46:04 start=2026-11-23T17:13:19 partition=gpuA100x4-interactive node=gpua019

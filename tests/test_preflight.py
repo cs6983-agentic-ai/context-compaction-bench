@@ -1,5 +1,6 @@
 """Preflight (spec §6.5): per-task checks, the overflow check, the τ² clone check and
 the sweep's refusal without a passing report. Read-only τ², no LLM calls."""
+
 import json
 import subprocess
 
@@ -30,9 +31,11 @@ def test_check_task_reports_a_failing_gold_write(monkeypatch):
 
 def test_overflow_check_uses_d_ref(monkeypatch):
     monkeypatch.setattr(preflight.budgets, "d_ref", lambda domain, tid: {"1": 1000, "2": 3000}[tid])
-    rows = [{"domain": "retail", "task_id": "1", "P": 20_000},
-            {"domain": "retail", "task_id": "2", "P": 10_000},
-            {"domain": "retail", "task_id": "3", "errors": ["preload: failed"]}]
+    rows = [
+        {"domain": "retail", "task_id": "1", "P": 20_000},
+        {"domain": "retail", "task_id": "2", "P": 10_000},
+        {"domain": "retail", "task_id": "3", "errors": ["preload: failed"]},
+    ]
     out = preflight.overflow_check(rows, {"retail": 5_000})
     assert [w["task_id"] for w in out["worst"]] == ["1", "2"]
     assert out["max_total"] == 20_000 + 5_000 + 2 * 1000
@@ -42,8 +45,9 @@ def test_overflow_check_uses_d_ref(monkeypatch):
 
 def test_overflow_check_blocks_and_asks_the_user(monkeypatch):
     monkeypatch.setattr(preflight.budgets, "d_ref", lambda domain, tid: 8_000)
-    out = preflight.overflow_check([{"domain": "retail", "task_id": "1", "P": 20_000}],
-                                   {"retail": 5_000})
+    out = preflight.overflow_check(
+        [{"domain": "retail", "task_id": "1", "P": 20_000}], {"retail": 5_000}
+    )
     assert not out["ok"] and "ask the user" in out["decision"]
 
 
@@ -53,8 +57,13 @@ def test_check_clone_accepts_the_pinned_clone():
 
 def test_check_clone_flags_wrong_sha_and_modified_files(tmp_path):
     def git(*args):
-        subprocess.run(["git", "-c", "user.email=t@t", "-c", "user.name=t", *args],
-                       cwd=tmp_path, check=True, capture_output=True)
+        subprocess.run(
+            ["git", "-c", "user.email=t@t", "-c", "user.name=t", *args],
+            cwd=tmp_path,
+            check=True,
+            capture_output=True,
+        )
+
     git("init", "-q")
     (tmp_path / "f.txt").write_text("a")
     git("add", "f.txt")
@@ -86,12 +95,25 @@ def test_require_preflight(tmp_path):
 
 def test_main_writes_the_report(monkeypatch, tmp_path):
     seen = {}
-    monkeypatch.setattr(preflight.tokens, "configure", lambda spec: seen.setdefault("spec", spec),
-                        raising=False)
-    monkeypatch.setattr(preflight, "run_preflight", lambda: {
-        "ok": True, "seconds": 0.1, "counts": {}, "errors": [],
-        "overflow": {"max_total": 1, "window": 40_960, "headroom": 40_959,
-                     "worst": [{"domain": "retail", "task_id": "1"}]}})
+    monkeypatch.setattr(
+        preflight.tokens, "configure", lambda spec: seen.setdefault("spec", spec), raising=False
+    )
+    monkeypatch.setattr(
+        preflight,
+        "run_preflight",
+        lambda: {
+            "ok": True,
+            "seconds": 0.1,
+            "counts": {},
+            "errors": [],
+            "overflow": {
+                "max_total": 1,
+                "window": 40_960,
+                "headroom": 40_959,
+                "worst": [{"domain": "retail", "task_id": "1"}],
+            },
+        },
+    )
     out = tmp_path / "p.json"
     assert preflight.main(["--out", str(out)]) == 0
     assert seen["spec"] == "cl100k"

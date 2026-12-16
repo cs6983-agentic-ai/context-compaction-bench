@@ -1,4 +1,5 @@
 """run_one takes B, the target and the step cap from the budgets file (defect 5)."""
+
 import json
 
 import pytest
@@ -26,8 +27,18 @@ def fake_episode(monkeypatch):
         seen.update(policy=policy, B=trigger_budget_B, r=r)
         return real_make_manager(policy, trigger_budget_B, r, **kwargs)
 
-    def fake_run_episode(domain, task, model, user_model, seed, manager, trace=None,
-                         agent_args=None, user_args=None, max_steps=None):
+    def fake_run_episode(
+        domain,
+        task,
+        model,
+        user_model,
+        seed,
+        manager,
+        trace=None,
+        agent_args=None,
+        user_args=None,
+        max_steps=None,
+    ):
         seen["max_steps"] = max_steps
         return {"messages": [], "agent_writes": [], "reward": 0.0, "termination": "agent_stop"}
 
@@ -40,7 +51,7 @@ def fake_episode(monkeypatch):
 def budgets_file(tmp_path_factory):
     tokens.reset()
     b = budgets.build_budgets({"retail": ["0"]}, "cl100k")
-    b["header"]["max_steps"] = 37            # distinguishable from any default
+    b["header"]["max_steps"] = 37  # distinguishable from any default
     b["tasks"]["retail"]["0"]["B"] = 12_345  # proves B comes from the file, not a recount
     b["tasks"]["retail"]["0"]["targets"]["0.5"] = 6_172
     p = tmp_path_factory.mktemp("budgets") / "cl100k.json"
@@ -49,7 +60,9 @@ def budgets_file(tmp_path_factory):
 
 
 def test_run_one_reads_B_target_and_cap_from_the_file(fake_episode, budgets_file, tmp_path):
-    cfg = RunConfig(task_id="0", policy="L1", r=0.5, budgets_file=str(budgets_file), out_dir=str(tmp_path))
+    cfg = RunConfig(
+        task_id="0", policy="L1", r=0.5, budgets_file=str(budgets_file), out_dir=str(tmp_path)
+    )
     summary = episode.run_one(cfg)
     assert fake_episode == {"policy": "L1", "B": 12_345, "r": 0.5, "max_steps": 37}
     assert (summary["B"], summary["target"], summary["max_steps"]) == (12_345, 6_172, 37)
@@ -57,7 +70,9 @@ def test_run_one_reads_B_target_and_cap_from_the_file(fake_episode, budgets_file
 
 
 def test_explicit_max_steps_overrides_the_file(fake_episode, budgets_file, tmp_path):
-    cfg = RunConfig(task_id="0", budgets_file=str(budgets_file), max_steps=50, out_dir=str(tmp_path))
+    cfg = RunConfig(
+        task_id="0", budgets_file=str(budgets_file), max_steps=50, out_dir=str(tmp_path)
+    )
     assert episode.run_one(cfg)["max_steps"] == 50 and fake_episode["max_steps"] == 50
 
 

@@ -7,11 +7,17 @@ def test_llm_args_wires_endpoints_and_temperatures():
     )
     agent, user = llm_args(cfg)
     assert agent == {
-        "temperature": 0.0, "max_tokens": 2048, "num_retries": 5, "timeout": 60,
+        "temperature": 0.0,
+        "max_tokens": 2048,
+        "num_retries": 5,
+        "timeout": 60,
         "api_base": "http://a:8000/v1",
     }
     assert user == {
-        "temperature": 0.7, "max_tokens": 1024, "num_retries": 5, "timeout": 60,
+        "temperature": 0.7,
+        "max_tokens": 1024,
+        "num_retries": 5,
+        "timeout": 60,
         "api_base": "http://u:8001/v1",
     }
 

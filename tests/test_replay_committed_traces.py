@@ -23,6 +23,7 @@ Integration: needs the pinned Qwen3.5-9B tokenizer.json in the Hugging Face cach
 (uv run python -m harness.tokens fetch) and the τ² clone.
 Run: uv run pytest -m integration tests/test_replay_committed_traces.py -v
 """
+
 from pathlib import Path
 
 import pytest
@@ -47,8 +48,7 @@ RUN = Path(__file__).resolve().parent.parent / "results" / "2026-11-25-core-qwen
 EPISODES = {
     "airline_25_L2_r0.7_s2": {"overshoot", "above_B", "refire", "truncate", "mask", "stub"},
     "airline_15_L1_r0.5_s2": {"overshoot", "above_B", "refire", "truncate"},
-    "airline_15_L4_r0.7_s2": {"overshoot", "above_B", "refire", "truncate", "summarize",
-                              "stub"},
+    "airline_15_L4_r0.7_s2": {"overshoot", "above_B", "refire", "truncate", "summarize", "stub"},
     "retail_13_L2_r0.5_s2": {"mask", "truncate"},
     "retail_13_L3_r0.7_s2": {"summarize"},
 }
@@ -57,13 +57,16 @@ EPISODES = {
 def _cached_tokenizer(spec: str) -> None:
     from huggingface_hub import hf_hub_download
 
-    repo, rev = spec[len("hf:"):].split("@")
+    repo, rev = spec[len("hf:") :].split("@")
     try:
-        hf_hub_download(repo_id=repo, filename="tokenizer.json", revision=rev,
-                        local_files_only=True)
+        hf_hub_download(
+            repo_id=repo, filename="tokenizer.json", revision=rev, local_files_only=True
+        )
     except Exception:
-        pytest.skip(f"{repo}@{rev[:7]} tokenizer.json not cached; "
-                    "run: uv run python -m harness.tokens fetch")
+        pytest.skip(
+            f"{repo}@{rev[:7]} tokenizer.json not cached; "
+            "run: uv run python -m harness.tokens fetch"
+        )
 
 
 class ReplaySummarizer:
@@ -121,7 +124,7 @@ def test_manager_reproduces_every_logged_round_and_view(episode_id):
 
     seen, fired = set(), []
     for rec in calls:
-        h = history[:rec["history_len"]]
+        h = history[: rec["history_len"]]
         view, event = mgr.compact(h)
         where = f"{episode_id} call {rec['call']}"
         if event is None:

@@ -32,7 +32,7 @@ place of the example.
 | `fp4jobs status` | See the SU balance, your jobs, and estimated start times |
 | `fp4jobs watch` | Check every 2 minutes until all your jobs end; each finished job prints its state and the tail of its output |
 | `fp4jobs watch 300` | The same, checking every 5 minutes |
-| `fp4jobs submit slurm/smoke.sbatch --export=ALL,EXPECT_SHA=$(git rev-parse HEAD)` | Submit a job (prints the balance first); sbatch options go after the file, `EXPECT_SHA` pins the commit ([delta.md](delta.md)) |
+| `fp4jobs submit slurm/sweep.sbatch --export=ALL,EXPECT_SHA=$(git rev-parse HEAD)` | Submit a job (prints the balance first); sbatch options go after the file, `EXPECT_SHA` pins the commit ([delta.md](delta.md)) |
 | `fp4jobs gpucheck` | Submit the 5-minute GPU check |
 | `fp4jobs out 24220517` | Show the end of job 24220517's output |
 | `fp4jobs info 24220517` | See how job 24220517 ended |

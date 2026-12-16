@@ -78,17 +78,24 @@ def reweight(W: stats.BootWeights, seed: int) -> stats.BootWeights:
     by_domain: dict = {}
     for d, t in W.tasks:
         by_domain.setdefault(d, []).append(t)
-    return stats.weights(by_domain, n_boot=W.n_boot, seed=seed, excluded=W.excluded,
-                         expected=W.expected)
+    return stats.weights(
+        by_domain, n_boot=W.n_boot, seed=seed, excluded=W.excluded, expected=W.expected
+    )
 
 
-def run(df, W: stats.BootWeights, ev: hy.Evaluation | None, seeds=SEEDS,
-        rules: hy.Rules = hy.DEFAULT_RULES, cols: hy.Columns = hy.Columns()) -> dict | None:
+def run(
+    df,
+    W: stats.BootWeights,
+    ev: hy.Evaluation | None,
+    seeds=SEEDS,
+    rules: hy.Rules = hy.DEFAULT_RULES,
+    cols: hy.Columns = hy.Columns(),
+) -> dict | None:
     """The MC-error document (strict-JSON-ready), or None without a registered Evaluation."""
     if ev is None:
         return None
     seeds = tuple(int(s) for s in seeds)
-    with warnings.catch_warnings():     # evaluate's small-B warning was already given once
+    with warnings.catch_warnings():  # evaluate's small-B warning was already given once
         warnings.filterwarnings("ignore", message="n_boot=.* too small")
         others = {s: hy.evaluate(df, reweight(W, s), rules, cols) for s in seeds}
     rows = []
@@ -103,23 +110,35 @@ def run(df, W: stats.BootWeights, ev: hy.Evaluation | None, seeds=SEEDS,
             by_seed[str(s)] = None if es is None or _undefined(es.p) else float(es.p)
         vals = [v for v in by_seed.values() if v is not None]
         every = vals + ([] if _undefined(p) else [float(p)])
-        rows.append({
-            "hypothesis": h, "key": key, "alpha": alpha,
-            "test": "margin one-sided (Holm over E1, E2)" if margin else "two-sided (Holm)",
-            "p": None if _undefined(p) else float(p),
-            "p_raw": None if _undefined(p_raw) else float(p_raw),
-            "mc_se": mc_se(p, p_raw, W.n_boot, two_sided=not margin),
-            "p_by_seed": by_seed,
-            "min": min(vals) if vals else None, "max": max(vals) if vals else None,
-            "sd": statistics.stdev(vals) if len(vals) > 1 else None,
-            "n_below": sum(v < alpha for v in every), "n_seeds": len(every),
-            "n_below_mc": sum(v < alpha for v in vals), "n_seeds_mc": len(vals)})
-    return {"rule": "PREREG §14 A4 Change 3 (fp4-35k.9): descriptive, no verdict",
-            "n_boot": W.n_boot, "registered_seed": W.seed, "mc_seeds": list(seeds),
-            "se_method": "binomial SE of the tail count behind p_raw (two-sided: "
-                         "sqrt(p_raw(2-p_raw)/B); one-sided: sqrt(p_raw(1-p_raw)/B)) times the "
-                         "Holm multiplier p/p_raw; 0 where p is capped at 1",
-            "contrasts": rows}
+        rows.append(
+            {
+                "hypothesis": h,
+                "key": key,
+                "alpha": alpha,
+                "test": "margin one-sided (Holm over E1, E2)" if margin else "two-sided (Holm)",
+                "p": None if _undefined(p) else float(p),
+                "p_raw": None if _undefined(p_raw) else float(p_raw),
+                "mc_se": mc_se(p, p_raw, W.n_boot, two_sided=not margin),
+                "p_by_seed": by_seed,
+                "min": min(vals) if vals else None,
+                "max": max(vals) if vals else None,
+                "sd": statistics.stdev(vals) if len(vals) > 1 else None,
+                "n_below": sum(v < alpha for v in every),
+                "n_seeds": len(every),
+                "n_below_mc": sum(v < alpha for v in vals),
+                "n_seeds_mc": len(vals),
+            }
+        )
+    return {
+        "rule": "PREREG §14 A4 Change 3 (fp4-35k.9): descriptive, no verdict",
+        "n_boot": W.n_boot,
+        "registered_seed": W.seed,
+        "mc_seeds": list(seeds),
+        "se_method": "binomial SE of the tail count behind p_raw (two-sided: "
+        "sqrt(p_raw(2-p_raw)/B); one-sided: sqrt(p_raw(1-p_raw)/B)) times the "
+        "Holm multiplier p/p_raw; 0 where p is capped at 1",
+        "contrasts": rows,
+    }
 
 
 def _seed_span(seeds) -> str:
@@ -131,19 +150,43 @@ def _seed_span(seeds) -> str:
 
 def table(doc: dict) -> tuple[pd.DataFrame, pd.DataFrame]:
     """(raw, display) T17 rows: one per Holm-deciding p."""
-    raw = pd.DataFrame([{k: r[k] for k in ("hypothesis", "key", "test", "alpha", "p", "p_raw",
-                                           "mc_se", "min", "max", "sd", "n_below", "n_seeds",
-                                           "n_below_mc", "n_seeds_mc")}
-                        | {f"p_seed_{s}": r["p_by_seed"][s] for s in r["p_by_seed"]}
-                        for r in doc["contrasts"]])
+    raw = pd.DataFrame(
+        [
+            {
+                k: r[k]
+                for k in (
+                    "hypothesis",
+                    "key",
+                    "test",
+                    "alpha",
+                    "p",
+                    "p_raw",
+                    "mc_se",
+                    "min",
+                    "max",
+                    "sd",
+                    "n_below",
+                    "n_seeds",
+                    "n_below_mc",
+                    "n_seeds_mc",
+                )
+            }
+            | {f"p_seed_{s}": r["p_by_seed"][s] for s in r["p_by_seed"]}
+            for r in doc["contrasts"]
+        ]
+    )
     span = _seed_span(doc["mc_seeds"])
-    shown = pd.DataFrame({
-        "Hypothesis": raw["hypothesis"], "Contrast": raw["key"],
-        "alpha": [nb.plain(float(a)) for a in raw["alpha"]],
-        f"p (seed {doc['registered_seed']})": [_p(v) for v in raw["p"]],
-        "MC SE": [_se(v) for v in raw["mc_se"]],
-        f"Range, seeds {span}": [f"{_p(a)}-{_p(b)}" for a, b in zip(raw["min"], raw["max"])],
-        "Below alpha": [f"{n} of {m}" for n, m in zip(raw["n_below"], raw["n_seeds"])]})
+    shown = pd.DataFrame(
+        {
+            "Hypothesis": raw["hypothesis"],
+            "Contrast": raw["key"],
+            "alpha": [nb.plain(float(a)) for a in raw["alpha"]],
+            f"p (seed {doc['registered_seed']})": [_p(v) for v in raw["p"]],
+            "MC SE": [_se(v) for v in raw["mc_se"]],
+            f"Range, seeds {span}": [f"{_p(a)}-{_p(b)}" for a, b in zip(raw["min"], raw["max"])],
+            "Below alpha": [f"{n} of {m}" for n, m in zip(raw["n_below"], raw["n_seeds"])],
+        }
+    )
     return raw, shown
 
 
@@ -164,13 +207,16 @@ def write(doc: dict | None, out, tabs) -> list[Path]:
     path = Path(out) / JSON
     path.write_text(json.dumps(doc, indent=2, allow_nan=False) + "\n")
     from analysis.study import figures as fg
+
     raw, shown = table(doc)
     span = _seed_span(doc["mc_seeds"])
-    cap = (f"Monte Carlo error of every Holm-deciding p (PREREG A4; descriptive, no verdict). "
-           f"p at the registered bootstrap seed {doc['registered_seed']} with "
-           f"{doc['n_boot']} replicates (the verdicts use it); MC SE = binomial SE of the tail "
-           f"count behind the raw p times the Holm multiplier; range over bootstrap seeds "
-           f"{span}; below alpha counts the registered seed and seeds {span}.")
+    cap = (
+        f"Monte Carlo error of every Holm-deciding p (PREREG A4; descriptive, no verdict). "
+        f"p at the registered bootstrap seed {doc['registered_seed']} with "
+        f"{doc['n_boot']} replicates (the verdicts use it); MC SE = binomial SE of the tail "
+        f"count behind the raw p times the Holm multiplier; range over bootstrap seeds "
+        f"{span}; below alpha counts the registered seed and seeds {span}."
+    )
     return [path, *fg.write_table(raw, tabs, TABLE, caption=cap, display=shown)]
 
 
@@ -182,21 +228,33 @@ def macros(doc: dict | None, prefix: str = "") -> dict:
     def add(name, value, what):
         nb._add(out, prefix + name, value, what, SECTION)
 
-    add("MCBootSeeds", nb.NA if doc is None else _seed_span(doc["mc_seeds"]),
-        "bootstrap seeds of the Monte Carlo error check")
+    add(
+        "MCBootSeeds",
+        nb.NA if doc is None else _seed_span(doc["mc_seeds"]),
+        "bootstrap seeds of the Monte Carlo error check",
+    )
     for h, key in deciding():
         r = rows.get(key)
         ok = r is not None and r["min"] is not None
         vals = {
-            "HolmSeedsBelow": (f"{r['n_below']} of {r['n_seeds']}" if ok else nb.NA,
-                               f"{h} {key}: p below its alpha, of registered + MC seeds"),
-            "HolmRange": (f"{nb.pval(r['min'])}--{nb.pval(r['max'])}" if ok else nb.NA,
-                          f"{h} {key}: range of the adjusted p over the MC seeds"),
+            "HolmSeedsBelow": (
+                f"{r['n_below']} of {r['n_seeds']}" if ok else nb.NA,
+                f"{h} {key}: p below its alpha, of registered + MC seeds",
+            ),
+            "HolmRange": (
+                f"{nb.pval(r['min'])}--{nb.pval(r['max'])}" if ok else nb.NA,
+                f"{h} {key}: range of the adjusted p over the MC seeds",
+            ),
             "HolmMin": (nb.pval(r["min"]) if ok else nb.NA, f"{h} {key}: min p, MC seeds"),
             "HolmMax": (nb.pval(r["max"]) if ok else nb.NA, f"{h} {key}: max p, MC seeds"),
-            "MCSE": (nb.NA if r is None or r["mc_se"] is None else
-                     "0" if r["mc_se"] == 0 else nb.pval(r["mc_se"]),
-                     f"{h} {key}: analytic MC SE of the registered adjusted p"),
+            "MCSE": (
+                nb.NA
+                if r is None or r["mc_se"] is None
+                else "0"
+                if r["mc_se"] == 0
+                else nb.pval(r["mc_se"]),
+                f"{h} {key}: analytic MC SE of the registered adjusted p",
+            ),
         }
         for suffix in SUFFIXES:
             value, what = vals[suffix]

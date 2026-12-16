@@ -4,6 +4,7 @@ Token counts here come from a deterministic character counter patched over
 `harness.context_manager.count_tokens`, so the tests do not depend on the tokenizer
 `harness.tokens` is configured with.
 """
+
 import pytest
 
 from harness import context_manager as cm
@@ -36,13 +37,24 @@ def say(text):
 def call_unit(cid, n_calls=1, size=200):
     """One assistant message with n_calls tool calls, then one result per call."""
     ids = [f"{cid}_{k}" for k in range(n_calls)]
-    msgs = [{"role": "assistant", "content": None, "tool_calls": [
-        {"id": i, "type": "function",
-         "function": {"name": "get_order_details", "arguments": f'{{"order_id":"{i}"}}'}}
-        for i in ids]}]
+    msgs = [
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": i,
+                    "type": "function",
+                    "function": {"name": "get_order_details", "arguments": f'{{"order_id":"{i}"}}'},
+                }
+                for i in ids
+            ],
+        }
+    ]
     for i in ids:
-        msgs.append({"role": "tool", "tool_call_id": i, "name": "get_order_details",
-                     "content": "y" * size})
+        msgs.append(
+            {"role": "tool", "tool_call_id": i, "name": "get_order_details", "content": "y" * size}
+        )
     return msgs
 
 
@@ -98,16 +110,16 @@ def test_sawtooth_visible_history_grows_from_target_to_B(policy):
         sizes.append(char_count(view))
         events.append(event)
     fired = [i for i, e in enumerate(events) if e is not None]
-    assert len(fired) >= 3                              # several rounds, not one per call
+    assert len(fired) >= 3  # several rounds, not one per call
     assert len(fired) < len(events) / 2
     assert mgr.rounds == len(fired)
     assert [events[i]["round"] for i in fired] == list(range(1, len(fired) + 1))
     assert all(s <= B for s in sizes)
     for i in fired:
-        assert sizes[i] <= mgr.target                   # compacted to <= r·B
-        assert events[i]["tokens_before"] > B           # fired only above B
+        assert sizes[i] <= mgr.target  # compacted to <= r·B
+        assert events[i]["tokens_before"] > B  # fired only above B
     for a, b in zip(fired, fired[1:]):
-        assert sizes[a:b] == sorted(sizes[a:b])         # grows between firings
+        assert sizes[a:b] == sorted(sizes[a:b])  # grows between firings
 
 
 @pytest.mark.parametrize("policy", ["L1", "L2"])
@@ -118,25 +130,32 @@ def test_no_refire_while_visible_history_is_under_B(policy):
     mgr = make_manager(policy, trigger_budget_B=B, r=0.5)
     points = agent_call_points(msgs)
     first = next(i for i, n in enumerate(points) if mgr.compact(msgs[:n])[1] is not None)
-    view, event = mgr.compact(msgs[:points[first + 1]])
-    assert char_count(msgs[:points[first + 1]]) > B     # full history is over B ...
-    assert event is None                                # ... but the visible view is not
+    view, event = mgr.compact(msgs[: points[first + 1]])
+    assert char_count(msgs[: points[first + 1]]) > B  # full history is over B ...
+    assert event is None  # ... but the visible view is not
 
 
 def test_l2_mask_persists_across_calls():
     msgs = conversation()
     mgr = make_manager("L2", trigger_budget_B=1000, r=0.7)
     points = agent_call_points(msgs)
-    for i, n in enumerate(points):
+    for i, n in enumerate(points):  # noqa: B007 (i is read after the loop)
         if mgr.compact(msgs[:n])[1] is not None:
             break
     still_visible = set(mgr.masked) - mgr.dropped
     assert still_visible
-    view, event = mgr.compact(msgs[:points[i + 1]])
+    view, event = mgr.compact(msgs[: points[i + 1]])
     assert event is None
-    hidden = [m for m in view if m.get("role") == "tool"
-              and m["content"].startswith("[output hidden:")]
+    hidden = [
+        m for m in view if m.get("role") == "tool" and m["content"].startswith("[output hidden:")
+    ]
     assert len(hidden) == len(still_visible)
+
+
+def test_l0_is_identity_even_over_B():
+    msgs = conversation(3)
+    out, event = make_manager("L0", trigger_budget_B=10, r=0.5).compact(msgs)
+    assert out == msgs and event is None
 
 
 def test_history_must_only_grow():
@@ -160,8 +179,20 @@ def test_event_records_round_budget_and_indices():
     mgr = make_manager("L1", trigger_budget_B=1000, r=0.5)
     view, event = mgr.compact(msgs)
     assert set(event) == {
-        "round", "policy", "rule", "B", "target", "tokens_before", "tokens_after",
-        "overshoot", "dropped", "masked", "summarized", "view_idx", "stub", "history_len",
+        "round",
+        "policy",
+        "rule",
+        "B",
+        "target",
+        "tokens_before",
+        "tokens_after",
+        "overshoot",
+        "dropped",
+        "masked",
+        "summarized",
+        "view_idx",
+        "stub",
+        "history_len",
         "compacted",
     }
     assert event["compacted"] is True
@@ -192,8 +223,8 @@ def test_l2_fallback_truncates_when_masking_lands_between_target_and_B():
     B = char_count(msgs) - 1
     mgr = make_manager("L2", trigger_budget_B=B, r=0.5)
     view, event = mgr.compact(msgs)
-    assert event["masked"]                               # masking happened ...
-    assert event["dropped"]                              # ... and truncation too
+    assert event["masked"]  # masking happened ...
+    assert event["dropped"]  # ... and truncation too
     assert event["rule"] == "mask+truncate"
     assert event["tokens_after"] <= mgr.target
     assert not event["overshoot"]
@@ -231,9 +262,9 @@ def test_newest_multi_call_unit_is_never_compacted(policy):
     newest = msgs[-4:]
     mgr = make_manager(policy, trigger_budget_B=char_count(msgs) // 2, r=0.3)
     view, event = mgr.compact(msgs)
-    assert real(view)[-4:] == newest                     # all three results verbatim
+    assert real(view)[-4:] == newest  # all three results verbatim
     assert char_count(newest) > mgr.target
-    assert event["overshoot"] is True                    # logged, not hidden
+    assert event["overshoot"] is True  # logged, not hidden
 
 
 @pytest.mark.parametrize("policy", ["L1", "L2"])
@@ -244,7 +275,7 @@ def test_newest_tool_unit_survives_a_later_customer_turn(policy):
     msgs = conversation(4) + lookup + [say("a" * 200), user("yes, go ahead")]
     mgr = make_manager(policy, trigger_budget_B=char_count(msgs) - 1, r=0.3)
     view, event = mgr.compact(msgs)
-    assert all(m in real(view) for m in lookup)            # verbatim: not masked, not dropped
+    assert all(m in real(view) for m in lookup)  # verbatim: not masked, not dropped
     assert real(view)[-1] == msgs[-1]
     assert event["tokens_after"] <= mgr.target
 
@@ -270,11 +301,11 @@ def test_a_round_with_nothing_compactable_is_not_counted():
     # One tool unit only: it is the newest unit, so it is protected and nothing can go.
     msgs = [user("hi"), *call_unit("c0", size=400)]
     mgr = make_manager("L1", trigger_budget_B=100, r=0.5)
-    _, event = mgr.compact(msgs[1:])          # no user turn yet: the stub goes first
+    _, event = mgr.compact(msgs[1:])  # no user turn yet: the stub goes first
     assert event["rule"] == "none" and event["compacted"] is False and event["round"] == 1
     assert (mgr.rounds, mgr.noop_rounds, mgr.cut_rounds) == (0, 1, 0)
     assert mgr.round_counts() == {"rounds": 0, "noop_rounds": 1, "cut_rounds": 0}
-    _, event = mgr.compact(msgs[1:] + [say("ok " * 10)])   # fires again, can drop nothing
+    _, event = mgr.compact(msgs[1:] + [say("ok " * 10)])  # fires again, can drop nothing
     assert event["round"] == 2 and (mgr.rounds, mgr.noop_rounds) == (0, 2)
 
 

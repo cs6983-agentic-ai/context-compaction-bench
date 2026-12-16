@@ -665,3 +665,10 @@ sections above.
 - No hypothesis, verdict rule, threshold, margin, contrast, Holm family, exclusion rule,
   bootstrap seed (20261207) or replicate count (2,000) changes.
 - Approved by the user 2026-11-28 (before any seed-3 outcome was computed); seed 3 completed 2026-11-28 16:50 CST, so the final analysis ran then (A4 Change 1).
+
+### A5 (2026-12-02): Airline at step cap 88
+
+- The full text is in [`PREREG-A5-DRAFT.md`](PREREG-A5-DRAFT.md), registered as written; the
+  filename is kept so existing links work.
+- Approved by the user 2026-12-02, before any seed-4–6 job was submitted. Data seen: all
+  seed-1–3 outcomes; no seed-4–6 episode exists.

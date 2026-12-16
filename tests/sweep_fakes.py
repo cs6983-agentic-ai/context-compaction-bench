@@ -4,6 +4,7 @@ The fakes follow the fixed interfaces (P2 merge): run_one writes
 <out>/episodes/<id>.sim.json.gz and <id>.trace.jsonl.gz and returns a summary with
 episode_id, termination, retryable and reward; trace.is_complete(path) is True once the
 trace has its `end` record (here: a final "end" line)."""
+
 import pathlib
 import threading
 
@@ -54,9 +55,13 @@ class FakeRunOne:
         sim.parent.mkdir(parents=True, exist_ok=True)
         sim.write_text("{}")
         tr.write_text("meta\n" + ("" if outcome == "partial" else "end\n"))
-        (sim.parent / f"{eid}.result.json").write_text("{}")     # run_one writes it too
-        termination = {"infra": "infrastructure_error", "timeout": "timeout"}.get(outcome,
-                                                                                  "user_stop")
-        return {"episode_id": "other" if outcome == "wrong_id" else eid,
-                "termination": termination, "retryable": outcome == "infra",
-                "reward": 0.0 if outcome == "timeout" else 1.0}
+        (sim.parent / f"{eid}.result.json").write_text("{}")  # run_one writes it too
+        termination = {"infra": "infrastructure_error", "timeout": "timeout"}.get(
+            outcome, "user_stop"
+        )
+        return {
+            "episode_id": "other" if outcome == "wrong_id" else eid,
+            "termination": termination,
+            "retryable": outcome == "infra",
+            "reward": 0.0 if outcome == "timeout" else 1.0,
+        }

@@ -12,6 +12,7 @@ block, the context before and after side by side); #writes (gold-write labels); 
 Inline CSS only, no JS, no external assets; light and dark via prefers-color-scheme. Every
 trace or sim string is HTML-escaped. The output is a pure function of the inputs.
 """
+
 import argparse
 import html
 import json
@@ -22,9 +23,16 @@ from harness.context_manager import SUMMARY_SEP
 from harness.evaluation.measures import history_dicts, reconstruct_view
 from harness.trace import read_trace
 
-PREVIEW = 240        # characters of a message shown before folding the rest
-STATUS = {"kept": "kept", "dropped": "dropped", "masked": "masked", "was-masked": "masked earlier",
-          "summarized": "summarized", "stub": "user-query stub", "summary": "summary block"}
+PREVIEW = 240  # characters of a message shown before folding the rest
+STATUS = {
+    "kept": "kept",
+    "dropped": "dropped",
+    "masked": "masked",
+    "was-masked": "masked earlier",
+    "summarized": "summarized",
+    "stub": "user-query stub",
+    "summary": "summary block",
+}
 
 CSS = """
 :root{--bg:#fff;--fg:#1d1f23;--muted:#62666d;--line:#d9dbe0;--panel:#f6f7f9;--accent:#2a78d6;
@@ -78,8 +86,11 @@ def _v(x) -> str:
 
 
 def _kv(pairs) -> str:
-    return '<dl class="kv">' + "".join(
-        f"<div><dt>{_e(k)}</dt><dd>{_v(v)}</dd></div>" for k, v in pairs) + "</dl>"
+    return (
+        '<dl class="kv">'
+        + "".join(f"<div><dt>{_e(k)}</dt><dd>{_v(v)}</dd></div>" for k, v in pairs)
+        + "</dl>"
+    )
 
 
 def _first(records, kind) -> dict:
@@ -94,21 +105,33 @@ def _header(records) -> str:
     cfg = meta.get("config") or {}
     policy = cfg.get("policy")
     models = meta.get("models") or {}
-    pairs = [("episode", meta.get("episode_id")), ("domain", cfg.get("domain")),
-             ("task", cfg.get("task_id")), ("policy", policy),
-             ("r", None if policy == "L0" else cfg.get("r")),
-             ("seed", meta.get("seed", cfg.get("seed"))), ("B", meta.get("B")),
-             ("target r·B", meta.get("target")), ("agent model", models.get("agent")),
-             ("user model", models.get("user")), ("summarizer", models.get("summarizer")),
-             ("tokenizer", meta.get("tokenizer")), ("termination", end.get("termination")),
-             ("reward", end.get("reward")), ("model calls", end.get("model_calls")),
-             ("rounds", end.get("rounds")), ("stub inserts", end.get("stub_inserts"))]
+    pairs = [
+        ("episode", meta.get("episode_id")),
+        ("domain", cfg.get("domain")),
+        ("task", cfg.get("task_id")),
+        ("policy", policy),
+        ("r", None if policy == "L0" else cfg.get("r")),
+        ("seed", meta.get("seed", cfg.get("seed"))),
+        ("B", meta.get("B")),
+        ("target r·B", meta.get("target")),
+        ("agent model", models.get("agent")),
+        ("user model", models.get("user")),
+        ("summarizer", models.get("summarizer")),
+        ("tokenizer", meta.get("tokenizer")),
+        ("termination", end.get("termination")),
+        ("reward", end.get("reward")),
+        ("model calls", end.get("model_calls")),
+        ("rounds", end.get("rounds")),
+        ("stub inserts", end.get("stub_inserts")),
+    ]
     if early:
         pairs.append(("early end", f"{early.get('label')}: {early.get('error')}"))
     title = f"{meta.get('episode_id') or 'episode'}"
-    return (f'<section id="episode"><h1>Trace: {_e(title)}</h1>'
-            + _kv([(k, v) for k, v in pairs if v is not None or k in ("reward", "termination")])
-            + "</section>")
+    return (
+        f'<section id="episode"><h1>Trace: {_e(title)}</h1>'
+        + _kv([(k, v) for k, v in pairs if v is not None or k in ("reward", "termination")])
+        + "</section>"
+    )
 
 
 def _total(call) -> int:
@@ -119,7 +142,7 @@ def _sparkline(meta, calls, rounds) -> str:
     if not calls:
         return '<section id="sparkline"><h2>Tokens per call</h2><p class="muted">No model calls.</p></section>'
     by_call = {r["call"]: r["event"] for r in rounds}
-    pts = []                      # (x = call number, y = tokens, is the pre-round peak)
+    pts = []  # (x = call number, y = tokens, is the pre-round peak)
     for c in calls:
         ev = by_call.get(c["call"])
         if ev is not None:
@@ -136,25 +159,38 @@ def _sparkline(meta, calls, rounds) -> str:
     def Y(y):
         return T + (H - T - BOT) * (1 - y / ymax)
 
-    out = [f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" '
-           f'aria-label="view tokens per model call" xmlns="http://www.w3.org/2000/svg">',
-           f'<line class="axis" x1="{L}" y1="{H - BOT}" x2="{W - R}" y2="{H - BOT}"/>']
+    out = [
+        f'<svg viewBox="0 0 {W} {H}" width="100%" role="img" '
+        f'aria-label="view tokens per model call" xmlns="http://www.w3.org/2000/svg">',
+        f'<line class="axis" x1="{L}" y1="{H - BOT}" x2="{W - R}" y2="{H - BOT}"/>',
+    ]
     for cls, y, name in (("budget", B, "B"), ("target", target, "r·B")):
         if y:
-            out.append(f'<line class="{cls}" x1="{L}" y1="{Y(y):.1f}" x2="{W - R}" y2="{Y(y):.1f}"/>'
-                       f'<text x="4" y="{Y(y) + 4:.1f}">{_e(name)} {y}</text>')
-    out.append('<polyline class="tokens" points="'
-               + " ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y, _ in pts) + '"/>')
+            out.append(
+                f'<line class="{cls}" x1="{L}" y1="{Y(y):.1f}" x2="{W - R}" y2="{Y(y):.1f}"/>'
+                f'<text x="4" y="{Y(y) + 4:.1f}">{_e(name)} {y}</text>'
+            )
+    out.append(
+        '<polyline class="tokens" points="'
+        + " ".join(f"{X(x):.1f},{Y(y):.1f}" for x, y, _ in pts)
+        + '"/>'
+    )
     for x, y, peak in pts:
         if peak:
-            out.append(f'<circle class="drop" cx="{X(x):.1f}" cy="{Y(y):.1f}" r="3">'
-                       f'<title>call {x}: {y} tokens before compaction</title></circle>')
-    out.append(f'<text x="{L}" y="{H - 6}">call 1</text>'
-               f'<text x="{W - R - 50}" y="{H - 6}">call {n}</text></svg>')
-    return ('<section id="sparkline"><h2>Tokens per call</h2>'
-            '<p class="muted">View tokens (plus the summary block) at each model call; at a '
-            'compaction call the line drops from the logged tokens before the round to the '
-            'tokens after it. Dashed: B and the target r·B.</p>' + "".join(out) + "</section>")
+            out.append(
+                f'<circle class="drop" cx="{X(x):.1f}" cy="{Y(y):.1f}" r="3">'
+                f"<title>call {x}: {y} tokens before compaction</title></circle>"
+            )
+    out.append(
+        f'<text x="{L}" y="{H - 6}">call 1</text>'
+        f'<text x="{W - R - 50}" y="{H - 6}">call {n}</text></svg>'
+    )
+    return (
+        '<section id="sparkline"><h2>Tokens per call</h2>'
+        '<p class="muted">View tokens (plus the summary block) at each model call; at a '
+        "compaction call the line drops from the logged tokens before the round to the "
+        "tokens after it. Dashed: B and the target r·B.</p>" + "".join(out) + "</section>"
+    )
 
 
 def _timeline(calls, rounds, writes_by_call) -> str:
@@ -162,23 +198,30 @@ def _timeline(calls, rounds, writes_by_call) -> str:
     rows = []
     for c in calls:
         ev = by_call.get(c["call"])
-        comp = (f'<a href="#round-{_e(ev.get("round"))}">round {_e(ev.get("round"))}</a>'
-                if ev else "")
+        comp = (
+            f'<a href="#round-{_e(ev.get("round"))}">round {_e(ev.get("round"))}</a>' if ev else ""
+        )
         writes = "<br>".join(writes_by_call.get(c["call"], []))
         rows.append(
             f'<tr class="call{" compacted" if ev else ""}" id="call-{_e(c["call"])}">'
-            f'<td>{_v(c["call"])}</td>'
-            f'<td>{_v(c.get("history_len"))}</td><td>{_v(c.get("view_len"))}</td>'
-            f'<td>{_v(c.get("view_tokens"))}</td><td>{_v(c.get("summary_tokens"))}</td>'
-            f'<td>{_v(c.get("prompt_tokens"))}</td><td>{_v(c.get("completion_tokens"))}</td>'
-            f'<td>{_v(c.get("finish_reason"))}</td><td>{_v(c.get("retries"))}</td>'
-            f'<td>{_v(c.get("stub"))}</td><td>{_v(c.get("error"))}</td><td>{comp}</td>'
-            f'<td>{writes}</td></tr>')
-    head = ("<tr><th>call</th><th>history</th><th>view msgs</th><th>view tokens</th>"
-            "<th>summary tokens</th><th>prompt tokens</th><th>completion</th><th>finish</th>"
-            "<th>retries</th><th>stub</th><th>error</th><th>compaction</th><th>writes</th></tr>")
-    return (f'<section id="timeline"><h2>Model calls ({len(calls)})</h2><table>{head}'
-            + "".join(rows) + "</table></section>")
+            f"<td>{_v(c['call'])}</td>"
+            f"<td>{_v(c.get('history_len'))}</td><td>{_v(c.get('view_len'))}</td>"
+            f"<td>{_v(c.get('view_tokens'))}</td><td>{_v(c.get('summary_tokens'))}</td>"
+            f"<td>{_v(c.get('prompt_tokens'))}</td><td>{_v(c.get('completion_tokens'))}</td>"
+            f"<td>{_v(c.get('finish_reason'))}</td><td>{_v(c.get('retries'))}</td>"
+            f"<td>{_v(c.get('stub'))}</td><td>{_v(c.get('error'))}</td><td>{comp}</td>"
+            f"<td>{writes}</td></tr>"
+        )
+    head = (
+        "<tr><th>call</th><th>history</th><th>view msgs</th><th>view tokens</th>"
+        "<th>summary tokens</th><th>prompt tokens</th><th>completion</th><th>finish</th>"
+        "<th>retries</th><th>stub</th><th>error</th><th>compaction</th><th>writes</th></tr>"
+    )
+    return (
+        f'<section id="timeline"><h2>Model calls ({len(calls)})</h2><table>{head}'
+        + "".join(rows)
+        + "</table></section>"
+    )
 
 
 def _msg_text(m) -> str:
@@ -200,8 +243,12 @@ def _counts(view) -> list[int]:
     (tokens.render), the summary block as count_text(SUMMARY_SEP + block)."""
     rest = [m for m in view if not m.get("_summary")]
     counts = iter(tokens.count_text(s) for s in tokens.render(rest))
-    return [tokens.count_text(SUMMARY_SEP + (m.get("content") or "")) if m.get("_summary")
-            else next(counts) for m in view]
+    return [
+        tokens.count_text(SUMMARY_SEP + (m.get("content") or ""))
+        if m.get("_summary")
+        else next(counts)
+        for m in view
+    ]
 
 
 def _view_table(view, status, side, logged) -> str:
@@ -209,16 +256,25 @@ def _view_table(view, status, side, logged) -> str:
     for m, n in zip(view, counts):
         st = status(m)
         text = _msg_text(m)
-        cell = (f"<details><summary>{_e(text[:PREVIEW])}&#8230;</summary><pre>{_e(text)}</pre>"
-                f"</details>" if len(text) > PREVIEW else f"<pre>{_e(text)}</pre>")
+        cell = (
+            f"<details><summary>{_e(text[:PREVIEW])}&#8230;</summary><pre>{_e(text)}</pre>"
+            f"</details>"
+            if len(text) > PREVIEW
+            else f"<pre>{_e(text)}</pre>"
+        )
         idx = m.get("_idx")
-        rows.append(f'<tr class="msg {st}"><td>{_v(idx)}</td><td>{_e(_role(m))}</td>'
-                    f'<td>{n}</td><td>{_e(STATUS[st])}</td><td>{cell}</td></tr>')
+        rows.append(
+            f'<tr class="msg {st}"><td>{_v(idx)}</td><td>{_e(_role(m))}</td>'
+            f"<td>{n}</td><td>{_e(STATUS[st])}</td><td>{cell}</td></tr>"
+        )
     title = "Before the round" if side == "before" else "After the round (what the model saw)"
-    return (f'<div><h3>{title}: {len(view)} messages</h3><table class="view {side}">'
-            "<tr><th>idx</th><th>role</th><th>tokens</th><th>status</th><th>content</th></tr>"
-            + "".join(rows) + f'<tr><td colspan="2">total (logged {_v(logged)})</td>'
-            f'<td class="total">{sum(counts)}</td><td colspan="2"></td></tr></table></div>')
+    return (
+        f'<div><h3>{title}: {len(view)} messages</h3><table class="view {side}">'
+        "<tr><th>idx</th><th>role</th><th>tokens</th><th>status</th><th>content</th></tr>"
+        + "".join(rows)
+        + f'<tr><td colspan="2">total (logged {_v(logged)})</td>'
+        f'<td class="total">{sum(counts)}</td><td colspan="2"></td></tr></table></div>'
+    )
 
 
 def _views(records, pos, history) -> str:
@@ -238,65 +294,117 @@ def _views(records, pos, history) -> str:
 
     def status_before(m):
         i = m.get("_idx")
-        return ("summary" if m.get("_summary") else "stub" if m.get("_stub")
-                else "dropped" if i in dropped else "masked" if i in masked
-                else "summarized" if i in summarized else "was-masked" if i in was else "kept")
+        return (
+            "summary"
+            if m.get("_summary")
+            else "stub"
+            if m.get("_stub")
+            else "dropped"
+            if i in dropped
+            else "masked"
+            if i in masked
+            else "summarized"
+            if i in summarized
+            else "was-masked"
+            if i in was
+            else "kept"
+        )
 
     def status_after(m):
         i = m.get("_idx")
-        return ("summary" if m.get("_summary") else "stub" if m.get("_stub")
-                else "masked" if i in masked else "was-masked" if i in now else "kept")
+        return (
+            "summary"
+            if m.get("_summary")
+            else "stub"
+            if m.get("_stub")
+            else "masked"
+            if i in masked
+            else "was-masked"
+            if i in now
+            else "kept"
+        )
 
-    return ('<div class="pair">' + _view_table(before, status_before, "before", ev.get("tokens_before"))
-            + _view_table(after, status_after, "after", ev.get("tokens_after")) + "</div>")
+    return (
+        '<div class="pair">'
+        + _view_table(before, status_before, "before", ev.get("tokens_before"))
+        + _view_table(after, status_after, "after", ev.get("tokens_after"))
+        + "</div>"
+    )
 
 
 def _round(rec, asks, views="") -> str:
     ev, snap = rec.get("event") or {}, rec.get("snapshot") or {}
     n = ev.get("round")
-    pairs = [("before call", rec.get("call")), ("policy", ev.get("policy")),
-             ("rule", ev.get("rule")), ("B", ev.get("B")), ("target r·B", ev.get("target")),
-             ("tokens before", ev.get("tokens_before")), ("tokens after", ev.get("tokens_after")),
-             ("overshoot", ev.get("overshoot")), ("stub inserted", ev.get("stub")),
-             ("history length", ev.get("history_len", snap.get("history_len"))),
-             ("dropped (new)", len(ev.get("dropped") or [])),
-             ("masked (new)", len(ev.get("masked") or [])),
-             ("summarized (new)", len(ev.get("summarized") or [])),
-             ("view after", f'{len(snap.get("view_idx") or [])} history messages')]
+    pairs = [
+        ("before call", rec.get("call")),
+        ("policy", ev.get("policy")),
+        ("rule", ev.get("rule")),
+        ("B", ev.get("B")),
+        ("target r·B", ev.get("target")),
+        ("tokens before", ev.get("tokens_before")),
+        ("tokens after", ev.get("tokens_after")),
+        ("overshoot", ev.get("overshoot")),
+        ("stub inserted", ev.get("stub")),
+        ("history length", ev.get("history_len", snap.get("history_len"))),
+        ("dropped (new)", len(ev.get("dropped") or [])),
+        ("masked (new)", len(ev.get("masked") or [])),
+        ("summarized (new)", len(ev.get("summarized") or [])),
+        ("view after", f"{len(snap.get('view_idx') or [])} history messages"),
+    ]
     for k in ("cap", "summary_tokens", "summary_attempts", "summary_cut", "summary_ok"):
         if k in ev:
             pairs.append((k.replace("_", " "), ev[k]))
-    out = [f'<article class="round" id="round-{_e(n)}"><h3>Round {_e(n)} '
-           f'&#8212; before model call {_e(rec.get("call"))}</h3>', _kv(pairs)]
+    out = [
+        f'<article class="round" id="round-{_e(n)}"><h3>Round {_e(n)} '
+        f"&#8212; before model call {_e(rec.get('call'))}</h3>",
+        _kv(pairs),
+    ]
     for k in ("dropped", "masked", "summarized"):
         if ev.get(k):
-            out.append(f'<p><b>{k}</b> history indices: <code>'
-                       f'{_e(", ".join(map(str, ev[k])))}</code></p>')
+            out.append(
+                f"<p><b>{k}</b> history indices: <code>{_e(', '.join(map(str, ev[k])))}</code></p>"
+            )
     if snap.get("summary") is not None:
-        out.append(f'<h3>Summary block after the round</h3><pre class="summary-text">'
-                   f'{_e(snap["summary"])}</pre>')
+        out.append(
+            f'<h3>Summary block after the round</h3><pre class="summary-text">'
+            f"{_e(snap['summary'])}</pre>"
+        )
     for a in asks:
-        out.append(f'<details><summary>summarizer request (attempt {_e(a.get("attempt"))}, '
-                   f'ok {_v(a.get("ok"))}, finish {_v(a.get("finish_reason"))})</summary>'
-                   f'<p class="muted">input</p><pre>{_e(a.get("input"))}</pre>'
-                   f'<p class="muted">output</p><pre>{_e(a.get("output"))}</pre></details>')
+        out.append(
+            f"<details><summary>summarizer request (attempt {_e(a.get('attempt'))}, "
+            f"ok {_v(a.get('ok'))}, finish {_v(a.get('finish_reason'))})</summary>"
+            f'<p class="muted">input</p><pre>{_e(a.get("input"))}</pre>'
+            f'<p class="muted">output</p><pre>{_e(a.get("output"))}</pre></details>'
+        )
     if views:
         out.append(views)
     out.append("</article>")
     return "".join(out)
 
 
-LEGEND = ('<p class="legend">' + "".join(
-    f'<span class="{c}" style="background:var(--{v})">{_e(STATUS[c])}</span>'
-    for c, v in (("dropped", "drop"), ("masked", "mask"), ("summarized", "sum"),
-                 ("stub", "stub"), ("summary", "summary"))) + "</p>")
+LEGEND = (
+    '<p class="legend">'
+    + "".join(
+        f'<span class="{c}" style="background:var(--{v})">{_e(STATUS[c])}</span>'
+        for c, v in (
+            ("dropped", "drop"),
+            ("masked", "mask"),
+            ("summarized", "sum"),
+            ("stub", "stub"),
+            ("summary", "summary"),
+        )
+    )
+    + "</p>"
+)
 
 
 def _compactions(records, history=None, tokenizer=None) -> str:
     rounds = [r for r in records if r.get("kind") == "compaction"]
     if not rounds:
-        return ('<section id="compactions"><h2>Compactions</h2>'
-                '<p>No compaction: the model saw the full history at every call.</p></section>')
+        return (
+            '<section id="compactions"><h2>Compactions</h2>'
+            "<p>No compaction: the model saw the full history at every call.</p></section>"
+        )
     asks = [r for r in records if r.get("kind") == "summarizer_call"]
     parts = []
     for pos, r in enumerate(records):
@@ -305,12 +413,22 @@ def _compactions(records, history=None, tokenizer=None) -> str:
         n = (r.get("event") or {}).get("round")
         mine = [a for a in asks if a.get("call") == r.get("call") and a.get("round", n) == n]
         parts.append(_round(r, mine, _views(records, pos, history) if history else ""))
-    note = ("" if history else '<p class="muted">No sim given: message contents are not '
-            "shown (pass --sim).</p>")
-    return (f'<section id="compactions"><h2>Compactions ({len(rounds)} rounds)</h2>'
-            + (LEGEND + f'<p class="muted">Per-message tokens: {_e(tokenizer)}; totals '
-               "include the summary block, as the trigger counts.</p>" if history else note)
-            + "".join(parts) + "</section>")
+    note = (
+        ""
+        if history
+        else '<p class="muted">No sim given: message contents are not shown (pass --sim).</p>'
+    )
+    return (
+        f'<section id="compactions"><h2>Compactions ({len(rounds)} rounds)</h2>'
+        + (
+            LEGEND + f'<p class="muted">Per-message tokens: {_e(tokenizer)}; totals '
+            "include the summary block, as the trigger counts.</p>"
+            if history
+            else note
+        )
+        + "".join(parts)
+        + "</section>"
+    )
 
 
 def _call_of(calls, message_index):
@@ -340,48 +458,62 @@ def _write_labels(writes, calls) -> tuple[list, list, dict]:
     by_call = {}
     for a in agent:
         a["_call"] = _call_of(calls, a["message_index"])
-        label = gold_label.get(a["gold_index"], a["label"]) if a["label"] == "matched" else a["label"]
+        label = (
+            gold_label.get(a["gold_index"], a["label"]) if a["label"] == "matched" else a["label"]
+        )
         by_call.setdefault(a["_call"], []).append(f"{_e(a['tool'])} {_badge(label)}")
     return gold, [a for a in agent if a["label"] != "matched"], by_call
 
 
 def _writes(writes, calls) -> str:
     if writes is None:
-        return ('<section id="writes"><h2>Gold writes</h2><p class="muted">No gold-write '
-                'labels: pass the sim (--sim) to match the agent\'s writes.</p></section>')
+        return (
+            '<section id="writes"><h2>Gold writes</h2><p class="muted">No gold-write '
+            "labels: pass the sim (--sim) to match the agent's writes.</p></section>"
+        )
     gold, unmatched, _ = _write_labels(writes, calls)
     agent = writes.get("agent_writes") or []
     rows = []
     for g in gold:
         j = g.get("agent_call_index")
         a = agent[j] if j is not None and j < len(agent) else None
-        rows.append(f'<tr class="gold"><td>{_v(g["gold_index"])}</td><td>{_e(g["tool"])}</td>'
-                    f'<td>{_e(g.get("primary_key"))} = {_e(g.get("primary_value"))}</td>'
-                    f'<td>{_badge(g["label"])}</td>'
-                    f'<td>{_call_link(a["_call"]) if a else _v(None)}</td>'
-                    f'<td>{_v(a["message_index"] if a else None)}</td><td>{_v(g.get("cost"))}</td>'
-                    f'<td>{_v(g.get("n_wrong_leaves"))} / {_v(g.get("n_leaves"))}</td></tr>')
+        rows.append(
+            f'<tr class="gold"><td>{_v(g["gold_index"])}</td><td>{_e(g["tool"])}</td>'
+            f"<td>{_e(g.get('primary_key'))} = {_e(g.get('primary_value'))}</td>"
+            f"<td>{_badge(g['label'])}</td>"
+            f"<td>{_call_link(a['_call']) if a else _v(None)}</td>"
+            f"<td>{_v(a['message_index'] if a else None)}</td><td>{_v(g.get('cost'))}</td>"
+            f"<td>{_v(g.get('n_wrong_leaves'))} / {_v(g.get('n_leaves'))}</td></tr>"
+        )
     for a in unmatched:
-        rows.append(f'<tr class="agent"><td>&#8212;</td><td>{_e(a["tool"])}</td>'
-                    f'<td>{_e(a.get("primary_key"))} = {_e(a.get("primary_value"))}</td>'
-                    f'<td>{_badge(a["label"])}</td><td>{_call_link(a["_call"])}</td>'
-                    f'<td>{_v(a["message_index"])}</td><td colspan="2">'
-                    f'<code>{_e(a.get("arguments"))}</code></td></tr>')
+        rows.append(
+            f'<tr class="agent"><td>&#8212;</td><td>{_e(a["tool"])}</td>'
+            f"<td>{_e(a.get('primary_key'))} = {_e(a.get('primary_value'))}</td>"
+            f"<td>{_badge(a['label'])}</td><td>{_call_link(a['_call'])}</td>"
+            f'<td>{_v(a["message_index"])}</td><td colspan="2">'
+            f"<code>{_e(a.get('arguments'))}</code></td></tr>"
+        )
     labels = [g["label"] for g in gold]
     n = {k: labels.count(k) for k in ("correct", "wrong-argument", "missing")}
     n["extra"] = sum(a["label"] == "extra" for a in unmatched)
     errors = sum(a["label"] in ("error", "unanswered") for a in unmatched)
     tally = ", ".join(f"{v} {k}" for k, v in n.items()) + (f", {errors} error" if errors else "")
-    head = ("<tr><th>gold #</th><th>tool</th><th>record</th><th>label</th><th>call</th>"
-            "<th>message</th><th>cost</th><th>wrong leaves</th></tr>")
-    return (f'<section id="writes"><h2>Gold writes ({len(gold)})</h2><p>{tally}</p>'
-            f"<table>{head}" + "".join(rows) + "</table></section>")
+    head = (
+        "<tr><th>gold #</th><th>tool</th><th>record</th><th>label</th><th>call</th>"
+        "<th>message</th><th>cost</th><th>wrong leaves</th></tr>"
+    )
+    return (
+        f'<section id="writes"><h2>Gold writes ({len(gold)})</h2><p>{tally}</p>'
+        f"<table>{head}" + "".join(rows) + "</table></section>"
+    )
 
 
 def _raw(records) -> str:
     body = "\n".join(json.dumps(r, sort_keys=True, ensure_ascii=False) for r in records)
-    return (f'<section id="records"><h2>Raw trace</h2><details><summary>{len(records)} '
-            f'records</summary><pre>{_e(body)}</pre></details></section>')
+    return (
+        f'<section id="records"><h2>Raw trace</h2><details><summary>{len(records)} '
+        f"records</summary><pre>{_e(body)}</pre></details></section>"
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -397,17 +529,27 @@ def render_html(records: list[dict], history=None, writes=None, tokenizer=None) 
     meta = _first(records, "meta")
     calls = [r for r in records if r.get("kind") == "model_call"]
     rounds = [r for r in records if r.get("kind") == "compaction"]
-    writes = None if writes is None else {k: [dict(x) for x in writes.get(k) or []]
-                                          for k in ("gold_writes", "agent_writes")}
+    writes = (
+        None
+        if writes is None
+        else {k: [dict(x) for x in writes.get(k) or []] for k in ("gold_writes", "agent_writes")}
+    )
     by_call = _write_labels(writes, calls)[2] if writes is not None else {}
-    body = [_header(records), _sparkline(meta, calls, rounds), _timeline(calls, rounds, by_call),
-            _compactions(records, history, tokenizer or tokens.current()["spec"]),
-            _writes(writes, calls), _raw(records)]
-    return ("<!doctype html><html lang='en'><head><meta charset='utf-8'>"
-            "<meta name='viewport' content='width=device-width, initial-scale=1'>"
-            f"<meta name='color-scheme' content='light dark'>"
-            f"<title>Trace {_e(meta.get('episode_id'))}</title><style>{CSS}</style></head>"
-            "<body>" + "".join(body) + "</body></html>")
+    body = [
+        _header(records),
+        _sparkline(meta, calls, rounds),
+        _timeline(calls, rounds, by_call),
+        _compactions(records, history, tokenizer or tokens.current()["spec"]),
+        _writes(writes, calls),
+        _raw(records),
+    ]
+    return (
+        "<!doctype html><html lang='en'><head><meta charset='utf-8'>"
+        "<meta name='viewport' content='width=device-width, initial-scale=1'>"
+        f"<meta name='color-scheme' content='light dark'>"
+        f"<title>Trace {_e(meta.get('episode_id'))}</title><style>{CSS}</style></head>"
+        "<body>" + "".join(body) + "</body></html>"
+    )
 
 
 def use_tokenizer(spec) -> str:
@@ -418,7 +560,7 @@ def use_tokenizer(spec) -> str:
         if spec and spec.startswith("hf:"):
             from huggingface_hub import try_to_load_from_cache
 
-            repo, _, rev = spec[len("hf:"):].partition("@")
+            repo, _, rev = spec[len("hf:") :].partition("@")
             path = try_to_load_from_cache(repo, "tokenizer.json", revision=rev)
             if not isinstance(path, str):
                 raise FileNotFoundError(spec)
@@ -451,7 +593,9 @@ def _sibling_sim(trace_path: str):
 
 
 def main(argv=None) -> str:
-    ap = argparse.ArgumentParser(prog="python -m harness.viewer", description=__doc__.split("\n")[0])
+    ap = argparse.ArgumentParser(
+        prog="python -m harness.viewer", description=__doc__.split("\n")[0]
+    )
     ap.add_argument("trace", help="<id>.trace.jsonl.gz (gzipped or plain JSONL)")
     ap.add_argument("--sim", help="<id>.sim.json.gz (default: the sibling file, if present)")
     ap.add_argument("-o", "--out", help="output HTML (default: <id>.trace.html next to the trace)")

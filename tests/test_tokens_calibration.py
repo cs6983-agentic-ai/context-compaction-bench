@@ -6,6 +6,7 @@ test time) and the τ² clone. Skips with a reason when the tokenizer is not cac
   Delta: already cached by docs/setup/delta.md §5; run with HF_HUB_OFFLINE=1
 Run:     uv run pytest -m integration tests/test_tokens_calibration.py -v
 """
+
 import pytest
 
 pytestmark = pytest.mark.integration
@@ -24,9 +25,13 @@ def _cached_tokenizer(name: str) -> str:
 
     repo, rev = tokens.PINNED[name][3:].split("@")
     try:
-        return hf_hub_download(repo_id=repo, filename="tokenizer.json", revision=rev, local_files_only=True)
+        return hf_hub_download(
+            repo_id=repo, filename="tokenizer.json", revision=rev, local_files_only=True
+        )
     except Exception:
-        pytest.skip(f"{repo}@{rev[:7]} tokenizer.json not cached; run: uv run python -m harness.tokens fetch")
+        pytest.skip(
+            f"{repo}@{rev[:7]} tokenizer.json not cached; run: uv run python -m harness.tokens fetch"
+        )
 
 
 def _histories():
@@ -38,7 +43,7 @@ def _histories():
         live = budgets.live_dialogue(trial, set(), drop_refetch=False)
         out.append(pre + live)
         cut = next(i for i, m in enumerate(live) if m["role"] == "tool" and i > 4)
-        out.append(pre + live[:cut + 1])   # a view as the agent sees it before a call
+        out.append(pre + live[: cut + 1])  # a view as the agent sees it before a call
     return out
 
 

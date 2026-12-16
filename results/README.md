@@ -5,19 +5,19 @@ outputs all have to be in git. Runs go to one of two places:
 
 | Where | What | Tracked? |
 |---|---|---|
-| `out/` | Scratch: smoke tests, debugging, half-finished sweeps. This is the harness default (`--out out`). | No (gitignored) |
+| `out/` | Scratch: debugging, half-finished sweeps. This is the harness default (`--out out`). | No (gitignored) |
 | `results/<run-name>/` | Finished runs that a figure, table or claim in the paper depends on. | **Yes** |
 
 ## Adding a run
 
 1. Write the run straight to its final home: pass `--out results/<run-name>` to
-   `harness.run` or `harness.smoke`.
+   `harness.run` (sweep runs: see below).
    Name runs `<YYYY-MM-DD>-<what>`, e.g. `2026-11-28-retail-L0-L2-qwen3-8b`.
 2. Next to the traces, add `run.json` recording everything needed to reproduce it:
 
    ```json
    {
-     "command": "uv run python -m harness.smoke --n-tasks 10 --max-steps 50 --out results/<run-name>",
+     "command": "uv run python -m harness.run --study --task 0 --policy L2 --r 0.5 --seed 1 --out results/<run-name>",
      "git_commit": "<output of git rev-parse HEAD>",
      "tau2_commit": "96a3ef9",
      "model": "hosted_vllm/Qwen/Qwen3-8B",
@@ -53,6 +53,7 @@ as `results/<date>-<RUN_NAME>/`. The study's sweep folders (manifest `core-qwen3
 | `2026-11-25-core-qwen3.5-9b-seed2/` | 2 | 3678714, DeltaAI GH200 | 1,677 | D53, D56 |
 | `2026-11-26-core-qwen3.5-9b-seed3-dtai/` | 3 | DeltaAI GH200; job 3684152, 1,677 episodes, finished 2026-11-28 | | D56 |
 | `2026-11-24-core-qwen3.5-9b/` | 1 | 24488165, Delta A40 | 113 (cross-check, not analysed) | D47, D54 |
+| `2026-12-04-airline-cap88-qwen3.5-9b/` | 4, 5, 6 | 3715794 and 3742080, DeltaAI GH200 | 1,014 (airline, `max_steps` 88; manifest `airline-cap88-qwen3.5-9b`, PREREG A5) | D69 |
 
 Each folder has a README with how to evaluate and analyse it. Layout of a sweep folder:
 
@@ -75,7 +76,8 @@ directory.
 | Folder | What |
 |---|---|
 | `interim-2026-11-27-seeds12/` | the seeds-1+2 verdict run of 2026-11-26 22:46 PST, cited by PREREG A4 as an interim look; frozen, see its README |
-| `final-2026-11-28/` | the final confirmatory analysis (PREREG A4; seeds 1–3, 4,810 episodes after A2), run 2026-11-28; see its README. Results summary: the Findings section of the top-level README |
+| `final-2026-11-28/` | the final confirmatory analysis (PREREG A4; seeds 1–3, 4,810 episodes after A2), run 2026-11-28; see its README. Results summary: [`docs/STUDY.md`](../docs/STUDY.md#findings) |
+| `2026-12-04-airline-cap88-qwen3.5-9b/cap-compare/` | the PREREG A5 result: airline at step cap 88 vs the same transcripts re-scored at 44 (`analysis.study.cap_compare`); not part of the A4 final analysis; commands in that folder's README |
 
 ### How to produce and commit the final analysis
 

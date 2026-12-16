@@ -66,7 +66,7 @@ stop_vllm() {
     # shellcheck disable=SC2086
     [ -n "$kids" ] && kill $kids 2>/dev/null || true
     VLLM_PID=""
-    # The next server (smoke's second model) refuses to start unless 90% of GPU memory is
+    # A next server on this GPU refuses to start unless 90% of GPU memory is
     # free, so wait (up to 90 s) until the engine core has released it.
     local i used
     for i in $(seq 1 18); do

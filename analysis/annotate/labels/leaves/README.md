@@ -34,9 +34,12 @@ uv run python -m analysis.annotate leaves --out DIR      # seed 20261207 (defaul
   `SHA256SUMS` lists every generated file (`key.csv`, `manifest.json`, `annotators/sheet.csv`,
   `annotators/GUIDELINES.md`, `annotators/packets/*.html`), relative to the output folder. To
   check a key folder or a regenerated sample:
-  `cd DIR && shasum -a 256 -c <repo>/analysis/annotate/labels/leaves/SHA256SUMS`.
+  `cd DIR && shasum -a 256 -c <repo>/analysis/annotate/labels/leaves/SHA256SUMS`. A sample
+  regenerated today fails only on `annotators/GUIDELINES.md`: the live copy dropped the spot-check
+  job after packaging (D67); the packaged copy is in `packages/leaves-2026-11-27/`.
 
 ## When the sheets come back
 
-See `docs/team/TEAM-PLAN.md`, "Running κ". The κ < 0.8 rule is DEVIATIONS D59 (caveat and
+Run `uv run python -m analysis.annotate kappa --labels A.csv B.csv --key key.csv --out DIR`; the
+steps around it are in `analysis/annotate/GUIDELINES.md`. The κ < 0.8 rule is DEVIATIONS D59 (caveat and
 sensitivity, no full hand-labelling).

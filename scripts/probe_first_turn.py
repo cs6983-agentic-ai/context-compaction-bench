@@ -39,6 +39,7 @@ Designs (run in the order given to --design):
           ran --workers 10)
 --deadline S stops starting new requests S seconds after the probe starts.
 """
+
 import argparse
 import contextlib
 import gzip
@@ -52,14 +53,17 @@ import sys
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 def _repo_root() -> pathlib.Path:
     """The checkout whose harness/ is imported: $CCB_REPO, else the script's parent repo,
     else the current directory (the probe may be copied outside the checkout)."""
-    for cand in (os.environ.get("CCB_REPO"), pathlib.Path(__file__).resolve().parent.parent,
-                 pathlib.Path.cwd()):
+    for cand in (
+        os.environ.get("CCB_REPO"),
+        pathlib.Path(__file__).resolve().parent.parent,
+        pathlib.Path.cwd(),
+    ):
         if cand and (pathlib.Path(cand) / "harness" / "episode.py").exists():
             return pathlib.Path(cand).resolve()
     sys.exit("cannot find the harness checkout: set CCB_REPO or run from the repo root")
@@ -76,8 +80,8 @@ from harness.config import llm_args, quiet_logs  # noqa: E402
 
 MANIFEST = "manifests/core-qwen3.5-9b.json"
 AFFECTED = ["5", "18", "21", "22", "53", "55", "63", "111"]
-CONTROLS = ["4", "16", "30"]   # seed 2: one normal first turn in all 13 conditions
-SEEDS = [2, 1, 0]               # seed 2 first: its rep 1 meets a cold prefix cache
+CONTROLS = ["4", "16", "30"]  # seed 2: one normal first turn in all 13 conditions
+SEEDS = [2, 1, 0]  # seed 2 first: its rep 1 meets a cold prefix cache
 # τ²'s stop tokens (tau2/user/user_simulator_base.py)
 STOP_TOKENS = ("###OUT-OF-SCOPE###", "###STOP###", "###TRANSFER###")
 # retail_55's three L4 conditions answered normally in seed 2
@@ -102,10 +106,17 @@ def spec_for(manifest: dict, task_id: str, seed: int, policy="L0", r=1.0) -> dic
     """The manifest's episode spec for (retail task, condition), with `seed` (seed 0 is not
     in the core manifest: the pilot used it; the spec is otherwise identical)."""
     for s in _expand(manifest):
-        if s["domain"] == "retail" and s["task_id"] == task_id and s["policy"] == policy \
-                and float(s["r"]) == float(r):
-            return {**s, "seed": seed,
-                    "id": sweep.episode_id("retail", task_id, policy, s["r"], seed)}
+        if (
+            s["domain"] == "retail"
+            and s["task_id"] == task_id
+            and s["policy"] == policy
+            and float(s["r"]) == float(r)
+        ):
+            return {
+                **s,
+                "seed": seed,
+                "id": sweep.episode_id("retail", task_id, policy, s["r"], seed),
+            }
     raise KeyError(f"retail {task_id} {policy} r={r} not in {MANIFEST}")
 
 
@@ -133,15 +144,25 @@ def prepare(manifest: dict, spec: dict, api_base: str | None):
     else:
         task.initial_state.message_history = preload
     agent_args, user_args = llm_args(cfg)
-    env = t.fresh_environment(cfg.domain)          # run_episode builds its own env
-    agent = CompactingAgent(tools=env.get_tools(), domain_policy=env.get_policy(),
-                            llm=cfg.model, llm_args=agent_args)
+    env = t.fresh_environment(cfg.domain)  # run_episode builds its own env
+    agent = CompactingAgent(
+        tools=env.get_tools(), domain_policy=env.get_policy(), llm=cfg.model, llm_args=agent_args
+    )
     user = build_user("user_simulator", env, task, llm=cfg.user_model, llm_args=user_args)
-    orch = Orchestrator(domain=cfg.domain, agent=agent, user=user, environment=env, task=task,
-                        max_steps=30, seed=cfg.seed, timeout=t.ORCHESTRATOR_TIMEOUT_S)
+    orch = Orchestrator(
+        domain=cfg.domain,
+        agent=agent,
+        user=user,
+        environment=env,
+        task=task,
+        max_steps=30,
+        seed=cfg.seed,
+        timeout=t.ORCHESTRATOR_TIMEOUT_S,
+    )
     orch.initialize()
-    assert orch.to_role.value == "user" and orch.message.content == ep.GREETING, \
+    assert orch.to_role.value == "user" and orch.message.content == ep.GREETING, (
         "the first step is not the greeting sent to the user"
+    )
     return orch.user, orch.message, orch.user_state
 
 
@@ -199,15 +220,18 @@ def render_prompt(snap: pathlib.Path, messages: list[dict], tools) -> str:
     def raise_exception(msg):
         raise jinja2.TemplateError(msg)
 
-    env = ImmutableSandboxedEnvironment(trim_blocks=True, lstrip_blocks=True,
-                                        extensions=["jinja2.ext.loopcontrols"])
+    env = ImmutableSandboxedEnvironment(
+        trim_blocks=True, lstrip_blocks=True, extensions=["jinja2.ext.loopcontrols"]
+    )
     env.filters["tojson"] = lambda x, indent=None, ensure_ascii=False, **_: json.dumps(
-        x, indent=indent, ensure_ascii=ensure_ascii)
+        x, indent=indent, ensure_ascii=ensure_ascii
+    )
     env.globals["raise_exception"] = raise_exception
     env.globals["strftime_now"] = lambda fmt: datetime.now().strftime(fmt)
     tmpl = env.from_string((snap / "chat_template.jinja").read_text())
-    return tmpl.render(messages=messages, tools=tools, add_generation_prompt=True,
-                       enable_thinking=False)
+    return tmpl.render(
+        messages=messages, tools=tools, add_generation_prompt=True, enable_thinking=False
+    )
 
 
 def logged_first_turns(result_dirs: list[str], task_id: str) -> list[dict]:
@@ -221,9 +245,14 @@ def logged_first_turns(result_dirs: list[str], task_id: str) -> list[dict]:
             if fu is None:
                 continue
             u = fu.get("usage") or {}
-            rows.append({"eid": f.name[:-len(".sim.json.gz")], "prompt_tokens": u.get("prompt_tokens"),
-                         "completion_tokens": u.get("completion_tokens"),
-                         "text": (fu.get("content") or "")[:60]})
+            rows.append(
+                {
+                    "eid": f.name[: -len(".sim.json.gz")],
+                    "prompt_tokens": u.get("prompt_tokens"),
+                    "completion_tokens": u.get("completion_tokens"),
+                    "text": (fu.get("content") or "")[:60],
+                }
+            )
     return rows
 
 
@@ -246,17 +275,30 @@ def dry_run(a) -> int:
                 text = render_prompt(snap, req["messages"], req.get("tools"))
                 counts.add(len(tok.encode(text, add_special_tokens=False).ids))
                 if spec["policy"] == "L0" and seed == 2:
-                    kw = {k: req[k] for k in ("model", "temperature", "max_tokens", "seed",
-                                              "num_retries", "timeout", "tools", "tool_choice")
-                          if k in req}
+                    kw = {
+                        k: req[k]
+                        for k in (
+                            "model",
+                            "temperature",
+                            "max_tokens",
+                            "seed",
+                            "num_retries",
+                            "timeout",
+                            "tools",
+                            "tool_choice",
+                        )
+                        if k in req
+                    }
                     roles = [m["role"] for m in req["messages"]]
         logged = logged_first_turns(a.compare, tid)
         lp = sorted({r["prompt_tokens"] for r in logged})
         match = lp == sorted(counts)
         ok &= match and len(fps) == 1
-        print(f"retail_{tid}: rendered prompt tokens {sorted(counts)}; logged {lp} "
-              f"({len(logged)} episodes); {'MATCH' if match else 'MISMATCH'}; "
-              f"request identical over 3 seeds x 13 conditions except seed: {len(fps) == 1}")
+        print(
+            f"retail_{tid}: rendered prompt tokens {sorted(counts)}; logged {lp} "
+            f"({len(logged)} episodes); {'MATCH' if match else 'MISMATCH'}; "
+            f"request identical over 3 seeds x 13 conditions except seed: {len(fps) == 1}"
+        )
         if a.verbose:
             print("   kwargs (seed 2):", kw, "roles:", roles)
     print("ALL MATCH" if ok else "SOME MISMATCH")
@@ -268,20 +310,27 @@ def dry_run(a) -> int:
 # --------------------------------------------------------------------------- #
 def platform() -> dict:
     try:
-        gpu = subprocess.run(["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
-                             capture_output=True, text=True, timeout=30).stdout.strip()
+        gpu = subprocess.run(
+            ["nvidia-smi", "--query-gpu=name", "--format=csv,noheader"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+        ).stdout.strip()
     except (OSError, subprocess.SubprocessError):
         gpu = None
-    return {"host": socket.gethostname(), "gpu": gpu or None,
-            "slurm_job": os.environ.get("SLURM_JOB_ID"),
-            "partition": os.environ.get("SLURM_JOB_PARTITION")}
+    return {
+        "host": socket.gethostname(),
+        "gpu": gpu or None,
+        "slurm_job": os.environ.get("SLURM_JOB_ID"),
+        "partition": os.environ.get("SLURM_JOB_PARTITION"),
+    }
 
 
 class Sink:
     def __init__(self, path):
         self.f = open(path, "a", buffering=1)
         self.lock = threading.Lock()
-        self.seen: set[str] = set()     # prompt fingerprints already sent (prefix cache)
+        self.seen: set[str] = set()  # prompt fingerprints already sent (prefix cache)
 
     def cache_state(self, fp_noseed: str) -> str:
         with self.lock:
@@ -303,7 +352,7 @@ def send(manifest, spec, api_base, sink: Sink, base: dict, barrier=None) -> dict
     err = None
     try:
         um, _ = user.generate_next_message(msg, state)
-    except Exception as exc:   # record and go on: one failed request must not end the probe
+    except Exception as exc:  # record and go on: one failed request must not end the probe
         um, err = None, f"{type(exc).__name__}: {str(exc)[:300]}"
     t1 = time.time()
     req = _tls.request or {}
@@ -314,10 +363,15 @@ def send(manifest, spec, api_base, sink: Sink, base: dict, barrier=None) -> dict
     fp_noseed = fingerprint({**req, "seed": None})
     row = {
         **base,
-        "task": spec["task_id"], "seed": spec["seed"], "policy": spec["policy"], "r": spec["r"],
+        "task": spec["task_id"],
+        "seed": spec["seed"],
+        "policy": spec["policy"],
+        "r": spec["r"],
         "eid": spec["id"],
-        "seed2_affected": (spec["task_id"] in AFFECTED
-                           and (spec["task_id"], spec["policy"], float(spec["r"])) not in ESCAPED),
+        "seed2_affected": (
+            spec["task_id"] in AFFECTED
+            and (spec["task_id"], spec["policy"], float(spec["r"])) not in ESCAPED
+        ),
         "reply200": text[:200],
         "is_oos": "###OUT-OF-SCOPE###" in text,
         "stop_tokens": [s for s in STOP_TOKENS if s in text],
@@ -325,11 +379,15 @@ def send(manifest, spec, api_base, sink: Sink, base: dict, barrier=None) -> dict
         "finish_reason": choice.get("finish_reason"),
         "prompt_tokens": usage.get("prompt_tokens"),
         "completion_tokens": usage.get("completion_tokens"),
-        "req_seed": req.get("seed"), "req_temperature": req.get("temperature"),
+        "req_seed": req.get("seed"),
+        "req_temperature": req.get("temperature"),
         "req_max_tokens": req.get("max_tokens"),
-        "fingerprint": fingerprint(req), "prompt_fingerprint": fp_noseed,
+        "fingerprint": fingerprint(req),
+        "prompt_fingerprint": fp_noseed,
         "prefix_cache": sink.cache_state(fp_noseed),
-        "t_start": round(t0, 3), "latency_s": round(t1 - t0, 3), "error": err,
+        "t_start": round(t0, 3),
+        "latency_s": round(t1 - t0, 3),
+        "error": err,
     }
     sink.write(row)
     return row
@@ -337,12 +395,13 @@ def send(manifest, spec, api_base, sink: Sink, base: dict, barrier=None) -> dict
 
 def affected_specs(manifest: dict, tid: str) -> list[dict]:
     """Seed 2's affected conditions of retail <tid> (13, or 10 for retail_55), sweep order."""
-    return [s for s in block_specs(manifest, tid, 2)
-            if (tid, s["policy"], float(s["r"])) not in ESCAPED]
+    return [
+        s for s in block_specs(manifest, tid, 2) if (tid, s["policy"], float(s["r"])) not in ESCAPED
+    ]
 
 
 def run(a) -> int:
-    quiet_logs("CRITICAL")   # τ² logs an ERROR per call (no cost map); failures land in rows
+    quiet_logs("CRITICAL")  # τ² logs an ERROR per call (no cost map); failures land in rows
     manifest = sweep.load_manifest(str(ROOT / MANIFEST))
     _install_recorder(dry=False)
     plat = platform()
@@ -351,8 +410,19 @@ def run(a) -> int:
     tasks = a.tasks.split(",") if a.tasks else AFFECTED + CONTROLS
     seeds = [int(x) for x in a.seeds.split(",")]
     deadline = time.time() + a.deadline if a.deadline else None
-    print(json.dumps({"platform": plat, "designs": designs, "tasks": tasks, "seeds": seeds,
-                      "repo": str(ROOT), "deadline_s": a.deadline}), flush=True)
+    print(
+        json.dumps(
+            {
+                "platform": plat,
+                "designs": designs,
+                "tasks": tasks,
+                "seeds": seeds,
+                "repo": str(ROOT),
+                "deadline_s": a.deadline,
+            }
+        ),
+        flush=True,
+    )
 
     def late() -> bool:
         if deadline is not None and time.time() >= deadline:
@@ -362,62 +432,92 @@ def run(a) -> int:
 
     def summary(rows, label):
         n_oos = sum(r["is_oos"] for r in rows)
-        print(f"{label}: {n_oos}/{len(rows)} OOS; replies "
-              f"{sorted({r['reply200'][:40] for r in rows})[:3]}", flush=True)
+        print(
+            f"{label}: {n_oos}/{len(rows)} OOS; replies "
+            f"{sorted({r['reply200'][:40] for r in rows})[:3]}",
+            flush=True,
+        )
 
     def concurrent(specs, design):
         barrier = threading.Barrier(len(specs))
         with ThreadPoolExecutor(len(specs)) as pool:
-            return list(pool.map(lambda s: send(manifest, s, a.api_base, sink,
-                                                {**plat, "design": design, "rep": 1}, barrier),
-                                 specs))
+            return list(
+                pool.map(
+                    lambda s: send(
+                        manifest, s, a.api_base, sink, {**plat, "design": design, "rep": 1}, barrier
+                    ),
+                    specs,
+                )
+            )
 
     for design in designs:
         if late():
             break
-        if design == "seq":            # L0, tasks x seeds x reps, one request at a time
+        if design == "seq":  # L0, tasks x seeds x reps, one request at a time
             for seed in seeds:
                 for tid in tasks:
                     if late():
                         break
-                    rows = [send(manifest, spec_for(manifest, tid, seed), a.api_base, sink,
-                                 {**plat, "design": "seq", "rep": rep})
-                            for rep in range(1, a.reps + 1)]
+                    rows = [
+                        send(
+                            manifest,
+                            spec_for(manifest, tid, seed),
+                            a.api_base,
+                            sink,
+                            {**plat, "design": "seq", "rep": rep},
+                        )
+                        for rep in range(1, a.reps + 1)
+                    ]
                     summary(rows, f"seq retail_{tid} s{seed}")
-        elif design == "batch":        # seed 2: a block's 13 conditions at once
+        elif design == "batch":  # seed 2: a block's 13 conditions at once
             for tid in tasks:
                 if late():
                     break
-                summary(concurrent(block_specs(manifest, tid, 2), "batch"),
-                        f"batch13 retail_{tid} s2")
-        elif design == "affected-seq":   # the 101 affected conversations, one at a time
+                summary(
+                    concurrent(block_specs(manifest, tid, 2), "batch"), f"batch13 retail_{tid} s2"
+                )
+        elif design == "affected-seq":  # the 101 affected conversations, one at a time
             for tid in AFFECTED:
                 rows = []
                 for s in affected_specs(manifest, tid):
                     if late():
                         break
-                    rows.append(send(manifest, s, a.api_base, sink,
-                                     {**plat, "design": "affected-seq", "rep": 1}))
+                    rows.append(
+                        send(
+                            manifest,
+                            s,
+                            a.api_base,
+                            sink,
+                            {**plat, "design": "affected-seq", "rep": 1},
+                        )
+                    )
                 summary(rows, f"affected-seq retail_{tid} s2")
         elif design == "affected-batch":  # per task, its affected conditions at once
             for tid in AFFECTED:
                 if late():
                     break
-                summary(concurrent(affected_specs(manifest, tid), "affected-batch"),
-                        f"affected-batch retail_{tid} s2")
-        elif design == "replay":       # the 8 blocks (104) through a --workers pool
+                summary(
+                    concurrent(affected_specs(manifest, tid), "affected-batch"),
+                    f"affected-batch retail_{tid} s2",
+                )
+        elif design == "replay":  # the 8 blocks (104) through a --workers pool
             specs = [s for tid in AFFECTED for s in block_specs(manifest, tid, 2)]
             order = {s["id"]: i for i, s in enumerate(_expand(manifest))}
             specs.sort(key=lambda s: order[s["id"]])
             with ThreadPoolExecutor(a.workers) as pool:
-                rows = list(pool.map(lambda s: send(manifest, s, a.api_base, sink,
-                                                    {**plat, "design": "replay", "rep": 1}),
-                                     specs))
+                rows = list(
+                    pool.map(
+                        lambda s: send(
+                            manifest, s, a.api_base, sink, {**plat, "design": "replay", "rep": 1}
+                        ),
+                        specs,
+                    )
+                )
             for tid in AFFECTED:
                 summary([r for r in rows if r["task"] == tid], f"replay retail_{tid} s2")
         else:
             print(f"unknown design {design!r}: skipped", flush=True)
-    print("done", datetime.now(timezone.utc).isoformat(timespec="seconds"), flush=True)
+    print("done", datetime.now(UTC).isoformat(timespec="seconds"), flush=True)
     return 0
 
 
@@ -431,14 +531,18 @@ def main(argv=None) -> int:
     r = sub.add_parser("run", help="send the first requests to a running server")
     r.add_argument("--api-base", required=True)
     r.add_argument("--out", required=True, help="JSONL file (appended)")
-    r.add_argument("--design", default="seq,batch,replay",
-                   help="comma list, run in order: seq batch affected-seq affected-batch replay")
+    r.add_argument(
+        "--design",
+        default="seq,batch,replay",
+        help="comma list, run in order: seq batch affected-seq affected-batch replay",
+    )
     r.add_argument("--tasks", help="seq/batch tasks (default: 8 affected + 3 controls)")
     r.add_argument("--seeds", default="2,1,0", help="seq seeds, in order")
     r.add_argument("--reps", type=int, default=3, help="seq repetitions")
     r.add_argument("--workers", type=int, default=10, help="replay pool size")
-    r.add_argument("--deadline", type=float, default=None,
-                   help="start no request after this many seconds")
+    r.add_argument(
+        "--deadline", type=float, default=None, help="start no request after this many seconds"
+    )
     a = p.parse_args(argv)
     return dry_run(a) if a.cmd == "dry-run" else run(a)
 

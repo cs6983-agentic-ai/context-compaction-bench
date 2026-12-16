@@ -1,11 +1,17 @@
 """Frozen budgets (spec §6.2, defect 5) and the step cap (spec §6.6). τ² clone, no LLM."""
+
 import json
 
 import pytest
 
 pytest.importorskip("tau2")
 
-from tau2.data_model.message import AssistantMessage, ToolCall, ToolMessage, UserMessage  # noqa: E402
+from tau2.data_model.message import (  # noqa: E402
+    AssistantMessage,
+    ToolCall,
+    ToolMessage,
+    UserMessage,
+)
 
 from harness import budgets, tokens  # noqa: E402
 from harness import tau2_adapter as t  # noqa: E402
@@ -31,17 +37,27 @@ def U(text):
     return UserMessage(role="user", content=text)
 
 
-PRE = [A(calls=[("p1", "get_user_details", {"user_id": "u1"})]), R("p1", "{profile}"),
-       A(calls=[("p2", "get_order_details", {"order_id": "#W1"})]), R("p2", "{order W1}"),
-       A("Hi, how can I help?")]
+PRE = [
+    A(calls=[("p1", "get_user_details", {"user_id": "u1"})]),
+    R("p1", "{profile}"),
+    A(calls=[("p2", "get_order_details", {"order_id": "#W1"})]),
+    R("p2", "{order W1}"),
+    A("Hi, how can I help?"),
+]
 TRIAL = [
-    A("Hi! How can I help you today?"),                                  # τ²'s greeting: not dialogue
+    A("Hi! How can I help you today?"),  # τ²'s greeting: not dialogue
     U("I want to return order #W1. My user id is u1."),
-    A(calls=[("c1", "get_user_details", {"user_id": "u1"})]),             # re-fetch: dropped
+    A(calls=[("c1", "get_user_details", {"user_id": "u1"})]),  # re-fetch: dropped
     R("c1", "{profile}"),
-    A("Checking both.", calls=[("c2", "get_order_details", {"order_id": "#W1"}),   # re-fetch
-                               ("c3", "get_order_details", {"order_id": "#W9"})]),  # new record
-    R("c2", "{order W1}"), R("c3", "{order W9}"),
+    A(
+        "Checking both.",
+        calls=[
+            ("c2", "get_order_details", {"order_id": "#W1"}),  # re-fetch
+            ("c3", "get_order_details", {"order_id": "#W9"}),
+        ],
+    ),  # new record
+    R("c2", "{order W1}"),
+    R("c3", "{order W9}"),
     U("###STOP###"),
 ]
 
@@ -63,7 +79,7 @@ def test_step_count_matches_tau2_orchestrator():
 
 
 def test_p99_cap_rounds_up_and_adds_one():
-    steps = list(range(1, 101))            # p99 (inclusive) = 99.01
+    steps = list(range(1, 101))  # p99 (inclusive) = 99.01
     cap = budgets.p99_cap(steps)
     assert cap["p99"] == 99.01 and cap["max_steps"] == 101
 
@@ -71,8 +87,14 @@ def test_p99_cap_rounds_up_and_adds_one():
 def test_task_record_for_retail_task_0():
     row = budgets.task_record("retail", "0")
     assert row["B"] == row["P"] + int(0.25 * row["D_ref"])
-    assert row["targets"] == {"0.3": int(0.3 * row["B"]), "0.5": int(0.5 * row["B"]), "0.7": int(0.7 * row["B"])}
-    assert len(row["D_trials"]) == 4 and row["D_ref"] == int(sorted(row["D_trials"])[1] / 2 + sorted(row["D_trials"])[2] / 2)
+    assert row["targets"] == {
+        "0.3": int(0.3 * row["B"]),
+        "0.5": int(0.5 * row["B"]),
+        "0.7": int(0.7 * row["B"]),
+    }
+    assert len(row["D_trials"]) == 4 and row["D_ref"] == int(
+        sorted(row["D_trials"])[1] / 2 + sorted(row["D_trials"])[2] / 2
+    )
     assert row["P"] > 1000 and 0 < row["D_ref"] < 10_000
     assert len(row["steps_trials"]) == 4 and len(row["preload_sha256"]) == 64
 
@@ -90,9 +112,7 @@ def test_build_load_and_lookup(tmp_path):
     assert h["steps"]["n"] == 8 and h["max_steps"] == h["steps"]["max_steps"]
     p = tmp_path / "b.json"
     p.write_text(json.dumps(b))
-    tb = budgets.task_budget(budgets.load_budgets(p), "retail", "1")
-    assert set(tb) == {"P", "D_ref", "B", "targets"}
-    assert tb["B"] == b["tasks"]["retail"]["1"]["B"]
+    assert budgets.load_budgets(p) == b
 
 
 def test_budgets_depend_on_the_tokenizer(tmp_path):

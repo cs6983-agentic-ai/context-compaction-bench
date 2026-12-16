@@ -44,6 +44,7 @@ Output is deterministic: the same code and run give byte-identical files.
 Usage:  python scripts/dump_prompts.py --run results/<run> [--out DIR] [--commit SHA]
         make prompts RUN=results/<run>
 """
+
 import argparse
 import gzip
 import hashlib
@@ -60,22 +61,33 @@ if str(ROOT) not in sys.path:
 
 DOMAINS = ("airline", "retail")
 SUMMARY_POLICIES = ("L3", "L4")
-SLOT = "{instructions}"     # τ²'s own name for the scenario slot (user_simulator.SYSTEM_PROMPT)
+SLOT = "{instructions}"  # τ²'s own name for the scenario slot (user_simulator.SYSTEM_PROMPT)
 # Harness files that build a prompt or a fixed text the models see.
 HARNESS_SOURCES = (
-    "harness/agent.py", "harness/config.py", "harness/context_manager.py",
-    "harness/episode.py", "harness/summarizer.py", "harness/tau2_adapter.py",
-    "harness/prompts/summarize_L3.txt", "harness/prompts/summarize_L4.txt",
+    "harness/agent.py",
+    "harness/config.py",
+    "harness/context_manager.py",
+    "harness/episode.py",
+    "harness/summarizer.py",
+    "harness/tau2_adapter.py",
+    "harness/prompts/summarize_L3.txt",
+    "harness/prompts/summarize_L4.txt",
 )
 # τ² files (pinned by TAU2_SHA) that build the agent and user-simulator prompts.
 TAU2_SOURCES = (
-    "src/tau2/agent/llm_agent.py", "src/tau2/user/user_simulator.py",
-    "src/tau2/user/user_simulator_base.py", "src/tau2/runner/build.py",
-    "src/tau2/data_model/tasks.py", "src/tau2/data_model/persona.py",
-    "src/tau2/domains/airline/tools.py", "src/tau2/domains/retail/tools.py",
+    "src/tau2/agent/llm_agent.py",
+    "src/tau2/user/user_simulator.py",
+    "src/tau2/user/user_simulator_base.py",
+    "src/tau2/runner/build.py",
+    "src/tau2/data_model/tasks.py",
+    "src/tau2/data_model/persona.py",
+    "src/tau2/domains/airline/tools.py",
+    "src/tau2/domains/retail/tools.py",
     "data/tau2/user_simulator/simulation_guidelines.md",
-    "data/tau2/domains/airline/policy.md", "data/tau2/domains/retail/policy.md",
-    "data/tau2/domains/airline/tasks.json", "data/tau2/domains/retail/tasks.json",
+    "data/tau2/domains/airline/policy.md",
+    "data/tau2/domains/retail/policy.md",
+    "data/tau2/domains/airline/tasks.json",
+    "data/tau2/domains/retail/tasks.json",
 )
 
 
@@ -107,16 +119,25 @@ def _agent(domain: str):
     from harness.agent import CompactingAgent
 
     env = t.fresh_environment(domain)
-    return CompactingAgent(tools=env.get_tools(), domain_policy=env.get_policy(),
-                           llm="hosted_vllm/model", llm_args={"temperature": 0.0})
+    return CompactingAgent(
+        tools=env.get_tools(),
+        domain_policy=env.get_policy(),
+        llm="hosted_vllm/model",
+        llm_args={"temperature": 0.0},
+    )
 
 
 def _user(domain: str, task):
     """The user simulator exactly as tau2_adapter.run_episode builds it."""
     from harness import tau2_adapter as t
 
-    return t.build_user("user_simulator", t.fresh_environment(domain), task,
-                        llm="hosted_vllm/model", llm_args={"temperature": 0.7})
+    return t.build_user(
+        "user_simulator",
+        t.fresh_environment(domain),
+        task,
+        llm="hosted_vllm/model",
+        llm_args={"temperature": 0.7},
+    )
 
 
 def agent_prompts(domain: str) -> tuple[str, str]:
@@ -127,8 +148,10 @@ def agent_prompts(domain: str) -> tuple[str, str]:
     pinned_system, tools = (d["content"] for d in t.pinned_prompt_dicts(domain))
     system = _agent(domain).system_prompt
     if system != pinned_system:
-        raise ProvenanceError(f"{domain}: CompactingAgent.system_prompt differs from "
-                              "pinned_prompt_dicts (the text the trace meta hashes)")
+        raise ProvenanceError(
+            f"{domain}: CompactingAgent.system_prompt differs from "
+            "pinned_prompt_dicts (the text the trace meta hashes)"
+        )
     return system, tools
 
 
@@ -142,13 +165,17 @@ def simulator_template(domain: str) -> tuple[str, int]:
     user.instructions = SLOT
     template = user.system_prompt
     if template.count(SLOT) != 1:
-        raise ProvenanceError(f"{domain}: scenario slot {SLOT} appears "
-                              f"{template.count(SLOT)} times in the simulator prompt")
+        raise ProvenanceError(
+            f"{domain}: scenario slot {SLOT} appears "
+            f"{template.count(SLOT)} times in the simulator prompt"
+        )
     for task in tasks:
         got = _user(domain, task).system_prompt
         if got != template.replace(SLOT, str(task.user_scenario)):
-            raise ProvenanceError(f"{domain} task {task.id}: simulator prompt is not the "
-                                  "template with the task's scenario in the slot")
+            raise ProvenanceError(
+                f"{domain} task {task.id}: simulator prompt is not the "
+                "template with the task's scenario in the slot"
+            )
     return template, len(tasks)
 
 
@@ -159,52 +186,83 @@ def summarizer_user_format() -> str:
     fold = [
         {"role": "user", "content": "{customer message}"},
         {"role": "assistant", "content": "{agent message}"},
-        {"role": "assistant", "content": None, "tool_calls": [
-            {"id": "c1", "type": "function",
-             "function": {"name": "{tool}", "arguments": "{arguments}"}}]},
+        {
+            "role": "assistant",
+            "content": None,
+            "tool_calls": [
+                {
+                    "id": "c1",
+                    "type": "function",
+                    "function": {"name": "{tool}", "arguments": "{arguments}"},
+                }
+            ],
+        },
         {"role": "tool", "tool_call_id": "c1", "name": "{tool}", "content": "{tool output}"},
     ]
-    context = [{"role": "user", "content": "{still-visible customer message}"},
-               {"role": "assistant", "content": "{still-visible agent message}"}]
-    return (build_input("{previous summary}", fold, context) + "\n\n"
-            "# Format only: one <EVENT> per message part, oldest first. PRIOR_SUMMARY appears\n"
-            "# only when there is one; L4 folds tool units only (AGENT_TOOL_CALL, TOOL_RESULT,\n"
-            "# AGENT text sent with a tool call). Text is escaped (&, <, >). System messages\n"
-            "# and the stub user turn are never events. Built by harness.summarizer.build_input.\n")
+    context = [
+        {"role": "user", "content": "{still-visible customer message}"},
+        {"role": "assistant", "content": "{still-visible agent message}"},
+    ]
+    return (
+        build_input("{previous summary}", fold, context) + "\n\n"
+        "# Format only: one <EVENT> per message part, oldest first. PRIOR_SUMMARY appears\n"
+        "# only when there is one; L4 folds tool units only (AGENT_TOOL_CALL, TOOL_RESULT,\n"
+        "# AGENT text sent with a tool call). Text is escaped (&, <, >). System messages\n"
+        "# and the stub user turn are never events. Built by harness.summarizer.build_input.\n"
+    )
 
 
 def fixed_strings() -> dict:
-    from harness import config, context_manager as cm, summarizer
+    from harness import config, summarizer
+    from harness import context_manager as cm
     from harness.episode import GREETING
     from harness.tau2_adapter import ORCHESTRATOR_TIMEOUT_S
 
-    l2 = cm.placeholder([{"role": "assistant", "tool_calls": [
-        {"id": "c1", "function": {"name": "{tool}", "arguments": "{arguments}"}}]},
-        {"role": "tool", "tool_call_id": "c1", "name": "{tool}", "content": "x"}], 1)
+    l2 = cm.placeholder(
+        [
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {"id": "c1", "function": {"name": "{tool}", "arguments": "{arguments}"}}
+                ],
+            },
+            {"role": "tool", "tool_call_id": "c1", "name": "{tool}", "content": "x"},
+        ],
+        1,
+    )
     return {
         "greeting": GREETING,
         "greeting_note": "The last message of every preload (scripted READ lookups, then this "
-                         "assistant turn). τ²'s Orchestrator gives the user simulator only the "
-                         "non-tool messages of the history, so its first input is this "
-                         "greeting, shown to it in the user role (roles flipped).",
+        "assistant turn). τ²'s Orchestrator gives the user simulator only the "
+        "non-tool messages of the history, so its first input is this "
+        "greeting, shown to it in the user role (roles flipped).",
         "l2_masked_tool_result": l2,
         "stub_user_turn": cm.STUB_USER_TEXT,
         "stub_note": "Put first in a view that would hold no user turn (every policy).",
         "summary_block": f"{cm.SUMMARY_HEADER}\n{{summary}}\n{cm.SUMMARY_FOOTER}",
         "summary_block_note": "L3/L4: the agent's one system message is the pinned prompt "
-                              f"(agent_system.<domain>.txt) + {json.dumps(cm.SUMMARY_SEP)} + "
-                              "this block. The user simulator never sees it.",
+        f"(agent_system.<domain>.txt) + {json.dumps(cm.SUMMARY_SEP)} + "
+        "this block. The user simulator never sees it.",
         "summarizer_limit": f"{{limit}} = C = min({summarizer.MAX_CAP}, "
-                            f"floor({summarizer.CAP_FRACTION} * r * B)), also the request's "
-                            "max_tokens",
+        f"floor({summarizer.CAP_FRACTION} * r * B)), also the request's "
+        "max_tokens",
         "sampling": {
-            "agent": {"temperature": config.AGENT_TEMPERATURE,
-                      "max_tokens": config.RunConfig().agent_max_tokens,
-                      "seed": "episode seed (+k on the k-th re-ask of an empty reply)"},
-            "user_simulator": {"temperature": config.USER_TEMPERATURE,
-                               "max_tokens": config.USER_MAX_TOKENS, "seed": "episode seed"},
-            "summarizer": {"temperature": config.AGENT_TEMPERATURE, "max_tokens": "C",
-                           "seed": "episode seed", "model": "the agent's model and endpoint"},
+            "agent": {
+                "temperature": config.AGENT_TEMPERATURE,
+                "max_tokens": config.RunConfig().agent_max_tokens,
+                "seed": "episode seed (+k on the k-th re-ask of an empty reply)",
+            },
+            "user_simulator": {
+                "temperature": config.USER_TEMPERATURE,
+                "max_tokens": config.USER_MAX_TOKENS,
+                "seed": "episode seed",
+            },
+            "summarizer": {
+                "temperature": config.AGENT_TEMPERATURE,
+                "max_tokens": "C",
+                "seed": "episode seed",
+                "model": "the agent's model and endpoint",
+            },
             "episode_wall_clock_s": ORCHESTRATOR_TIMEOUT_S,
         },
     }
@@ -237,8 +295,9 @@ def render() -> tuple[dict[str, str], dict]:
         files[f"summarize_{p}.txt"] = pathlib.Path(prompt_path(p)).read_text(encoding="utf-8")
         files[f"summarizer_system.{p}.txt"] = load_prompt(p)[1]
     files["summarizer_user.format.txt"] = summarizer_user_format()
-    files["fixed_strings.json"] = json.dumps(fixed_strings(), indent=1, ensure_ascii=False,
-                                             sort_keys=True) + "\n"
+    files["fixed_strings.json"] = (
+        json.dumps(fixed_strings(), indent=1, ensure_ascii=False, sort_keys=True) + "\n"
+    )
     return files, facts
 
 
@@ -288,8 +347,10 @@ def check_sources(commit: str) -> str:
     full_sha = full.stdout.strip()
     diff = git("diff", "--name-only", full_sha, "--", *HARNESS_SOURCES)
     if diff.returncode or diff.stdout.strip():
-        raise ProvenanceError(f"prompt sources differ from {full_sha[:7]}: "
-                              f"{diff.stdout.split() or diff.stderr.strip()}")
+        raise ProvenanceError(
+            f"prompt sources differ from {full_sha[:7]}: "
+            f"{diff.stdout.split() or diff.stderr.strip()}"
+        )
     root = tau2_root()
     head = git("rev-parse", "HEAD", cwd=root).stdout.strip()
     if head != TAU2_SHA:
@@ -301,12 +362,18 @@ def check_sources(commit: str) -> str:
 
 def check_traces(metas: list[dict], files: dict[str, str]) -> dict:
     """Each meta's prompt and preload hashes equal those of the rendered prompts."""
-    from harness import budgets, tau2_adapter as t
+    from harness import budgets
+    from harness import tau2_adapter as t
     from harness.config import TAU2_SHA
     from harness.episode import build_preload
 
-    want = {d: {"agent_system": sha256_text(files[f"agent_system.{d}.txt"]),
-                "tools": sha256_text(files[f"agent_tools.{d}.json"])} for d in DOMAINS}
+    want = {
+        d: {
+            "agent_system": sha256_text(files[f"agent_system.{d}.txt"]),
+            "tools": sha256_text(files[f"agent_tools.{d}.json"]),
+        }
+        for d in DOMAINS
+    }
     summ = {p: sha256_text(files[f"summarize_{p}.txt"]) for p in SUMMARY_POLICIES}
     preloads: dict = {}
     for m in metas:
@@ -317,16 +384,20 @@ def check_traces(metas: list[dict], files: dict[str, str]) -> dict:
         expected = dict(want[d], **({"summarizer": summ[policy]} if policy in summ else {}))
         if got != expected:
             bad = sorted(k for k in set(got) | set(expected) if got.get(k) != expected.get(k))
-            raise ProvenanceError(f"{eid}: trace meta prompt_sha256 {bad} differ from the "
-                                  "rendered prompts")
+            raise ProvenanceError(
+                f"{eid}: trace meta prompt_sha256 {bad} differ from the rendered prompts"
+            )
         key = (d, str(cfg["task_id"]))
         if key not in preloads:
             env = t.fresh_environment(d)
             preloads[key] = budgets.preload_sha256(build_preload(d, t.load_task(*key), env))
         if m["preload_sha256"] != preloads[key]:
             raise ProvenanceError(f"{eid}: preload_sha256 differs from the rebuilt preload")
-    return {"traces": len(metas), "tasks": len(preloads),
-            "agent_system_tools_summarizer_preload_sha256_match": True}
+    return {
+        "traces": len(metas),
+        "tasks": len(preloads),
+        "agent_system_tools_summarizer_preload_sha256_match": True,
+    }
 
 
 # --------------------------------------------------------------------------- #
@@ -343,8 +414,8 @@ def build(run, commit: str | None = None) -> dict[str, str]:
     root = tau2_root()
     manifest = {
         "what": "Prompts and fixed texts of this run, rendered by scripts/dump_prompts.py "
-                "from the code the episodes ran (spec §8). See that script's docstring for "
-                "each file.",
+        "from the code the episodes ran (spec §8). See that script's docstring for "
+        "each file.",
         "run_commit": full_sha,
         "harness_sources_identical_to_run_commit": True,
         "harness_sources_sha256": {f: sha256_file(ROOT / f) for f in HARNESS_SOURCES},
@@ -363,12 +434,13 @@ def build(run, commit: str | None = None) -> dict[str, str]:
         },
         "files_sha256": {name: sha256_text(text) for name, text in sorted(files.items())},
     }
-    files["manifest.json"] = json.dumps(manifest, indent=1, ensure_ascii=False,
-                                        sort_keys=True) + "\n"
+    files["manifest.json"] = (
+        json.dumps(manifest, indent=1, ensure_ascii=False, sort_keys=True) + "\n"
+    )
     return files
 
 
-MANIFEST_MARK = "rendered by scripts/dump_prompts.py"   # in manifest.json "what"
+MANIFEST_MARK = "rendered by scripts/dump_prompts.py"  # in manifest.json "what"
 
 
 class OutputError(Exception):
@@ -389,8 +461,10 @@ def write(files: dict[str, str], out) -> None:
     `out` is removed only if it is a folder this tool wrote (its manifest.json)."""
     out = pathlib.Path(out)
     if out.exists() and not (out.is_dir() and ours(out)):
-        raise OutputError(f"{out} exists and has no manifest.json from scripts/dump_prompts.py; "
-                          "refusing to replace it (remove it yourself or pick another --out)")
+        raise OutputError(
+            f"{out} exists and has no manifest.json from scripts/dump_prompts.py; "
+            "refusing to replace it (remove it yourself or pick another --out)"
+        )
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = pathlib.Path(tempfile.mkdtemp(prefix=".prompts.", dir=out.parent))
     tmp.chmod(0o755)
@@ -422,8 +496,10 @@ def main(argv=None) -> int:
         print(f"dump_prompts FAILED: {e}", file=sys.stderr)
         return 1
     m = json.loads(files["manifest.json"])
-    print(f"{out}: {len(files)} files; prompts from {m['run_commit'][:7]} (sources identical), "
-          f"τ² {m['tau2_sha'][:7]}; {m['trace_meta_check']['traces']} trace metas match")
+    print(
+        f"{out}: {len(files)} files; prompts from {m['run_commit'][:7]} (sources identical), "
+        f"τ² {m['tau2_sha'][:7]}; {m['trace_meta_check']['traces']} trace metas match"
+    )
     return 0
 
 
