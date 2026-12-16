@@ -8,7 +8,7 @@ ANALYSIS_KEEP ?=
 ANALYSIS_INTERIM ?= ../../results/interim-2026-11-27-seeds12/analysis-primary
 FIGS := F8_accuracy_drop_by_domain F7_tokens_per_success P4_failure_mix
 
-main.pdf: main.tex references.bib numbers.tex numbers-keepA2.tex numbers-interim.tex numbers-cap88.tex $(wildcard figures/*)
+main.pdf: main.tex references.bib acl.sty acl_natbib.bst numbers.tex numbers-keepA2.tex numbers-interim.tex numbers-cap88.tex $(wildcard figures/*)
 	latexmk -pdf -interaction=nonstopmode -halt-on-error main.tex
 
 numbers:
