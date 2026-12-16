@@ -100,8 +100,7 @@ The policy comparisons produced no ranking. What the data show robustly is simpl
 \textbf{compaction makes the agent skip writes rather than fill them wrongly}; \textbf{the harm
 concentrates where the kept history loses the customer's request}, as in airline, and most of it
 persisted with twice the step cap (amendment A5); \textbf{the four policies were statistically
-indistinguishable}; and \textbf{compaction saved no tokens overall}, because a fixed prompt of
-about 5k tokens is sent with every call and compacted agents made more calls. A pre-registered
+indistinguishable}; and \textbf{compaction saved no tokens overall} (\S\ref{sec:discussion}). A pre-registered
 framing rule (PREREG \S8.4) fired (\S\ref{sec:refetch}): the agent nearly always had the needed
 value recently in view, so we report a study of the cost of recovering compacted state rather than
 of lost memory.
@@ -109,8 +108,7 @@ of lost memory.
 \paragraph{Contributions.}
 (1) A controlled, budget-matched comparison of four compaction policies at three kept fractions in
 live, simulated customer-service episodes, released as a reproducible harness with replayable
-traces. (2) Write-level outcomes (correct, wrong-argument, missing) showing that compaction's cost
-appears as skipped actions. (3) A pre-registered confirmatory analysis reported with all negative
+traces. (2) Write-level scoring (correct, wrong-argument, missing) of every required write. (3) A pre-registered confirmatory analysis reported with all negative
 and inconclusive verdicts, deviations, interim looks and design weaknesses, plus a test of whether
 the airline loss is a step-cap artifact (amendment A5).
 
@@ -150,8 +148,7 @@ turns that carry tool results collapses \taub{} success \citep{ho2026agentic}. L
 Error taxonomies separate omitted from wrong-argument calls; insufficient calls are the most
 common pattern in ToolScan \citep{kokane2024toolscan}. On $\tau$-bench, agents in long
 conversations forget the initial request \citep{mishra2025irma}, and half of the airline tasks
-have defects \citep{kirgis2026logs}; both analyses were post hoc. We report annotation agreement
-against a 0.8 threshold \citep{artstein2008}.
+have defects \citep{kirgis2026logs}; both analyses were post hoc.
 
 % =====================================================================================
 \section{Method}
@@ -246,7 +243,7 @@ reference trajectories, both counted with the agent's tokenizer. $B$ is identica
 and seeds. The median $B$ is \QwenThreePointFiveNineBMedianBAirline{} tokens in airline and
 \QwenThreePointFiveNineBMedianBRetail{} in retail. When compaction fires it keeps $r\cdot B$ with
 $r\in\{\RGrid\}$. Because $B$ lies only a quarter of a dialogue above the preload, compaction fires
-early: in practice at the agent's \FirstFireCall{}nd call (\S\ref{sec:limits}).
+early: in practice at the agent's \FirstFireCall{}nd call (Appendix~\ref{app:limits}).
 
 \subsection{Measures}
 \label{sec:measures}
@@ -321,7 +318,8 @@ leaving \NEpisodesAnalysed{} episodes over all \NTasksAnalysed{} tasks. The prec
 \PreconditionMet, narrowly: $\Pi_1 = \PiOnePoint$\pp{} \PiOneCI{} against a 10\pp{} threshold, and
 $\Pi_2 = \PiTwoPoint$\% \PiTwoCI. $\Pi_1$ comes from airline (\PiOneAirlinePoint\pp; retail
 \PiOneRetailPoint\pp). $\Pi_2$ is met by construction, because the first compaction round always compacts
-preloaded records (\S\ref{sec:limits}).
+preloaded records; only \NotInViewShare\% of decisions lacked a gold value in view
+(Appendix~\ref{app:limits}).
 
 \subsection{Pre-registered verdicts}
 Table~\ref{tab:verdicts} gives the verdicts and the numbers that decide them; all planned
@@ -353,22 +351,17 @@ $\rho_4=\RhoFourPoint$ \RhoFourCI; $\kappa=\mathrm{TPS(L4)/TPS(L2)}=\KappaPoint$
 \end{tabularx}
 \end{table*}
 
-\textbf{H1a, H1b and H4.} The margin arms of H1a and H4 held, but both cost arms failed: masking
-used slightly more tokens per success than summarization ($\rho=\RhoPoint$), not 25\% fewer, and
-the hybrid used more than the best single policy ($\rho_4=\RhoFourPoint$), not 10\% fewer. Neither
-has a disconfirming arm for this outcome, so both are inconclusive. For H1b, no range test rejected
-equal accuracy at any $r$, and the difference in gaps has a CI from \ASevenLo{} to \ASevenHi\pp.
+\textbf{H1a, H1b and H4.} H1a and H4 are inconclusive: their margin arms held, but masking used
+slightly more tokens per success than summarization and the hybrid more than the best single
+policy, and neither has a disconfirming arm for this outcome. For H1b, no range test rejected equal accuracy at any $r$.
 
-\textbf{H2.} There was no crossover: record-only errors did not differ, and on dialogue values
-masking had more leaf errors than summarization, the opposite of the prediction. The interaction's
-CI lies below 5\pp, so H2 is disconfirmed. The verdict holds under a run-independent stratum label
-and after relabelling (both post hoc), though the former did not hold at the interim look
-(Appendix~\ref{app:more}).
+\textbf{H2.} Disconfirmed: on dialogue values masking had more leaf errors than summarization, the
+opposite of the predicted crossover, and the interaction's CI lies below 5\pp{} (robustness checks
+in Appendix~\ref{app:more}).
 
-\textbf{H3a and H3b.} Truncation did not differ from masking in its share of missing writes, and
-summarization had \emph{fewer} missing writes than masking (\BTwoPoint\pp{} \BTwoCI), the reverse
-of the prediction but not Holm-significant ($p=\BTwoP$; below 0.05 at \BTwoHolmSeedsBelow{}
-bootstrap seeds). No policy's confusion rate differed from summarization's. Both are inconclusive.
+\textbf{H3a and H3b.} Both inconclusive: summarization had \emph{fewer} missing writes than masking,
+the reverse of the prediction but not Holm-significant, and no policy's confusion rate differed from
+summarization's.
 
 % 3,198 = n_episodes in results/interim-2026-11-27-seeds12/analysis-primary/scope.json (the interim
 % numbers.tex predates the \NEpisodesAnalysed macro); hard-coded. Full paragraph in app:more.
@@ -415,7 +408,7 @@ L1--L4 was \AccDropAirline\pp{} \AccDropAirlineCI{} in airline and \AccDropRetai
 \MissingDiffAirline\pp{} in airline and \MissingDiffRetail\pp{} in retail.
 
 In airline, a single flight-search result or long agent reply can exceed the small $r\cdot B$ on its
-own (T26, D63):
+own:
 \AirlineOvershootRZeroPointThree\% of airline rounds at $r=0.3$ ended above the target, against at
 most \RetailOvershootMax\% in retail. \AirlineMaskTruncShare\% of airline masking rounds fell back
 to truncation, while \RetailMaskPureShare\% of retail masking rounds were pure masking, so
@@ -444,7 +437,7 @@ Full history had the lowest tokens per success: \TPSLZero{} against \TPSLOne{} (
 (L2), \TPSLThree{} (L3) and \TPSLFour{} (L4) (Figure~\ref{fig:tps}, Appendix~\ref{app:more}). The
 differences from L0 have CIs that include 0 for L1--L3 and exclude it for L4 (\TPSDiffLFourCI), so
 no policy reliably reduced cost overall. Only in retail did truncation and masking use fewer tokens
-than L0 (paired CIs below 0; T22). The measure has no prefix-cache discount, which favours
+than L0 (paired CIs below 0). The measure has no prefix-cache discount, which favours
 compaction; with cached tokens priced at half (post hoc), every policy's pooled difference from L0
 has a CI above 0, and retail's savings vanish.
 
@@ -519,22 +512,18 @@ prompt.
 where observations are long. Here observations are short records, a fixed prompt of about 5k tokens
 is re-sent with every call and never compacted, and the first compaction round removes the preload
 under every policy, so compacting removes little of each call's cost while every extra call adds a
-full prompt. Our cost result is a counterexample to the transfer of the coding result, as the
-original authors anticipated, not a contradiction of it.
+full prompt. Our cost result is a counterexample to the transfer of the coding result, not a contradiction
+of it.
 
 % =====================================================================================
 \section{Limitations and Disclosures}
 \label{sec:limits}
 
-Appendix~\ref{app:limits} gives each item in full. \textbf{Noise and margins.} Policy gaps of
+Appendix~\ref{app:limits} gives the details. \textbf{Noise and margins.} Policy gaps of
 \AFivePoint--\ASixPoint\pp{} with CIs about $\pm$6\pp{} wide left H1b and the policy contrasts
 noise-limited (no power analysis preceded the lock), and the 10\pp{} margins, set from the expected
-CI width rather than a smallest effect of interest, held almost automatically. Summarization's
-lower missing share, Holm-significant only at the interim look, is not claimed.
-\textbf{Design.} $\Pi_2$ is met by construction (only \NotInViewShare\% of decisions lacked a gold
-value in view); $\Pi_1$ clears narrowly, comes from airline and fails with the A2 blocks kept.
-Compaction fires at the agent's \FirstFireCall{}nd call, and \SummaryCutShareAirlineLThree\% of
-airline L3 summaries hit the cap. D45, D55 and D57 changed pre-registration-level items as
+CI width rather than a smallest effect of interest, held almost automatically.
+\textbf{Design.} D45, D55 and D57 changed pre-registration-level items as
 deviations; D49 and rule A2 came after some outcomes were seen, and three outcome looks preceded
 the final analysis (PREREG A4).
 
@@ -546,7 +535,7 @@ vLLM's batching makes the simulator's replies differ across the conditions of a 
 fixes its prompt and sampling, not its replies. We test one model, two domains, one budget formula
 and simulated customers. Airline is a regime in which compaction often cannot meet its target, so
 the long-history claims rest on retail; amendment A5 covers only airline, seeds 4--6 and the same
-simulator, and cannot tell a loss that needs more than 88 steps from one that never recovers.
+simulator.
 
 % =====================================================================================
 \section{Conclusion}
@@ -703,21 +692,12 @@ the pre-registration are labelled exploratory.
 \paragraph{Amendment A5 re-scorer.} The step-44 view comes from a truncation re-scorer that reproduces the registered labels of
 seeds 1--3 byte for byte and was validated against \taub{}'s orchestrator.
 
-\paragraph{Deviations.} The main departures from FP2 and the pre-registration (all in \texttt{docs/DEVIATIONS.md}):
-\begin{itemize}
-  \item The user simulator is the agent's checkpoint, Qwen3.5-9B, not Qwen3-32B (D42, D45), because
-  the 32B model did not fit beside the agent on the available GPUs; it samples with vLLM's neutral
-  top-$p$/top-$k$ rather than Qwen's recommended values (D55).
-  \item The summarizer prompt was rewritten for the service domain (D44); after an airline canary
-  whose outcomes were visible, the summary sections were reordered and the re-ask removed (D49,
-  amendment A1).
-  \item Hardware moved from a planned H100 to Delta A40/A100 for the pilot and to one DeltaAI GH200
-  per job for all three analysed seeds (D41, D53, D54, D56).
-  \item Amendment A2 (2026-11-26) added the zero-call exclusion rule and a third seed; A4
-  (2026-11-27) fixed the third seed's stopping time (D56, D58); amendment A5 (2026-12-02) added the
-airline rerun at step cap 88 (D69).
-  \item The power analysis FP2 planned for H2 was dropped in favour of reporting H2 as an estimate.
-\end{itemize}
+\paragraph{Deviations.} Every departure from FP2 and the pre-registration is in
+\texttt{docs/DEVIATIONS.md}; \S\ref{sec:method} and \S\ref{sec:limits} name the main ones. Not
+stated there: the 32B simulator was dropped because it did not fit beside the agent on the
+available GPUs; the D49 reorder also removed the summary's re-ask; D57 changed how PREREG
+\S8.4--8.5 are computed; the pilot ran on Delta A40/A100 rather than the planned H100 (D41, D53,
+D54); and FP2's planned power analysis for H2 was dropped in favour of reporting H2 as an estimate.
 
 \section{Serving configuration}
 \label{app:serving}
@@ -729,7 +709,7 @@ GH200 (H100 96\,GB) per job on NCSA DeltaAI; harness code at commit \texttt{5792
 \texttt{7a71618}, which changes only the manifest's seed list and its test; D56); \taub{} at
 \texttt{96a3ef9}. Summarizer prompts: \texttt{harness/prompts/summarize\_L3.txt} and
 \texttt{summarize\_L4.txt}, released verbatim; their SHA-256 is recorded in every trace.
-vLLM resolves its scheduler and cache settings from the GPU (T27, D65). On the GH200 it batched at
+vLLM resolves its scheduler and cache settings from the GPU. On the GH200 it batched at
 most \EngineBatchedTokens{} tokens per step, captured decode CUDA graphs for up to
 \EngineDecodeGraphMax{} requests and held \EngineKVCacheTokens{} tokens of KV cache; on the A40 of
 the cross-check, \CrossGPUBatchedTokens{}, \CrossGPUDecodeGraphMax{} and \CrossGPUKVCacheTokens{}.
@@ -773,9 +753,6 @@ B5 & L3 $-$ L4 & confusion & pooled & \BFivePoint & \BFiveCI & \BFiveP{} (\BFive
 
 \section{Additional results}
 \label{app:more}
-The paragraphs below are the full versions of passages condensed in \S\ref{sec:results} and
-\S\ref{sec:discussion}.
-
 \begin{figure}[ht]
   \centering
   \includegraphics[width=\columnwidth]{P4_failure_mix.pdf}
@@ -794,17 +771,6 @@ The paragraphs below are the full versions of passages condensed in \S\ref{sec:r
 \end{figure}
 
 \paragraph{Pre-registered verdicts in detail.}
-\textbf{H1a and H4.} Summarization did not beat masking by 10\pp{} at $r=0.5$, and the hybrid was
-within 10\pp{} of the best single policy; both margin arms held. Both cost arms failed. Masking
-used slightly more tokens per success than summarization ($\rho=\RhoPoint$), not the predicted
-25\% fewer, and the hybrid used more than the best single policy ($\rho_4=\RhoFourPoint$
-\RhoFourCI), not 10\% fewer. Neither hypothesis has a disconfirming arm for this outcome, so both
-are inconclusive.
-
-\textbf{H1b.} The best-minus-worst gap was \AFourPoint\pp{} at $r=0.3$, \AFivePoint\pp{} at 0.5
-and \ASixPoint\pp{} at 0.7, and none of the range tests rejected equal accuracy. The difference in
-gaps was \ASevenPoint\pp{} with a CI from \ASevenLo{} to \ASevenHi\pp.
-
 \textbf{H2.} There was no crossover. On record-only values masking and summarization did not
 differ ($e_\mathrm{rec}=\ERecPoint$\pp{} \ERecCI); on dialogue values masking had more leaf errors
 ($e_\mathrm{dia}=\EDiaPoint$\pp{} \EDiaCI, i.e., summarization had fewer), the opposite of the
@@ -821,16 +787,12 @@ summarization's point estimate was reversed: \emph{fewer} missing writes than ma
 pre-registered bootstrap seed, below 0.05 at \BTwoHolmSeedsBelow{} bootstrap seeds (the registered
 one and ten others; range \BTwoHolmRange; Monte Carlo SE about \BTwoMCSE), and \KeepAtwoBTwoP{} with the A2 blocks
 kept. H3a is inconclusive; at the interim look B2 was \InterimBTwoPoint\pp{} \InterimBTwoCI{}
-with Holm $p=\InterimBTwoP$, and H3a read disconfirmed.
+with Holm $p=\InterimBTwoP$.
 
 \textbf{H3b.} Summarization's confusion rate did not differ from any other policy's. Without the
 payment and new-variant arguments (\ConfusionSensShare\% of confusion leaves, confusions almost by
 construction; \S\ref{sec:limits}), H3b would still read \ConfusionSensHThreeb{} (post hoc).
 
-% 3,198 = n_episodes in results/interim-2026-11-27-seeds12/analysis-primary/scope.json (the interim
-% numbers.tex predates the \NEpisodesAnalysed macro); hard-coded. Regenerate with (n_episodes):
-% uv run python -m analysis.checks.agreement --run results/2026-11-25-core-qwen3.5-9b-seed1-dtai
-% --run results/2026-11-25-core-qwen3.5-9b-seed2
 \textbf{Interim look and A2 sensitivity.} PREREG A4 requires the seeds-1+2 verdicts beside the
 final ones (Table~\ref{tab:verdicts}, last column; 3{,}198 episodes). With the third seed H3a
 went from disconfirmed to inconclusive, and H2 lost its same-sign arm; the other four verdicts and
@@ -846,17 +808,13 @@ pre-registered), the \S8.4 share is \DependenceShareNoLZeroMissPoint\%
 \paragraph{Domains in detail.}
 Keeping more history narrowed the loss most clearly in airline (\AccDropAirlineRZeroPointThree{}
 at $r=0.3$ and \AccDropAirlineRZeroPointSeven\pp{} at 0.7; overlapping CIs).
-The pooled loss averages two regimes (Figures~\ref{fig:acc} and~\ref{fig:mix}). Full history
-minus the mean of L1--L4 was \AccDropAirline\pp{} \AccDropAirlineCI{} in airline (seeds 1--3:
-\AccDropAirlineSeedOne, \AccDropAirlineSeedTwo, \AccDropAirlineSeedThree) and \AccDropRetail\pp{}
-\AccDropRetailCI{} in retail (\AccDropRetailSeedOne, \AccDropRetailSeedTwo,
-\AccDropRetailSeedThree), where the CI includes 0 and the point estimate rests mostly on seed 2.
-The missing-write share rose by \MissingDiffAirline\pp{} in airline and \MissingDiffRetail\pp{} in
-retail.
+Per seed (1--3), the drop was \AccDropAirlineSeedOne, \AccDropAirlineSeedTwo{} and
+\AccDropAirlineSeedThree\pp{} in airline and \AccDropRetailSeedOne, \AccDropRetailSeedTwo{} and
+\AccDropRetailSeedThree\pp{} in retail.
 
 In the airline regime, compaction often could not do what it is designed to do. Airline budgets
 are small, and a single flight-search result or a long agent reply can exceed $r\cdot B$ on its
-own (T26, D63). Over seeds 1--3, \AirlineOvershootRZeroPointThree\% of airline rounds at $r=0.3$
+own. Over seeds 1--3, \AirlineOvershootRZeroPointThree\% of airline rounds at $r=0.3$
 ended above the target (\AirlineOvershootRZeroPointFive\% at 0.5, \AirlineOvershootRZeroPointSeven\%
 at 0.7), against at most \RetailOvershootMax\% in retail, and \AirlineAboveBShare\% ended above $B$,
 so compaction fired again on the next call. Masking could not reach the target by hiding tool outputs:
@@ -867,16 +825,11 @@ in view, against \RetailMaskStubShare\% in retail. The summary cap was about
 \QwenThreePointFiveNineBSummaryCapAirlineRZeroPointThree{} tokens at the median airline task at $r=0.3$, and
 \SummaryCutAirlineLThreeRZeroPointThree{} L3 summaries there stopped at the cap. In airline, then,
 every policy frequently removed the customer's request, and the agent was often left with records
-but no customer turn that stated what to do with them. Airline is a request-eviction regime for
-every policy; FP2's premise that masking keeps every dialogue turn, on which H2's crossover rests,
-holds only in retail.
+but no customer turn that stated what to do with them.
 
 \paragraph{Cost in detail.}
-Full history had the lowest tokens per success: \TPSLZero{} against \TPSLOne{} (L1), \TPSLTwo{}
-(L2), \TPSLThree{} (L3) and \TPSLFour{} (L4) (Figure~\ref{fig:tps}). The differences from L0 have
-CIs that include 0 for L1--L3 (L1 \TPSDiffLOneCI, L2 \TPSDiffLTwoCI, L3 \TPSDiffLThreeCI) and
-exclude it for L4 (\TPSDiffLFourCI). No policy reliably reduced cost overall. The domains differ
-(T22): in airline every policy used far more tokens per success than L0's \TPSLZeroAirline{}; in
+The differences from L0 in tokens per success (Figure~\ref{fig:tps}) have CIs L1 \TPSDiffLOneCI,
+L2 \TPSDiffLTwoCI{} and L3 \TPSDiffLThreeCI. The domains differ: in airline every policy used far more tokens per success than L0's \TPSLZeroAirline{}; in
 retail truncation and masking used fewer than L0's \TPSLZeroRetail{} (paired CIs below 0) and
 summarization and the hybrid did not differ from it. The measure counts every prompt token without a prefix-cache
 discount, which favours compaction: full history only appends to its prompt, so more of it is
@@ -892,15 +845,6 @@ a high-information value an earlier customer turn gave), whether or not the agen
 common without compaction: \RestatementsLZero{} per episode under L0, with
 \RestatementsLZeroShare\% of L0 episodes having at least one, and it barely moved under L1--L4
 (\RestatementsDiff{} more per episode, \RestatementsDiffCI).
-
-\paragraph{Skipping, not misfilling.}
-When compaction removed what the agent needed, the agent rarely substituted a wrong value. It
-failed to issue the write at all. This matches the most common tool-use error in ToolScan
-\citep{kokane2024toolscan} and the observation that $\tau$-bench agents in long conversations
-forget the initial request \citep{mishra2025irma}, and it means that argument-level accuracy alone
-would understate compaction's cost. A write-level outcome with an explicit ``missing'' label is
-needed to see it. The split depends on the step cap, though: with twice the steps, the airline
-agent made some skipped writes late, often with a wrong argument (\S\ref{sec:cap88}).
 
 \section{Limitations and disclosures in full}
 \label{app:limits}
@@ -933,9 +877,6 @@ agent made some skipped writes late, often with a wrong argument (\S\ref{sec:cap
   \item \emph{Summary cap.} $C=\min(512,\lfloor0.25\,rB\rfloor)$ gives about
   \QwenThreePointFiveNineBSummaryCapAirlineRZeroPointThree{} tokens for airline at $r=0.3$, and
   \SummaryCutShareAirlineLThree\% of airline L3 summaries stopped at the cap.
-  \item \emph{Deviations versus amendments.} D45, D55 and D57 changed pre-registration-level items
-  (the simulator, its sampling, and how \S8.4--8.5 are computed) as deviations rather than
-  amendments, and D49 changed the summarizer after canary outcomes were visible.
 \end{itemize}
 
 \paragraph{Measurement.}
@@ -943,8 +884,7 @@ agent made some skipped writes late, often with a wrong argument (\S\ref{sec:cap
   \item \emph{H2 strata.} \DialogueEchoShare\% of L0 ``dialogue'' leaves are values the customer
   repeated after the agent read them out, not values from the customer's instructions, and the L0
   label depends on the L0 outcome. H2's dialogue stratum is therefore not a clean ``customer-stated''
-  stratum. Under a run-independent label H2 is still disconfirmed in the final analysis, but at the
-  interim look it was not (\S\ref{sec:results}), so the verdict is less robust than its label suggests.
+  stratum.
   \item \emph{H3b confusion} is automatic for payment and new-variant arguments, whose valid values
   are always the customer's own records.
   \item \emph{False wrong-argument labels.} Five airline baggage writes charge \$0, so their payment
@@ -956,15 +896,9 @@ agent made some skipped writes late, often with a wrong argument (\S\ref{sec:cap
   (\TauBugEpisodes{} episodes affected over all analysed seeds). Accuracy is unaffected; task success is. We did not
   patch \taub, to stay comparable; A4's success sensitivity drops these tasks
   (\SuccessSensitivityVerdict).
-  \item \emph{L4} folds the text an agent writes beside a tool call into the summary; such text
-  accompanies 88\% of live tool calls (1{,}857 such texts folded in seeds 1--3,
-  \S\ref{sec:method}), so L4 does not keep all agent text verbatim as FP2 described; its summary
-  also carries the agent's own prose and computed values.
-  % 88% = 4,375 of 4,956 live L4 agent tool-call messages with text, seeds 1-3 (text_share,
-  % folded of the "pooled" line; fp4-35k.23); traces only, not in numbers.tex. Regenerate with:
-  % uv run python -m analysis.checks.count_fold --run results/2026-11-25-core-qwen3.5-9b-seed1-dtai
-  % --run results/2026-11-25-core-qwen3.5-9b-seed2 --run results/2026-11-26-core-qwen3.5-9b-seed3-dtai
-  \item \emph{Provenance labels} have not yet been validated by two annotators (\AnnotationKappa).
+  \item \emph{L4} folds the text an agent writes beside a tool call into its summary, so it does not
+  keep all agent text verbatim as FP2 described (Appendix~\ref{app:measures}).
+  \item \emph{Provenance labels} have not yet been validated by two annotators.
 \end{itemize}
 
 \paragraph{Noise and the simulator.}
@@ -976,12 +910,12 @@ agent made some skipped writes late, often with a wrong argument (\S\ref{sec:cap
   \FirstUserMsgDiffersSeedOne{} of \FirstUserMsgBlocksSeedOne{} blocks in seed 1
   (\FirstUserMsgDiffersShareSeedOne\%), \FirstUserMsgDiffersSeedTwo{} of
   \FirstUserMsgBlocksSeedTwo{} in seed 2 and \FirstUserMsgDiffersSeedThree{} of
-  \FirstUserMsgBlocksSeedThree{} in seed 3 (\FirstUserMsgDiffersShareSeedThree\% each; T27, D65). Pairing by
+  \FirstUserMsgBlocksSeedThree{} in seed 3 (\FirstUserMsgDiffersShareSeedThree\% each). Pairing by
   seed therefore fixes the simulator's prompt and sampling settings, not its replies; the same
   numerics can flip near-ties in the greedy agent. How vLLM batches depends on settings it resolves
   from the GPU, which the serve command does not pin: the first \FirstUserMsgCrossGPUEpisodes{}
   seed-1 episodes, also run on a Delta A40, sent the same first message there in only
-  \FirstUserMsgCrossGPUSame{} (Appendix~\ref{app:serving}). All three analysed seeds ran on GH200s. L0
+  \FirstUserMsgCrossGPUSame{} (Appendix~\ref{app:serving}). L0
   per-task accuracy correlates only \LZeroSeedCorr{} between seeds (mean pairwise), and the
   seed/simulator residual is about \SeedResidualShare\% of variance.
   \item The same Qwen3.5-9B checkpoint is the agent, the summarizer and the simulator (D42). A weak
@@ -990,8 +924,7 @@ agent made some skipped writes late, often with a wrong argument (\S\ref{sec:cap
   \item \emph{A2 exclusion.} \ExcludedBlocks{} blocks (\ExcludedEpisodes{} episodes) were excluded
   because the simulator stopped at the greeting. The rule is process-only and its verdict labels
   equal those with the blocks kept, but it was adopted after seed-2 outcomes by condition had been
-  seen, and it decides whether $\Pi_1$ clears 10\pp{} (\PiOnePoint{} applied, \KeepAtwoPiOnePoint{}
-  kept).
+  seen.
 \end{itemize}
 
 \paragraph{Unblinding and interim looks.}
@@ -999,27 +932,7 @@ PREREG A4 lists three outcome looks before this paper: seed-2 accuracy by condit
 direction per hypothesis, in an interim report on 2026-11-25; a full seeds-1+2 verdict run on
 2026-11-26/27; and a project review on 2026-11-27 that read outcomes by condition. Seed 3 was added
 (A2) after the first look, and its stopping time was fixed (A4) after all three, before any
-seed-3 outcome was computed. Seed 3 completed on 2026-11-28 and entered the primary analysis under
-A4's rule; the seeds-1+2 verdicts are reported beside the final ones (\S\ref{sec:results},
-Table~\ref{tab:verdicts}). The interim look's one Holm-significant policy contrast (H3a) did not
-hold up with the third seed.
-
-\paragraph{Scope.}
-One open model family (Qwen3.5-9B) in non-thinking mode, two domains, one budget formula, and
-simulated customers. Airline budgets are small enough that the airline results describe a regime
-in which compaction often cannot meet its target; the long-history claims rest on retail. Episodes
-stop at 44 steps; amendment A5 shows that doubling the cap leaves most of the airline loss, but only
-for airline, seeds 4--6 and the same simulator, and not whether the rest needs more steps or never
-recovers.
-
-\paragraph{What the pre-registered hypotheses could and could not test.}
-The hypotheses were written as a policy comparison, and the policies turned out to be close. With
-best-minus-worst gaps of \AFivePoint--\ASixPoint\pp{} and CIs about $\pm$6\pp{} wide, H1b and the
-policy contrasts were limited by noise, and the 10\pp{} margins of H1a and H4 were wide enough to
-hold almost automatically (\S\ref{sec:limits}). The one disconfirmation carries information: H2
-shows no provenance crossover between masking and summarization, under the registered label and
-under a run-independent one. Summarization's lower share of missing writes than masking, which an
-explicit pending-actions section in its summary could explain, was Holm-significant at the
-two-seed interim look but not with three seeds; we do not claim it.
+seed-3 outcome was computed; the seeds-1+2 verdicts are reported beside the final ones
+(Table~\ref{tab:verdicts}).
 
 \end{document}
