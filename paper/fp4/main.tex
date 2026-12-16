@@ -320,7 +320,7 @@ preloaded records; only \NotInViewShare\% of decisions lacked a gold value in vi
 
 \subsection{Pre-registered verdicts}
 Table~\ref{tab:verdicts} gives the verdicts and the numbers that decide them; all planned
-contrasts are in Appendix~\ref{app:contrasts}. No hypothesis was supported.
+contrasts are in Appendix~\ref{app:contrasts} and plotted in Figure~\ref{fig:hyps}. No hypothesis was supported.
 
 \begin{table*}[t]
 \centering\small
@@ -353,8 +353,8 @@ slightly more tokens per success than summarization and the hybrid more than the
 policy, and neither has a disconfirming arm for this outcome. For H1b, no range test rejected equal accuracy at any $r$.
 
 \textbf{H2.} Disconfirmed: on dialogue values masking had more leaf errors than summarization, the
-opposite of the predicted crossover, and the interaction's CI lies below 5\pp{} (robustness checks
-in Appendix~\ref{app:more}).
+opposite of the predicted crossover, and the interaction's CI lies below 5\pp{} (Figure~\ref{fig:h2};
+robustness checks in Appendix~\ref{app:more}).
 
 \textbf{H3a and H3b.} Both inconclusive: summarization had \emph{fewer} missing writes than masking,
 the reverse of the prediction but not Holm-significant, and no policy's confusion rate differed from
@@ -372,7 +372,7 @@ The remaining results are exploratory (PREREG \S12). Every compacting policy low
 relative to full history: \AccLZero\% under L0 against \AccLOne\% (L1), \AccLTwo\% (L2),
 \AccLThree\% (L3) and \AccLFour\% (L4), pooled over $r$ (Figure~\ref{fig:acc}); full history
 minus the mean of L1--L4 was \AccDropAll\pp{} \AccDropAllCI. Keeping more history narrowed the loss
-(\AccDropAllRZeroPointThree\pp{} at $r=0.3$, \AccDropAllRZeroPointSeven\pp{} at 0.7).
+(\AccDropAllRZeroPointThree\pp{} at $r=0.3$, \AccDropAllRZeroPointSeven\pp{} at 0.7; Figure~\ref{fig:byr}).
 
 The loss took one form (Figure~\ref{fig:mix}, Appendix~\ref{app:more}). Pooled over L1--L4, the share of gold writes that
 were missing rose by \MissingDiffPoint\pp{} \MissingDiffCI{} relative to L0, while the share with a
@@ -417,7 +417,8 @@ that masking keeps every dialogue turn, on which H2's crossover rests, holds onl
 Domain and budget size are confounded: the loss was \LossKeptLeOneK\pp{} when at most 1k tokens
 were kept, \LossKeptOneTwoK\pp{} at 1--2k and \LossKeptThreeFiveK\pp{} at 3--5k, but almost all
 smallest-budget episodes are airline, and retail shows no such cliff. We cannot tell whether the
-airline loss comes from the absolute budget or from the domain.
+airline loss comes from the absolute budget or from the domain. Appendix~\ref{app:traj} follows one
+airline episode in which masking evicts the request repeatedly.
 
 \subsection{The policies are indistinguishable}
 \label{sec:indist}
@@ -431,7 +432,7 @@ compaction.
 \subsection{Compaction saves no tokens}
 \label{sec:cost}
 Full history had the lowest tokens per success: \TPSLZero{} against \TPSLOne{} (L1), \TPSLTwo{}
-(L2), \TPSLThree{} (L3) and \TPSLFour{} (L4) (Figure~\ref{fig:tps}, Appendix~\ref{app:more}). The
+(L2), \TPSLThree{} (L3) and \TPSLFour{} (L4) (Figures~\ref{fig:tps} and~\ref{fig:costmap}). The
 differences from L0 have CIs that include 0 for L1--L3 and exclude it for L4 (\TPSDiffLFourCI), so
 no policy reliably reduced cost overall. Only in retail did truncation and masking use fewer tokens
 than L0 (paired CIs below 0). The measure has no prefix-cache discount, which favours
@@ -513,7 +514,7 @@ full prompt. Our cost result is a counterexample to the transfer of the coding r
 of it.
 
 % =====================================================================================
-\section{Limitations and Disclosures}
+\section{Limitations, Disclosures and Future Work}
 \label{sec:limits}
 
 Appendix~\ref{app:limits} gives the details. \textbf{Noise and margins.} Policy gaps of
@@ -533,6 +534,11 @@ fixes its prompt and sampling, not its replies. We test one model, two domains, 
 and simulated customers. Airline is a regime in which compaction often cannot meet its target, so
 the long-history claims rest on retail; amendment A5 covers only airline, seeds 4--6 and the same
 simulator.
+\textbf{Future work.} Test a compactor that pins the customer's request or a pending-actions list,
+the change our results point to; vary the budget within retail to separate budget size from domain;
+repeat with stronger agent and simulator models and deterministic serving; measure re-asking
+directly; and run airline with a larger step cap to see whether the loss that persisted at 88 steps
+ever recovers.
 
 % =====================================================================================
 \section{Conclusion}
@@ -741,6 +747,43 @@ B5 & L3 $-$ L4 & confusion & pooled & \BFivePoint & \BFiveCI & \BFiveP{} (\BFive
   \label{fig:tps}
 \end{figure}
 
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{P5_hypotheses.pdf}
+  \caption{The deciding contrast of each pre-registered hypothesis against the zone it predicted
+  (green). Dot and line: estimate and 95\% CI. Verdicts follow the PREREG \S7 rules (Holm, margin
+  tests, cost arms, precondition), not the dot and line alone; Table~\ref{tab:verdicts} gives the
+  numbers. Source: \texttt{make analysis}, figure P5.}
+  \label{fig:hyps}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{P6_h2_crossover.pdf}
+  \caption{H2. Left: the predicted crossover (sketch). Middle: leaf error rates of masking and
+  summarization on dialogue and record-only values, r-pooled, with 95\% CIs. Right: the interaction
+  $I$ against its predicted zone ($\ge$5\pp{}). Source: \texttt{make analysis}, figure P6.}
+  \label{fig:h2}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{P3_loss_by_r.pdf}
+  \caption{Change in gold-write accuracy against full history at each kept fraction, one panel per
+  policy (grey: the other three policies). Dot: estimate; thick bar: middle 50\%; thin line: 95\%
+  CI (unadjusted). Exploratory. Source: \texttt{make analysis}, figure P3.}
+  \label{fig:byr}
+\end{figure*}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.85\textwidth]{P2_cost_map.pdf}
+  \caption{Accuracy against agent tokens per successful episode, r-pooled, with 95\% CIs in each
+  direction. Full history is both the most accurate and the cheapest per success. Descriptive.
+  Source: \texttt{make analysis}, figure P2.}
+  \label{fig:costmap}
+\end{figure*}
+
 \paragraph{Pre-registered verdicts in detail.}
 \textbf{H2.} There was no crossover. On record-only values masking and summarization did not
 differ ($e_\mathrm{rec}=\ERecPoint$\pp{} \ERecCI); on dialogue values masking had more leaf errors
@@ -816,6 +859,24 @@ a high-information value an earlier customer turn gave), whether or not the agen
 common without compaction: \RestatementsLZero{} per episode under L0, with
 \RestatementsLZeroShare\% of L0 episodes having at least one, and it barely moved under L1--L4
 (\RestatementsDiff{} more per episode, \RestatementsDiffCI).
+
+\section{Example trajectory}
+\label{app:traj}
+% Source: the two episodes below (seed-2 run folder); counts read from their .trace.jsonl.gz and
+% .sim.json.gz. Render either with: uv run python -m harness.viewer <id>.trace.jsonl.gz --sim <id>.sim.json.gz
+Airline task 15, seed 2: the customer wants to move one-way reservation M05KNL (ATL--PHL, business,
+2024-05-23) to the cheapest economy flight on the next day; the gold solution is one
+\texttt{update\_reservation\_flights} call. Under full history the agent makes that write correctly
+at its 5th call (7 calls, 71k tokens). Under masking at $r=0.5$ ($B=2{,}755$, target 1,377 tokens), the
+first one-stop flight-search result (about 2.8k tokens) exceeds the target on its own, so masking
+falls back to truncation and removes everything older, including the request; the stub is inserted
+and the agent lists flights with no request in view. The customer restates the request, the agent
+asks for the user ID, re-fetches the records and searches again, and the new result evicts the
+request again (stubs at calls 3, 10, 15 and 22). The episode ends at the step cap after 22 calls,
+11 compaction rounds and 158k tokens, with no write. Masking failed this task in all 9 episodes
+(3 seeds $\times$ 3 kept fractions); full history succeeded in all 3 seeds. Files:
+\path{results/2026-11-25-core-qwen3.5-9b-seed2/episodes/airline_15_L0_r1.0_s2.*} and
+\path{airline_15_L2_r0.5_s2.*}; \texttt{python -m harness.viewer} renders each as one HTML page.
 
 \section{Limitations and disclosures in full}
 \label{app:limits}
