@@ -1,7 +1,9 @@
 # FP4 paper sources
 
 LaTeX sources for the FP4 paper, *What Does Compaction Cost a Customer-Service Agent? Skipped
-Writes, Indistinguishable Policies, and No Token Savings* (two-column, article class, natbib).
+Writes, Indistinguishable Policies, and No Token Savings*, in the course's ACL template (`acl.sty`,
+`acl_natbib.bst`). The main text must fit in 8 pages, not counting references and appendices.
+Reproducibility, Use of AI tools and Author contributions come after the references.
 
 **Status: draft, final numbers.** All results are from the final confirmatory analysis (PREREG A4),
 seeds 1–3, run 2026-11-28 (`results/final-2026-11-28/`). The seeds-1+2 interim look
@@ -16,16 +18,20 @@ make            # latexmk -pdf main.tex -> main.pdf (pdflatex + bibtex)
 make clean
 ```
 
-Needs `pdflatex`, `bibtex` and `latexmk` (TinyTeX works). The preamble uses only packages present
-in a minimal TinyTeX (`times`, `natbib`, `booktabs`, `tabularx`, `xcolor`, `hyperref`, `geometry`);
-newtx, microtype, titlesec and enumitem are avoided on purpose. `main.pdf` and the LaTeX
-artefacts are git-ignored.
+Needs `pdflatex`, `bibtex` and `latexmk` (TinyTeX works). The preamble is the course template's
+(`\usepackage{acl}` plus its packages); do not change its formatting to save space. Local
+workarounds in the preamble, each commented: `microtype` loads only if installed (the template wants
+it, minimal TinyTeX lacks it; with it the paper comes out slightly shorter, so measure page counts without it); `\DoNotLoadEpstopdf`
+(TinyTeX lacks `grfext`); `hyperref` is loaded without `[hidelinks]` (it clashes with `acl.sty`);
+`acl.sty` already sets `\bibliographystyle{acl_natbib}`. `main.pdf` and the LaTeX artefacts are
+git-ignored.
 
 ## Files
 
 | File | What |
 |---|---|
-| `main.tex` | The paper. Every result number is a macro; no number is typed by hand. |
+| `main.tex` | The paper. Every result number is a macro; no number is typed by hand. Appendices: A verbatim hypotheses, B measurement and design details, C serving, D all contrasts, E additional results (Figures 3–4), F full limitations. |
+| `acl.sty`, `acl_natbib.bst` | Unmodified copies of the course template's ACL style files. |
 | `numbers.tex` | **Generated, do not edit.** Byte-identical copy of `results/final-2026-11-28/analysis-primary/numbers.tex` (primary, A2 applied, seeds 1–3, code `a91ca57`). |
 | `numbers-keepA2.tex` | **Generated, do not edit.** Copy of `results/final-2026-11-28/analysis-keepA2/numbers.tex` (`make analysis ... KEEP_A2=1`); macros prefixed `KeepAtwo`, plus `\CompareAtwoVerdictsDiffer` / `\CompareAtwoVerdictChanges` from `COMPARE_WITH` (defined only by the variant run second). |
 | `numbers-interim.tex` | **Generated, do not edit.** `results/interim-2026-11-27-seeds12/analysis-primary/numbers.tex` with every macro renamed `\Interim<Name>` (`make numbers`, `ANALYSIS_INTERIM`). That file predates most macros; it has the verdicts, contrasts and preconditions. |
