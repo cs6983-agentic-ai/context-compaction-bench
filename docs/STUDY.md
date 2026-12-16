@@ -26,8 +26,10 @@ Final confirmatory analysis (PREREG A4): Qwen3.5-9B, seeds 1–3, 4,810 episodes
 Where to look: [`results/final-2026-11-28/analysis-primary/`](../results/final-2026-11-28/analysis-primary/) (`report.pdf`, `tables/` with verdicts in `T9_verdicts.md`, `figures/`, `numbers.tex`) and its [README](../results/final-2026-11-28/README.md); the interim look in [`results/interim-2026-11-27-seeds12/`](../results/interim-2026-11-27-seeds12/); the paper in [`paper/fp4/`](../paper/fp4/); the pre-registration in [`analysis/study/PREREG.md`](../analysis/study/PREREG.md).
 
 Reproduce the primary analysis from the committed `eval/` CSVs (after `make setup`). The committed
-results were made at `a91ca57`; later commits refactored the analysis code, so check out `a91ca57`
-to reproduce them exactly:
+results were made at `a91ca57`. The current code gives the same value for every number the paper
+uses; its `numbers.tex` no longer writes 152 macros the paper does not use and adds 8. For the
+files exactly as committed, use `a91ca57`
+([zip](https://github.com/cs6983-agentic-ai/context-compaction-bench/archive/a91ca57.zip)).
 
 ```bash
 SEEDS="results/2026-11-25-core-qwen3.5-9b-seed1-dtai results/2026-11-25-core-qwen3.5-9b-seed2 results/2026-11-26-core-qwen3.5-9b-seed3-dtai"
@@ -48,8 +50,8 @@ Reproduce from the committed traces (after `make setup`; the run itself was subm
 R=results/2026-12-04-airline-cap88-qwen3.5-9b; X=analysis/study/exclusions-cap88.json
 make collect RUN=$R MANIFEST=manifests/airline-cap88-qwen3.5-9b.json
 make eval RUN=$R EXCLUSIONS=$X                                                    # cap 88 -> $R/eval/
-.venv/bin/python -m harness.evaluation.run_eval --run $R --max-steps 44 --exclusions $X --out $R/eval-cap44
-.venv/bin/python -m analysis.study.cap_compare --cap44 $R/eval-cap44 --cap88 $R/eval \
+uv run python -m harness.evaluation.run_eval --run $R --max-steps 44 --exclusions $X --out $R/eval-cap44
+uv run python -m analysis.study.cap_compare --cap44 $R/eval-cap44 --cap88 $R/eval \
   --reference results/2026-11-25-core-qwen3.5-9b-seed1-dtai/eval results/2026-11-25-core-qwen3.5-9b-seed2/eval \
               results/2026-11-26-core-qwen3.5-9b-seed3-dtai/eval \
   --out $R/cap-compare --exclusions $X
@@ -138,5 +140,4 @@ data stays exactly as the runs wrote it.
   (no new amendments or review rounds), working rules, and the A4-stop checklist.
 - [`docs/setup/delta.md`](setup/delta.md): running on NCSA Delta.
 - Method: FP2, [`docs/submissions/FP2_Group3_Related_Work_Method.pdf`](submissions/FP2_Group3_Related_Work_Method.pdf).
-  The design spec was removed in the 2026-12-01 cleanup (D68); read it with
-  `git show b3243116:docs/superpowers/specs/2026-11-19-fp4-design.md`.
+  The design spec was removed in the 2026-12-01 cleanup (D68); read it [at `b3243116`](https://github.com/cs6983-agentic-ai/context-compaction-bench/tree/b3243116/docs/superpowers/specs/2026-11-19-fp4-design.md).

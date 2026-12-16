@@ -19,6 +19,13 @@ from harness.episode import GREETING, task_ids  # noqa: E402
 from harness.summarizer import prompt_path, prompt_sha256  # noqa: E402
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+# The script reads harness sources at the traces' commit, so it needs a git clone with history.
+HAS_HISTORY = (
+    subprocess.run(
+        ["git", "cat-file", "-e", "5792e68^{commit}"], cwd=ROOT, capture_output=True
+    ).returncode
+    == 0
+)
 spec = importlib.util.spec_from_file_location("dump_prompts", ROOT / "scripts" / "dump_prompts.py")
 dp = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dp)
@@ -40,6 +47,8 @@ def first_record(path):
 def small_run(tmp_path_factory):
     """A run folder holding two real traces (L0 and L3) of the seed-1 Delta run; only their
     meta records are read by the script."""
+    if not HAS_HISTORY:
+        pytest.skip("needs a git clone with history (not the zip)")
     run = tmp_path_factory.mktemp("run")
     (run / "episodes").mkdir()
     for pol in ("L0_r1.0", "L3_r0.3"):
@@ -156,6 +165,7 @@ def test_run_commit_rules():
         dp.run_commit([meta()], "fff0000")
 
 
+@pytest.mark.skipif(not HAS_HISTORY, reason="needs a git clone with history (not the zip)")
 def test_changed_sources_are_refused(monkeypatch):
     real = dp.git
 

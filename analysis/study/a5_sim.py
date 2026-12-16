@@ -31,7 +31,6 @@ from analysis.study import stats
 
 FS = (0.0, 0.25, 0.5, 0.75, 1.0)
 VERDICTS = ["inconclusive", cc.RECOVERS, cc.PERSISTS, "mixed"]
-OLD = {cc.RECOVERS: "step budget", cc.PERSISTS: "lost state"}
 
 
 def old_rule(v) -> str:

@@ -66,7 +66,7 @@ Needs [uv](https://docs.astral.sh/uv/) and network access once.
 
 ```bash
 make setup    # τ²-bench at the pinned commit, the Python env, the Qwen tokenizers
-make test     # unit tests: no GPU, no LLM, no network
+make test     # unit tests, about 6 min: no GPU, no LLM, no network (a few need a git clone and skip in the zip)
 make help     # every other target
 ```
 
@@ -76,6 +76,19 @@ To reproduce the primary analysis from the committed CSVs, see
 To run single episodes locally or on a vLLM server, see
 [`docs/STUDY.md`](docs/STUDY.md#running-episodes-and-the-study).
 
+## Configuration and prompts
+
+| What | Where |
+|---|---|
+| Model, revision, conditions, seeds | [`manifests/core-qwen3.5-9b.json`](manifests/core-qwen3.5-9b.json) (step-cap rerun: [`manifests/airline-cap88-qwen3.5-9b.json`](manifests/airline-cap88-qwen3.5-9b.json)) |
+| Temperatures, τ²-bench commit | [`harness/config.py`](harness/config.py) |
+| Per-task budgets and step caps | [`budgets/`](budgets/) |
+| vLLM version and serving flags | [`slurm/vllm-lock.txt`](slurm/vllm-lock.txt), [`slurm/models/qwen3.5-9b.env`](slurm/models/qwen3.5-9b.env); each run records what it used in `run.json` and `server.json` |
+| Summarizer prompts | [`harness/prompts/`](harness/prompts/) |
+| Every prompt as the model saw it | `results/<run>/prompts/` (written by `scripts/dump_prompts.py`) |
+
+The harness extends our FP3 harness (tag [`fp3-submission`](https://github.com/cs6983-agentic-ai/context-compaction-bench/tree/fp3-submission)).
+
 ## Layout
 
 | Path | What |
@@ -83,6 +96,9 @@ To run single episodes locally or on a vLLM server, see
 | `harness/` | Runs episodes and writes traces. The policies are in `context_manager.py`. |
 | `harness/evaluation/` | Grades episodes offline with deterministic code |
 | `analysis/study/` | Statistics, hypothesis verdicts, figures and tables |
+| `analysis/annotate/` | Human annotation of missing writes, agreement (kappa) |
+| `analysis/checks/` | One-off checks behind numbers stated by hand in the paper or `docs/DEVIATIONS.md` |
+| `scripts/` | Setup and helper scripts (τ² clone, prompt dump, cluster helpers) |
 | `budgets/`, `preflight/`, `manifests/` | Frozen inputs of the sweep |
 | `slurm/` | Delta job scripts and vLLM flags |
 | `tests/` | Tests (`uv run pytest -q`) |
