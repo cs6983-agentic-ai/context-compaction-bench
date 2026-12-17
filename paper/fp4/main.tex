@@ -51,9 +51,9 @@ LLM summarization and a mask-and-summarize hybrid against full history on \NTask
 airline and \NTasksRetail{} retail tasks of \taub{} with preloaded customer accounts, three kept
 fractions of a per-task budget, an open 9B agent, and a pre-registered analysis, scoring
 every required database write as correct, wrong-argument or missing. Over three simulator seeds
-(\NEpisodesAnalysed{} episodes), compaction lowered gold-write accuracy from \AccLZero\% under
+(\NEpisodesAnalysed{} episodes), compaction lowered episode-weighted gold-write accuracy from \AccLZero\% under
 full history to \AccLTwo--\AccLThree\%, almost entirely through writes the agent never made: the
-missing share rose by \MissingDiffPoint\pp{} \MissingDiffCI, while the wrong-argument share
+write-weighted missing share rose by \MissingDiffPoint\pp{} \MissingDiffCI, while the wrong-argument share
 changed by \WrongDiffPoint\pp{} \WrongDiffCI. The loss was \AccDropAirline\pp{} in airline, where
 compaction often removed the customer's request, and \AccDropRetail\pp{} \AccDropRetailCI{} in
 retail. A pre-registered airline rerun with the step cap doubled to 88 (amendment A5) won back
@@ -204,14 +204,14 @@ at the customer's stop token, a transfer, or \QwenThreePointFiveNineBMaxSteps{} 
   \centering
   \includegraphics[width=\textwidth]{arch.png}
   \caption{Harness. The context manager (red) is the only manipulated component: before every agent
-  call, if the visible history exceeds the task's budget $B$, the active policy compacts it to at
-  most $r\cdot B$. L3 and L4 call the agent model to write the summary. The simulator never sees
+  call, if the visible history exceeds the task's budget $B$, the active policy compacts it toward
+  a target of $r\cdot B$. L3 and L4 call the agent model to write the summary. The simulator never sees
   the preload. Source: \texttt{figures/arch.html} (updated from FP2).}
   \label{fig:arch}
 \end{figure*}
 
 All policies share one trigger: before a call, if the visible history exceeds $B$, the policy
-compacts it to at most $r\cdot B$ and logs a compaction round. Tool calls stay paired with their
+compacts it toward a target of $r\cdot B$ and logs a compaction round. Tool calls stay paired with their
 results; the newest unit and the newest tool unit are never compacted, and if they alone exceed
 $r\cdot B$ the target is overshot and logged. If a view holds no customer turn, a neutral stub
 (``[Earlier messages in this conversation are not shown.]'') is inserted, identically under every
@@ -230,7 +230,9 @@ policy.
   \item \textbf{L4 Hybrid.} As in L2, customer and agent text without tool calls stays verbatim,
   but the oldest tool units are folded into a running record summary (same summarizer and cap)
   instead of placeholders. A unit includes any text the agent wrote in the tool-call message, so
-  L4's summary also holds agent prose and computed values (Appendix~\ref{app:measures}).
+  L4's summary also holds agent prose and computed values (Appendix~\ref{app:measures}). If
+  folding every eligible unit cannot reach the target, the oldest units are truncated, as in L2;
+  this happened in 68.9\% of airline L4 rounds. % T26_compaction_regime, airline L4 r-pooled, Truncates
 \end{itemize}
 
 \subsection{Budgets}
@@ -396,7 +398,7 @@ conversation.
 \end{figure*}
 
 
-\subsection{The harm concentrates where the request is lost}
+\subsection{The harm concentrates in airline, where the request was often lost}
 \label{sec:domains}
 The pooled loss averages two regimes (Figure~\ref{fig:acc}). Full history minus the mean of
 L1--L4 was \AccDropAirline\pp{} \AccDropAirlineCI{} in airline and \AccDropRetail\pp{}
@@ -424,10 +426,9 @@ airline episode in which masking evicts the request repeatedly.
 \label{sec:indist}
 At every kept fraction the four policies' accuracies lay within \AFivePoint--\ASixPoint\pp{} of
 each other, and the range tests did not reject equality (Table~\ref{tab:verdicts},
-Appendix~\ref{app:contrasts}). Summarization was nominally ahead of masking at every $r$, but no
-CI excludes 0 (at 0.7 it touches 0, Holm $p=\AThreeP$), and no policy contrast is Holm-significant.
-Here the choice of policy matters less than whether the request survives
-compaction.
+Appendix~\ref{app:contrasts}). Summarization was nominally ahead of masking at every $r$; only at 0.7 did the unadjusted CI
+exclude 0, and narrowly (\AThreePoint\pp{}, lower bound $+0.01$\pp), with Holm $p=\AThreeP$. No
+policy contrast is Holm-significant, and all were small next to the gap between airline and retail.
 
 \subsection{Compaction saves no tokens}
 \label{sec:cost}
@@ -470,7 +471,7 @@ Headroom $H$, L1--L4 (L0: \CapHeadroomLZero{} at both) & \CapHeadroomFortyFour{}
 \end{tabular}
 \end{table*}
 
-\subsection{More steps do not recover the airline loss}
+\subsection{Most of the airline loss persists at twice the step cap}
 \label{sec:cap88}
 Most airline compaction episodes with a missing write ended at the 44-step cap
 (\S\ref{sec:skipped}), so the airline loss could be state the agent would recover given more steps.
@@ -730,22 +731,22 @@ B5 & L3 $-$ L4 & confusion & pooled & \BFivePoint & \BFiveCI & \BFiveP{} (\BFive
 
 \section{Additional results}
 \label{app:more}
-\begin{figure}[ht]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\columnwidth]{P4_failure_mix.pdf}
+  \includegraphics[width=0.9\textwidth]{P4_failure_mix.pdf}
   \caption{Outcome of each required write, pooled over $r$. Compaction mainly moves writes from
   ``done right'' to ``never done''. Shares are write-weighted (sums over gold writes), so ``done
   right'' is not the episode-weighted accuracy. Exploratory. Source: \texttt{make analysis}, figure P4.}
   \label{fig:mix}
-\end{figure}
+\end{figure*}
 
-\begin{figure}[ht]
+\begin{figure*}[t]
   \centering
-  \includegraphics[width=\columnwidth]{F7_tokens_per_success.pdf}
+  \includegraphics[width=\textwidth]{F7_tokens_per_success.pdf}
   \caption{Agent tokens (including summarizer calls) per successful episode, a ratio of sums (all
   tokens $\div$ all successes); dashed line and band: full history. Source: \texttt{make analysis}, figure F7.}
   \label{fig:tps}
-\end{figure}
+\end{figure*}
 
 \begin{figure*}[t]
   \centering
