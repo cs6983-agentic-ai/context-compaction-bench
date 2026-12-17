@@ -169,7 +169,7 @@ MIX_WEIGHT = (
     f"change), so “done right” is not the {fg.EPISODE_W} accuracy of the other figures."
 )
 SCORE_WEIGHT = (
-    f"Accuracy rows {fg.EPISODE_W}; forgotten-action rows {fg.WRITE_W} (sums over "
+    f"Accuracy rows {fg.EPISODE_W}; missing-write rows {fg.WRITE_W} (sums over "
     f"required changes); mix-up rows a share of episodes ({fg.EPISODE_W}); H2 error "
     f"rates {fg.LEAF_W} (sums over values)."
 )
@@ -448,8 +448,8 @@ def scorecard_spec(rules: hy.Rules = hy.DEFAULT_RULES) -> list[tuple]:
         ("H1a", "A2", f"Summarization − Masking (r = {rules.h1a_r:g})", ("below", rules.margin)),
         ("H1b", "A7", f"Policy spread at {lo} − at {hi}", ("above", 0.0)),
         ("H2", "A9", "Crossover size (masking vs summ.)", ("above", rules.h2_partial_min)),
-        ("H3a", "B1", "Truncation − Masking: forgotten actions", ("above", 0.0)),
-        ("H3a", "B2", "Summarization − Masking: forgotten actions", ("above", 0.0)),
+        ("H3a", "B1", "Truncation − Masking: missing writes", ("above", 0.0)),
+        ("H3a", "B2", "Summarization − Masking: missing writes", ("above", 0.0)),
         ("H3b", "B3", "Summarization − Truncation: record mix-ups", ("above", 0.0)),
         ("H3b", "B4", "Summarization − Masking: record mix-ups", ("above", 0.0)),
         ("H3b", "B5", "Summarization − Hybrid: record mix-ups", ("above", 0.0)),
@@ -894,8 +894,9 @@ def draw_h2(
         _suptitle(fig, title, y=1.06)
         _footnote(
             fig,
-            f"Error rate = share of high-information values wrong in the final "
-            f"database, summed over values ({fg.LEAF_W}), r-pooled. Bars = 95% "
+            f"Error rate = share of high-information values in required writes that "
+            f"were wrong or never written, summed over values ({fg.LEAF_W}), r-pooled. "
+            f"Bars = 95% "
             f"ranges. {note}",
             y=-0.06,
         )
